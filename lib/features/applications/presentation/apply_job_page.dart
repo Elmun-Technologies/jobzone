@@ -171,7 +171,8 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
           // the current vacancy is fetched again.
           showErrorSnack(context, l.applicationRequirementsChanged);
           try {
-            await ref.refresh(jobByIdProvider(widget.jobId).future);
+            ref.invalidate(jobByIdProvider(widget.jobId));
+            await ref.read(jobByIdProvider(widget.jobId).future);
           } catch (_) {
             // The page's retry state handles a failed reload; keep the draft.
           }

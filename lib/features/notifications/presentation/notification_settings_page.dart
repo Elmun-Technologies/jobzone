@@ -33,8 +33,7 @@ class _NotificationSettingsPageState
   int _saveSeq = 0;
 
   Future<void> _update(NotificationSettings next) async {
-    final previous =
-        _settings ?? ref.read(notificationSettingsProvider).value;
+    final previous = _settings ?? ref.read(notificationSettingsProvider).value;
     final seq = ++_saveSeq;
     setState(() => _settings = next);
     try {
