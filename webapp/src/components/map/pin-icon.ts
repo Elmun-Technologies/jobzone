@@ -32,7 +32,7 @@ export function salaryPinIcon(
     className: "",
     html: salaryPinMarkup({
       pill: escHtml(pinLabel(pill, tier)),
-      jobId: escHtml(jobId),
+      jobId,
       shadow: pinShadow(tier),
     }),
     iconSize: [0, 0],

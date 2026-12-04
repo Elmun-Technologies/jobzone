@@ -79,7 +79,7 @@ class ProfileRepository {
           EducationEntry(
             school: e.school,
             degree: e.degree,
-            period: years(e.startDate, e.endDate, false),
+            period: years(e.startDate, e.endDate, e.isCurrent),
           ),
       ],
       skills: skills,
@@ -93,27 +93,29 @@ class ProfileRepository {
     final uid = client.auth.currentUser?.id;
     if (uid == null) return null;
 
-    final p = await client
-        .from('profiles')
-        .select()
-        .eq('id', uid)
-        .maybeSingle();
-    if (p == null) return null;
+    final results = await Future.wait<Object?>([
+      client.from('profiles').select().eq('id', uid).maybeSingle(),
+      client
+          .from('experiences')
+          .select()
+          .eq('profile_id', uid)
+          .order('start_date', ascending: false),
+      client
+          .from('educations')
+          .select()
+          .eq('profile_id', uid)
+          .order('start_date', ascending: false),
+      client
+          .from('profile_skills')
+          .select('skills(name)')
+          .eq('profile_id', uid),
+    ]);
 
-    final exp = await client
-        .from('experiences')
-        .select()
-        .eq('profile_id', uid)
-        .order('start_date', ascending: false);
-    final edu = await client
-        .from('educations')
-        .select()
-        .eq('profile_id', uid)
-        .order('start_date', ascending: false);
-    final skillRows = await client
-        .from('profile_skills')
-        .select('skills(name)')
-        .eq('profile_id', uid);
+    final p = results[0] as Map<String, dynamic>?;
+    if (p == null) return null;
+    final exp = results[1] as List;
+    final edu = results[2] as List;
+    final skillRows = results[3] as List;
 
     return UserProfile(
       fullName: p['full_name'] as String?,
@@ -133,7 +135,7 @@ class ProfileRepository {
       desiredPayMax: p['desired_pay_max'] as num?,
       desiredPayCurrency: (p['desired_pay_currency'] as String?) ?? 'UZS',
       availability: p['availability'] as String?,
-      experiences: (exp as List)
+      experiences: exp
           .map(
             (e) => ExperienceEntry(
               title: (e['title'] ?? '') as String,
@@ -147,16 +149,20 @@ class ProfileRepository {
             ),
           )
           .toList(),
-      educations: (edu as List)
+      educations: edu
           .map(
             (e) => EducationEntry(
               school: (e['school'] ?? '') as String,
               degree: e['degree'] as String?,
-              period: _yearRange(e['start_date'], e['end_date'], false),
+              period: _yearRange(
+                e['start_date'],
+                e['end_date'],
+                (e['is_current'] ?? false) as bool,
+              ),
             ),
           )
           .toList(),
-      skills: (skillRows as List)
+      skills: skillRows
           .map((e) {
             final s = e['skills'];
             return s is Map ? (s['name'] as String? ?? '') : '';

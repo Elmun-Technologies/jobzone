@@ -1,4 +1,4 @@
-import React from 'react';
+import { JsonLd } from "./json-ld";
 
 interface JobJsonLdProps {
   title: string;
@@ -11,11 +11,14 @@ interface JobJsonLdProps {
   city: string;
   salaryMin?: number;
   salaryMax?: number;
+  currency?: string;
 }
 
-const DEFAULT_VALID_THROUGH = new Date(
-  Date.now() + 30 * 24 * 60 * 60 * 1000,
-).toISOString();
+function defaultValidThrough(datePosted: string): string {
+  const baseMs = Date.parse(datePosted);
+  const startMs = Number.isFinite(baseMs) ? baseMs : 0;
+  return new Date(startMs + 30 * 24 * 60 * 60 * 1000).toISOString();
+}
 
 export function JobJsonLd({
   title,
@@ -28,48 +31,49 @@ export function JobJsonLd({
   city,
   salaryMin,
   salaryMax,
+  currency = "UZS",
 }: JobJsonLdProps) {
-  const jsonLd = {
-    '@context': 'https://schema.org/',
-    '@type': 'JobPosting',
+  const hasSalary =
+    typeof salaryMin === "number" || typeof salaryMax === "number";
+  const normalizedCurrency =
+    currency.trim().toUpperCase() === "USD" ? "USD" : "UZS";
+
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org/",
+    "@type": "JobPosting",
     title,
     description,
     datePosted,
-    validThrough: validThrough || DEFAULT_VALID_THROUGH,
-    employmentType: employmentType.toUpperCase().replace('-', '_'),
+    validThrough: validThrough || defaultValidThrough(datePosted),
+    employmentType: employmentType.toUpperCase().replace(/-/g, "_"),
     hiringOrganization: {
-      '@type': 'Organization',
+      "@type": "Organization",
       name: hiringOrganizationName,
-      logo: hiringOrganizationLogo,
+      ...(hiringOrganizationLogo ? { logo: hiringOrganizationLogo } : {}),
     },
     jobLocation: {
-      '@type': 'Place',
+      "@type": "Place",
       address: {
-        '@type': 'PostalAddress',
+        "@type": "PostalAddress",
         addressLocality: city,
-        addressCountry: 'UZ',
+        addressCountry: "UZ",
       },
     },
-    ...(salaryMin && salaryMax
+    ...(hasSalary
       ? {
           baseSalary: {
-            '@type': 'MonetaryAmount',
-            currency: 'UZS',
+            "@type": "MonetaryAmount",
+            currency: normalizedCurrency,
             value: {
-              '@type': 'QuantitativeValue',
-              minValue: salaryMin,
-              maxValue: salaryMax,
-              unitText: 'MONTH',
+              "@type": "QuantitativeValue",
+              ...(typeof salaryMin === "number" ? { minValue: salaryMin } : {}),
+              ...(typeof salaryMax === "number" ? { maxValue: salaryMax } : {}),
+              unitText: "MONTH",
             },
           },
         }
       : {}),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
+  return <JsonLd data={jsonLd} />;
 }

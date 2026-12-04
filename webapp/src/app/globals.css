@@ -110,8 +110,9 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-archivo);
-  --font-mono: var(--font-space-mono);
+  /* Self-hosted through fontsource: builds do not depend on Google Fonts. */
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "Space Mono", monospace;
 }
 
 body {

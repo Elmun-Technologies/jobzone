@@ -4,13 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
-/**
- * Telegram channel CMS actions (0058). Both RPCs are `is_admin()`-gated
- * SECURITY DEFINER functions called with the user's own cookie client,
- * mirroring `actions/admin/categories.ts`.
- */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name);
@@ -18,7 +16,7 @@ function field(formData: FormData, name: string): string {
 }
 
 function backPath(formData: FormData): string {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   return `/${locale}/admin/telegram-channels`;
 }
 
@@ -45,16 +43,19 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
   const id = field(formData, "id");
   const categoryId = field(formData, "categoryId");
   const chatId = field(formData, "chatId");
-  if (!categoryId || !chatId) redirect(`${backTo}?notice=err`);
+  if (!UUID_RE.test(categoryId) || !chatId || chatId.length > 120) {
+    redirect(`${backTo}?notice=err`);
+  }
+  if (id && !UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
 
   await runAdminRpc(
     "admin_upsert_telegram_channel",
     {
       p_id: id || null,
       p_category_id: categoryId,
-      p_region: field(formData, "region") || null,
+      p_region: field(formData, "region").slice(0, 100) || null,
       p_chat_id: chatId,
-      p_title: field(formData, "title") || null,
+      p_title: field(formData, "title").slice(0, 160) || null,
       p_is_active: field(formData, "isActive") !== "0",
     },
     backTo,
@@ -64,7 +65,7 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
 export async function setTelegramChannelActive(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
   const id = field(formData, "id");
-  if (!id) redirect(`${backTo}?notice=err`);
+  if (!UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
 
   await runAdminRpc(
     "admin_set_telegram_channel_active",

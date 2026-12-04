@@ -196,7 +196,8 @@ export default async function JobDetailsPage({
   // A job needs the full apply form only when it has a required screening
   // question (the sidebar CTA one-taps otherwise). Guest-first throughout:
   // QuickApplyButton routes an unauthenticated tap to sign-in and back.
-  const needsForm = job.screeningQuestions.some((q) => q.required);
+  const needsForm =
+    job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
 
   const tb = await getTranslations("landingPage");
   const base = siteUrl();

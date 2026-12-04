@@ -10,6 +10,7 @@ import {
   clickCheckoutUrl,
   paymeCheckoutUrl,
 } from "@/lib/payments/checkout-url";
+import { normalizeAppLocale, resolveSafeOrigin } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CompanyFormState {
@@ -32,6 +33,7 @@ export interface PayListingState {
     | "unknown"
     | "signedOut"
     | "notDraft"
+    | "insufficientWallet"
     /** Live listing, and the picked tier isn't above the one it already has. */
     | "notAnUpgrade";
 }
@@ -125,28 +127,42 @@ export async function createCompany(
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/sign-in`);
 
-  const { error } = await supabase.from("companies").insert({
-    owner_id: user.id,
-    name,
-    slug: `${slugify(name) || "company"}-${user.id.slice(0, 6)}`,
-    about: optional(formData, "about"),
-    industry: optional(formData, "industry"),
-    website: optional(formData, "website"),
-    headquarters: optional(formData, "headquarters"),
-  });
-  if (error) {
-    console.error("createCompany failed", error);
-    return { error: "unknown" };
+  // Idempotent on double-submit: 0028 enforces one company per owner_id.
+  const { data: existing } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  if (!existing) {
+    const ownerSuffix = user.id.replace(/-/g, "").slice(0, 12);
+    const { error } = await supabase.from("companies").insert({
+      owner_id: user.id,
+      name,
+      slug: `${slugify(name) || "company"}-${ownerSuffix}`,
+      about: optional(formData, "about"),
+      industry: optional(formData, "industry"),
+      website: optional(formData, "website"),
+      headquarters: optional(formData, "headquarters"),
+    });
+    if (error && error.code !== "23505") {
+      console.error("createCompany failed", error);
+      return { error: "unknown" };
+    }
   }
 
   // Owning a company is what makes this account an employer — flip the role
   // regardless of how they signed up (defaulted to job_seeker, or via Google,
   // which carries no role at all), so requireEmployer() doesn't strand them.
-  await supabase
+  const { error: roleError } = await supabase
     .from("profiles")
     .update({ role: "employer" })
     .eq("id", user.id);
+  if (roleError) {
+    console.error("createCompany role update failed", roleError);
+  }
 
+  revalidateTag("companies", "max");
   redirect(safeNext(field(formData, "next"), `/${locale}/employer`));
 }
 
@@ -217,12 +233,16 @@ export async function createJob(
   // owns. RLS's INSERT check also enforces this, but verifying here gives a
   // clean error instead of a policy violation, and blocks brand-spoofing at
   // the action layer (posting under someone else's verified company).
-  const { data: ownedCompany } = await supabase
+  const { data: ownedCompany, error: companyError } = await supabase
     .from("companies")
     .select("id")
     .eq("id", companyId)
     .eq("owner_id", user.id)
     .maybeSingle();
+  if (companyError) {
+    console.error("createJob: company lookup failed", companyError);
+    return { error: "unknown" };
+  }
   if (!ownedCompany) return { noCompany: true };
 
   const locale = field(formData, "locale") || "uz";
@@ -253,8 +273,13 @@ export async function createJob(
   // BEFORE inserting so the new row doesn't skew the "has published before" count.
   let charged = false;
   if (status === "open") {
-    const stats = await getEmployerStats(companyId);
-    charged = stats.hasPublishedBefore;
+    try {
+      const stats = await getEmployerStats(companyId);
+      charged = stats.hasPublishedBefore;
+    } catch (e) {
+      console.error("createJob: unable to check publication history", e);
+      return { error: "unknown" };
+    }
   }
   const effectiveStatus = charged ? "draft" : status;
 
@@ -337,18 +362,22 @@ export async function createJob(
  * vacancy buys only a strict upgrade of its current tier (0075). Merchant ids are public (only the webhook secret keys are private);
  * with none set the checkout can't be built and we report `unconfigured`.
  */
+const JOB_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function payListing(
   _prev: PayListingState,
   formData: FormData,
 ): Promise<PayListingState> {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   const jobId = field(formData, "jobId");
   const tierRaw = field(formData, "tier");
   const provider = field(formData, "provider");
-  if (!jobId) return { error: "unknown" };
+  if (!JOB_UUID_RE.test(jobId)) return { error: "unknown" };
   const tier = ["standard", "brand", "premium"].includes(tierRaw)
     ? tierRaw
     : "standard";
+  const tierCode = `tier_${tier}`;
 
   const supabase = await createClient();
   const {
@@ -356,9 +385,32 @@ export async function payListing(
   } = await supabase.auth.getUser();
   if (!user) return { error: "signedOut" };
 
+  if (provider === "wallet") {
+    const { error } = await supabase.rpc("buy_promotion", {
+      p_job_id: jobId,
+      p_product_code: tierCode,
+    });
+    if (error) {
+      const msg = error.message ?? "";
+      return {
+        error: msg.includes("insufficient_funds")
+          ? "insufficientWallet"
+          : msg.includes("not_an_upgrade")
+            ? "notAnUpgrade"
+            : msg.includes("not_open")
+              ? "notDraft"
+              : "unknown",
+      };
+    }
+    revalidateTag("jobs", "max");
+    revalidatePath(`/${locale}/employer/wallet`);
+    revalidatePath(`/${locale}/employer/jobs`);
+    redirect(`/${locale}/employer/jobs/${jobId}/paid`);
+  }
+
   const { data, error } = await supabase.rpc("create_listing_order", {
     p_job_id: jobId,
-    p_tier_code: `tier_${tier}`,
+    p_tier_code: tierCode,
   });
   const row = Array.isArray(data)
     ? (data[0] as OrderRow | undefined)
@@ -375,7 +427,7 @@ export async function payListing(
   }
 
   const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
+  const origin = resolveSafeOrigin(h);
   const returnUrl = `${origin}/${locale}/employer/jobs/${jobId}/paid`;
   const amountUzs = Number(row.amount_uzs);
 
@@ -437,56 +489,86 @@ interface OrderRow {
  * it). Publishing a draft runs the SAME charge gate as a fresh open post — so
  * "save draft then publish" can't bypass the first-free / then-paid rule.
  */
-export async function updateJobStatus(formData: FormData): Promise<void> {
+export interface JobStatusState {
+  error?: boolean;
+}
+
+export async function updateJobStatus(
+  _prev: JobStatusState,
+  formData: FormData,
+): Promise<JobStatusState> {
   const locale = field(formData, "locale") || "uz";
   const jobId = field(formData, "jobId");
-  const action = field(formData, "action"); // publish | close | reopen
+  const action = field(formData, "action");
   const jobsPath = `/${locale}/employer/jobs`;
-  if (!jobId) redirect(jobsPath);
+  if (!jobId) return { error: true };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/sign-in`);
+  // Never catch Next.js redirect exceptions: compute the destination first,
+  // then redirect outside the try block. All failed reads/writes stop here.
+  let destination = jobsPath;
+  let changed = false;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) {
+      destination = `/${locale}/sign-in`;
+    } else {
+      const { data: job, error: jobError } = await supabase
+        .from("jobs")
+        .select("status, company_id")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (jobError) throw jobError;
+      if (!job) return { error: true };
+      const j = job as { status: string; company_id: string };
+      const { data: owned, error: ownerError } = await supabase
+        .from("companies")
+        .select("id")
+        .eq("id", j.company_id)
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (ownerError) throw ownerError;
+      if (!owned) return { error: true };
 
-  const { data: job } = await supabase
-    .from("jobs")
-    .select("status, company_id, title")
-    .eq("id", jobId)
-    .maybeSingle();
-  if (!job) redirect(jobsPath);
-  const j = job as { status: string; company_id: string; title: string };
-
-  const { data: owned } = await supabase
-    .from("companies")
-    .select("id")
-    .eq("id", j.company_id)
-    .eq("owner_id", user.id)
-    .maybeSingle();
-  if (!owned) redirect(jobsPath);
-
-  let newStatus: string | null = null;
-  if (action === "close" && j.status === "open") newStatus = "closed";
-  else if (action === "reopen" && j.status === "closed") newStatus = "open";
-  else if (action === "publish" && j.status === "draft") {
-    // A draft becoming live is a new market entry. The first is free; a 2nd+
-    // draft is paid per listing → send the employer to pick a tier + pay, which
-    // publishes it. Only a first-time poster publishes straight to open here.
-    const stats = await getEmployerStats(j.company_id);
-    if (stats.hasPublishedBefore) {
-      redirect(`/${locale}/employer/jobs/${jobId}/pay`);
+      let newStatus: string | null = null;
+      if (action === "close" && j.status === "open") newStatus = "closed";
+      else if (action === "reopen" && j.status === "closed") newStatus = "open";
+      else if (action === "publish" && j.status === "draft") {
+        const stats = await getEmployerStats(j.company_id);
+        if (stats.hasPublishedBefore)
+          destination = `/${locale}/employer/jobs/${jobId}/pay`;
+        else newStatus = "open";
+      } else {
+        return { error: true };
+      }
+      if (newStatus) {
+        // Match the state we read so two concurrent actions cannot silently
+        // overwrite a later transition. An RLS-denied / zero-row update fails.
+        const { data: updated, error: updateError } = await supabase
+          .from("jobs")
+          .update({ status: newStatus })
+          .eq("id", jobId)
+          .eq("status", j.status)
+          .select("id")
+          .maybeSingle();
+        if (updateError) throw updateError;
+        if (!updated) return { error: true };
+        changed = true;
+      }
     }
-    newStatus = "open";
+  } catch (e) {
+    console.error("updateJobStatus failed", e);
+    return { error: true };
   }
-
-  if (!newStatus) redirect(jobsPath);
-  await supabase.from("jobs").update({ status: newStatus }).eq("id", jobId);
-  revalidatePath(jobsPath);
-  // The open-job set changed → refresh the cached category counts / city facet
-  // so a just-published (or closed) vacancy is reflected without the 5-min lag.
-  revalidateTag("jobs", "max");
-  redirect(jobsPath);
+  if (changed) {
+    revalidatePath(jobsPath);
+    revalidateTag("jobs", "max");
+  }
+  redirect(destination);
 }
 
 /** The editable content columns of a job, parsed from the wizard's FormData

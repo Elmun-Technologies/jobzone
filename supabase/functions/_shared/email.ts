@@ -11,7 +11,7 @@
 //
 // Secrets:
 //   RESEND_API_KEY   enables the channel
-//   EMAIL_FROM       "Yolla <bildirishnoma@yollla.uz>"  (must be a verified domain)
+//   EMAIL_FROM       "Yollla <bildirishnoma@yollla.uz>"  (must be a verified domain)
 //   EMAIL_REPLY_TO   optional, e.g. "yordam@yollla.uz"
 //   EMAIL_API_BASE   optional override (default https://api.resend.com)
 //   WEBAPP_URL       link base for every CTA (default https://www.yollla.uz)
@@ -25,7 +25,7 @@ import {
 } from "./email-templates.ts";
 
 const DEFAULT_SITE = "https://www.yollla.uz";
-const DEFAULT_FROM = "Yolla <noreply@yollla.uz>";
+const DEFAULT_FROM = "Yollla <noreply@yollla.uz>";
 
 export type DeliveryStatus = "sent" | "failed" | "skipped";
 
@@ -179,6 +179,7 @@ export interface Recipient {
   locale: Loc;
   name: string | null;
   role: string | null;
+  suspended?: boolean;
   prefs: EmailPrefs;
 }
 
@@ -208,7 +209,7 @@ export async function loadRecipient(
   const [{ data: profile }, { data: prefs }] = await Promise.all([
     supa
       .from("profiles")
-      .select("email, full_name, preferred_locale, role")
+      .select("email, full_name, preferred_locale, role, suspended_at")
       .eq("id", profileId)
       .maybeSingle(),
     supa
@@ -220,8 +221,9 @@ export async function loadRecipient(
       .maybeSingle(),
   ]);
 
-  let email = profile?.email as string | null | undefined;
-  if (resolveEmail && !looksLikeEmail(email)) {
+  const suspended = Boolean(profile?.suspended_at);
+  let email = suspended ? null : (profile?.email as string | null | undefined);
+  if (!suspended && resolveEmail && !looksLikeEmail(email)) {
     const { data } = await supa.auth.admin.getUserById(profileId).catch(() => ({
       data: null,
     })) as { data: { user?: { email?: string | null } } | null };
@@ -230,10 +232,11 @@ export async function loadRecipient(
 
   return {
     id: profileId,
-    email: looksLikeEmail(email) ? String(email).trim() : null,
+    email: !suspended && looksLikeEmail(email) ? String(email).trim() : null,
     locale: normalizeLocale(profile?.preferred_locale),
     name: (profile?.full_name as string | null) ?? null,
     role: (profile?.role as string | null) ?? null,
+    suspended,
     prefs: { ...DEFAULT_PREFS, ...(prefs ?? {}) } as EmailPrefs,
   };
 }
@@ -308,6 +311,9 @@ export async function deliver(
   input: DeliverInput,
 ): Promise<SendResult> {
   const { recipient, content } = input;
+  if (recipient.suspended) {
+    return { status: "skipped", error: "recipient suspended" };
+  }
   if (!recipient.email) {
     return { status: "skipped", error: "no address" };
   }

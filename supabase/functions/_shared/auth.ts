@@ -1,3 +1,5 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
 import { json } from "./cors.ts";
 
 /**
@@ -23,13 +25,49 @@ export function requireEdgeSecret(req: Request): Response | null {
 }
 
 /**
+ * Gate for user-facing Edge Functions that consume paid upstream APIs
+ * (`generate-job-content`, `parse-resume`): permits EITHER a valid
+ * `x-edge-secret` header (server-to-server) OR a verified signed-in Supabase
+ * user JWT (`auth.getUser()` — which rejects bare `anon` API keys as well as
+ * expired/banned sessions).
+ */
+export async function requireUserOrEdgeSecret(
+  req: Request,
+): Promise<Response | null> {
+  const edgeSecret = Deno.env.get("EDGE_SHARED_SECRET");
+  const gotEdge = req.headers.get("x-edge-secret");
+  if (edgeSecret && gotEdge && timingSafeEqual(gotEdge, edgeSecret)) {
+    return null;
+  }
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !anonKey) {
+    return json({ ok: false, error: "service not configured" }, 503);
+  }
+
+  const asCaller = createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await asCaller.auth.getUser();
+  if (error || !data?.user) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+  return null;
+}
+
+/**
  * Fail-CLOSED gate for the Telegram webhook. Telegram calls this with no
  * Supabase JWT, so its only authenticity check is the `secret_token` set on
  * `setWebhook` (https://core.telegram.org/bots/api#setwebhook), which
  * Telegram echoes back on every update as `X-Telegram-Bot-Api-Secret-Token`.
- * Without this, anyone who learns or guesses a live one-time link token
- * (telegram_link_tokens) could POST a forged update straight to this
- * function and bind their own chat to another user's profile.
  */
 export function requireTelegramSecret(req: Request): Response | null {
   const secret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
@@ -45,10 +83,12 @@ export function requireTelegramSecret(req: Request): Response | null {
 
 /** Constant-time string comparison, exported for other secret/signature checks. */
 export function timingSafeEqual(a: string, b: string): boolean {
-  // Compare against a fixed length so a length mismatch doesn't early-return.
+  const len = Math.max(a.length, b.length);
   let diff = a.length ^ b.length;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i % b.length);
+  for (let i = 0; i < len; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
   }
   return diff === 0;
 }

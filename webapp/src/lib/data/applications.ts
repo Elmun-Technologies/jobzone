@@ -40,10 +40,11 @@ export async function getMyApplications(): Promise<MyApplication[]> {
 
     const jobs = new Map<string, Record<string, unknown>>();
     if (jobIds.length) {
-      const { data: jobRows } = await supabase
+      const { data: jobRows, error: jobsError } = await supabase
         .from("my_applied_jobs")
         .select("id, title, status, company_name")
         .in("id", jobIds);
+      if (jobsError) throw jobsError;
       for (const j of jobRows ?? []) {
         const jr = j as Record<string, unknown>;
         jobs.set(String(jr.id), jr);
@@ -65,7 +66,7 @@ export async function getMyApplications(): Promise<MyApplication[]> {
     });
   } catch (e) {
     console.error("getMyApplications failed", e);
-    return [];
+    throw new Error("Applications unavailable", { cause: e });
   }
 }
 
@@ -78,14 +79,16 @@ export async function hasApplied(jobId: string): Promise<boolean> {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return false;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("applications")
       .select("id")
       .eq("applicant_id", user.id)
       .eq("job_id", jobId)
       .maybeSingle();
+    if (error) throw error;
     return !!data;
-  } catch {
-    return false;
+  } catch (e) {
+    console.error("hasApplied failed", e);
+    throw new Error("Application status unavailable", { cause: e });
   }
 }

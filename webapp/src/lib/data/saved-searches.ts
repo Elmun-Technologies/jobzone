@@ -13,8 +13,9 @@ export interface SavedSearch {
 }
 
 /**
- * The signed-in seeker's saved searches (newest first). RLS confines the read
- * to the owner, so a missing backend or any error degrades to an empty list.
+ * The signed-in seeker's saved searches (newest first). Returns `[]` for guest
+ * or offline mode, and throws on backend failure so `/account/saved-searches`
+ * renders retry rather than pretending the user has no saved searches.
  */
 export async function getSavedSearches(): Promise<SavedSearch[]> {
   if (!hasSupabase()) return [];
@@ -22,11 +23,14 @@ export async function getSavedSearches(): Promise<SavedSearch[]> {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) throw authError;
     if (!user) return [];
     const { data, error } = await supabase
       .from("saved_searches")
       .select("id, name, keywords, city, created_at")
+      .eq("profile_id", user.id)
       .order("created_at", { ascending: false });
     if (error) throw error;
     return (data ?? []).map((r) => {
@@ -41,6 +45,6 @@ export async function getSavedSearches(): Promise<SavedSearch[]> {
     });
   } catch (e) {
     console.error("getSavedSearches failed", e);
-    return [];
+    throw new Error("Saved searches unavailable", { cause: e });
   }
 }

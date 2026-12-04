@@ -26,7 +26,7 @@ ishchi kasblar). Bitta **Supabase** backend + **4 qism**:
 Har biri **ish izlovchi** va **ish beruvchi**ga xizmat qiladi. Backend, RLS,
 migratsiyalar, edge funksiyalar — `supabase/`.
 
-**Holat:** kod 100% tayyor, CI yashil. Qolgani — quyidagi **ops** qadamlar.
+**Holat:** ishga tushirishdan oldin testlar, xavfsizlik va quyidagi **ops** qadamlarni joriy muhitda tekshiring.
 
 ---
 
@@ -49,7 +49,7 @@ migratsiyalar, edge funksiyalar — `supabase/`.
 
 ```bash
 supabase link --project-ref nzxdnsxwxrstcrumwzwu
-supabase db push        # 0082 gacha barcha yozilmagan migratsiyalar qo‘llanadi
+supabase db push        # barcha mavjud yozilmagan migratsiyalar qo‘llanadi (hozir 0098 gacha)
 ```
 
 Bu content_reports (shikoyat), account_deletion, to‘lov jadvallari va

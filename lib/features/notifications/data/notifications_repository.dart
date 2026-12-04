@@ -68,11 +68,14 @@ class NotificationsRepository {
       _offline.markRead(id);
       return;
     }
+    final uid = _uid;
+    if (uid == null) return;
     await _ref
         .read(supabaseClientProvider)
         .from('notifications')
         .update({'is_read': true})
-        .eq('id', id);
+        .eq('id', id)
+        .eq('recipient_id', uid);
   }
 
   Future<NotificationSettings> settings() async {
@@ -96,7 +99,7 @@ class NotificationsRepository {
       return;
     }
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
     await _ref
         .read(supabaseClientProvider)
         .from('notification_settings')

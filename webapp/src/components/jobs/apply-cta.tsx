@@ -30,7 +30,8 @@ export function ApplyCta({
 }) {
   const t = useTranslations("jobs");
   const { signedIn, userId } = useSession();
-  const [applied, setApplied] = useState(false);
+  const [appliedFor, setAppliedFor] = useState<string | null>(null);
+  const currentKey = signedIn && userId ? `${userId}:${jobId}` : null;
 
   useEffect(() => {
     if (!signedIn || !userId) return;
@@ -52,7 +53,7 @@ export function ApplyCta({
           .eq("job_id", jobId)
           .eq("applicant_id", userId)
           .maybeSingle();
-        if (!cancelled && data) setApplied(true);
+        if (!cancelled && data) setAppliedFor(`${userId}:${jobId}`);
       } catch {
         // Leave the button up — worst case they tap it and get the tick.
       }
@@ -62,7 +63,7 @@ export function ApplyCta({
     };
   }, [jobId, signedIn, userId]);
 
-  if (applied) {
+  if (currentKey && appliedFor === currentKey) {
     return (
       <p className="bg-muted text-muted-foreground mt-4 w-full rounded-full py-3 text-center text-sm font-semibold">
         {t("applied")}

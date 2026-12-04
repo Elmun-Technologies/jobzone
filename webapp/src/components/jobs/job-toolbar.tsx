@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, List, Search } from "lucide-react";
+import { LayoutGrid, List, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -23,31 +23,50 @@ export function JobToolbar() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    router.replace(`${pathname}?${next.toString()}`);
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
   }
 
   function onSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const q = new FormData(event.currentTarget).get("q")?.toString() ?? "";
+    const q = (new FormData(event.currentTarget).get("q")?.toString() ?? "").trim();
     update({ q });
   }
 
+  const currentQ = params.get("q") ?? "";
   const view = params.get("view") === "grid" ? "grid" : "list";
 
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
       <form
         onSubmit={onSearch}
-        className="border-border bg-card flex flex-1 items-center gap-2 rounded-full border p-1.5"
+        className="border-border bg-card focus-within:ring-ring flex flex-1 items-center gap-2 rounded-full border p-1.5 focus-within:ring-2"
       >
         <Search className="text-muted-foreground ml-2 size-5 shrink-0" />
         <AnimatedSearchInput
+          key={currentQ}
           name="q"
-          defaultValue={params.get("q") ?? ""}
+          defaultValue={currentQ}
           examples={tc.raw("searchExamples") as string[]}
           ariaLabel={t("search")}
           className="text-foreground placeholder:text-muted-foreground h-9 w-full bg-transparent px-1 outline-none"
         />
+        {currentQ ? (
+          <button
+            type="button"
+            onClick={() => update({ q: "" })}
+            aria-label={t("clear")}
+            className="text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors"
+          >
+            <X className="size-4" />
+          </button>
+        ) : null}
+        <button
+          type="submit"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+        >
+          {t("search")}
+        </button>
       </form>
 
       <div className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
@@ -9,11 +10,12 @@ import '../../../shared/enums/enums.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../jobs/presentation/util/job_labels.dart';
 import '../application/applications_controller.dart';
+import '../data/application_operation_error.dart';
 import '../data/applications_repository.dart';
 import '../domain/application.dart';
 import 'util/status_label.dart';
 
-class ApplicationStatusPage extends ConsumerWidget {
+class ApplicationStatusPage extends ConsumerStatefulWidget {
   const ApplicationStatusPage({
     super.key,
     this.application,
@@ -29,15 +31,34 @@ class ApplicationStatusPage extends ConsumerWidget {
   final String? applicationId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final direct = application;
-    if (direct != null) return _view(context, ref, direct);
-    final id = applicationId;
+  ConsumerState<ApplicationStatusPage> createState() => _ApplicationStatusPageState();
+}
+
+class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
+  bool _withdrawing = false;
+  String? _withdrawnId;
+  Application? _withdrawnSnapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final direct = widget.application;
+    if (direct != null) {
+      // Prefer a refreshed list entry to the snapshot passed by the previous
+      // screen, but keep the snapshot if the list is currently unavailable.
+      final current = ref.watch(applicationsControllerProvider).value;
+      final latest = current?.where((a) => a.id == direct.id).firstOrNull;
+      return _view(context, ref, latest ?? direct);
+    }
+    final id = widget.applicationId;
     if (id == null) return _view(context, ref, null);
     return ref
         .watch(applicationByIdProvider(id))
         .when(
-          data: (loaded) => _view(context, ref, loaded),
+          data: (loaded) => _view(
+            context,
+            ref,
+            loaded ?? (_withdrawnId == id ? _withdrawnSnapshot : null),
+          ),
           loading: () => Scaffold(
             body: SafeArea(
               child: Column(
@@ -53,7 +74,28 @@ class ApplicationStatusPage extends ConsumerWidget {
               ),
             ),
           ),
-          error: (_, _) => _view(context, ref, null),
+          error: (_, _) => _withdrawnId == id && _withdrawnSnapshot != null
+              ? _view(context, ref, _withdrawnSnapshot)
+              : Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: JzTopBar(title: context.l10n.applicationStatusTitle),
+                  ),
+                  Expanded(
+                    child: JzErrorState(
+                      title: context.l10n.errorTitle,
+                      message: context.l10n.errUnknown,
+                      retryLabel: context.l10n.retry,
+                      onRetry: () => ref.invalidate(applicationByIdProvider(id)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
   }
 
@@ -84,7 +126,8 @@ class ApplicationStatusPage extends ConsumerWidget {
     }
 
     final job = app.job;
-    final statusColor = applicationStatusColor(context, app.status);
+    final status = _withdrawnId == app.id ? ApplicationStatus.withdrawn : app.status;
+    final statusColor = applicationStatusColor(context, status);
     final letter = job.companyName.isEmpty
         ? '?'
         : job.companyName.substring(0, 1).toUpperCase();
@@ -150,7 +193,7 @@ class ApplicationStatusPage extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                           child: Text(
-                            applicationStatusLabel(context, app.status),
+                            applicationStatusLabel(context, status),
                             style: context.text.labelLarge?.copyWith(
                               color: statusColor,
                               fontWeight: FontWeight.w600,
@@ -219,12 +262,13 @@ class ApplicationStatusPage extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (app.status != ApplicationStatus.withdrawn &&
-                        app.status != ApplicationStatus.hired &&
-                        app.status != ApplicationStatus.rejected)
+                    if (status != ApplicationStatus.withdrawn &&
+                        status != ApplicationStatus.hired &&
+                        status != ApplicationStatus.rejected)
                       JzPrimaryButton(
                         label: l.withdrawApplication,
-                        onPressed: () => _confirmWithdraw(context, ref, app),
+                        loading: _withdrawing,
+                        onPressed: () => _confirmWithdraw(app),
                       ),
                     const SizedBox(height: AppSpacing.xs),
                     // Only while the vacancy is still live. A closed one is not
@@ -246,7 +290,7 @@ class ApplicationStatusPage extends ConsumerWidget {
                       )
                     else
                       Text(
-                        l.positionClosed,
+                        l.applicationVacancyUnavailable,
                         style: context.text.bodyMedium?.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -261,37 +305,50 @@ class ApplicationStatusPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmWithdraw(
-    BuildContext context,
-    WidgetRef ref,
-    Application app,
-  ) async {
+  Future<void> _confirmWithdraw(Application app) async {
+    if (_withdrawing) return;
+    setState(() => _withdrawing = true);
     final l = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.withdrawApplicationConfirmTitle),
-        content: Text(l.withdrawApplicationConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l.withdrawApplication),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
     try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l.withdrawApplicationConfirmTitle),
+          content: Text(l.withdrawApplicationConfirmBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l.withdrawApplication),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       await ref.read(applicationsControllerProvider.notifier).withdraw(app.id);
-      if (context.mounted) {
-        showInfoSnack(context, l.applicationWithdrawn);
+      if (!mounted) return;
+      setState(() {
+        _withdrawnId = app.id;
+        _withdrawnSnapshot = app;
+      });
+      ref.invalidate(applicationByIdProvider(app.id));
+      showInfoSnack(context, l.applicationWithdrawn);
+    } on PostgrestException catch (e) {
+      if (mounted && classifyApplicationOperationError(e) ==
+          ApplicationOperationError.withdrawalFinalStatus) {
+        ref.invalidate(applicationsControllerProvider);
+        ref.invalidate(applicationByIdProvider(app.id));
+        showErrorSnack(context, l.applicationWithdrawalFinalStatus);
+      } else if (mounted) {
+        showErrorSnack(context, l.errUnknown);
       }
     } catch (_) {
-      if (context.mounted) showErrorSnack(context, l.errUnknown);
+      if (mounted) showErrorSnack(context, l.errUnknown);
+    } finally {
+      if (mounted) setState(() => _withdrawing = false);
     }
   }
 }

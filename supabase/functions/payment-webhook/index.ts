@@ -33,12 +33,20 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "bad_json" }, 400);
   }
 
-  const orderId = body.order_id as string | undefined;
-  const status = (body.status as string | undefined) ?? (body.paid === true ? "paid" : "pending");
-  const externalRef = body.external_ref as string | undefined;
+  const orderId = String(body.order_id ?? "").trim();
+  const status = String(
+    body.status ?? (body.paid === true ? "paid" : ""),
+  ).trim();
+  const externalRef =
+    typeof body.external_ref === "string" && body.external_ref.trim()
+      ? body.external_ref.trim()
+      : undefined;
 
-  if (!orderId) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
     return json({ ok: false, error: "missing_order_id" }, 400);
+  }
+  if (!["paid", "cancelled", "refunded"].includes(status)) {
+    return json({ ok: false, error: "invalid_status" }, 400);
   }
 
   const supa = createClient(

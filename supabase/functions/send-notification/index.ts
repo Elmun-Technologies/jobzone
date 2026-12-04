@@ -1,26 +1,47 @@
-// send-notification — central notification entry point.
+// send-notification — central server-to-server notification entry point.
 //
-// NOTE: remote push (FCM) is deferred to Phase 8. For now this writes an in-app
-// notification row using the service role. Wire FCM fan-out (using the `devices`
-// table) here in the later phase.
-//
-// Required function secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET (optional)
+// Required function secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_TYPES = new Set([
+  "application_update",
+  "message",
+  "job_match",
+  "review",
+  "system",
+]);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
-  // verify_jwt = false → this is the only auth. Fail closed.
   const denied = requireEdgeSecret(req);
   if (denied) return denied;
 
-  const { recipient_id, type = "system", title, body, data = {} } =
-    await req.json().catch(() => ({}));
-  if (!recipient_id || !title) {
-    return json({ ok: false, error: "recipient_id and title are required" }, 400);
+  const payload = await req.json().catch(() => ({}));
+  const recipientId =
+    typeof payload?.recipient_id === "string" ? payload.recipient_id.trim() : "";
+  const type = typeof payload?.type === "string" ? payload.type.trim() : "system";
+  const title =
+    typeof payload?.title === "string" ? payload.title.trim().slice(0, 200) : "";
+  const body =
+    typeof payload?.body === "string"
+      ? payload.body.trim().slice(0, 4000) || null
+      : null;
+  const data =
+    payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+      ? payload.data
+      : {};
+
+  if (!UUID_RE.test(recipientId) || !title || !ALLOWED_TYPES.has(type)) {
+    return json(
+      { ok: false, error: "valid recipient_id, type, and title are required" },
+      400,
+    );
   }
 
   const supa = createClient(
@@ -29,7 +50,7 @@ Deno.serve(async (req) => {
   );
   const { error } = await supa
     .from("notifications")
-    .insert({ recipient_id, type, title, body, data });
+    .insert({ recipient_id: recipientId, type, title, body, data });
 
   if (error) return json({ ok: false, error: error.message }, 500);
   return json({ ok: true });

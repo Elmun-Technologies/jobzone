@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
 
     if (!user && PROTECTED.test(path) && !GUEST_OK.test(path)) {
       const url = new URL(`/${localeOf(path)}/sign-in`, request.url);
-      url.searchParams.set("next", path);
+      url.searchParams.set("next", `${path}${request.nextUrl.search}`);
       return NextResponse.redirect(url);
     }
     if (user && ADMIN.test(path) && !isAdminUser(user)) {

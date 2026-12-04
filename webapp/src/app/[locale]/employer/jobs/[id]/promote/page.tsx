@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/states";
 import { UpgradeForm } from "@/components/employer/upgrade-form";
 import { buttonVariants } from "@/components/ui/button";
 import { getEmployerJobBoost, getMyCompany } from "@/lib/data/employer";
+import { getWallet } from "@/lib/data/wallet";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -49,9 +50,10 @@ export default async function PromoteJobPage({
   const company = await getMyCompany();
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
-  const [t, job] = await Promise.all([
+  const [t, job, wallet] = await Promise.all([
     getTranslations("promote"),
     getEmployerJobBoost(id),
+    getWallet(company.id),
   ]);
   // getEmployerJobBoost already confirmed ownership; null → not theirs / gone.
   if (!job) notFound();
@@ -153,13 +155,17 @@ export default async function PromoteJobPage({
             <span className="text-muted-foreground">{t("currentTier")}</span>
             <span className="text-foreground inline-flex items-center gap-1.5 font-semibold">
               {currentTier === "brand" ? (
-                <Sparkles className="text-primary size-4" />
+                <Sparkles className="text-primary-ink size-4" />
               ) : null}
               {currentTier === "brand" ? t("tierBrand") : t("tierBase")}
             </span>
           </div>
 
-          <UpgradeForm jobId={job.id} currentTier={currentTier} />
+          <UpgradeForm
+            jobId={job.id}
+            currentTier={currentTier}
+            walletBalanceUzs={wallet.balanceUzs}
+          />
         </>
       )}
     </Container>

@@ -17,6 +17,18 @@ function keyPaths(obj: Tree, prefix = ""): string[] {
     .sort();
 }
 
+/** Returns any raw object keys containing '.' (rejected by use-intl 4.x). */
+function dottedKeys(obj: Tree, prefix = ""): string[] {
+  return Object.entries(obj).flatMap(([key, value]) => {
+    const path = prefix ? `${prefix}/${key}` : key;
+    const hit = key.includes(".") ? [path] : [];
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return [...hit, ...dottedKeys(value, path)];
+    }
+    return hit;
+  });
+}
+
 describe("message catalog parity", () => {
   const base = keyPaths(en as Tree);
 
@@ -30,5 +42,11 @@ describe("message catalog parity", () => {
 
   it("uz defines exactly the same keys as en", () => {
     expect(keyPaths(uz as Tree)).toEqual(base);
+  });
+
+  it("contains no dotted keys in en, ru, or uz (use-intl 4.x INVALID_KEY guard)", () => {
+    expect(dottedKeys(en as Tree)).toEqual([]);
+    expect(dottedKeys(ru as Tree)).toEqual([]);
+    expect(dottedKeys(uz as Tree)).toEqual([]);
   });
 });

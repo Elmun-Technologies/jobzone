@@ -20,15 +20,25 @@ export {
 } from "./resume-draft";
 
 function yearOf(v: unknown): number | null {
-  if (typeof v !== "string") return null;
+  if (typeof v !== "string" || !v) return null;
+  const iso = /^(\d{4})/.exec(v.trim());
+  if (iso) {
+    const y = Number(iso[1]);
+    return Number.isInteger(y) ? y : null;
+  }
   const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d.getFullYear();
+  return Number.isNaN(d.getTime()) ? null : d.getUTCFullYear();
 }
 
 function monthOf(v: unknown): number | null {
-  if (typeof v !== "string") return null;
+  if (typeof v !== "string" || !v) return null;
+  const iso = /^\d{4}-(\d{2})/.exec(v.trim());
+  if (iso) {
+    const m = Number(iso[1]);
+    return m >= 1 && m <= 12 ? m : null;
+  }
   const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d.getMonth() + 1;
+  return Number.isNaN(d.getTime()) ? null : d.getUTCMonth() + 1;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -40,24 +50,56 @@ export async function getMyResume(): Promise<ResumeDraft> {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) {
+      throw new Error("Resume auth check failed", { cause: authError });
+    }
     if (!user) return EMPTY_RESUME;
-    
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, phone, languages, summary, summary_ai_generated, desired_positions, desired_region, desired_district, city, experience_level")
-      .eq("id", user.id)
-      .maybeSingle();
-    
-    const r = (profile ?? {}) as Record<string, unknown>;
 
-    const { data: eduRows } = await supabase
-      .from("educations")
-      .select("id, school, degree, field, start_date, end_date, is_current")
-      .eq("profile_id", user.id)
-      .order("end_date", { ascending: false, nullsFirst: false });
-    
-    const educations: EducationEntry[] = (eduRows ?? []).map((e) => {
+    const [profileRes, eduRes, expRes, certRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "full_name, headline, phone, languages, summary, summary_ai_generated, desired_positions, desired_region, desired_district, city, experience_level, desired_pay_min, desired_pay_currency",
+        )
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("educations")
+        .select("id, school, degree, field, start_date, end_date, is_current")
+        .eq("profile_id", user.id)
+        .order("end_date", { ascending: false, nullsFirst: true }),
+      supabase
+        .from("experiences")
+        .select(
+          "id, title, company_name, start_date, end_date, is_current, description",
+        )
+        .eq("profile_id", user.id)
+        .order("end_date", { ascending: false, nullsFirst: true }),
+      supabase
+        .from("certifications")
+        .select("id, name, issuer, issued_date, expiry_date")
+        .eq("profile_id", user.id)
+        .order("issued_date", { ascending: false, nullsFirst: false }),
+    ]);
+
+    if (profileRes.error) {
+      throw new Error("Profile query failed", { cause: profileRes.error });
+    }
+    if (eduRes.error) {
+      throw new Error("Educations query failed", { cause: eduRes.error });
+    }
+    if (expRes.error) {
+      throw new Error("Experiences query failed", { cause: expRes.error });
+    }
+    if (certRes.error) {
+      throw new Error("Certifications query failed", { cause: certRes.error });
+    }
+
+    const r = (profileRes.data ?? {}) as Record<string, unknown>;
+
+    const educations: EducationEntry[] = (eduRes.data ?? []).map((e) => {
       const row = e as Record<string, unknown>;
       return {
         id: str(row.id) || undefined,
@@ -66,16 +108,11 @@ export async function getMyResume(): Promise<ResumeDraft> {
         field: str(row.field),
         startYear: yearOf(row.start_date),
         endYear: yearOf(row.end_date),
+        current: row.is_current === true,
       };
     });
 
-    const { data: expRows } = await supabase
-      .from("experiences")
-      .select("id, title, company_name, start_date, end_date, is_current, description")
-      .eq("profile_id", user.id)
-      .order("end_date", { ascending: false, nullsFirst: false });
-    
-    const experiences: ExperienceEntry[] = (expRows ?? []).map((e) => {
+    const experiences: ExperienceEntry[] = (expRes.data ?? []).map((e) => {
       const row = e as Record<string, unknown>;
       return {
         id: str(row.id) || undefined,
@@ -90,41 +127,70 @@ export async function getMyResume(): Promise<ResumeDraft> {
       };
     });
 
-    const { data: certRows } = await supabase
-      .from("certifications")
-      .select("id, name, issuer, issued_date")
-      .eq("profile_id", user.id)
-      .order("issued_date", { ascending: false, nullsFirst: false });
-    
-    const certificates: CertificateEntry[] = (certRows ?? []).map((c) => {
+    const certificates: CertificateEntry[] = (certRes.data ?? []).map((c) => {
       const row = c as Record<string, unknown>;
       return {
         id: str(row.id) || undefined,
         name: str(row.name),
         organization: str(row.issuer),
-        issueDate: row.issued_date ? new Date(row.issued_date as string) : null,
+        issuedYear: yearOf(row.issued_date),
+        expiryYear: yearOf(row.expiry_date),
       };
     });
 
+    const rawPositions = Array.isArray(r.desired_positions)
+      ? (r.desired_positions as unknown[])
+          .filter((p): p is string => typeof p === "string" && p.trim() !== "")
+          .map((p) => p.trim())
+      : [];
+    const headline = str(r.headline).trim();
+    const positions =
+      rawPositions.length > 0 ? rawPositions : headline ? [headline] : [];
+
+    const region = str(r.desired_region).trim() || null;
+    const district = str(r.desired_district).trim() || null;
+    const legacyCity = str(r.city).trim() || null;
+    const city = district ?? (!region ? legacyCity : null);
+
+    const summary = str(r.summary);
+    const experienceLevel = str(r.experience_level);
+    const languages =
+      r.languages &&
+      typeof r.languages === "object" &&
+      !Array.isArray(r.languages)
+        ? (r.languages as Record<string, string>)
+        : {};
+
+    const resumeExists =
+      positions.length > 0 ||
+      summary.trim() !== "" ||
+      experienceLevel !== "" ||
+      experiences.length > 0 ||
+      educations.length > 0 ||
+      certificates.length > 0;
+
     return {
-      positions: Array.isArray(r.desired_positions) ? (r.desired_positions as string[]) : [],
+      positions,
       fullName: str(r.full_name),
-      region: str(r.desired_region) || null,
-      city: str(r.desired_district) || str(r.desired_region) || str(r.city) || null,
-      experienceLevel: str(r.experience_level),
+      region,
+      city,
+      experienceLevel,
       phone: str(r.phone),
-      expectedSalary: r.desired_pay_min != null ? String(r.desired_pay_min) : "",
-      currency: str(r.desired_pay_currency) || "UZS",
-      summary: str(r.summary),
+      expectedSalary:
+        typeof r.desired_pay_min === "number" && r.desired_pay_min > 0
+          ? String(r.desired_pay_min)
+          : "",
+      currency: str(r.desired_pay_currency) === "USD" ? "USD" : "UZS",
+      summary,
       summaryAiGenerated: r.summary_ai_generated === true,
-      languages: (r.languages as Record<string, string>) ?? {},
+      languages,
       experiences,
       educations,
       certificates,
-      resumeExists: true,
+      resumeExists,
     };
   } catch (e) {
-    console.error("getMyResume error:", e);
-    return EMPTY_RESUME;
+    console.error("Failed to read user resume:", e);
+    throw new Error("Resume unavailable", { cause: e });
   }
 }

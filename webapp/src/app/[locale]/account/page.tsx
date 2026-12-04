@@ -67,7 +67,7 @@ function resumeReadiness(r: ResumeDraft): {
   pct: number;
 } {
   const checks = [
-    Boolean(r.fullName && r.positions.length > 0 && r.city),
+    Boolean(r.fullName && r.positions.length > 0 && (r.city || r.region)),
     Boolean(r.summary),
     r.experiences.length > 0 || Boolean(r.experienceLevel),
     r.educations.length > 0,

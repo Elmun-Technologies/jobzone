@@ -81,6 +81,24 @@ Deno.serve(async (req) => {
     p_meta: {},
   });
 
+  // Best-effort purge of caller-owned Storage objects (`${userId}/...`) across
+  // user-prefixed buckets (`0006` + `0077`) before cascading `auth.users` deletion.
+  for (const bucket of ["avatars", "intro-videos", "resumes", "certificates"]) {
+    try {
+      const { data: files } = await asService.storage.from(bucket).list(userId, { limit: 200 });
+      if (files && files.length > 0) {
+        const paths = files
+          .filter((f) => typeof f.name === "string" && f.name.length > 0)
+          .map((f) => `${userId}/${f.name}`);
+        if (paths.length > 0) {
+          await asService.storage.from(bucket).remove(paths);
+        }
+      }
+    } catch {
+      // Non-fatal: missing bucket or storage lag must never block account deletion.
+    }
+  }
+
   const { error: delErr } = await asService.auth.admin.deleteUser(userId);
   if (delErr) {
     return json({ ok: false, error: "delete_failed", detail: delErr.message }, 500);

@@ -26,15 +26,21 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   push_reviews: true,
 };
 
+export type TokenEmailPrefsLookup =
+  | { status: "ok"; prefs: EmailPrefs }
+  | { status: "invalid" }
+  | { status: "unavailable" };
+
 const COLUMNS =
   "push_messages, push_application, push_job_match, push_reviews, " +
   "email_messages, email_application, email_job_match, email_reviews, email_marketing";
 
 /**
  * The signed-in user's notification preferences. The row is provisioned at
- * signup (handle_new_user), but a missing row must not blank the form — the
- * defaults below mirror the column defaults, so the switches show what the
- * backend would actually do.
+ * signup (handle_new_user), so a genuinely missing row (`!error && !data`)
+ * falls back to column defaults. Query/network failures MUST throw rather than
+ * returning defaults — otherwise `/account/settings` renders every default
+ * switch ON and a subsequent Save overwrites the user's real opt-outs.
  */
 export async function getNotificationPrefs(): Promise<NotificationPrefs> {
   if (!hasSupabase()) return DEFAULT_NOTIFICATION_PREFS;
@@ -42,14 +48,17 @@ export async function getNotificationPrefs(): Promise<NotificationPrefs> {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) throw authError;
     if (!user) return DEFAULT_NOTIFICATION_PREFS;
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("notification_settings")
       .select(COLUMNS)
       .eq("profile_id", user.id)
       .maybeSingle();
+    if (error) throw error;
     if (!data) return DEFAULT_NOTIFICATION_PREFS;
 
     // The generated select-string typing can't narrow a runtime column list,
@@ -68,20 +77,21 @@ export async function getNotificationPrefs(): Promise<NotificationPrefs> {
     };
   } catch (e) {
     console.error("getNotificationPrefs failed", e);
-    return DEFAULT_NOTIFICATION_PREFS;
+    throw new Error("Notification preferences unavailable", { cause: e });
   }
 }
 
 /**
- * Reads the preferences behind an unsubscribe token — the recipient of an
- * email is signed out by definition, so the token is the authorization. Uses a
- * cookie-free anon client; `email_prefs_by_token` is a SECURITY DEFINER RPC
- * that returns switches only, never the address or the profile id.
+ * Distinguishes three outcomes for an emailed unsubscribe token:
+ *  - `ok`: valid token, current switches loaded;
+ *  - `invalid`: RPC succeeded and returned null (unknown/revoked token);
+ *  - `unavailable`: transient backend failure — keep the form actionable so
+ *    the user can still submit once connectivity recovers.
  */
-export async function getEmailPrefsByToken(
+export async function lookupEmailPrefsByToken(
   token: string,
-): Promise<EmailPrefs | null> {
-  if (!hasSupabase()) return null;
+): Promise<TokenEmailPrefsLookup> {
+  if (!hasSupabase()) return { status: "unavailable" };
   try {
     const supabase = createSupabaseClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -91,10 +101,21 @@ export async function getEmailPrefsByToken(
     const { data, error } = await supabase.rpc("email_prefs_by_token", {
       p_token: token,
     });
-    if (error || !data) return null;
-    return toEmailPrefs(data);
+    if (error) {
+      console.error("lookupEmailPrefsByToken failed", error.message);
+      return { status: "unavailable" };
+    }
+    if (!data) return { status: "invalid" };
+    return { status: "ok", prefs: toEmailPrefs(data) };
   } catch (e) {
-    console.error("getEmailPrefsByToken failed", e);
-    return null;
+    console.error("lookupEmailPrefsByToken failed", e);
+    return { status: "unavailable" };
   }
+}
+
+export async function getEmailPrefsByToken(
+  token: string,
+): Promise<EmailPrefs | null> {
+  const res = await lookupEmailPrefsByToken(token);
+  return res.status === "ok" ? res.prefs : null;
 }

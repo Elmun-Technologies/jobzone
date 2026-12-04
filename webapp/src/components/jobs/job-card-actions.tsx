@@ -4,8 +4,12 @@ import { Archive, Bookmark, Check, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
-import { useSavedJob } from "@/components/jobs/saved-jobs-provider";
+import {
+  useSavedJob,
+  useSetSavedJob,
+} from "@/components/jobs/saved-jobs-provider";
 import { toast } from "@/components/ui/toast";
+import { useRouter } from "@/i18n/navigation";
 import { toggleBookmark } from "@/lib/actions/bookmark";
 import { toggleDismiss } from "@/lib/actions/dismiss";
 import { cn } from "@/lib/utils";
@@ -14,9 +18,10 @@ const iconButton =
   "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60";
 
 /**
- * Compact share + save controls overlaid on a job card. Lives inside the card's
- * `<Link>`, so every handler cancels the click so the actions never navigate.
- * Bookmarking is optimistic and bounces a signed-out user to sign-in.
+ * Compact share + save + archive controls overlaid on a job card. Lives inside
+ * the card's `<Link>`, so every handler cancels the click so the actions never
+ * navigate. Bookmarking and archiving are optimistic with rollback + error
+ * toast on failure, and bounce a signed-out user to sign-in.
  */
 export function JobCardActions({
   jobId,
@@ -32,10 +37,9 @@ export function JobCardActions({
   const tb = useTranslations("bookmarks");
   const tc = useTranslations("common");
   const locale = useLocale();
-  // Same split as BookmarkButton: `initialSaved` is the server's answer where
-  // it has one, the provider supplies it on pages that must stay cacheable,
-  // and a tap wins over both from then on.
+  const router = useRouter();
   const hydrated = useSavedJob(jobId);
+  const syncSavedJob = useSetSavedJob();
   const [saved, setSaved] = useState(initialSaved);
   const [touched, setTouched] = useState(false);
   const shown = touched || hydrated === null ? saved : initialSaved || hydrated;
@@ -51,40 +55,57 @@ export function JobCardActions({
 
   function onBookmark(event: React.MouseEvent) {
     cancel(event);
+    const previous = shown;
     setTouched(true);
-    setSaved(!shown);
+    setSaved(!previous);
     startTransition(async () => {
-      const result = await toggleBookmark(jobId);
-      if (result.signedOut) {
-        setSaved(false);
-        // Return them to the page they were on after sign-in (so the save is a
-        // click away), rather than dropping them on /account.
-        const next = encodeURIComponent(window.location.pathname);
-        window.location.href = `/${locale}/sign-in?next=${next}`;
-        return;
+      try {
+        const result = await toggleBookmark(jobId, previous);
+        if (result.signedOut) {
+          setSaved(false);
+          const next = encodeURIComponent(window.location.pathname);
+          window.location.href = `/${locale}/sign-in?next=${next}`;
+          return;
+        }
+        setSaved(result.saved);
+        if (result.error) {
+          toast({ title: tc("error"), variant: "error" });
+          return;
+        }
+        syncSavedJob(jobId, result.saved);
+        if (initialSaved && !result.saved) {
+          router.refresh();
+        }
+      } catch {
+        setSaved(previous);
+        toast({ title: tc("error"), variant: "error" });
       }
-      // `result.saved` is the server's truth either way, so a failed write
-      // snaps the icon back instead of leaving a filled bookmark on a job
-      // that was never saved. Say so too — silently reverting looks like a
-      // misfired tap.
-      setSaved(result.saved);
-      if (result.error) toast({ title: tc("error"), variant: "error" });
     });
   }
 
   function onDismiss(event: React.MouseEvent) {
     cancel(event);
-    setDismissed((d) => !d);
+    const previous = dismissed;
+    setDismissed(!previous);
     startDismissTransition(async () => {
-      const result = await toggleDismiss(jobId);
-      if (result.signedOut) {
-        setDismissed(false);
-        const next = encodeURIComponent(window.location.pathname);
-        window.location.href = `/${locale}/sign-in?next=${next}`;
-        return;
+      try {
+        const result = await toggleDismiss(jobId, previous);
+        if (result.signedOut) {
+          setDismissed(false);
+          const next = encodeURIComponent(window.location.pathname);
+          window.location.href = `/${locale}/sign-in?next=${next}`;
+          return;
+        }
+        setDismissed(result.dismissed);
+        if (result.error) {
+          toast({ title: tc("error"), variant: "error" });
+          return;
+        }
+        router.refresh();
+      } catch {
+        setDismissed(previous);
+        toast({ title: tc("error"), variant: "error" });
       }
-      setDismissed(result.dismissed);
-      if (result.error) toast({ title: tc("error"), variant: "error" });
     });
   }
 
@@ -128,10 +149,11 @@ export function JobCardActions({
         disabled={pending}
         aria-pressed={shown}
         aria-label={shown ? tb("saved") : tb("save")}
-        className={cn(iconButton, shown && "text-primary hover:text-primary")}
+        className={cn(
+          iconButton,
+          shown && "text-primary-ink hover:text-primary-ink",
+        )}
       >
-        {/* Keyed so the pop replays on each toggle, and only after a tap —
-            see BookmarkButton for why the provider's fill must stay silent. */}
         <Bookmark
           key={touched ? `saved-${shown}` : "initial"}
           className={cn("size-4", touched && "tap-pop")}

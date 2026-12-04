@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +8,7 @@ import '../../jobs/data/jobs_repository_impl.dart';
 import '../../jobs/data/mock_jobs.dart';
 import '../../jobs/domain/job.dart';
 import '../domain/application.dart';
+import 'application_job_resolution.dart';
 
 // Offline-mode store so applications persist across navigation without a backend.
 final List<Application> _offlineStore = [];
@@ -45,27 +45,15 @@ class ApplicationsRepository {
         .eq('applicant_id', uid)
         .order('applied_at', ascending: false);
 
-    final jobs = await _ref
-        .read(jobsRepositoryProvider)
-        .byIds(rows.map((r) => r['job_id'] as String));
-    final jobById = {for (final j in jobs) j.id: j};
-
-    // byIds() reads job_feed, which only carries open, unexpired vacancies.
-    // Dropping the rows it can't resolve silently deleted an application the
-    // moment its job closed or expired — including from the Archive tab, and
-    // including for someone who was HIRED for that now-filled position. The
-    // web has read `my_applied_jobs` (0048) since it hit the same bug; this
-    // brings mobile onto the same view.
-    final missing = rows
-        .map((r) => r['job_id'] as String)
-        .where((id) => !jobById.containsKey(id))
-        .toSet();
-    if (missing.isNotEmpty) {
-      jobById.addAll(await _closedJobsByIds(missing));
-    }
+    final jobIds = rows.map((r) => r['job_id'] as String).toList();
+    final jobs = await _ref.read(jobsRepositoryProvider).byIds(jobIds);
+    final jobById = await resolveApplicationJobs(
+      jobIds: jobIds,
+      visibleJobs: {for (final job in jobs) job.id: job},
+      loadUnavailableJobs: _closedJobsByIds,
+    );
 
     return rows
-        .where((r) => jobById.containsKey(r['job_id']))
         .map<Application>(
           (r) => Application(
             id: r['id'] as String,
@@ -105,12 +93,12 @@ class ApplicationsRepository {
 
     final jobId = row['job_id'] as String;
     final jobs = await _ref.read(jobsRepositoryProvider).byIds([jobId]);
-    // Same closed-job fallback as myApplications: a push notification about an
-    // application whose vacancy has since closed must still open its screen.
-    final job = jobs.isNotEmpty
-        ? jobs.first
-        : (await _closedJobsByIds({jobId}))[jobId];
-    if (job == null) return null;
+    final resolved = await resolveApplicationJobs(
+      jobIds: [jobId],
+      visibleJobs: {for (final job in jobs) job.id: job},
+      loadUnavailableJobs: _closedJobsByIds,
+    );
+    final job = resolved[jobId]!;
 
     return Application(
       id: row['id'] as String,
@@ -134,27 +122,13 @@ class ApplicationsRepository {
   /// anyway.
   Future<Map<String, Job>> _closedJobsByIds(Set<String> ids) async {
     if (ids.isEmpty) return const {};
-    try {
-      final rows = await _client
-          .from('my_applied_jobs')
-          .select('id, title, status, company_name')
-          .inFilter('id', ids.toList());
-      return {
-        for (final r in rows as List)
-          (r['id'] as String): Job(
-            id: r['id'] as String,
-            title: (r['title'] ?? '') as String,
-            companyId: '',
-            companyName: (r['company_name'] ?? '') as String,
-            status: (r['status'] ?? 'closed') as String,
-          ),
-      };
-    } catch (e) {
-      // A DB behind on 0048 has no such view. Degrade to the old behaviour
-      // (the row is dropped) rather than failing the whole list.
-      if (kDebugMode) debugPrint('my_applied_jobs lookup failed: $e');
-      return const {};
-    }
+    final rows = await _client
+        .from('my_applied_jobs')
+        .select('id, title, status, company_name')
+        .inFilter('id', ids.toList());
+    return {
+      for (final row in rows) (row['id'] as String): unavailableAppliedJob(row),
+    };
   }
 
   Future<void> apply({

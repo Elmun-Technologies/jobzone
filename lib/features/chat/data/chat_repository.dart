@@ -70,22 +70,29 @@ class ChatRepository {
     final lastReadAt = DateTime.tryParse('${mine?['last_read_at']}');
     final convo = await client
         .from('conversations')
-        .select('last_message_at, messages(content, created_at, sender_id)')
+        .select(
+          'last_message_at, messages(content, created_at, sender_id, deleted_at)',
+        )
         .eq('id', id)
         .maybeSingle();
     String? lastText;
     DateTime? lastAt;
     var unread = 0;
-    final msgs = convo?['messages'];
-    if (msgs is List && msgs.isNotEmpty) {
-      msgs.sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
-      lastText = msgs.first['content'] as String?;
-      lastAt = DateTime.tryParse('${msgs.first['created_at']}')?.toLocal();
-      for (final m in msgs) {
-        if (m['sender_id'] == uid) continue;
-        final createdAt = DateTime.tryParse('${m['created_at']}');
-        if (createdAt == null) continue;
-        if (lastReadAt == null || createdAt.isAfter(lastReadAt)) unread++;
+    final rawMsgs = convo?['messages'];
+    if (rawMsgs is List && rawMsgs.isNotEmpty) {
+      final msgs = rawMsgs.where((m) => m['deleted_at'] == null).toList();
+      if (msgs.isNotEmpty) {
+        msgs.sort(
+          (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+        );
+        lastText = msgs.first['content'] as String?;
+        lastAt = DateTime.tryParse('${msgs.first['created_at']}')?.toLocal();
+        for (final m in msgs) {
+          if (m['sender_id'] == uid) continue;
+          final createdAt = DateTime.tryParse('${m['created_at']}');
+          if (createdAt == null) continue;
+          if (lastReadAt == null || createdAt.isAfter(lastReadAt)) unread++;
+        }
       }
     }
     return Conversation(
@@ -108,7 +115,12 @@ class ChatRepository {
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
         .order('created_at')
-        .map((rows) => rows.map((r) => Message.fromMap(r, uid)).toList());
+        .map(
+          (rows) => rows
+              .where((r) => r['deleted_at'] == null)
+              .map((r) => Message.fromMap(r, uid))
+              .toList(),
+        );
   }
 
   Future<void> sendMessage({
@@ -122,7 +134,7 @@ class ChatRepository {
       return;
     }
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
     await _ref.read(supabaseClientProvider).from('messages').insert({
       'conversation_id': conversationId,
       'sender_id': uid,

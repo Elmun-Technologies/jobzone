@@ -73,6 +73,8 @@ export function AvatarUpload({ current }: { current: string | null }) {
       }
       setUrl(publicUrl);
       toast({ title: t("photoSaved"), variant: "success" });
+    } catch {
+      toast({ title: t("photoFailed"), variant: "error" });
     } finally {
       setBusy(false);
     }

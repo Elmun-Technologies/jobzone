@@ -1,6 +1,10 @@
 "use server";
 
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface InviteState {
   ok?: boolean;
@@ -8,15 +12,21 @@ export interface InviteState {
 }
 
 /**
- * Invite a recommended candidate to a job. The `invite_candidate` RPC (0050) is
- * gated to the job owner and notifies the candidate about the vacancy
- * (idempotent per job + candidate), so this action just forwards the call.
+ * Invite a recommended candidate to a job. The `invite_candidate` RPC
+ * (`0050`/`0079`/`0097`) is gated to the job owner, validates that the vacancy
+ * is open/unblocked and the candidate is active, and notifies the candidate
+ * idempotently per `(job, candidate)`.
  */
 export async function inviteCandidate(
   jobId: string,
   candidateId: string,
 ): Promise<InviteState> {
-  if (!jobId || !candidateId) return { error: true };
+  if (!UUID_RE.test(jobId) || !UUID_RE.test(candidateId)) {
+    return { error: true };
+  }
+  if (!hasSupabase()) {
+    return { ok: true };
+  }
   try {
     const supabase = await createClient();
     const { error } = await supabase.rpc("invite_candidate", {

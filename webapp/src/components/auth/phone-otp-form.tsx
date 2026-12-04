@@ -8,15 +8,28 @@ import { buttonVariants } from "@/components/ui/button";
 import { safeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { toE164 } from "@/lib/uz-phone";
 
 import { FormError } from "./auth-fields";
 
 const inputClass =
   "h-11 w-full rounded-lg border border-border bg-background px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** "+998 90 123 45 67" -> "+998901234567"; assumes a leading "+" (required below). */
-function normalizePhone(raw: string): string {
-  return raw.replace(/[^\d+]/g, "");
+/**
+ * Normalize Uzbek local formats ("90 123 45 67", "8 90 123 45 67",
+ * "998 90 123 45 67") to "+998901234567" automatically, while still accepting
+ * international E.164 numbers ("+7...", "+1..."). Returns null when invalid.
+ */
+export function normalizeOtpPhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!trimmed.startsWith("+")) {
+    const uz = toE164(trimmed);
+    if (uz) return uz;
+  }
+  const cleaned = trimmed.replace(/(?!^\+)[^\d]/g, "");
+  if (!/^\+\d{8,15}$/.test(cleaned)) return null;
+  return cleaned;
 }
 
 /**
@@ -39,8 +52,8 @@ export function PhoneOtpForm({ next }: { next?: string }) {
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
-    const normalized = normalizePhone(phone);
-    if (!normalized.startsWith("+") || normalized.length < 8) {
+    const normalized = normalizeOtpPhone(phone);
+    if (!normalized) {
       setError(t("errPhoneInvalid"));
       return;
     }
@@ -65,16 +78,21 @@ export function PhoneOtpForm({ next }: { next?: string }) {
 
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
+    const cleanCode = code.replace(/\D/g, "");
+    if (cleanCode.length < 4) {
+      setError(t("errCodeInvalid"));
+      return;
+    }
     setPending(true);
     setError(undefined);
     const supabase = createClient();
     const { error: verifyError } = await supabase.auth.verifyOtp({
       phone,
-      token: code,
+      token: cleanCode,
       type: "sms",
     });
-    setPending(false);
     if (verifyError) {
+      setPending(false);
       console.error("phone OTP verify failed", verifyError);
       // 403 = genuinely wrong/expired code; anything else is operational
       // (rate limit, config) — show the real reason.
@@ -85,6 +103,13 @@ export function PhoneOtpForm({ next }: { next?: string }) {
       );
       return;
     }
+    // Belt-and-suspenders alongside `on_auth_user_updated_sync`: stamp
+    // `profiles.phone_verified_at` on the freshly minted session.
+    await supabase.rpc("confirm_phone").then(
+      () => undefined,
+      () => undefined,
+    );
+    setPending(false);
     router.push(safeNext(next, `/${locale}/account`));
     router.refresh();
   }

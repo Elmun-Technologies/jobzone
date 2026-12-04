@@ -23,13 +23,22 @@ class CvRepository {
   bool get _online => Env.hasSupabase;
   String? get _uid => _ref.read(supabaseClientProvider).auth.currentUser?.id;
 
+  String _requireUid() {
+    final uid = _uid;
+    if (uid == null) throw StateError('Not authenticated');
+    return uid;
+  }
+
   // --- Experiences ---------------------------------------------------------
   Future<List<Experience>> experiences() async {
     if (!_online) return List.unmodifiable(_offline.experiences);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('experiences')
         .select()
+        .eq('profile_id', uid)
         .order('start_date', ascending: false);
     return (rows as List)
         .map((e) => Experience.fromMap(e as Map<String, dynamic>))
@@ -48,10 +57,13 @@ class CvRepository {
   // --- Educations ----------------------------------------------------------
   Future<List<Education>> educations() async {
     if (!_online) return List.unmodifiable(_offline.educations);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('educations')
         .select()
+        .eq('profile_id', uid)
         .order('start_date', ascending: false);
     return (rows as List)
         .map((e) => Education.fromMap(e as Map<String, dynamic>))
@@ -70,10 +82,13 @@ class CvRepository {
   // --- Projects ------------------------------------------------------------
   Future<List<Project>> projects() async {
     if (!_online) return List.unmodifiable(_offline.projects);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('projects')
         .select()
+        .eq('profile_id', uid)
         .order('start_date', ascending: false);
     return (rows as List)
         .map((e) => Project.fromMap(e as Map<String, dynamic>))
@@ -92,10 +107,13 @@ class CvRepository {
   // --- Certifications ------------------------------------------------------
   Future<List<Certification>> certifications() async {
     if (!_online) return List.unmodifiable(_offline.certifications);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('certifications')
         .select()
+        .eq('profile_id', uid)
         .order('issued_date', ascending: false);
     return (rows as List)
         .map((e) => Certification.fromMap(e as Map<String, dynamic>))
@@ -114,11 +132,13 @@ class CvRepository {
   /// strand the entry in the list forever.
   Future<void> deleteCertification(String id) async {
     if (_online) {
+      final uid = _requireUid();
       final client = _ref.read(supabaseClientProvider);
       final row = await client
           .from('certifications')
           .select('file_path')
           .eq('id', id)
+          .eq('profile_id', uid)
           .maybeSingle();
       final path = row?['file_path'] as String?;
       if (path != null && path.isNotEmpty) {
@@ -133,15 +153,14 @@ class CvRepository {
   }
 
   /// Uploads a scanned certificate and returns its storage key, or null
-  /// offline / signed out. Named like the résumé upload it mirrors.
+  /// offline. Throws when online without an authenticated session.
   Future<String?> uploadCertificateFile({
     required String fileName,
     required Uint8List bytes,
     required String mimeType,
   }) async {
     if (!_online) return 'offline/$fileName';
-    final uid = _uid;
-    if (uid == null) return null;
+    final uid = _requireUid();
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$fileName';
     await _ref
         .read(supabaseClientProvider)
@@ -189,10 +208,13 @@ class CvRepository {
   // --- Volunteer -----------------------------------------------------------
   Future<List<Volunteer>> volunteer() async {
     if (!_online) return List.unmodifiable(_offline.volunteer);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('volunteer_experiences')
         .select()
+        .eq('profile_id', uid)
         .order('start_date', ascending: false);
     return (rows as List)
         .map((e) => Volunteer.fromMap(e as Map<String, dynamic>))
@@ -215,10 +237,13 @@ class CvRepository {
   // --- Awards --------------------------------------------------------------
   Future<List<Award>> awards() async {
     if (!_online) return List.unmodifiable(_offline.awards);
+    final uid = _uid;
+    if (uid == null) return const [];
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('awards')
         .select()
+        .eq('profile_id', uid)
         .order('date', ascending: false);
     return (rows as List)
         .map((e) => Award.fromMap(e as Map<String, dynamic>))
@@ -247,8 +272,7 @@ class CvRepository {
         ..bio = bio;
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     await _ref
         .read(supabaseClientProvider)
         .from('profiles')
@@ -284,8 +308,7 @@ class CvRepository {
       }
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     String? avatarUrl;
     if (avatarBytes != null) {
@@ -304,25 +327,9 @@ class CvRepository {
     }
     await client
         .from('profiles')
-        // `city`/`country` are null-aware; `full_name`/`phone` are not.
-        //
-        // The Personal Information screen — the only caller — has no city or
-        // country input and passes neither, so writing them unconditionally
-        // NULLed both on every save. That silently erased the location the
-        // seeker set during onboarding, which no mobile screen can re-enter,
-        // and which feeds the city term in recommended_jobs() (0051).
-        //
-        // `phone` stays unconditional because that screen passes null on
-        // purpose to clear the field.
         .update({
           'full_name': fullName,
           'phone': phone,
-          // `?` (omit when null), like avatar_url: the Personal Information
-          // screen has no city/country inputs and never passes them, so
-          // writing them unconditionally set both to NULL on every save.
-          // The city is collected once during onboarding and nowhere else,
-          // so that loss was permanent — the location row simply vanished
-          // from the profile and the worker card.
           'city': ?city,
           'country': ?country,
           'avatar_url': ?avatarUrl,
@@ -331,13 +338,6 @@ class CvRepository {
   }
 
   /// Writes only the About fields the résumé parser actually extracted.
-  ///
-  /// Distinct from [saveAbout] on purpose: there, a null means *the user
-  /// cleared this field*, which is exactly right for the About edit form.
-  /// The AI autofill path has the opposite meaning — a null is *the parser
-  /// did not find this* — so routing it through saveAbout let a PDF that
-  /// yielded a summary but no name blank out `full_name`. That also broke
-  /// one-tap apply, which gates on the name being non-empty.
   Future<void> mergeAbout({
     String? fullName,
     String? headline,
@@ -355,8 +355,7 @@ class CvRepository {
       }
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final values = <String, dynamic>{
       if ((fullName ?? '').trim().isNotEmpty) 'full_name': fullName,
       if ((headline ?? '').trim().isNotEmpty) 'headline': headline,
@@ -375,8 +374,7 @@ class CvRepository {
       offlineProfile.isOpenToWork = value;
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     await _ref
         .read(supabaseClientProvider)
         .from('profiles')
@@ -395,8 +393,7 @@ class CvRepository {
         ..isOpenToWork = openToWork;
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     await _ref
         .read(supabaseClientProvider)
         .from('profiles')
@@ -433,8 +430,7 @@ class CvRepository {
       _offline.contact = info;
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     await _ref.read(supabaseClientProvider).from('contact_info').upsert({
       'profile_id': uid,
       ...info.toMap(),
@@ -461,7 +457,8 @@ class CvRepository {
   }
 
   /// Replaces the user's skill set: ensures each name exists in `skills`,
-  /// then rewrites the `profile_skills` join.
+  /// upserts the desired `(profile_id, skill_id)` rows first so an interrupted
+  /// network call never wipes existing skills, then removes unselected rows.
   Future<void> setSkills(List<String> names) async {
     final cleaned = names
         .map((s) => s.trim())
@@ -473,8 +470,7 @@ class CvRepository {
         ..addAll(cleaned);
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     final ids = <String>[];
     for (final name in cleaned) {
@@ -485,12 +481,21 @@ class CvRepository {
           .single();
       ids.add(row['id'] as String);
     }
-    await client.from('profile_skills').delete().eq('profile_id', uid);
-    if (ids.isNotEmpty) {
-      await client.from('profile_skills').insert([
-        for (final id in ids) {'profile_id': uid, 'skill_id': id},
-      ]);
+    if (ids.isEmpty) {
+      await client.from('profile_skills').delete().eq('profile_id', uid);
+      return;
     }
+    await client.from('profile_skills').upsert(
+      [
+        for (final id in ids) {'profile_id': uid, 'skill_id': id},
+      ],
+      onConflict: 'profile_id,skill_id',
+    );
+    await client
+        .from('profile_skills')
+        .delete()
+        .eq('profile_id', uid)
+        .not('skill_id', 'in', ids);
   }
 
   // --- Resumes -------------------------------------------------------------
@@ -530,8 +535,7 @@ class CvRepository {
       _offline.resumes.insert(0, resume);
       return resume.id;
     }
-    final uid = _uid;
-    if (uid == null) return null;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$fileName';
     await client.storage
@@ -583,20 +587,20 @@ class CvRepository {
       }
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     final row = await client
         .from('resumes')
         .select('file_path, is_default')
         .eq('id', id)
+        .eq('profile_id', uid)
         .maybeSingle();
     if (row == null) return;
     final path = row['file_path'] as String?;
     if (path != null && path.isNotEmpty) {
       await client.storage.from('resumes').remove([path]);
     }
-    await client.from('resumes').delete().eq('id', id);
+    await client.from('resumes').delete().eq('id', id).eq('profile_id', uid);
     if (row['is_default'] == true) {
       final remaining = await client
           .from('resumes')
@@ -610,7 +614,8 @@ class CvRepository {
         await client
             .from('resumes')
             .update({'is_default': true})
-            .eq('id', nextId);
+            .eq('id', nextId)
+            .eq('profile_id', uid);
       }
     }
   }
@@ -631,14 +636,17 @@ class CvRepository {
       ]);
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     await client
         .from('resumes')
         .update({'is_default': false})
         .eq('profile_id', uid);
-    await client.from('resumes').update({'is_default': true}).eq('id', id);
+    await client
+        .from('resumes')
+        .update({'is_default': true})
+        .eq('id', id)
+        .eq('profile_id', uid);
   }
 
   // --- Shared write helpers ------------------------------------------------
@@ -652,13 +660,16 @@ class CvRepository {
       offline();
       return;
     }
-    final uid = _uid;
-    if (uid == null) return;
+    final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
     if (id == null) {
       await client.from(table).insert({'profile_id': uid, ...values});
     } else {
-      await client.from(table).update(values).eq('id', id);
+      await client
+          .from(table)
+          .update(values)
+          .eq('id', id)
+          .eq('profile_id', uid);
     }
   }
 
@@ -667,7 +678,13 @@ class CvRepository {
       offline();
       return;
     }
-    await _ref.read(supabaseClientProvider).from(table).delete().eq('id', id);
+    final uid = _requireUid();
+    await _ref
+        .read(supabaseClientProvider)
+        .from(table)
+        .delete()
+        .eq('id', id)
+        .eq('profile_id', uid);
   }
 }
 

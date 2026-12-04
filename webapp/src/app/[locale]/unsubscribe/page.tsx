@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { UnsubscribeForm } from "@/components/account/unsubscribe-form";
 import { Container } from "@/components/ui/container";
-import { getEmailPrefsByToken } from "@/lib/data/notification-settings";
+import { lookupEmailPrefsByToken } from "@/lib/data/notification-settings";
 import { isUnsubscribeToken, parseScope } from "@/lib/email-scopes";
 
 export async function generateMetadata({
@@ -42,8 +42,12 @@ export default async function UnsubscribePage({
   const raw = Array.isArray(sp.token) ? sp.token[0] : sp.token;
   const token = (raw ?? "").trim();
   const scope = parseScope(Array.isArray(sp.scope) ? sp.scope[0] : sp.scope);
-  const valid = isUnsubscribeToken(token);
-  const prefs = valid ? await getEmailPrefsByToken(token) : null;
+  const validFormat = isUnsubscribeToken(token);
+  const lookup = validFormat
+    ? await lookupEmailPrefsByToken(token)
+    : { status: "invalid" as const };
+  const valid = lookup.status !== "invalid";
+  const prefs = lookup.status === "ok" ? lookup.prefs : null;
 
   return (
     <Container className="max-w-xl py-14">

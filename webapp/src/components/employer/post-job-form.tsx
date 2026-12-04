@@ -310,6 +310,7 @@ export function PostJobForm({
   const categoryRef = useRef<HTMLSelectElement>(null);
   const stepAreaRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
+  const [formVersion, setFormVersion] = useState(0);
   const [titleError, setTitleError] = useState(false);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [aiPending, setAiPending] = useState(false);
@@ -409,6 +410,15 @@ export function PostJobForm({
       );
     }
   }, [state.signedOut, state.noCompany, locale, router, isEdit, editJob]);
+
+  // React resets uncontrolled inputs after a resolved form action, including
+  // an error response. Restore the submitted snapshot and remount the fields so
+  // a failed publish or edit never wipes the employer's work.
+  useEffect(() => {
+    if (!state.error || !submittedFormDataRef.current) return;
+    setRestored(draftFromFormData(submittedFormDataRef.current));
+    setFormVersion((version) => version + 1);
+  }, [state]);
 
   // Re-trigger the step-fade animation on each step change without remounting
   // the (uncontrolled) fields, which would wipe what the user typed.
@@ -610,7 +620,7 @@ export function PostJobForm({
       // Uncontrolled fields only read defaultValue/defaultChecked on mount, so
       // a fresh key forces a remount once the restored draft lands (a moment
       // after the initial paint) — otherwise it would never reach the DOM.
-      key={restored ? "restored" : "initial"}
+      key={`${restored ? "restored" : "initial"}-${formVersion}`}
       ref={formRef}
       action={action}
       onSubmit={() => {
@@ -1060,7 +1070,9 @@ export function PostJobForm({
       ) : null}
       {state.error ? (
         <div className="mt-3">
-          <p className="text-destructive text-sm">{t("errUnknown")}</p>
+          <p role="alert" className="text-destructive text-sm">
+            {t("errUnknown")}
+          </p>
           {state.detail ? (
             <p className="text-muted-foreground mt-1 font-mono text-xs break-words">
               {state.detail}

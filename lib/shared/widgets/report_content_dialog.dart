@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/config/env.dart';
 import '../../design_system/design_system.dart';
 import '../../localization/l10n_extension.dart';
 
@@ -58,19 +59,39 @@ class _ReportDialogState extends State<_ReportDialog> {
     final l = context.l10n;
     if (_reason == null) return;
     setState(() => _submitting = true);
+    if (!Env.hasSupabase) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _done = true;
+      });
+      return;
+    }
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser?.id;
       if (userId == null) throw StateError('no_session');
+      final trimmedDetails = _details.text.trim();
       await client.from('content_reports').insert({
         'reporter_id': userId,
         'target_type': widget.targetType,
         'target_id': widget.targetId,
         'reason': _reason,
-        'details': _details.text.trim().isEmpty ? null : _details.text.trim(),
+        'details': trimmedDetails.isEmpty ? null : trimmedDetails,
       });
       if (!mounted) return;
       setState(() => _done = true);
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      // 23505 = content_reports_open_unique_idx (already reported and still open).
+      if (e.code == '23505') {
+        setState(() => _done = true);
+        return;
+      }
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l.reportError)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _submitting = false);

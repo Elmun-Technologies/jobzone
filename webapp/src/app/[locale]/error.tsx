@@ -7,14 +7,21 @@ import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 
 /** Error boundary for the locale subtree. */
-export default function Error({ reset }: { error: Error; reset: () => void }) {
+export default function Error({
+  unstable_retry,
+}: {
+  error: Error & { digest?: string };
+  unstable_retry: () => void;
+}) {
   const t = useTranslations("common");
   return (
     <Container className="flex flex-col items-center gap-4 py-24 text-center">
-      <p className="text-foreground text-lg font-semibold">{t("error")}</p>
+      <p role="alert" className="text-foreground text-lg font-semibold">
+        {t("error")}
+      </p>
       <button
         type="button"
-        onClick={reset}
+        onClick={unstable_retry}
         className={cn(buttonVariants({ variant: "primary", size: "md" }))}
       >
         {t("retry")}

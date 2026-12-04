@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobCard } from "@/components/jobs/job-card";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { getCurrentUser } from "@/lib/auth/user";
 import { getBookmarkedJobs } from "@/lib/data/bookmarks";
 
 export async function generateMetadata({
@@ -28,6 +30,11 @@ export default async function BookmarksPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/${locale}/sign-in?next=/${locale}/account/bookmarks`);
+  }
+
   const t = await getTranslations("bookmarks");
   const jobs = await getBookmarkedJobs();
 

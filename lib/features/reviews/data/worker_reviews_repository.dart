@@ -27,8 +27,20 @@ class WorkerReviewsRepository {
         : WorkerReputation.fromMap(row);
   }
 
-  /// Upserts the author's review of a worker for a job (one per tuple).
+  /// Upserts the author's review of a worker for a job (one per tuple, or one
+  /// null-job review per `(worker_id, author_id)` enforced by migration 0094).
   Future<void> submit(WorkerReview review) async {
+    if (review.rating < 1 || review.rating > 5) {
+      throw ArgumentError.value(review.rating, 'rating', 'Must be 1..5');
+    }
+    if (review.reliability != null &&
+        (review.reliability! < 1 || review.reliability! > 5)) {
+      throw ArgumentError.value(
+        review.reliability,
+        'reliability',
+        'Must be 1..5',
+      );
+    }
     if (!_live) {
       final list = _offline.putIfAbsent(review.workerId, () => []);
       list.insert(
@@ -48,10 +60,36 @@ class WorkerReviewsRepository {
     }
     final client = _ref.read(supabaseClientProvider);
     final uid = client.auth.currentUser?.id;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
+    final payload = review.toInsert(uid);
+
+    if (review.jobId == null) {
+      final existing = await client
+          .from('worker_reviews')
+          .select('id')
+          .eq('worker_id', review.workerId)
+          .eq('author_id', uid)
+          .isFilter('job_id', null)
+          .maybeSingle();
+      if (existing != null) {
+        await client
+            .from('worker_reviews')
+            .update({
+              'rating': review.rating,
+              'reliability': review.reliability,
+              'body': review.body,
+            })
+            .eq('id', existing['id'] as String)
+            .eq('author_id', uid);
+        return;
+      }
+      await client.from('worker_reviews').insert(payload);
+      return;
+    }
+
     await client
         .from('worker_reviews')
-        .upsert(review.toInsert(uid), onConflict: 'worker_id,author_id,job_id');
+        .upsert(payload, onConflict: 'worker_id,author_id,job_id');
   }
 
   WorkerReputation _reputationFrom(List<WorkerReview> list) {

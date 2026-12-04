@@ -71,9 +71,22 @@ class SavedSearchesPage extends ConsumerWidget {
                         itemBuilder: (_, i) => _SavedSearchCard(
                           item: items[i],
                           onTap: () => _run(context, ref, items[i]),
-                          onDelete: () => ref
-                              .read(savedSearchesControllerProvider.notifier)
-                              .remove(items[i].id),
+                          onDelete: () async {
+                            try {
+                              await ref
+                                  .read(
+                                    savedSearchesControllerProvider.notifier,
+                                  )
+                                  .remove(items[i].id);
+                            } catch (e) {
+                              if (context.mounted) {
+                                showErrorSnack(
+                                  context,
+                                  localizedError(context, e),
+                                );
+                              }
+                            }
+                          },
                         ),
                       ),
               ),

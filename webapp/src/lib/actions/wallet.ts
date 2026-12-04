@@ -1,14 +1,15 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 
 import {
   clickCheckoutUrl,
   paymeCheckoutUrl,
 } from "@/lib/payments/checkout-url";
 import { isValidTopUpAmount, parseTopUpAmount } from "@/lib/payments/topup";
+import { normalizeAppLocale, resolveSafeOrigin } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
 export interface TopUpState {
@@ -21,6 +22,9 @@ function field(formData: FormData, name: string): string {
   return (formData.get(name) ?? "").toString().trim();
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface TopUpOrderRow {
   order_id: string;
   amount_uzs: number;
@@ -29,26 +33,22 @@ interface TopUpOrderRow {
 /**
  * Tops the employer's wallet up through the payment gateway.
  *
- * `create_topup_order` (0085) mints — or re-uses — the pending
+ * `create_topup_order` (0085 / 0095) mints — or re-uses — the pending
  * `wallet_transactions` credit and bounds the amount server-side; the checkout
  * URL then addresses that row exactly as a vacancy order is addressed, and the
  * provider's callback flips it to `completed`, which is what moves the balance.
- * Re-using a same-amount pending row is deliberate: two payment attempts settle
- * the same row, so one intent can never be credited twice.
- *
- * With no merchant ids configured the row is still recorded and the form says
- * "awaiting confirmation" — the finance panel can complete it by hand, which is
- * how the platform ran before the gateways existed.
  */
 export async function payTopUp(
   _prev: TopUpState,
   formData: FormData,
 ): Promise<TopUpState> {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   const companyId = field(formData, "companyId");
   const provider = field(formData, "provider");
   const amount = parseTopUpAmount(field(formData, "amount"));
-  if (!companyId || !isValidTopUpAmount(amount)) return { error: "amount" };
+  if (!UUID_RE.test(companyId) || !isValidTopUpAmount(amount)) {
+    return { error: "amount" };
+  }
 
   const supabase = await createClient();
   const {
@@ -71,7 +71,7 @@ export async function payTopUp(
   }
 
   const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
+  const origin = resolveSafeOrigin(h);
   const returnUrl = `${origin}/${locale}/employer/wallet`;
   const amountUzs = Number(row.amount_uzs);
 
@@ -89,9 +89,6 @@ export async function payTopUp(
       });
     }
   } else if (provider === "rahmat") {
-    // Multicard's hosted checkout URL isn't static — `rahmat-invoice`
-    // authenticates and asks for a fresh one for this order (re-checking
-    // ownership and the amount server-side).
     if (process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1") {
       const { data: inv, error: invErr } = await supabase.functions.invoke<{
         ok: boolean;

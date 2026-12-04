@@ -1,21 +1,24 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Sparkles } from "lucide-react";
-import { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { ReactNode } from "react";
 
 import { Container } from "@/components/ui/container";
+import { Link } from "@/i18n/navigation";
+import { requireEmployer } from "@/lib/auth/require-employer";
 import { getApplicantResume } from "@/lib/data/applicant-resume";
 import { getApplicantForJob } from "@/lib/data/employer-applicants";
-import { 
-  type ApplicantExperience, 
-  type ApplicantEducation 
-} from "@/lib/data/types";
+import { groupNumber } from "@/lib/format";
+
+// This page contains private applicant data and must never be shared via a cache.
+export const dynamic = "force-dynamic";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-3">
+    <section className="space-y-3">
       <h2 className="text-foreground text-lg font-bold">{title}</h2>
       <div>{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -23,13 +26,11 @@ function yearRange(
   start: number | null,
   end: number | null,
   isCurrent: boolean,
-  presentLabel: string,
+  present: string,
 ) {
   if (!start) return "";
-  const s = String(start);
-  if (isCurrent) return `${s} — ${presentLabel}`;
-  if (!end) return s;
-  return `${s} — ${end}`;
+  if (isCurrent) return `${start} — ${present}`;
+  return end ? `${start} — ${end}` : String(start);
 }
 
 export default async function ApplicantPage({
@@ -39,37 +40,58 @@ export default async function ApplicantPage({
 }) {
   const { locale, id, appId } = await params;
   setRequestLocale(locale);
-
-  const t = await getTranslations("resume");
-  // getApplicantForJob takes (jobId, applicationId)
+  await requireEmployer(locale);
+  const t = await getTranslations("employer");
+  const tr = await getTranslations("resume");
   const application = await getApplicantForJob(id, appId);
-  
-  if (!application) return null;
-  
-  // getApplicantResume takes the applicant's profile ID
+  // RLS intentionally makes an inaccessible application indistinguishable from a missing one.
+  if (!application) notFound();
   const resume = await getApplicantResume(application.applicantId);
+  const hasDetails = Boolean(
+    resume.summary ||
+    resume.experiences.length ||
+    resume.educations.length ||
+    resume.certificates.length ||
+    resume.skills.length ||
+    Object.keys(resume.languages).length,
+  );
+  const metadata = [
+    resume.experienceLevel && tr.has(`exp.${resume.experienceLevel}`)
+      ? tr(`exp.${resume.experienceLevel}`)
+      : "",
+    resume.desiredPayMin != null
+      ? `${groupNumber(resume.desiredPayMin)} ${resume.desiredPayCurrency}`
+      : "",
+    application.city ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Container className="py-10">
       <div className="mx-auto max-w-3xl space-y-8">
-        {/* Header */}
+        <Link
+          href={`/employer/jobs/${id}/applicants`}
+          className="text-primary-ink inline-flex text-sm font-medium hover:underline"
+        >
+          ← {t("backToApplicants")}
+        </Link>
         <div>
           <h1 className="text-foreground text-3xl font-bold">
             {application.name}
           </h1>
-          <p className="text-muted-foreground mt-1">
-            {resume.experienceLevel ? t(`exp.${resume.experienceLevel}`) : ""}
-            {resume.desiredPayMin ? ` · ${resume.desiredPayMin} ${resume.desiredPayCurrency}` : ""}
-            {application.city ? ` · ${application.city}` : ""}
-          </p>
+          {metadata ? (
+            <p className="text-muted-foreground mt-1">{metadata}</p>
+          ) : null}
         </div>
-
-        {/* Résumé Summary */}
+        {!hasDetails ? (
+          <p className="text-muted-foreground">{t("noResumeYet")}</p>
+        ) : null}
         {resume.summary ? (
           <Section title={t("aboutMe")}>
             {resume.summaryAiGenerated ? (
               <span className="border-primary/40 text-muted-foreground mb-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
-                <Sparkles className="size-3" /> {t("aiAssisted")}
+                <Sparkles className="size-3" aria-hidden /> {t("aiAssisted")}
               </span>
             ) : null}
             <p className="text-foreground text-sm whitespace-pre-wrap">
@@ -77,16 +99,24 @@ export default async function ApplicantPage({
             </p>
           </Section>
         ) : null}
-
-        {/* Experience */}
-        {resume.experiences.length > 0 ? (
+        {resume.experiences.length ? (
           <Section title={t("workExperience")}>
             <ul className="space-y-6">
-              {resume.experiences.map((e: ApplicantExperience, i: number) => (
+              {resume.experiences.map((e, i) => (
                 <li key={i} className="border-border border-l-2 pl-4">
                   <p className="text-foreground font-semibold">{e.title}</p>
                   <p className="text-muted-foreground text-sm">
-                    {e.companyName} · {yearRange(e.startYear, e.endYear, e.isCurrent, t("present"))}
+                    {[
+                      e.companyName,
+                      yearRange(
+                        e.startYear,
+                        e.endYear,
+                        e.isCurrent,
+                        t("present"),
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                   {e.description ? (
                     <p className="text-foreground mt-2 text-sm whitespace-pre-wrap">
@@ -98,39 +128,92 @@ export default async function ApplicantPage({
             </ul>
           </Section>
         ) : null}
-
-        {/* Education */}
-        {resume.educations.length > 0 ? (
-          <Section title={t("education")}>
+        {resume.educations.length ? (
+          <Section title={t("educationTitle")}>
             <ul className="space-y-6">
-              {resume.educations.map((e: ApplicantEducation, i: number) => (
+              {resume.educations.map((e, i) => (
                 <li key={i} className="border-border border-l-2 pl-4">
                   <p className="text-foreground font-semibold">{e.degree}</p>
                   <p className="text-muted-foreground text-sm">
-                    {e.school} · {yearRange(e.startYear, e.endYear, e.isCurrent, t("present"))}
+                    {[
+                      e.school,
+                      yearRange(
+                        e.startYear,
+                        e.endYear,
+                        e.isCurrent,
+                        t("present"),
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                   {e.field ? (
-                    <p className="text-muted-foreground mt-1 text-sm">{e.field}</p>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                      {e.field}
+                    </p>
                   ) : null}
                 </li>
               ))}
             </ul>
           </Section>
         ) : null}
-
-        {/* Languages */}
-        {Object.keys(resume.languages).length > 0 ? (
+        {resume.certificates.length ? (
+          <Section title={t("certificates")}>
+            <ul className="space-y-4">
+              {resume.certificates.map((c, i) => (
+                <li key={i} className="border-border border-l-2 pl-4">
+                  <p className="text-foreground font-semibold">{c.name}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {[
+                      c.issuer,
+                      c.issuedYear ? `${t("issued")}: ${c.issuedYear}` : "",
+                      c.expiryYear ? `${t("expires")}: ${c.expiryYear}` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {c.fileUrl ? (
+                    <a
+                      href={c.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary-ink text-sm font-medium hover:underline"
+                    >
+                      {t("openCertificate")}
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+        {Object.keys(resume.languages).length ? (
           <Section title={t("languages")}>
-            <div className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-2">
               {Object.entries(resume.languages).map(([code, level]) => (
-                <span
+                <li
                   key={code}
                   className="bg-accent text-foreground rounded-lg px-3 py-1 text-sm font-medium"
                 >
-                  {code.toUpperCase()}: {String(level)}
-                </span>
+                  {tr.has(`lang.${code}`) ? tr(`lang.${code}`) : code}:{" "}
+                  {tr.has(`level.${level}`) ? tr(`level.${level}`) : level}
+                </li>
               ))}
-            </div>
+            </ul>
+          </Section>
+        ) : null}
+        {resume.skills.length ? (
+          <Section title={t("skills")}>
+            <ul className="flex flex-wrap gap-2">
+              {resume.skills.map((skill, i) => (
+                <li
+                  key={`${skill}-${i}`}
+                  className="bg-accent text-foreground rounded-lg px-3 py-1 text-sm font-medium"
+                >
+                  {skill}
+                </li>
+              ))}
+            </ul>
           </Section>
         ) : null}
       </div>

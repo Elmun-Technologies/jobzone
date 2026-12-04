@@ -13,9 +13,16 @@ import { cn } from "@/lib/utils";
 /** Tier picker + Payme/Click pay buttons for a draft vacancy. Selecting a tier
  * sets a hidden field; each pay button submits with its provider, and the
  * server action (payListing) creates the order and redirects to the gateway. */
-export function PayForm({ jobId }: { jobId: string }) {
+export function PayForm({
+  jobId,
+  walletBalanceUzs = 0,
+}: {
+  jobId: string;
+  walletBalanceUzs?: number;
+}) {
   const t = useTranslations("employer.pay");
   const tp = useTranslations("pricing.tiers");
+  const tw = useTranslations("wallet");
   const locale = useLocale();
   const [state, action, pending] = useActionState<PayListingState, FormData>(
     payListing,
@@ -23,6 +30,10 @@ export function PayForm({ jobId }: { jobId: string }) {
   );
   // Default to Brend — the nudge tier.
   const [tier, setTier] = useState<ListingTierCode>("brand");
+  const selectedPriceUzs =
+    LISTING_TIERS.find((item) => item.code === tier)?.priceUzs ?? 0;
+  const canPayFromWallet =
+    selectedPriceUzs > 0 && walletBalanceUzs >= selectedPriceUzs;
 
   return (
     <form action={action}>
@@ -77,11 +88,28 @@ export function PayForm({ jobId }: { jobId: string }) {
 
       {state.error ? (
         <p className="text-destructive mt-4 text-sm">
-          {t(state.error === "unconfigured" ? "unconfigured" : "error")}
+          {state.error === "unconfigured"
+            ? t("unconfigured")
+            : state.error === "insufficientWallet"
+              ? t("insufficientWallet")
+              : t("error")}
         </p>
       ) : null}
 
       <div className="mt-6 grid gap-3">
+        {canPayFromWallet ? (
+          <button
+            type="submit"
+            name="provider"
+            value="wallet"
+            disabled={pending}
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+          >
+            {t("payWith", {
+              provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} so'm)`,
+            })}
+          </button>
+        ) : null}
         {process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1" ? (
           // Rahmat is the primary CTA when enabled — one button opens Rahmat's
           // hosted checkout where the payer picks Uzcard/Humo/Visa/MC/Payme/
@@ -91,7 +119,12 @@ export function PayForm({ jobId }: { jobId: string }) {
             name="provider"
             value="rahmat"
             disabled={pending}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+            className={cn(
+              buttonVariants({
+                variant: canPayFromWallet ? "outline" : "primary",
+                size: "lg",
+              }),
+            )}
           >
             {t("payWith", { provider: "Rahmat" })}
           </button>
@@ -105,6 +138,7 @@ export function PayForm({ jobId }: { jobId: string }) {
             className={cn(
               buttonVariants({
                 variant:
+                  canPayFromWallet ||
                   process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1"
                     ? "outline"
                     : "primary",

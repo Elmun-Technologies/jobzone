@@ -2,17 +2,18 @@
 
 import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useSession } from "@/components/auth/session-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { SoundToggle } from "@/components/ui/sound-toggle";
+import { useModal } from "@/hooks/use-modal";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 import { LocaleSwitcher } from "./locale-switcher";
-import { navModel } from "./nav-model";
+import { isNavItemActive, navModel } from "./nav-model";
 import { RoleToggle } from "./role-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -36,27 +37,14 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
   const { links, cta } = navModel(pathname, signedIn === true, isEmployer);
+  const dismiss = useCallback(() => setOpen(false), []);
+  const dialogRef = useModal(open && mounted, dismiss);
 
   // Close on route change.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(false);
   }, [pathname]);
-
-  // Lock body scroll + close on Escape while open.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
 
   return (
     <div className="xl:hidden">
@@ -65,6 +53,7 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
         onClick={() => setOpen(true)}
         aria-label={t("openMenu")}
         aria-expanded={open}
+        aria-controls={open ? "mobile-navigation" : undefined}
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
           "px-2.5",
@@ -79,15 +68,25 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
               <button
                 type="button"
                 aria-label={t("closeMenu")}
-                onClick={() => setOpen(false)}
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={dismiss}
                 className="bg-foreground/40 absolute inset-0 backdrop-blur-sm"
               />
-              <div className="bg-background absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 p-5 shadow-xl">
+              <div
+                ref={dialogRef}
+                id="mobile-navigation"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("openMenu")}
+                tabIndex={-1}
+                className="bg-background absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto p-5 shadow-xl"
+              >
                 <div className="flex items-center justify-between">
                   <RoleToggle employerHref={employerHref} />
                   <button
                     type="button"
-                    onClick={() => setOpen(false)}
+                    onClick={dismiss}
                     aria-label={t("closeMenu")}
                     className={cn(
                       buttonVariants({ variant: "outline", size: "sm" }),
@@ -100,14 +99,12 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
 
                 <nav className="flex flex-col gap-1">
                   {links.map((l) => {
-                    const activePath =
-                      l.href === "/"
-                        ? pathname === "/"
-                        : pathname.startsWith(l.href);
+                    const activePath = isNavItemActive(pathname, l.href);
                     return (
                       <Link
                         key={l.href}
                         href={l.href}
+                        aria-current={activePath ? "page" : undefined}
                         className={cn(
                           "rounded-lg px-3 py-2.5 text-base font-medium transition-colors",
                           activePath

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
@@ -15,11 +16,30 @@ class ReviewsRepository {
     if (!Env.hasSupabase) {
       return List.unmodifiable(_offline[companyId] ?? const []);
     }
-    final rows = await _ref
-        .read(supabaseClientProvider)
+    final client = _ref.read(supabaseClientProvider);
+    // `profiles_public` is revoked from `anon` (0027_security_pii_lockdown), so
+    // guests must read `company_reviews` without the author embed.
+    final isAuthed = client.auth.currentUser != null;
+    if (isAuthed) {
+      try {
+        final rows = await client
+            .from('company_reviews')
+            .select('*, author:profiles_public(full_name)')
+            .eq('company_id', companyId)
+            .isFilter('hidden_at', null)
+            .order('created_at', ascending: false);
+        return (rows as List)
+            .map((e) => CompanyReview.fromMap(e as Map<String, dynamic>))
+            .toList();
+      } on PostgrestException {
+        // Fall back to bare review columns if the session expired mid-flight.
+      }
+    }
+    final rows = await client
         .from('company_reviews')
-        .select('*, author:profiles_public(full_name)')
+        .select()
         .eq('company_id', companyId)
+        .isFilter('hidden_at', null)
         .order('created_at', ascending: false);
     return (rows as List)
         .map((e) => CompanyReview.fromMap(e as Map<String, dynamic>))
@@ -29,6 +49,9 @@ class ReviewsRepository {
   /// Upserts the author's review (one per company). Conflict target matches the
   /// `unique (company_id, author_id)` constraint.
   Future<void> submit(CompanyReview review) async {
+    if (review.rating < 1 || review.rating > 5) {
+      throw ArgumentError.value(review.rating, 'rating', 'Must be 1..5');
+    }
     if (!Env.hasSupabase) {
       final list = _offline.putIfAbsent(review.companyId, () => []);
       list.insert(
@@ -51,7 +74,7 @@ class ReviewsRepository {
     }
     final client = _ref.read(supabaseClientProvider);
     final uid = client.auth.currentUser?.id;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
     await client
         .from('company_reviews')
         .upsert(review.toInsert(uid), onConflict: 'company_id,author_id');

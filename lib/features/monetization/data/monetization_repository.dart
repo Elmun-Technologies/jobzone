@@ -69,7 +69,26 @@ class MonetizationRepository {
     if (!_live) {
       final now = DateTime.now();
       final days = product.durationDays;
-      if (days != null &&
+      if (product.kind == 'tier') {
+        final tierBoost = switch (product.code) {
+          'tier_premium' => 'premium',
+          'tier_brand' => 'brand',
+          _ => null,
+        };
+        final jobs = mockEmployer.jobs;
+        final i = jobs.indexWhere((j) => j.id == jobId);
+        if (i >= 0) {
+          jobs[i] = jobs[i].copyWith(
+            boostedUntil: tierBoost == null
+                ? jobs[i].boostedUntil
+                : now.add(const Duration(days: 365)),
+            boostKind: tierBoost ?? jobs[i].boostKind,
+          );
+        }
+        _ref
+            .read(walletRepositoryProvider)
+            .debitOffline(product.priceUzs, 'Reklama: ${product.name}');
+      } else if (days != null &&
           (product.kind == 'top' || product.kind == 'featured')) {
         final jobs = mockEmployer.jobs;
         final i = jobs.indexWhere((j) => j.id == jobId);
@@ -121,59 +140,31 @@ class MonetizationRepository {
 // Offline order store (process-wide), so the Promotions history persists.
 final List<PromotionOrder> _offlineOrders = [];
 
-// Offline catalog — mirrors the seed in 0011_monetization.sql.
+// Offline catalog — mirrors the active listing tiers in 0063_listing_tiers.sql.
 const _seed = <PromotionProduct>[
   PromotionProduct(
-    code: 'start',
-    name: 'Start',
-    description: 'Standart bepul e\'lon',
-    kind: 'base',
-    priceUzs: 0,
-    sortOrder: 0,
+    code: 'tier_standard',
+    name: 'Standart',
+    description: 'Umumiy lentada oddiy joylashuv',
+    kind: 'tier',
+    priceUzs: 39900,
+    sortOrder: 10,
   ),
   PromotionProduct(
-    code: 'featured',
-    name: 'Tezkor topish',
-    description: 'Kategoriyada ajratib ko\'rsatish',
-    kind: 'featured',
-    priceUzs: 10000,
-    durationDays: 7,
-    sortOrder: 1,
+    code: 'tier_brand',
+    name: 'Brend',
+    description: 'Logotip yonib turadi',
+    kind: 'tier',
+    priceUzs: 79900,
+    sortOrder: 11,
   ),
   PromotionProduct(
-    code: 'top_3',
-    name: '3 kun TOP',
-    description: 'Ro\'yxat tepasida 3 kun',
-    kind: 'top',
-    priceUzs: 15000,
-    durationDays: 3,
-    sortOrder: 2,
-  ),
-  PromotionProduct(
-    code: 'top_7',
-    name: '7 kun TOP',
-    description: 'Ro\'yxat tepasida 7 kun',
-    kind: 'top',
-    priceUzs: 35000,
-    durationDays: 7,
-    sortOrder: 3,
-  ),
-  PromotionProduct(
-    code: 'top_30',
-    name: '30 kun TOP',
-    description: 'Ro\'yxat tepasida 30 kun',
-    kind: 'top',
-    priceUzs: 99000,
-    durationDays: 30,
-    sortOrder: 4,
-  ),
-  PromotionProduct(
-    code: 'ai_screening',
-    name: 'AI saralash',
-    description: 'Nomzodlarni AI tartiblash (tez orada)',
-    kind: 'ai',
-    priceUzs: 0,
-    sortOrder: 5,
+    code: 'tier_premium',
+    name: 'Premium',
+    description: 'Butunlay ajralib turadi',
+    kind: 'tier',
+    priceUzs: 99900,
+    sortOrder: 12,
   ),
 ];
 

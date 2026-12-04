@@ -237,7 +237,7 @@ class _ApplicationCard extends StatelessWidget {
                         // the web list has said it since it shipped.
                         job.status == 'open'
                             ? job.companyName
-                            : '${job.companyName} · ${context.l10n.positionClosed}',
+                            : '${job.companyName} · ${context.l10n.applicationVacancyUnavailable}',
                         style: context.text.bodySmall?.copyWith(
                           color: colors.textSecondary,
                         ),
