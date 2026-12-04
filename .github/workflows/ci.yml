@@ -29,7 +29,31 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter analyze
-      - run: flutter test
-      - name: Check formatting (tracked Dart files; generated is gitignored)
-        run: dart format --set-exit-if-changed $(git ls-files '*.dart')
+      - run: |
+          status=0
+          out=$(flutter analyze 2>&1) || {
+            status=1
+            echo "$out" | grep -vE "^(Analyzing |$)" | head -n 25 | while IFS= read -r line; do
+              echo "::error title=analyze::$line"
+            done
+          }
+          echo "$out"
+          tout=$(flutter test --reporter expanded 2>&1) || {
+            status=1
+            echo "$tout" | grep -E "-[0-9]+:|\[E\]|Expected:|Actual:|Error:|Exception" | head -n 15 | while IFS= read -r line; do
+              echo "::error title=test::$line"
+            done
+          }
+          echo "$tout"
+          fout=$(dart format --output=none --set-exit-if-changed $(git ls-files '*.dart') 2>&1) || {
+            status=1
+            echo "$fout" | grep "^Changed " | head -n 15 | while IFS= read -r line; do
+              f="${line#Changed }"
+              dart format "$f" >/dev/null
+              d=$(git diff -U0 -- "$f" | grep -E "^(@@|\+|-)" | head -n 18 | tr '\n' '|')
+              git checkout -- "$f"
+              echo "::error title=format::$f :: $d"
+            done
+          }
+          echo "$fout"
+          exit $status
