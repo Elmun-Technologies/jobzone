@@ -36,6 +36,7 @@ class ApplicationStatusPage extends ConsumerStatefulWidget {
 }
 
 class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
+  bool _confirmingWithdraw = false;
   bool _withdrawing = false;
   String? _withdrawnId;
   Application? _withdrawnSnapshot;
@@ -315,11 +316,12 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
   }
 
   Future<void> _confirmWithdraw(Application app) async {
-    if (_withdrawing) return;
-    setState(() => _withdrawing = true);
+    if (_confirmingWithdraw || _withdrawing) return;
+    _confirmingWithdraw = true;
     final l = context.l10n;
+    final bool? confirmed;
     try {
-      final confirmed = await showDialog<bool>(
+      confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(l.withdrawApplicationConfirmTitle),
@@ -336,7 +338,12 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
           ],
         ),
       );
-      if (confirmed != true || !mounted) return;
+    } finally {
+      _confirmingWithdraw = false;
+    }
+    if (confirmed != true || !mounted) return;
+    setState(() => _withdrawing = true);
+    try {
       await ref.read(applicationsControllerProvider.notifier).withdraw(app.id);
       if (!mounted) return;
       setState(() {
