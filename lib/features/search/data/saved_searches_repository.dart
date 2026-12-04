@@ -66,8 +66,8 @@ class SavedSearchesRepository {
     await _client.from('saved_searches').insert({
       'profile_id': uid,
       'name': trimmedName,
-      if (cleanKw != null) 'keywords': cleanKw,
-      if (cleanCity != null) 'city': cleanCity,
+      'keywords': ?cleanKw,
+      'city': ?cleanCity,
     });
   }
 

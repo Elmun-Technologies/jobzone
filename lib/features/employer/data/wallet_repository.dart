@@ -107,10 +107,7 @@ class WalletRepository {
     final client = _ref.read(supabaseClientProvider);
     final data = await client.rpc(
       'create_topup_order',
-      params: {
-        'p_amount_uzs': rounded,
-        'p_company_id': company['id'],
-      },
+      params: {'p_amount_uzs': rounded, 'p_company_id': company['id']},
     );
     final row = data is List
         ? (data.first as Map<String, dynamic>)

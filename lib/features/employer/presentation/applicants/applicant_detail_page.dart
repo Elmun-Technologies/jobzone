@@ -60,13 +60,14 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
               ),
             ),
             for (final s in ApplicationStatus.values)
-              if (s != ApplicationStatus.withdrawn) ListTile(
-                title: Text(applicationStatusLabel(c, s)),
-                trailing: _applicant.status == s
-                    ? Icon(Icons.check_rounded, color: c.colors.primary)
-                    : null,
-                onTap: () => Navigator.pop(c, s),
-              ),
+              if (s != ApplicationStatus.withdrawn)
+                ListTile(
+                  title: Text(applicationStatusLabel(c, s)),
+                  trailing: _applicant.status == s
+                      ? Icon(Icons.check_rounded, color: c.colors.primary)
+                      : null,
+                  onTap: () => Navigator.pop(c, s),
+                ),
             const SizedBox(height: AppSpacing.sm),
           ],
         ),
@@ -78,13 +79,16 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
           .read(applicantsRepositoryProvider)
           .updateStatus(_applicant.id, picked);
     } on PostgrestException catch (e) {
-      if (mounted && classifyApplicationOperationError(e) ==
-          ApplicationOperationError.alreadyWithdrawn) {
+      if (!mounted) return;
+      final err = classifyApplicationOperationError(e);
+      if (err == ApplicationOperationError.alreadyWithdrawn) {
         ref.invalidate(allApplicantsProvider);
         ref.invalidate(jobApplicantsProvider(_applicant.jobId));
-        setState(() => _applicant = _applicant.copyWith(status: ApplicationStatus.withdrawn));
+        setState(() {
+          _applicant = _applicant.copyWith(status: ApplicationStatus.withdrawn);
+        });
         showErrorSnack(context, context.l10n.applicationAlreadyWithdrawn);
-      } else if (mounted) {
+      } else {
         showErrorSnack(context, localizedError(context, e));
       }
       return;
@@ -224,6 +228,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
     final colors = context.colors;
     final a = _applicant;
     final statusColor = applicationStatusColor(context, a.status);
+    final canUpdateStatus = a.status != ApplicationStatus.withdrawn;
 
     return Scaffold(
       body: SafeArea(
@@ -449,9 +454,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
                     Expanded(
                       child: JzPrimaryButton(
                         label: l.updateStatusCta,
-                        onPressed: _applicant.status == ApplicationStatus.withdrawn
-                            ? null
-                            : _pickStatus,
+                        onPressed: canUpdateStatus ? _pickStatus : null,
                       ),
                     ),
                   ],

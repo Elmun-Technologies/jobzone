@@ -4,13 +4,19 @@ import 'package:jobzone/features/jobs/domain/job.dart';
 
 void main() {
   const visible = Job(
-    id: 'live', title: 'Live', companyId: 'company', companyName: 'Company',
+    id: 'live',
+    title: 'Live',
+    companyId: 'company',
+    companyName: 'Company',
   );
   final unavailable = unavailableAppliedJob({
-    'id': 'old', 'title': 'Old', 'company_name': 'Company', 'status': 'open',
+    'id': 'old',
+    'title': 'Old',
+    'company_name': 'Company',
+    'status': 'open',
   });
 
-  test('resolves live and unavailable application jobs without dropping rows', () async {
+  test('resolves live and unavailable jobs', () async {
     var requested = <String>{};
     final jobs = await resolveApplicationJobs(
       jobIds: ['live', 'old', 'old'],
@@ -28,7 +34,7 @@ void main() {
     expect(jobs['old']!.status, 'closed');
   });
 
-  test('propagates an unavailable-job lookup error', () async {
+  test('propagates unavailable-job lookup error', () async {
     await expectLater(
       resolveApplicationJobs(
         jobIds: ['old'],
@@ -39,7 +45,7 @@ void main() {
     );
   });
 
-  test('an unresolved job is an error, not a silently omitted application', () async {
+  test('throws when a referenced job is unresolved', () async {
     await expectLater(
       resolveApplicationJobs(
         jobIds: ['old'],
@@ -50,15 +56,22 @@ void main() {
     );
   });
 
-  test('does not request fallback data for an empty or fully resolved list', () async {
+  test('skips fallback when all jobs are resolved', () async {
     var calls = 0;
     Future<Map<String, Job>> load(Set<String> ids) async {
       calls++;
       return {};
     }
-    await resolveApplicationJobs(jobIds: [], visibleJobs: {}, loadUnavailableJobs: load);
+
     await resolveApplicationJobs(
-      jobIds: ['live'], visibleJobs: {'live': visible}, loadUnavailableJobs: load,
+      jobIds: [],
+      visibleJobs: {},
+      loadUnavailableJobs: load,
+    );
+    await resolveApplicationJobs(
+      jobIds: ['live'],
+      visibleJobs: {'live': visible},
+      loadUnavailableJobs: load,
     );
     expect(calls, 0);
   });

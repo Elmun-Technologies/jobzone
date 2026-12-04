@@ -87,62 +87,59 @@ void main() {
     expect(s.emailJobMatch, isTrue);
   });
 
-  test(
-    'markRead and markAllRead update optimistically without tearing down stream and roll back on error',
-    () async {
-      final fake = _FakeNotificationsRepository();
-      final c = ProviderContainer(
-        overrides: [notificationsRepositoryProvider.overrideWithValue(fake)],
-      );
-      addTearDown(() async {
-        await fake.controller.close();
-        c.dispose();
-      });
+  test('optimistic markRead/markAllRead and rollback', () async {
+    final fake = _FakeNotificationsRepository();
+    final c = ProviderContainer(
+      overrides: [notificationsRepositoryProvider.overrideWithValue(fake)],
+    );
+    addTearDown(() async {
+      await fake.controller.close();
+      c.dispose();
+    });
 
-      final init = c.read(notificationsControllerProvider.future);
-      fake.controller.add([_item('n1'), _item('n2')]);
-      await init;
-      expect(fake.streamSubscriptions, 1);
-      expect(c.read(unreadNotificationsCountProvider), 2);
+    final init = c.read(notificationsControllerProvider.future);
+    fake.controller.add([_item('n1'), _item('n2')]);
+    await init;
+    expect(fake.streamSubscriptions, 1);
+    expect(c.read(unreadNotificationsCountProvider), 2);
 
-      // Optimistic markRead updates badge immediately without re-subscribing.
-      fake.pendingMarkRead = Completer<void>();
-      final markFuture = c
-          .read(notificationsControllerProvider.notifier)
-          .markRead('n1');
-      expect(c.read(unreadNotificationsCountProvider), 1);
-      expect(fake.streamSubscriptions, 1);
-      fake.pendingMarkRead!.complete();
-      await markFuture;
-      expect(c.read(unreadNotificationsCountProvider), 1);
-      expect(fake.streamSubscriptions, 1);
+    // Optimistic markRead updates badge immediately without re-subscribing.
+    fake.pendingMarkRead = Completer<void>();
+    final markFuture = c
+        .read(notificationsControllerProvider.notifier)
+        .markRead('n1');
+    expect(c.read(unreadNotificationsCountProvider), 1);
+    expect(fake.streamSubscriptions, 1);
+    fake.pendingMarkRead!.complete();
+    await markFuture;
+    expect(c.read(unreadNotificationsCountProvider), 1);
+    expect(fake.streamSubscriptions, 1);
 
-      // Failed markAllRead rolls back only the rows that were unread before,
-      // preserving both already-read 'n1' and any live arrival ('n3').
-      fake.pendingMarkAllRead = Completer<void>();
-      fake.markAllReadError = StateError('offline');
-      final markAllFuture = c
-          .read(notificationsControllerProvider.notifier)
-          .markAllRead();
-      expect(c.read(unreadNotificationsCountProvider), 0);
+    // Failed markAllRead rolls back only the rows that were unread before,
+    // preserving both already-read 'n1' and any live arrival ('n3').
+    fake.pendingMarkAllRead = Completer<void>();
+    fake.markAllReadError = StateError('offline');
+    final markAllFuture = c
+        .read(notificationsControllerProvider.notifier)
+        .markAllRead();
+    expect(c.read(unreadNotificationsCountProvider), 0);
 
-      // Simulate a live notification arriving while markAllRead is in flight.
-      fake.controller.add([
-        _item('n3'),
-        _item('n1', isRead: true),
-        _item('n2', isRead: true),
-      ]);
-      await Future<void>.delayed(Duration.zero);
+    // Simulate a live notification arriving while markAllRead is in flight.
+    fake.controller.add([
+      _item('n3'),
+      _item('n1', isRead: true),
+      _item('n2', isRead: true),
+    ]);
+    await Future<void>.delayed(Duration.zero);
 
-      fake.pendingMarkAllRead!.complete();
-      await expectLater(markAllFuture, throwsStateError);
+    fake.pendingMarkAllRead!.complete();
+    await expectLater(markAllFuture, throwsStateError);
 
-      final items = c.read(notificationsControllerProvider).value!;
-      expect(items.firstWhere((n) => n.id == 'n1').isRead, isTrue);
-      expect(items.firstWhere((n) => n.id == 'n2').isRead, isFalse);
-      expect(items.firstWhere((n) => n.id == 'n3').isRead, isFalse);
-      expect(c.read(unreadNotificationsCountProvider), 2);
-      expect(fake.streamSubscriptions, 1);
-    },
-  );
+    final items = c.read(notificationsControllerProvider).value!;
+    expect(items.firstWhere((n) => n.id == 'n1').isRead, isTrue);
+    expect(items.firstWhere((n) => n.id == 'n2').isRead, isFalse);
+    expect(items.firstWhere((n) => n.id == 'n3').isRead, isFalse);
+    expect(c.read(unreadNotificationsCountProvider), 2);
+    expect(fake.streamSubscriptions, 1);
+  });
 }

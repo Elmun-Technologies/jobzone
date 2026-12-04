@@ -485,12 +485,12 @@ class CvRepository {
       await client.from('profile_skills').delete().eq('profile_id', uid);
       return;
     }
-    await client.from('profile_skills').upsert(
-      [
-        for (final id in ids) {'profile_id': uid, 'skill_id': id},
-      ],
-      onConflict: 'profile_id,skill_id',
-    );
+    final skillRows = [
+      for (final id in ids) {'profile_id': uid, 'skill_id': id},
+    ];
+    await client
+        .from('profile_skills')
+        .upsert(skillRows, onConflict: 'profile_id,skill_id');
     await client
         .from('profile_skills')
         .delete()

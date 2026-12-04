@@ -183,6 +183,10 @@ class _ApplicationCard extends StatelessWidget {
     final letter = job.companyName.isEmpty
         ? '?'
         : job.companyName.substring(0, 1).toUpperCase();
+    final closedLabel = context.l10n.applicationVacancyUnavailable;
+    final companySubtitle = job.status == 'open'
+        ? job.companyName
+        : '${job.companyName} · $closedLabel';
 
     return GestureDetector(
       onTap: () => context.push(
@@ -235,9 +239,7 @@ class _ApplicationCard extends StatelessWidget {
                         // The vacancy being gone is the first thing this row
                         // has to say — it explains why nothing is moving, and
                         // the web list has said it since it shipped.
-                        job.status == 'open'
-                            ? job.companyName
-                            : '${job.companyName} · ${context.l10n.applicationVacancyUnavailable}',
+                        companySubtitle,
                         style: context.text.bodySmall?.copyWith(
                           color: colors.textSecondary,
                         ),

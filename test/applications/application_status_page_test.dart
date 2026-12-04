@@ -48,7 +48,12 @@ class _FakeRepository implements ApplicationsRepository {
 void main() {
   final app = Application(
     id: 'app',
-    job: const Job(id: 'job', title: 'Engineer', companyId: 'c', companyName: 'Company'),
+    job: const Job(
+      id: 'job',
+      title: 'Engineer',
+      companyId: 'c',
+      companyName: 'Company',
+    ),
     status: ApplicationStatus.submitted,
     appliedAt: DateTime(2026, 1, 1),
   );
@@ -61,15 +66,21 @@ void main() {
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: ApplicationStatusPage(application: application, applicationId: id),
+          home: ApplicationStatusPage(
+            application: application,
+            applicationId: id,
+          ),
         ),
       );
 
-  testWidgets('detail read errors show retry instead of an empty state', (tester) async {
+  testWidgets('detail error shows retry state', (tester) async {
     final repo = _FakeRepository(app)..failDetail = true;
     await tester.pumpWidget(host(repo, id: app.id));
     await tester.pumpAndSettle();
-    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
     expect(find.text('No applications yet'), findsNothing);
     repo.failDetail = false;
     await tester.tap(find.text('Retry'));
@@ -78,7 +89,7 @@ void main() {
     expect(repo.detailReads, 2);
   });
 
-  testWidgets('withdrawal updates a direct snapshot even when refresh fails', (tester) async {
+  testWidgets('withdraw updates snapshot on refresh fail', (tester) async {
     final repo = _FakeRepository(app);
     await tester.pumpWidget(host(repo, application: app));
     await tester.pumpAndSettle();
@@ -91,7 +102,7 @@ void main() {
     expect(find.text('Withdraw Application'), findsNothing);
   });
 
-  testWidgets('deep-linked withdrawal stays visible if the detail refresh fails', (tester) async {
+  testWidgets('deep-link withdraw survives detail error', (tester) async {
     final repo = _FakeRepository(app)..failDetailOnWithdraw = true;
     await tester.pumpWidget(host(repo, id: app.id));
     await tester.pumpAndSettle();
@@ -104,7 +115,7 @@ void main() {
     expect(find.text('No applications yet'), findsNothing);
   });
 
-  testWidgets('a failed withdrawal leaves the original status and action', (tester) async {
+  testWidgets('failed withdraw keeps original status', (tester) async {
     final repo = _FakeRepository(app)..failWithdrawal = true;
     await tester.pumpWidget(host(repo, application: app));
     await tester.pumpAndSettle();

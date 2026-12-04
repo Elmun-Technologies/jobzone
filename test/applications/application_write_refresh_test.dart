@@ -41,50 +41,44 @@ class _FakeApplicationsRepository implements ApplicationsRepository {
 }
 
 void main() {
-  test('successful apply remains successful when subsequent list refresh fails', () async {
+  test('apply succeeds even if list refresh fails', () async {
     final repo = _FakeApplicationsRepository();
-    final container = ProviderContainer(overrides: [
-      applicationsRepositoryProvider.overrideWithValue(repo),
-    ]);
+    final container = ProviderContainer(
+      overrides: [applicationsRepositoryProvider.overrideWithValue(repo)],
+    );
     addTearDown(container.dispose);
     await container.read(applicationsControllerProvider.future);
 
-    await expectLater(
-      container.read(applicationsControllerProvider.notifier).apply(job: mockJobs.first),
-      completes,
-    );
+    final notifier = container.read(applicationsControllerProvider.notifier);
+    await expectLater(notifier.apply(job: mockJobs.first), completes);
     expect(repo.writes, 1);
     expect(container.read(applicationsControllerProvider).hasError, isTrue);
   });
 
-  test('successful withdrawal remains successful when refresh fails', () async {
+  test('withdraw succeeds even if refresh fails', () async {
     final repo = _FakeApplicationsRepository();
-    final container = ProviderContainer(overrides: [
-      applicationsRepositoryProvider.overrideWithValue(repo),
-    ]);
+    final container = ProviderContainer(
+      overrides: [applicationsRepositoryProvider.overrideWithValue(repo)],
+    );
     addTearDown(container.dispose);
     await container.read(applicationsControllerProvider.future);
 
-    await expectLater(
-      container.read(applicationsControllerProvider.notifier).withdraw('application'),
-      completes,
-    );
+    final notifier = container.read(applicationsControllerProvider.notifier);
+    await expectLater(notifier.withdraw('application'), completes);
     expect(repo.writes, 1);
     expect(container.read(applicationsControllerProvider).hasError, isTrue);
   });
 
-  test('a failed write is still propagated', () async {
+  test('failed write is still propagated', () async {
     final repo = _FakeApplicationsRepository()..failWrite = true;
-    final container = ProviderContainer(overrides: [
-      applicationsRepositoryProvider.overrideWithValue(repo),
-    ]);
+    final container = ProviderContainer(
+      overrides: [applicationsRepositoryProvider.overrideWithValue(repo)],
+    );
     addTearDown(container.dispose);
     await container.read(applicationsControllerProvider.future);
 
-    await expectLater(
-      container.read(applicationsControllerProvider.notifier).apply(job: mockJobs.first),
-      throwsStateError,
-    );
+    final notifier = container.read(applicationsControllerProvider.notifier);
+    await expectLater(notifier.apply(job: mockJobs.first), throwsStateError);
     expect(repo.writes, 0);
   });
 }

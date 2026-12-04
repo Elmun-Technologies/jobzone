@@ -152,9 +152,8 @@ class FcmPushService implements PushService {
   Future<void> unregister() async {
     final token = _token;
     if (token == null || token.trim().isEmpty) return;
-    await _ref.read(supabaseClientProvider).rpc(
-      'unregister_my_device',
-      params: {'p_fcm_token': token},
-    );
+    await _ref
+        .read(supabaseClientProvider)
+        .rpc('unregister_my_device', params: {'p_fcm_token': token});
   }
 }

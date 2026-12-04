@@ -31,7 +31,8 @@ class ApplicationStatusPage extends ConsumerStatefulWidget {
   final String? applicationId;
 
   @override
-  ConsumerState<ApplicationStatusPage> createState() => _ApplicationStatusPageState();
+  ConsumerState<ApplicationStatusPage> createState() =>
+      _ApplicationStatusPageState();
 }
 
 class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
@@ -74,29 +75,35 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
               ),
             ),
           ),
-          error: (_, _) => _withdrawnId == id && _withdrawnSnapshot != null
-              ? _view(context, ref, _withdrawnSnapshot)
-              : Scaffold(
-            body: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: JzTopBar(title: context.l10n.applicationStatusTitle),
-                  ),
-                  Expanded(
-                    child: JzErrorState(
-                      title: context.l10n.errorTitle,
-                      message: context.l10n.errUnknown,
-                      retryLabel: context.l10n.retry,
-                      onRetry: () => ref.invalidate(applicationByIdProvider(id)),
-                    ),
-                  ),
-                ],
+          error: (_, _) => _errorOrWithdrawn(context, id),
+        );
+  }
+
+  Widget _errorOrWithdrawn(BuildContext context, String id) {
+    if (_withdrawnId == id && _withdrawnSnapshot != null) {
+      return _view(context, ref, _withdrawnSnapshot);
+    }
+    final l = context.l10n;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: JzTopBar(title: l.applicationStatusTitle),
+            ),
+            Expanded(
+              child: JzErrorState(
+                title: l.errorTitle,
+                message: l.errUnknown,
+                retryLabel: l.retry,
+                onRetry: () => ref.invalidate(applicationByIdProvider(id)),
               ),
             ),
-          ),
-        );
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _view(BuildContext context, WidgetRef ref, Application? application) {
@@ -126,7 +133,9 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
     }
 
     final job = app.job;
-    final status = _withdrawnId == app.id ? ApplicationStatus.withdrawn : app.status;
+    final status = _withdrawnId == app.id
+        ? ApplicationStatus.withdrawn
+        : app.status;
     final statusColor = applicationStatusColor(context, status);
     final letter = job.companyName.isEmpty
         ? '?'
@@ -337,12 +346,13 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
       ref.invalidate(applicationByIdProvider(app.id));
       showInfoSnack(context, l.applicationWithdrawn);
     } on PostgrestException catch (e) {
-      if (mounted && classifyApplicationOperationError(e) ==
-          ApplicationOperationError.withdrawalFinalStatus) {
+      if (!mounted) return;
+      final err = classifyApplicationOperationError(e);
+      if (err == ApplicationOperationError.withdrawalFinalStatus) {
         ref.invalidate(applicationsControllerProvider);
         ref.invalidate(applicationByIdProvider(app.id));
         showErrorSnack(context, l.applicationWithdrawalFinalStatus);
-      } else if (mounted) {
+      } else {
         showErrorSnack(context, l.errUnknown);
       }
     } catch (_) {

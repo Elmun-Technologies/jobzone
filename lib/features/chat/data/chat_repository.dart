@@ -71,7 +71,8 @@ class ChatRepository {
     final convo = await client
         .from('conversations')
         .select(
-          'last_message_at, messages(content, created_at, sender_id, deleted_at)',
+          'last_message_at, '
+          'messages(content, created_at, sender_id, deleted_at)',
         )
         .eq('id', id)
         .maybeSingle();

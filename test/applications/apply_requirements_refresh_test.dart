@@ -33,7 +33,7 @@ class _RequirementsChangedRepository implements ApplicationsRepository {
 }
 
 void main() {
-  testWidgets('refreshes changed requirements without losing the draft', (tester) async {
+  testWidgets('refreshes requirements and keeps draft', (tester) async {
     tester.view.physicalSize = const Size(1000, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -50,24 +50,28 @@ void main() {
       ],
     );
     final repo = _RequirementsChangedRepository(() {
-      currentJob = currentJob.copyWith(screeningQuestions: const [
-        ScreeningQuestion(id: 'q1', label: 'Experience', required: true),
-        ScreeningQuestion(id: 'q2', label: 'New question', required: true),
-      ]);
+      currentJob = currentJob.copyWith(
+        screeningQuestions: const [
+          ScreeningQuestion(id: 'q1', label: 'Experience', required: true),
+          ScreeningQuestion(id: 'q2', label: 'New question', required: true),
+        ],
+      );
     });
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        jobByIdProvider('job').overrideWith((ref) async => currentJob),
-        applicationsRepositoryProvider.overrideWithValue(repo),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        locale: const Locale('en'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: const ApplyJobPage(jobId: 'job'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          jobByIdProvider('job').overrideWith((ref) async => currentJob),
+          applicationsRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const ApplyJobPage(jobId: 'job'),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Five years');
     await tester.enterText(find.byType(TextFormField).last, 'My letter');
