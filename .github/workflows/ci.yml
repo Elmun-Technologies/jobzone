@@ -32,7 +32,7 @@ jobs:
       - run: flutter analyze
       - run: |
           tout=$(flutter test --reporter expanded 2>&1) || {
-            echo "$tout" | grep -E -- "\[E\]|Expected:|Actual:|Which:|Exception|Error:|test/.*\.dart" | head -n 35 | while IFS= read -r line; do
+            echo "$tout" | grep -B 1 -A 7 -- "\[E\]" | head -n 9 | while IFS= read -r line; do
               echo "::error title=test::$line"
             done
             echo "$tout"
