@@ -51,10 +51,12 @@ describe("job form failure", () => {
       fireEvent.click(screen.getByRole("button", { name: "next →" }));
     fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
     await screen.findByRole("alert");
-    await waitFor(() => expect(input("title")).toHaveValue("Driver"));
-    expect(input("description")).toHaveValue("Important details");
-    expect(input("salaryMin")).toHaveValue("5 000 000");
-    expect(input("nightShift")).toBeChecked();
+    await waitFor(() => {
+      expect(input("title")).toHaveValue("Driver");
+      expect(input("description")).toHaveValue("Important details");
+      expect(input("salaryMin")).toHaveValue("5 000 000");
+      expect(input("nightShift")).toBeChecked();
+    });
     fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
     await waitFor(() => expect(actions.createJob).toHaveBeenCalledTimes(2));
     await waitFor(() =>

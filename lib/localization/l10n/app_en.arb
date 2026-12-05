@@ -1064,5 +1064,18 @@
   "certificateFileNotSavedYet": "Uploads when you save",
   "certificateFileView": "Open",
   "certificateFileReplace": "Replace",
-  "certificateFileRemove": "Remove"
+  "certificateFileRemove": "Remove",
+  "hiringConversionTitle": "Interview conversion",
+  "hiringConversionBody": "{rate}% of applicants reached interview",
+  "@hiringConversionBody": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "hiringConversionEmpty": "Post active vacancies to track conversion",
+  "discardChangesTitle": "Discard changes?",
+  "discardChangesBody": "You have unsaved edits. Leave without saving?",
+  "anyCity": "Any city"
 }

@@ -10,6 +10,8 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/options/option_lists.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../profile/data/offline_profile.dart';
+import '../../profile/data/profile_repository.dart';
 import '../data/permission_service.dart';
 
 class ManualLocationPage extends ConsumerStatefulWidget {
@@ -29,12 +31,22 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
     super.dispose();
   }
 
+  bool get _isPicker =>
+      GoRouterState.of(context).uri.queryParameters['pick'] == '1';
+
   Future<void> _useCurrent() async {
+    final isPicker = _isPicker;
     await ref.read(permissionServiceProvider).requestLocation();
-    if (mounted) context.push(Routes.permNotifications);
+    if (!mounted) return;
+    if (isPicker) {
+      Navigator.of(context).maybePop();
+    } else {
+      context.push(Routes.permNotifications);
+    }
   }
 
   Future<void> _select(String city, String country) async {
+    final isPicker = _isPicker;
     try {
       if (Env.hasSupabase) {
         final client = ref.read(supabaseClientProvider);
@@ -44,9 +56,23 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
               .from('profiles')
               .update({'city': city, 'country': country})
               .eq('id', uid);
+        } else {
+          offlineProfile
+            ..city = city
+            ..country = country;
         }
+      } else {
+        offlineProfile
+          ..city = city
+          ..country = country;
       }
-      if (mounted) context.push(Routes.permNotifications);
+      ref.invalidate(currentProfileProvider);
+      if (!mounted) return;
+      if (isPicker) {
+        Navigator.of(context).maybePop();
+      } else {
+        context.push(Routes.permNotifications);
+      }
     } catch (e) {
       if (mounted) showErrorSnack(context, localizedError(context, e));
     }

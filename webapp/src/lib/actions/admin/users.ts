@@ -73,7 +73,8 @@ export async function setProfileAdmin(formData: FormData): Promise<void> {
     if (makeAdmin) {
       nextAppMetadata.role = "admin";
     } else if (nextAppMetadata.role === "admin") {
-      delete nextAppMetadata.role;
+      // Auth merges metadata: omission preserves a claim; null removes it.
+      nextAppMetadata.role = null;
     }
     const { error: updErr } = await admin.auth.admin.updateUserById(id, {
       app_metadata: nextAppMetadata,

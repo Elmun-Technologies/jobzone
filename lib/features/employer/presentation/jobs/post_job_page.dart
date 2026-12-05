@@ -113,8 +113,37 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
   late final _workHours = TextEditingController(text: widget.job?.workHours);
   bool _saving = false;
   bool _generating = false;
+  bool _dirty = false;
 
   bool get _isEdit => widget.job != null && !widget.duplicate;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [
+      _title,
+      _city,
+      _min,
+      _max,
+      _skills,
+      _description,
+      _requirements,
+      _hours,
+      _responsibilities,
+      _benefits,
+      _address,
+      _contactPhone,
+      _ageMin,
+      _ageMax,
+      _workHours,
+    ]) {
+      c.addListener(_markDirty);
+    }
+  }
+
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   @override
   void dispose() {
@@ -148,6 +177,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
       setState(() {
         _lat = picked.latitude;
         _lng = picked.longitude;
+        _dirty = true;
       });
     }
   }
@@ -535,6 +565,38 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    return PopScope(
+      canPop: !_dirty || _saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || !_dirty) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l.discardChangesTitle),
+            content: Text(l.discardChangesBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l.yesRemove),
+              ),
+            ],
+          ),
+        );
+        if (leave == true && context.mounted) {
+          setState(() => _dirty = false);
+          Navigator.of(context).pop();
+        }
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final l = context.l10n;
     final cats =
         ref.watch(jobCategoriesProvider).value ?? const <JobCategory>[];

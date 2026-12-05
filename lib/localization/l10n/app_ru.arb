@@ -963,5 +963,11 @@
   "certificateFileNotSavedYet": "Загрузится после сохранения",
   "certificateFileView": "Открыть",
   "certificateFileReplace": "Заменить",
-  "certificateFileRemove": "Удалить"
+  "certificateFileRemove": "Удалить",
+  "hiringConversionTitle": "Конверсия в собеседование",
+  "hiringConversionBody": "{rate}% кандидатов дошли до собеседования",
+  "hiringConversionEmpty": "Опубликуйте вакансии, чтобы видеть конверсию",
+  "discardChangesTitle": "Отменить изменения?",
+  "discardChangesBody": "Есть несохранённые правки. Выйти без сохранения?",
+  "anyCity": "Любой город"
 }

@@ -11,8 +11,9 @@
 // Optional function secrets:
 //   ANTHROPIC_API_KEY  — enables parsing (else { available: false })
 
-import { corsHeaders, json } from "../_shared/cors.ts";
+import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
+import { checkRateLimit } from "../_shared/rate-limit.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 // Currently issued Anthropic model id. `claude-opus-4-8` was a placeholder
@@ -84,10 +85,10 @@ const emitProfileTool = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsFor(req) });
   }
   if (req.method !== "POST") {
-    return json({ error: "method not allowed" }, 405);
+    return json({ error: "method not allowed" }, 405, req);
   }
 
   // Require either a signed-in Supabase user JWT (Flutter ResumeAiRepository)
@@ -95,21 +96,32 @@ Deno.serve(async (req) => {
   const denied = await requireUserOrEdgeSecret(req);
   if (denied) return denied;
 
-  if (!ANTHROPIC_API_KEY) return json({ available: false });
+  const authTail = req.headers.get("authorization")?.slice(-24) ?? "";
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
+  const rl = checkRateLimit(`parse:${authTail || ip}`, 10, 60);
+  if (!rl.allowed) {
+    return json(
+      { ok: false, error: "rate_limited", retryAfter: rl.retryAfter },
+      429,
+      req,
+    );
+  }
+
+  if (!ANTHROPIC_API_KEY) return json({ available: false }, 200, req);
 
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch (_) {
-    return json({ error: "invalid json" }, 400);
+    return json({ error: "invalid json" }, 400, req);
   }
 
   const fileBase64 = String(body.fileBase64 ?? "");
   const mimeType = String(body.mimeType ?? "");
   const lang = LANG[String(body.locale ?? "uz")] ?? LANG.uz;
-  if (!fileBase64) return json({ error: "fileBase64 required" }, 400);
+  if (!fileBase64) return json({ error: "fileBase64 required" }, 400, req);
   if (fileBase64.length > 14_000_000) {
-    return json({ available: false, reason: "file_too_large" });
+    return json({ available: false, reason: "file_too_large" }, 200, req);
   }
 
   // Claude reads PDFs as a `document` block and images as an `image` block.
@@ -117,7 +129,7 @@ Deno.serve(async (req) => {
   const isImage = mimeType.startsWith("image/");
   if (!isPdf && !isImage) {
     // DOC/DOCX etc. can't be read natively — tell the client to fall back.
-    return json({ available: false, reason: "unsupported_type" });
+    return json({ available: false, reason: "unsupported_type" }, 200, req);
   }
 
   const source = {
@@ -163,7 +175,7 @@ Deno.serve(async (req) => {
 
     if (!resp.ok) {
       console.error("anthropic parse-resume", resp.status, await resp.text());
-      return json({ available: false, reason: "provider_error" });
+      return json({ available: false, reason: "provider_error" }, 200, req);
     }
     const data = await resp.json();
     const block = Array.isArray(data?.content)
@@ -172,9 +184,9 @@ Deno.serve(async (req) => {
       )
       : null;
     const profile = (block?.input ?? {}) as Record<string, unknown>;
-    return json({ available: true, profile });
+    return json({ available: true, profile }, 200, req);
   } catch (e) {
     console.error("parse-resume failed", e);
-    return json({ available: false, reason: "provider_error" });
+    return json({ available: false, reason: "provider_error" }, 200, req);
   }
 });
