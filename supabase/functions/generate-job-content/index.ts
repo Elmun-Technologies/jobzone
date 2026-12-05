@@ -14,6 +14,7 @@
 //   EDGE_SHARED_SECRET — gates the endpoint (x-edge-secret header)
 
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 // Currently issued Anthropic model id. `claude-opus-4-8` was a placeholder
@@ -275,16 +276,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-  // Fail CLOSED — a missing EDGE_SHARED_SECRET used to leave this endpoint
-  // fully open, letting anyone burn ANTHROPIC_API_KEY spend by hitting it
-  // directly. Every other _shared/auth.ts-based fn already fails closed;
-  // this was the outlier. If the secret isn't set the request is rejected
-  // exactly as if the header didn't match, so a misconfigured deployment
-  // fails loud instead of silently exposing Claude to the public internet.
-  const secret = Deno.env.get("EDGE_SHARED_SECRET");
-  if (!secret || req.headers.get("x-edge-secret") !== secret) {
-    return json({ ok: false, error: "unauthorized" }, 401);
-  }
+  // Require either a signed-in Supabase user JWT (mobile/web client) or the
+  // server-to-server EDGE_SHARED_SECRET. Bare anon keys are rejected.
+  const denied = await requireUserOrEdgeSecret(req);
+  if (denied) return denied;
   const body = await req.json().catch(() => ({}));
   if (body?.action === "rank") return json({ ok: true, ...rank(body) });
 

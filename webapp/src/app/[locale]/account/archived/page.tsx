@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobCard } from "@/components/jobs/job-card";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
-import { getArchivedJobs } from "@/lib/data/bookmarks";
-import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
+import { getCurrentUser } from "@/lib/auth/user";
+import { getArchivedJobs, getBookmarkedJobIds } from "@/lib/data/bookmarks";
 
 export async function generateMetadata({
   params,
@@ -37,6 +38,11 @@ export default async function ArchivedJobsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/${locale}/sign-in?next=/${locale}/account/archived`);
+  }
+
   const t = await getTranslations("archived");
   const [jobs, savedIds] = await Promise.all([
     getArchivedJobs(),

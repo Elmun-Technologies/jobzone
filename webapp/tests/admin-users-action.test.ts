@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   hasSupabase: vi.fn(),
-  requireAdmin: vi.fn(),
+  getUser: vi.fn(),
   createAdminClient: vi.fn(),
   createClient: vi.fn(),
   getUserById: vi.fn(),
@@ -17,9 +17,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/data/supabase-env", () => ({
   hasSupabase: mocks.hasSupabase,
 }));
-vi.mock("@/lib/auth/require-admin", () => ({
-  requireAdmin: mocks.requireAdmin,
-}));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: mocks.createAdminClient,
 }));
@@ -32,7 +29,7 @@ import { setProfileAdmin } from "@/lib/actions/admin/users";
 function adminForm(isAdmin: boolean) {
   const form = new FormData();
   form.set("locale", "ru");
-  form.set("id", "target-user");
+  form.set("id", "00000000-0000-0000-0000-000000000002");
   form.set("isAdmin", isAdmin ? "1" : "0");
   return form;
 }
@@ -40,7 +37,14 @@ function adminForm(isAdmin: boolean) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.hasSupabase.mockReturnValue(true);
-  mocks.requireAdmin.mockResolvedValue({ userId: "caller-admin" });
+  mocks.getUser.mockResolvedValue({
+    data: {
+      user: {
+        id: "00000000-0000-0000-0000-000000000001",
+        app_metadata: { role: "admin" },
+      },
+    },
+  });
   mocks.createAdminClient.mockReturnValue({
     auth: {
       admin: {
@@ -49,11 +53,14 @@ beforeEach(() => {
       },
     },
   });
-  mocks.createClient.mockResolvedValue({ rpc: mocks.rpc });
+  mocks.createClient.mockResolvedValue({
+    auth: { getUser: mocks.getUser },
+    rpc: mocks.rpc,
+  });
   mocks.getUserById.mockResolvedValue({
     data: {
       user: {
-        id: "target-user",
+        id: "00000000-0000-0000-0000-000000000002",
         app_metadata: { theme: "dark", role: "member" },
       },
     },
@@ -67,17 +74,16 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("setProfileAdmin", () => {
   it("denies unauthorized callers before creating or using the service-role client", async () => {
-    mocks.requireAdmin.mockRejectedValue(new Error("unauthorized"));
+    mocks.getUser.mockResolvedValue({ data: { user: null } });
 
     await expect(setProfileAdmin(adminForm(true))).rejects.toThrow(
-      "unauthorized",
+      "redirect:/ru",
     );
 
-    expect(mocks.requireAdmin).toHaveBeenCalledExactlyOnceWith("ru");
+    expect(mocks.getUser).toHaveBeenCalledExactlyOnceWith();
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
     expect(mocks.getUserById).not.toHaveBeenCalled();
     expect(mocks.updateUserById).not.toHaveBeenCalled();
-    expect(mocks.createClient).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
@@ -104,15 +110,20 @@ describe("setProfileAdmin", () => {
     "$action admin while preserving other app metadata",
     async ({ isAdmin, metadata, expected }) => {
       mocks.getUserById.mockResolvedValue({
-        data: { user: { id: "target-user", app_metadata: metadata } },
+        data: {
+          user: {
+            id: "00000000-0000-0000-0000-000000000002",
+            app_metadata: metadata,
+          },
+        },
         error: null,
       });
 
       await setProfileAdmin(adminForm(isAdmin));
 
-      expect(mocks.requireAdmin).toHaveBeenCalledExactlyOnceWith("ru");
+      expect(mocks.getUser).toHaveBeenCalledExactlyOnceWith();
       expect(mocks.updateUserById).toHaveBeenCalledExactlyOnceWith(
-        "target-user",
+        "00000000-0000-0000-0000-000000000002",
         {
           app_metadata: expected,
         },
@@ -120,7 +131,7 @@ describe("setProfileAdmin", () => {
       expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
         "admin_set_profile_admin",
         {
-          p_profile: "target-user",
+          p_profile: "00000000-0000-0000-0000-000000000002",
           p_is_admin: isAdmin,
         },
       );

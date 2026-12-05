@@ -12,6 +12,7 @@ export interface EducationEntry {
   field: string;
   startYear: number | null;
   endYear: number | null;
+  current?: boolean;
 }
 
 /** One job in the seeker's work history (the `experiences` table). */
@@ -32,7 +33,8 @@ export interface CertificateEntry {
   id?: string;
   name: string;
   organization: string;
-  issueDate: Date | null;
+  issuedYear: number | null;
+  expiryYear: number | null;
 }
 
 /** The fields the /resumes/new wizard collects. */
@@ -69,4 +71,5 @@ export const EMPTY_RESUME: ResumeDraft = {
   experiences: [],
   educations: [],
   certificates: [],
+  resumeExists: false,
 };

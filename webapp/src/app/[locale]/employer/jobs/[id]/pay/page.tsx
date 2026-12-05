@@ -3,13 +3,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PayForm } from "@/components/employer/pay-form";
 import { Container } from "@/components/ui/container";
+import { getWallet } from "@/lib/data/wallet";
 import { createClient } from "@/lib/supabase/server";
 
 // Auth-dependent + shows a draft only its owner can see.
 export const dynamic = "force-dynamic";
 
-/** Pick a tier + pay (Payme/Click) to publish a draft vacancy. Reached after
- * posting a 2nd+ vacancy (createJob) or publishing a draft from My jobs. */
+/** Pick a tier + pay (Hamyon/Rahmat/Payme/Click) to publish a draft vacancy. */
 export default async function PayPage({
   params,
 }: {
@@ -25,15 +25,18 @@ export default async function PayPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/sign-in`);
 
-  // RLS lets an owner read their own draft; anyone else's draft returns null.
   const { data: job } = await supabase
     .from("jobs")
-    .select("id, title, status")
+    .select("id, title, status, company_id, companies!inner(owner_id)")
     .eq("id", id)
+    .eq("companies.owner_id", user.id)
     .maybeSingle();
   if (!job || job.status !== "draft") {
     redirect(`/${locale}/employer/jobs`);
   }
+
+  const companyId = String((job as { company_id: unknown }).company_id ?? "");
+  const wallet = companyId ? await getWallet(companyId) : { balanceUzs: 0 };
 
   return (
     <Container className="max-w-2xl py-10">
@@ -42,7 +45,7 @@ export default async function PayPage({
         {t("subtitle", { title: (job as { title: string }).title })}
       </p>
       <div className="mt-6">
-        <PayForm jobId={id} />
+        <PayForm jobId={id} walletBalanceUzs={wallet.balanceUzs} />
       </div>
     </Container>
   );

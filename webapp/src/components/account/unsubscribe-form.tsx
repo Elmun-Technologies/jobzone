@@ -36,10 +36,10 @@ export function UnsubscribeForm({
 
   const scopeLabel = t(`scope_${scope}`);
 
-  if (state.error) {
+  if (state.error === "invalid") {
     return (
       <p className="text-destructive mt-6 text-sm" role="alert">
-        {state.error === "invalid" ? t("invalidLink") : t("failed")}
+        {t("invalidLink")}
       </p>
     );
   }
@@ -52,6 +52,11 @@ export function UnsubscribeForm({
         <p className="text-foreground text-base" role="status">
           {done}
         </p>
+        {state.error === "unknown" ? (
+          <p className="text-destructive mt-3 text-sm" role="alert">
+            {t("failed")}
+          </p>
+        ) : null}
         <form action={action} className="mt-4 flex flex-wrap gap-3">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="scope" value={scope} />
@@ -63,7 +68,11 @@ export function UnsubscribeForm({
             disabled={pending}
             className="border-border text-foreground rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
-            {state.enabled ? t("unsubscribeCta") : t("undoCta")}
+            {pending
+              ? t("working")
+              : state.enabled
+                ? t("unsubscribeCta")
+                : t("undoCta")}
           </button>
           <a
             href={`/${locale}/account/settings`}
@@ -88,6 +97,11 @@ export function UnsubscribeForm({
           {t("unknownState")}
         </p>
       )}
+      {state.error === "unknown" ? (
+        <p className="text-destructive mt-3 text-sm" role="alert">
+          {t("failed")}
+        </p>
+      ) : null}
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="submit"

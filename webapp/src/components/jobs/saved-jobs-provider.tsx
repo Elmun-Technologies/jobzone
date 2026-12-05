@@ -1,35 +1,47 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { hasAuthCookie } from "@/lib/auth/browser-session";
 
-/** `null` until we know — a signed-out visitor settles on an empty set. */
-const SavedJobsContext = createContext<Set<string> | null>(null);
+interface SavedJobsValue {
+  saved: Set<string> | null;
+  setJobSaved: (jobId: string, isSaved: boolean) => void;
+}
+
+const noop = () => {};
+
+/** `saved: null` until we know — a signed-out visitor settles on an empty set. */
+const SavedJobsContext = createContext<SavedJobsValue>({
+  saved: null,
+  setJobSaved: noop,
+});
 
 /**
  * The seeker's saved vacancies, fetched in the browser instead of on the
- * server.
- *
- * Every public page used to call `getBookmarkedJobIds()` so the hearts could
- * render filled. That one per-visitor read is what kept those pages off the
- * CDN: a page that reads the session cannot be prerendered, no matter how
- * cacheable the rest of it is. Moving it here makes the pages themselves
- * identical for everyone — the hearts fill in a beat later, on the client,
- * which is the correct trade for a decoration on someone else's content.
- *
- * Reads `my_bookmarked_jobs` (0080), which is already scoped to `auth.uid()`,
- * so a signed-out visitor simply gets nothing back.
+ * server so public pages stay CDN-cacheable.
  */
 export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
   const [saved, setSaved] = useState<Set<string> | null>(null);
 
+  const setJobSaved = useCallback((jobId: string, isSaved: boolean) => {
+    setSaved((prev) => {
+      const next = new Set(prev ?? []);
+      if (isSaved) next.add(jobId);
+      else next.delete(jobId);
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    // Nobody signed in, nothing saved — and no reason to download a database
-    // client to be told so. Most visitors arrive from a search result and
-    // never sign in; this is the difference between them paying for the
-    // feature and not.
     if (!hasAuthCookie()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSaved(new Set());
@@ -37,9 +49,6 @@ export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
     }
     (async () => {
       try {
-        // Dynamic, like the session provider's: this wraps every page, and a
-        // static import would put the whole Supabase client in the bundle
-        // that has to parse before a prerendered page can do anything.
         const { createClient } = await import("@/lib/supabase/client");
         const supabase = createClient();
         const {
@@ -55,7 +64,6 @@ export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
           new Set((data ?? []).map((r) => String((r as { id: unknown }).id))),
         );
       } catch {
-        // A failed read must not break the page — the hearts just stay empty.
         if (!cancelled) setSaved(new Set());
       }
     })();
@@ -64,8 +72,10 @@ export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const value = useMemo(() => ({ saved, setJobSaved }), [saved, setJobSaved]);
+
   return (
-    <SavedJobsContext.Provider value={saved}>
+    <SavedJobsContext.Provider value={value}>
       {children}
     </SavedJobsContext.Provider>
   );
@@ -76,6 +86,10 @@ export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
  * server-rendered answer (the saved list, the account pages) keeps using that.
  */
 export function useSavedJob(jobId: string): boolean | null {
-  const saved = useContext(SavedJobsContext);
+  const { saved } = useContext(SavedJobsContext);
   return saved === null ? null : saved.has(jobId);
+}
+
+export function useSetSavedJob(): (jobId: string, isSaved: boolean) => void {
+  return useContext(SavedJobsContext).setJobSaved;
 }

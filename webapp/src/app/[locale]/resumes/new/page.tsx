@@ -4,6 +4,8 @@ import { Container } from "@/components/ui/container";
 import { ResumeWizard } from "@/components/resume/resume-wizard";
 import { getMyResume } from "@/lib/data/resume";
 
+export const dynamic = "force-dynamic";
+
 export default async function NewResumePage({
   params,
   searchParams,

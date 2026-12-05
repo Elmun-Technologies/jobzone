@@ -96,7 +96,7 @@ export async function getMyJobs(companyId: string): Promise<EmployerJob[]> {
     });
   } catch (e) {
     console.error("getMyJobs failed", e);
-    return [];
+    throw new Error("Employer jobs unavailable", { cause: e });
   }
 }
 

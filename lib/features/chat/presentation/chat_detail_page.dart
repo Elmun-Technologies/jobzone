@@ -24,17 +24,23 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   int? _lastMessageCount;
+  bool _sending = false;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
-      try {
-        await ref.read(chatRepositoryProvider).markRead(widget.conversationId);
-      } catch (_) {
-        // Best-effort — a failed read receipt shouldn't disrupt the chat.
+    Future.microtask(_markRead);
+  }
+
+  Future<void> _markRead() async {
+    try {
+      await ref.read(chatRepositoryProvider).markRead(widget.conversationId);
+      if (mounted) {
+        ref.invalidate(conversationsProvider);
       }
-    });
+    } catch (_) {
+      // Best-effort — a failed read receipt shouldn't disrupt the chat.
+    }
   }
 
   @override
@@ -45,18 +51,25 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
   }
 
   Future<void> _send() async {
+    if (_sending) return;
     final text = _input.text.trim();
     if (text.isEmpty) return;
+    _sending = true;
     _input.clear();
     try {
       await ref
           .read(chatRepositoryProvider)
           .sendMessage(conversationId: widget.conversationId, content: text);
+      if (mounted) {
+        ref.invalidate(conversationsProvider);
+      }
     } catch (e) {
       if (!mounted) return;
       // Restore the text so a failed send never silently loses the message.
       _input.text = text;
       showErrorSnack(context, localizedError(context, e));
+    } finally {
+      _sending = false;
     }
   }
 
@@ -106,12 +119,19 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
                 final isNewMessage =
                     _lastMessageCount == null ||
                     messages.length > _lastMessageCount!;
+                final hadPreviousCount = _lastMessageCount != null;
                 final nearBottom =
                     !_scroll.hasClients ||
                     _scroll.position.maxScrollExtent - _scroll.position.pixels <
                         120;
-                if (isNewMessage && (nearBottom || _lastMessageCount == null)) {
+                if (isNewMessage && (nearBottom || !hadPreviousCount)) {
                   _scrollToBottom();
+                }
+                if (hadPreviousCount &&
+                    isNewMessage &&
+                    messages.isNotEmpty &&
+                    !messages.last.isMine) {
+                  Future.microtask(_markRead);
                 }
                 _lastMessageCount = messages.length;
                 if (messages.isEmpty) {

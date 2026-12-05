@@ -131,9 +131,14 @@ class _Header extends ConsumerWidget {
                 icon: bookmarked
                     ? Icons.bookmark_rounded
                     : Icons.bookmark_border_rounded,
-                onTap: () => ref
-                    .read(bookmarksControllerProvider.notifier)
-                    .toggle(job.id),
+                onTap: () async {
+                  final ok = await ref
+                      .read(bookmarksControllerProvider.notifier)
+                      .toggle(job.id);
+                  if (!ok && context.mounted) {
+                    showErrorSnack(context, l.errUnknown);
+                  }
+                },
               ),
               const SizedBox(width: AppSpacing.sm),
               JzCircleButton(

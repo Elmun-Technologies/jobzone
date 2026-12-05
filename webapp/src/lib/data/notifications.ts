@@ -1,9 +1,6 @@
 import "server-only";
 
-import {
-  toNotificationKind,
-  type NotificationKind,
-} from "@/lib/notifications";
+import { toNotificationKind, type NotificationKind } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 import { hasSupabase } from "./supabase-env";
@@ -23,7 +20,9 @@ export interface WebNotification {
 
 /**
  * The signed-in user's notifications, newest first. RLS confines the read to
- * the recipient; a missing backend or any error degrades to an empty list.
+ * the recipient; an unconfigured backend or guest session returns an empty
+ * list, while real query failures propagate to the route error boundary so the
+ * page never misreports an outage as "No notifications yet".
  */
 export async function getNotifications(limit = 50): Promise<WebNotification[]> {
   if (!hasSupabase()) return [];
@@ -56,7 +55,7 @@ export async function getNotifications(limit = 50): Promise<WebNotification[]> {
     });
   } catch (e) {
     console.error("getNotifications failed", e);
-    return [];
+    throw new Error("Notifications unavailable", { cause: e });
   }
 }
 

@@ -22,7 +22,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 function topUp(overrides: Record<string, string> = {}) {
   const form = new FormData();
   for (const [key, value] of Object.entries({
-    companyId: "company-1",
+    companyId: "00000000-0000-0000-0000-000000000003",
     amount: "50 000",
     provider: "click",
     locale: "ru",
@@ -112,12 +112,17 @@ describe("payTopUp", () => {
   );
 
   it("records only a pending RPC order when no gateway is configured", async () => {
-    expect(await topUp({ companyId: " company-1 ", locale: "" })).toEqual({
+    expect(
+      await topUp({
+        companyId: " 00000000-0000-0000-0000-000000000003 ",
+        locale: "",
+      }),
+    ).toEqual({
       ok: true,
     });
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("create_topup_order", {
       p_amount_uzs: 50000,
-      p_company_id: "company-1",
+      p_company_id: "00000000-0000-0000-0000-000000000003",
     });
     expect(mocks.revalidatePath).toHaveBeenCalledExactlyOnceWith(
       "/uz/employer/wallet",

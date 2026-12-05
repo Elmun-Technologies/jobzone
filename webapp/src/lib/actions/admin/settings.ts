@@ -4,14 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
-
-/**
- * Settings actions. Calls the `is_admin()`-gated SECURITY DEFINER
- * `admin_set_setting` RPC (0057) with the user's own cookie client. In mock
- * mode (no Supabase env) it's a demo no-op. On failure the admin lands back
- * with ?notice=err, on success ?notice=saved.
- */
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name);
@@ -19,12 +13,12 @@ function field(formData: FormData, name: string): string {
 }
 
 export async function setSiteBanner(formData: FormData): Promise<void> {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   const backTo = `/${locale}/admin/settings`;
 
   const value = {
     enabled: field(formData, "enabled") === "1",
-    message: field(formData, "message"),
+    message: field(formData, "message").slice(0, 500),
     tone: field(formData, "tone") === "warning" ? "warning" : "info",
   };
 
@@ -41,7 +35,6 @@ export async function setSiteBanner(formData: FormData): Promise<void> {
     redirect(`${backTo}?notice=err`);
   }
   revalidatePath(backTo);
-  // The banner shows site-wide; refresh the shared layout's cached reads.
   revalidatePath("/", "layout");
   redirect(`${backTo}?notice=saved`);
 }

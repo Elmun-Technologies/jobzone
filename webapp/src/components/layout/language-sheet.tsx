@@ -2,8 +2,9 @@
 
 import { Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 
+import { useModal } from "@/hooks/use-modal";
 import { usePathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { setPreferredLocale } from "@/lib/actions/profile";
@@ -47,6 +48,14 @@ export function LanguageSheet() {
   const [open, setOpen] = useState(true);
   const [pending, start] = useTransition();
 
+  function close() {
+    setOpen(false);
+    // Releases the cookie bar, which holds itself back while this is up: two
+    // stacked dialogs on a first visit is one too many, and the consent text
+    // is easier to answer in a language the visitor has just confirmed.
+    window.dispatchEvent(new Event(LANGUAGE_CHOSEN_EVENT));
+  }
+
   function choose(next: Locale) {
     rememberLocaleChoice(next);
     close();
@@ -65,21 +74,15 @@ export function LanguageSheet() {
     start(() => goToLocale(next, pathname));
   }
 
-  function dismiss() {
+  const dismiss = useCallback(() => {
     // Closing without choosing still counts as a decision — "the language I'm
     // looking at is fine". Nagging on every page view would be worse than not
     // asking at all.
     rememberLocaleChoice(active);
     close();
-  }
+  }, [active]);
 
-  function close() {
-    setOpen(false);
-    // Releases the cookie bar, which holds itself back while this is up: two
-    // stacked dialogs on a first visit is one too many, and the consent text
-    // is easier to answer in a language the visitor has just confirmed.
-    window.dispatchEvent(new Event(LANGUAGE_CHOSEN_EVENT));
-  }
+  const dialogRef = useModal(open, dismiss);
 
   if (!open) return null;
 
@@ -88,14 +91,18 @@ export function LanguageSheet() {
       <button
         type="button"
         aria-label={t("close")}
+        aria-hidden="true"
+        tabIndex={-1}
         onClick={dismiss}
         className="bg-foreground/40 absolute inset-0 backdrop-blur-sm"
       />
       <div
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="lang-sheet-title"
-        className="border-border bg-background relative w-full max-w-md rounded-t-3xl border p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6"
+        className="border-border bg-background relative max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -147,7 +154,7 @@ export function LanguageSheet() {
                   >
                     {NAMES[l]}
                   </span>
-                  {on ? <Check className="text-primary size-5" /> : null}
+                  {on ? <Check className="text-primary-ink size-5" /> : null}
                 </button>
               </li>
             );

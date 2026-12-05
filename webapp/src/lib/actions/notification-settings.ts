@@ -80,7 +80,7 @@ export interface UnsubscribeState {
  * is the only thing it can do.
  */
 export async function applyEmailPrefByToken(
-  _prev: UnsubscribeState,
+  prev: UnsubscribeState,
   formData: FormData,
 ): Promise<UnsubscribeState> {
   const token = (formData.get("token") ?? "").toString().trim();
@@ -89,7 +89,7 @@ export async function applyEmailPrefByToken(
   const enabled = formData.get("enabled") !== null;
 
   if (!isUnsubscribeToken(token)) return { error: "invalid" };
-  if (!hasSupabase()) return { error: "unknown" };
+  if (!hasSupabase()) return { ...prev, error: "unknown" };
 
   try {
     const supabase = createSupabaseClient(
@@ -105,11 +105,14 @@ export async function applyEmailPrefByToken(
     if (error) {
       // A wrong/expired token is the common case and must read as "this link
       // is no longer valid", not as a platform error.
-      return { error: error.code === "P0002" ? "invalid" : "unknown" };
+      return error.code === "P0002"
+        ? { error: "invalid" }
+        : { ...prev, error: "unknown" };
     }
+    if (!data) return { error: "invalid" };
     return { prefs: toEmailPrefs(data), scope, enabled };
   } catch (e) {
     console.error("applyEmailPrefByToken failed", e);
-    return { error: "unknown" };
+    return { ...prev, error: "unknown" };
   }
 }

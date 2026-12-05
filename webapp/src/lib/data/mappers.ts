@@ -66,6 +66,7 @@ export function toJob(r: Row): Job {
     boostActive: bool(r.boost_active),
     boostKind: str(r.boost_kind),
     applicantsCount: num(r.applicants_count) ?? 0,
+    requireCoverLetter: bool(r.require_cover_letter),
     screeningQuestions: toScreeningQuestions(r.screening_questions),
   };
 }

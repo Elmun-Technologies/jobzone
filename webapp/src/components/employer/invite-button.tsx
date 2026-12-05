@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { inviteCandidate } from "@/lib/actions/invite";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export function InviteButton({
   candidateId: string;
 }) {
   const t = useTranslations("employer");
+  const tc = useTranslations("common");
   const [pending, start] = useTransition();
   const [invited, setInvited] = useState(false);
 
@@ -28,7 +30,7 @@ export function InviteButton({
           "cursor-default gap-1.5",
         )}
       >
-        <Check className="size-4" /> {t("invited")}
+        <Check className="text-primary-ink size-4" /> {t("invited")}
       </span>
     );
   }
@@ -40,7 +42,11 @@ export function InviteButton({
       onClick={() =>
         start(async () => {
           const res = await inviteCandidate(jobId, candidateId);
-          if (res.ok) setInvited(true);
+          if (res.ok) {
+            setInvited(true);
+          } else {
+            toast({ title: tc("error"), variant: "error" });
+          }
         })
       }
       className={cn(buttonVariants({ variant: "primary", size: "sm" }), "gap-1.5")}

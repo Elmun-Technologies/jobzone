@@ -12,6 +12,7 @@
 //   ANTHROPIC_API_KEY  — enables parsing (else { available: false })
 
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 // Currently issued Anthropic model id. `claude-opus-4-8` was a placeholder
@@ -89,13 +90,10 @@ Deno.serve(async (req) => {
     return json({ error: "method not allowed" }, 405);
   }
 
-  // Fail closed on EDGE_SHARED_SECRET — same posture as generate-job-content
-  // and notify-dispatch. Every path below burns ANTHROPIC_API_KEY spend, so
-  // leaving the endpoint open (no header check at all) is unsafe.
-  const secret = Deno.env.get("EDGE_SHARED_SECRET");
-  if (!secret || req.headers.get("x-edge-secret") !== secret) {
-    return json({ ok: false, error: "unauthorized" }, 401);
-  }
+  // Require either a signed-in Supabase user JWT (Flutter ResumeAiRepository)
+  // or server-to-server EDGE_SHARED_SECRET. Bare anon keys are rejected.
+  const denied = await requireUserOrEdgeSecret(req);
+  if (denied) return denied;
 
   if (!ANTHROPIC_API_KEY) return json({ available: false });
 
@@ -110,6 +108,9 @@ Deno.serve(async (req) => {
   const mimeType = String(body.mimeType ?? "");
   const lang = LANG[String(body.locale ?? "uz")] ?? LANG.uz;
   if (!fileBase64) return json({ error: "fileBase64 required" }, 400);
+  if (fileBase64.length > 14_000_000) {
+    return json({ available: false, reason: "file_too_large" });
+  }
 
   // Claude reads PDFs as a `document` block and images as an `image` block.
   const isPdf = mimeType === "application/pdf";

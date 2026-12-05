@@ -20,14 +20,17 @@ import { cn } from "@/lib/utils";
 export function UpgradeForm({
   jobId,
   currentTier,
+  walletBalanceUzs = 0,
 }: {
   jobId: string;
   /** `boost_kind` of the live listing — null for free/Standart listings. */
   currentTier: "brand" | "premium" | null;
+  walletBalanceUzs?: number;
 }) {
   const t = useTranslations("employer.pay");
   const tp = useTranslations("pricing.tiers");
   const tpr = useTranslations("promote");
+  const tw = useTranslations("wallet");
   const locale = useLocale();
   const [state, action, pending] = useActionState<PayListingState, FormData>(
     payListing,
@@ -39,6 +42,10 @@ export function UpgradeForm({
     // Pre-pick the cheapest step up — the easiest yes.
     options[0]?.code ?? "premium",
   );
+  const selectedPriceUzs =
+    options.find((item) => item.code === tier)?.priceUzs ?? 0;
+  const canPayFromWallet =
+    selectedPriceUzs > 0 && walletBalanceUzs >= selectedPriceUzs;
 
   return (
     <form action={action}>
@@ -96,7 +103,7 @@ export function UpgradeForm({
       <ul className="text-muted-foreground mt-4 space-y-1.5 text-sm">
         {(["f1", "f2", "f3"] as const).map((f) => (
           <li key={f} className="flex items-start gap-2">
-            <Check className="text-primary mt-0.5 size-4 shrink-0" />
+            <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
             <span>{tp(`${tier}.${f}`)}</span>
           </li>
         ))}
@@ -106,20 +113,40 @@ export function UpgradeForm({
         <p className="text-destructive mt-4 text-sm">
           {state.error === "unconfigured"
             ? t("unconfigured")
-            : state.error === "notAnUpgrade"
-              ? tpr("notAnUpgrade")
-              : t("error")}
+            : state.error === "insufficientWallet"
+              ? t("insufficientWallet")
+              : state.error === "notAnUpgrade"
+                ? tpr("notAnUpgrade")
+                : t("error")}
         </p>
       ) : null}
 
       <div className="mt-6 grid gap-3">
+        {canPayFromWallet ? (
+          <button
+            type="submit"
+            name="provider"
+            value="wallet"
+            disabled={pending}
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+          >
+            {t("payWith", {
+              provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} so'm)`,
+            })}
+          </button>
+        ) : null}
         {process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1" ? (
           <button
             type="submit"
             name="provider"
             value="rahmat"
             disabled={pending}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+            className={cn(
+              buttonVariants({
+                variant: canPayFromWallet ? "outline" : "primary",
+                size: "lg",
+              }),
+            )}
           >
             {t("payWith", { provider: "Rahmat" })}
           </button>
@@ -133,6 +160,7 @@ export function UpgradeForm({
             className={cn(
               buttonVariants({
                 variant:
+                  canPayFromWallet ||
                   process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1"
                     ? "outline"
                     : "primary",

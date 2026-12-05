@@ -142,7 +142,23 @@ async function createTransaction(supa: Supa, params: P, id: unknown) {
     })
     .select("id")
     .single();
-  if (error || !data) throw error ?? new Error("insert failed");
+  if (error) {
+    if (error.code === "23505") {
+      // Either the exact same Payme txn raced itself (idempotent), or a second
+      // Payme txn raced on payment_transactions_payme_active_order_idx (-31099).
+      const racedSame = await getTxn(supa, paymeId);
+      if (racedSame && racedSame.state === 1) {
+        return rpcOk(id, {
+          create_time: Number(racedSame.create_time),
+          transaction: racedSame.id,
+          state: 1,
+        });
+      }
+      return rpcError(id, E.IN_PROGRESS, MSG("Band", "Занято", "In progress"));
+    }
+    throw error;
+  }
+  if (!data) throw new Error("insert failed");
   return rpcOk(id, { create_time: createTime, transaction: data.id, state: 1 });
 }
 
@@ -159,21 +175,37 @@ async function performTransaction(supa: Supa, params: P, id: unknown) {
   if (txn.state !== 1) {
     return rpcError(id, E.CANT_PERFORM, MSG("Holat xato", "Неверное состояние", "Bad state"));
   }
+  // Re-verify expected price against the current order before settling so an
+  // underpaid transaction can never settle a higher-priced order.
+  const { data: orderData } = await supa.rpc("gateway_order", {
+    p_order_id: txn.order_id,
+  });
+  const currentOrder = (Array.isArray(orderData) ? orderData[0] : orderData) as
+    | { amount_uzs?: number; status?: string }
+    | null
+    | undefined;
+  if (!currentOrder || currentOrder.status === "cancelled") {
+    return rpcError(id, E.CANT_PERFORM, MSG("Holat xato", "Неверное состояние", "Bad state"));
+  }
+  const expectedTiyin = Math.round(Number(currentOrder.amount_uzs ?? 0) * 100);
+  const txnTiyin = Math.round(Number(txn.amount_uzs ?? 0) * 100);
+  if (!(expectedTiyin > 0) || txnTiyin < expectedTiyin) {
+    return rpcError(id, E.AMOUNT, MSG("Summa xato", "Неверная сумма", "Invalid amount"));
+  }
+
   const performTime = Date.now();
-  await supa
-    .from("payment_transactions")
-    .update({ state: 2, perform_time: performTime })
-    .eq("id", txn.id);
-  // Settle the order: a promotion/listing order flips to paid (the
-  // apply_promotion trigger then publishes the draft vacancy and stamps its
-  // tier); a wallet top-up becomes a completed credit, which is what moves the
-  // balance. Only a still-pending order is touched, so a replayed Perform is a
-  // no-op rather than a double credit.
-  await supa.rpc("gateway_settle_order", {
+  const { error: settleErr } = await supa.rpc("gateway_settle_order", {
     p_order_id: txn.order_id,
     p_status: "paid",
     p_external_ref: txn.id,
   });
+  if (settleErr) throw settleErr;
+
+  const { error: updErr } = await supa
+    .from("payment_transactions")
+    .update({ state: 2, perform_time: performTime })
+    .eq("id", txn.id);
+  if (updErr) throw updErr;
   return rpcOk(id, { transaction: txn.id, perform_time: performTime, state: 2 });
 }
 
@@ -190,19 +222,17 @@ async function cancelTransaction(supa: Supa, params: P, id: unknown) {
   }
   const cancelTime = Date.now();
   const newState = txn.state === 2 ? -2 : -1;
-  await supa
+  const { error: updErr } = await supa
     .from("payment_transactions")
     .update({ state: newState, cancel_time: cancelTime, reason })
     .eq("id", txn.id);
-  // A cancelled/refunded order: leave a published (already-paid) vacancy live —
-  // a refund is a business decision — but mark the order so it isn't re-paid.
-  // For a top-up, `refunded` reverses the credit when the balance can still
-  // absorb it, and otherwise leaves it for the finance panel (see 0085).
-  await supa.rpc("gateway_settle_order", {
+  if (updErr) throw updErr;
+  const { error: settleErr } = await supa.rpc("gateway_settle_order", {
     p_order_id: txn.order_id,
     p_status: txn.state === 2 ? "refunded" : "cancelled",
     p_external_ref: txn.id,
   });
+  if (settleErr) throw settleErr;
   return rpcOk(id, { transaction: txn.id, cancel_time: cancelTime, state: newState });
 }
 
@@ -253,10 +283,13 @@ type P = Record<string, unknown>;
  * charge is the CATALOG price, and a wallet top-up, whose amount was bounded
  * server-side when it was created. Either way the amount comes from the
  * database, never from the caller. */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function resolveOrder(supa: Supa, params: P) {
   const account = (params.account ?? {}) as Record<string, unknown>;
-  const orderId = String(account.order_id ?? "");
-  if (!orderId) {
+  const orderId = String(account.order_id ?? "").trim();
+  if (!UUID_RE.test(orderId)) {
     return { error: E.ORDER, message: MSG("Buyurtma yo'q", "Нет заказа", "No order") };
   }
   const { data } = await supa.rpc("gateway_order", { p_order_id: orderId });

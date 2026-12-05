@@ -9,26 +9,13 @@ import {
   type ApplicantResume,
 } from "./types";
 
-const EMPTY: ApplicantResume = {
-  summary: "",
-  summaryAiGenerated: false,
-  languages: {},
-  experienceLevel: "",
-  desiredPayMin: null,
-  desiredPayCurrency: "UZS",
-  experiences: [],
-  educations: [],
-  certificates: [],
-  skills: [],
-};
-
 /**
  * Reads an applicant's full résumé (CV) for the employer view.
  *
  * Secure: uses a SECURITY DEFINER RPC (`get_applicant_resume`) that re-checks
  * recruiter authorization itself. This closes a bulk-scraping side channel where
  * a recruiter could otherwise issue unfiltered REST calls to the base tables
- * and harvest every applicant's full work history in one go (0075).
+ * and harvest every applicant's full work history in one go (0087).
  */
 export async function getApplicantResume(
   applicantId: string,
@@ -39,14 +26,20 @@ export async function getApplicantResume(
     const { data, error } = await supabase.rpc("get_applicant_resume", {
       p_applicant_id: applicantId,
     });
-    if (error || !data) return EMPTY;
+    if (error) throw new Error("Applicant resume RPC failed", { cause: error });
+    if (!data) throw new Error("Applicant resume unavailable or unauthorized");
     const payload = data as Record<string, unknown>;
 
     const str = (v: unknown) => (typeof v === "string" ? v : "");
     const yearOf = (v: unknown) => {
-      if (typeof v !== "string") return null;
+      if (typeof v !== "string" || !v) return null;
+      const iso = /^(\d{4})/.exec(v.trim());
+      if (iso) {
+        const y = Number(iso[1]);
+        return Number.isInteger(y) ? y : null;
+      }
       const d = new Date(v);
-      return isNaN(d.getTime()) ? null : d.getFullYear();
+      return Number.isNaN(d.getTime()) ? null : d.getUTCFullYear();
     };
 
     const experiences: ApplicantExperience[] = (
@@ -77,9 +70,8 @@ export async function getApplicantResume(
       };
     });
 
-    // Sign the attached documents in one batch. Best-effort like everything
-    // else here: a DB behind on 0077 has no file_path column, and a storage
-    // hiccup costs the link, not the section.
+    // Sign attached documents best-effort: a storage hiccup costs the link,
+    // not the entire resume.
     const certRows = (payload.certificates as unknown[]) ?? [];
     const certUrls = await Promise.all(
       certRows.map(async (c) => {
@@ -133,6 +125,6 @@ export async function getApplicantResume(
     };
   } catch (e) {
     console.error("Failed to read applicant resume:", e);
-    return EMPTY;
+    throw new Error("Applicant resume unavailable", { cause: e });
   }
 }

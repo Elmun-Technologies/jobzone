@@ -38,6 +38,25 @@ import { corsHeaders, json } from "../_shared/cors.ts";
 
 type Supa = ReturnType<typeof createClient>;
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isSafeReturnUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "https:") return true;
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 // ── Multicard bearer-token cache (instance-local; edge fns are short-lived) ─
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -92,13 +111,17 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null) as
     | { order_id?: string; return_url?: string }
     | null;
-  if (!body?.order_id) return json({ ok: false, error: "missing_order_id" }, 400);
-  const returnUrl = String(body.return_url ?? "").trim();
+  const rawOrderId = String(body?.order_id ?? "").trim();
+  if (!UUID_RE.test(rawOrderId)) return json({ ok: false, error: "missing_order_id" }, 400);
+  const returnUrl = String(body?.return_url ?? "").trim();
+  if (returnUrl && !isSafeReturnUrl(returnUrl)) {
+    return json({ ok: false, error: "invalid_return_url" }, 400);
+  }
 
   // All ownership + price checks run on the service-role client so we never
   // rely on RLS to keep an employer from paying another employer's order.
   const supa = createClient(env.supabaseUrl, env.supabaseServiceKey);
-  const order = await resolveOrder(supa, body.order_id, user.id);
+  const order = await resolveOrder(supa, rawOrderId, user.id);
   if ("error" in order) return json({ ok: false, error: order.error }, 400);
 
   try {

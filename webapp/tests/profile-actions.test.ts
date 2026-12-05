@@ -24,6 +24,7 @@ const avatarUrl = `${storageBase}/storage/v1/object/public/avatars/user-1/photo.
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", storageBase);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test-anon-key");
   mocks.createClient.mockResolvedValue({
     auth: { getUser: mocks.getUser },
     from: mocks.from,
@@ -43,9 +44,10 @@ describe("saveAvatarUrl", () => {
     `${storageBase}/storage/v1/object/public/resumes/cv.pdf`,
     `${storageBase}/storage/v1/object/public/avatars-evil/photo.jpg`,
     "javascript:alert(1)",
-  ])("rejects untrusted avatar URL %j before backend access", async (url) => {
+  ])("rejects untrusted avatar URL %j without a profile write", async (url) => {
     expect(await saveAvatarUrl(url)).toEqual({ ok: false });
-    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("fails closed when the storage origin is not configured", async () => {
@@ -68,7 +70,14 @@ describe("saveAvatarUrl", () => {
       avatar_url: avatarUrl,
     });
     expect(mocks.eq).toHaveBeenCalledExactlyOnceWith("id", "user-1");
-    expect(mocks.revalidatePath).toHaveBeenCalledExactlyOnceWith("/account");
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/uz/account"],
+      ["/uz/account/profile"],
+      ["/ru/account"],
+      ["/ru/account/profile"],
+      ["/en/account"],
+      ["/en/account/profile"],
+    ]);
   });
 
   it("does not report success or refresh when the database refuses the write", async () => {

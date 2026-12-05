@@ -147,6 +147,7 @@ class _ResumePageState extends ConsumerState<ResumePage> {
     final l = context.l10n;
     final async = ref.watch(resumesControllerProvider);
     final resumes = async.value ?? const [];
+    final errored = async.hasError && !async.hasValue;
 
     return Scaffold(
       body: SafeArea(
@@ -157,25 +158,37 @@ class _ResumePageState extends ConsumerState<ResumePage> {
               child: JzTopBar(title: l.sectionResume),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                children: [
-                  Text(l.uploadResume, style: context.text.labelLarge),
-                  const SizedBox(height: AppSpacing.sm),
-                  _UploadBox(uploading: _uploading, onTap: _upload),
-                  const SizedBox(height: AppSpacing.lg),
-                  for (final r in resumes)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: _ResumeRow(resume: r, onDelete: () => _delete(r)),
+              child: errored
+                  ? JzErrorState(
+                      title: l.errorTitle,
+                      message: l.errUnknown,
+                      retryLabel: l.retry,
+                      onRetry: () => ref.invalidate(resumesControllerProvider),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        0,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      children: [
+                        Text(l.uploadResume, style: context.text.labelLarge),
+                        const SizedBox(height: AppSpacing.sm),
+                        _UploadBox(uploading: _uploading, onTap: _upload),
+                        const SizedBox(height: AppSpacing.lg),
+                        for (final r in resumes)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
+                            ),
+                            child: _ResumeRow(
+                              resume: r,
+                              onDelete: () => _delete(r),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
             SafeArea(
               top: false,

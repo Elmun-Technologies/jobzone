@@ -30,17 +30,19 @@ class _NotificationSettingsPageState
   // left stuck on a stale local copy, unlike the previous `_settings ??=`
   // pattern which cached the first load forever and ignored later reloads.
   NotificationSettings? _settings;
+  int _saveSeq = 0;
 
   Future<void> _update(NotificationSettings next) async {
-    final previous = _settings;
+    final previous = _settings ?? ref.read(notificationSettingsProvider).value;
+    final seq = ++_saveSeq;
     setState(() => _settings = next);
     try {
       await ref.read(notificationsRepositoryProvider).saveSettings(next);
       ref.invalidate(notificationSettingsProvider);
       final reloaded = await ref.read(notificationSettingsProvider.future);
-      if (mounted) setState(() => _settings = reloaded);
+      if (mounted && seq == _saveSeq) setState(() => _settings = reloaded);
     } catch (e) {
-      if (mounted) {
+      if (mounted && seq == _saveSeq) {
         setState(() => _settings = previous);
         showErrorSnack(context, localizedError(context, e));
       }

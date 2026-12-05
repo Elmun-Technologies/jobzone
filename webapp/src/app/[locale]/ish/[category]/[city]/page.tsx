@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobCard } from "@/components/jobs/job-card";
@@ -7,7 +7,10 @@ import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { QuickFacts } from "@/components/seo/quick-facts";
 import { Container } from "@/components/ui/container";
-import { getCategoryBySlug } from "@/lib/data/categories";
+import {
+  getCategoryByHistoricalSlug,
+  getCategoryBySlug,
+} from "@/lib/data/categories";
 import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import { Link } from "@/i18n/navigation";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
@@ -94,9 +97,18 @@ export default async function CategoryCityLandingPage({
 }) {
   const { locale, category, city } = await params;
   setRequestLocale(locale);
-  const cat = await getCategoryBySlug(category);
-  const cityName = await resolveCity(city);
-  if (!cat || !cityName) notFound();
+  const [cat, cityName] = await Promise.all([
+    getCategoryBySlug(category),
+    resolveCity(city),
+  ]);
+  if (!cityName) notFound();
+  if (!cat) {
+    const historical = await getCategoryByHistoricalSlug(category);
+    if (historical) {
+      permanentRedirect(`/${locale}/ish/${historical.slug}/${city}`);
+    }
+    notFound();
+  }
 
   const t = await getTranslations("landingPage");
   const tfaq = await getTranslations("landingFaq");

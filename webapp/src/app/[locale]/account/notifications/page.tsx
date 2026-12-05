@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { MarkAllNotificationsReadButton } from "@/components/account/mark-all-notifications-read-button";
 import { NotificationRow } from "@/components/account/notification-row";
-import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
-import { markAllNotificationsRead } from "@/lib/actions/notifications";
 import { getNotifications } from "@/lib/data/notifications";
 import {
   inviteParts,
@@ -17,7 +16,6 @@ import {
 } from "@/lib/notifications";
 import { getCurrentUser } from "@/lib/auth/user";
 import { formatDate, tashkentClock } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -62,14 +60,7 @@ export default async function NotificationsPage({
           <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
         </div>
         {unread > 0 ? (
-          <form action={markAllNotificationsRead.bind(null, locale)}>
-            <button
-              type="submit"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              {t("markAllRead")}
-            </button>
-          </form>
+          <MarkAllNotificationsReadButton label={t("markAllRead")} />
         ) : null}
       </div>
 

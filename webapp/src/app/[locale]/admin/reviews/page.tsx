@@ -36,11 +36,21 @@ export default async function AdminReviewsPage({
   const { locale } = await params;
   await requireAdmin(locale);
   const sp = await searchParams;
-  const tab: ReviewKind = pickParam(sp.tab) === "worker" ? "worker" : "company";
+  const explicitTab = pickParam(sp.tab);
+  const reviewId = (pickParam(sp.id) ?? "").trim();
+  let tab: ReviewKind = explicitTab === "worker" ? "worker" : "company";
   const page = Math.max(1, Number(pickParam(sp.page)) || 1);
 
-  const list = await getAdminReviews(tab, page);
+  let list = await getAdminReviews(tab, page, reviewId || undefined);
   if (!list) return <ReadKeyMissing />;
+  if (reviewId && !explicitTab && list.rows.length === 0) {
+    const fallback = await getAdminReviews("worker", page, reviewId);
+    if (!fallback) return <ReadKeyMissing />;
+    if (fallback.rows.length > 0) {
+      tab = "worker";
+      list = fallback;
+    }
+  }
 
   const columns: Column<AdminReviewRow>[] = [
     {

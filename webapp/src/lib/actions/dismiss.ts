@@ -1,5 +1,6 @@
 "use server";
 
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ToggleDismissResult {
@@ -18,36 +19,50 @@ export interface ToggleDismissResult {
  */
 export async function toggleDismiss(
   jobId: string,
+  previousDismissed = false,
 ): Promise<ToggleDismissResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { dismissed: false, signedOut: true };
-
-  const { data: existing } = await supabase
-    .from("dismissed_jobs")
-    .select("job_id")
-    .eq("profile_id", user.id)
-    .eq("job_id", jobId)
-    .maybeSingle();
-
-  if (existing) {
-    const { error } = await supabase
-      .from("dismissed_jobs")
-      .delete()
-      .eq("profile_id", user.id)
-      .eq("job_id", jobId);
-    // Still archived on the server — say so rather than letting the
-    // caller's optimistic "restored" state stand.
-    if (error) return { dismissed: true, error: true };
-    return { dismissed: false };
+  const id = jobId.trim();
+  if (!id || !hasSupabase()) {
+    return { dismissed: previousDismissed, error: true };
   }
 
-  const { error } = await supabase
-    .from("dismissed_jobs")
-    .insert({ profile_id: user.id, job_id: jobId });
-  // 23505 = the row already exists, which is the state the user asked for.
-  if (error && error.code !== "23505") return { dismissed: false, error: true };
-  return { dismissed: true };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { dismissed: previousDismissed, error: true };
+    if (!user) return { dismissed: false, signedOut: true };
+
+    const { data: existing, error: selectError } = await supabase
+      .from("dismissed_jobs")
+      .select("job_id")
+      .eq("profile_id", user.id)
+      .eq("job_id", id)
+      .maybeSingle();
+    if (selectError) return { dismissed: previousDismissed, error: true };
+
+    if (existing) {
+      const { error } = await supabase
+        .from("dismissed_jobs")
+        .delete()
+        .eq("profile_id", user.id)
+        .eq("job_id", id);
+      if (error) return { dismissed: true, error: true };
+      return { dismissed: false };
+    }
+
+    const { error } = await supabase
+      .from("dismissed_jobs")
+      .insert({ profile_id: user.id, job_id: id });
+    // 23505 = the row already exists, which is the state the user asked for.
+    if (error && error.code !== "23505") {
+      return { dismissed: false, error: true };
+    }
+    return { dismissed: true };
+  } catch (e) {
+    console.error("toggleDismiss failed", e);
+    return { dismissed: previousDismissed, error: true };
+  }
 }

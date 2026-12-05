@@ -34,13 +34,20 @@ export async function getMyProfileDetails(): Promise<ProfileDetails | null> {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) {
+      throw new Error("Profile auth check failed", { cause: authError });
+    }
     if (!user) return null;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("profiles")
       .select("full_name, headline, bio, phone, city, country, avatar_url")
       .eq("id", user.id)
       .maybeSingle();
+    if (error) {
+      throw new Error("Profile query failed", { cause: error });
+    }
     if (!data) return EMPTY;
     const r = data as Record<string, unknown>;
     return {
@@ -52,7 +59,8 @@ export async function getMyProfileDetails(): Promise<ProfileDetails | null> {
       country: str(r.country),
       avatarUrl: str(r.avatar_url),
     };
-  } catch {
-    return EMPTY;
+  } catch (e) {
+    console.error("Failed to read user profile details:", e);
+    throw new Error("Profile unavailable", { cause: e });
   }
 }

@@ -126,32 +126,37 @@ async function handleCallback(req: Request, env: Env): Promise<Response> {
   // a cancellation. Multicard sometimes omits the field on the happy path.
   const isSuccess = status === "" || status === "success" || status === "ok" || status === "paid";
   if (!isSuccess) {
-    await supa
+    const { error: updErr } = await supa
       .from("payment_transactions")
       .update({ state: -1, cancel_time: Date.now() })
       .eq("id", txnId);
-    await supa.rpc("gateway_settle_order", {
+    if (updErr) throw updErr;
+    const { error: settleErr } = await supa.rpc("gateway_settle_order", {
       p_order_id: order.orderId,
       p_status: "cancelled",
       p_external_ref: uuid,
     });
+    if (settleErr) throw settleErr;
     return json({ ok: true, status: "cancelled" });
   }
 
-  await supa
-    .from("payment_transactions")
-    .update({ state: 2, perform_time: Date.now() })
-    .eq("id", txnId);
-  // A vacancy order flips to paid (its trigger publishes the job); a top-up
-  // becomes a completed wallet credit. Replays are no-ops either way.
-  await supa.rpc("gateway_settle_order", {
+  const { error: settleErr } = await supa.rpc("gateway_settle_order", {
     p_order_id: order.orderId,
     p_status: "paid",
     p_external_ref: uuid,
   });
+  if (settleErr) throw settleErr;
+  const { error: updErr } = await supa
+    .from("payment_transactions")
+    .update({ state: 2, perform_time: Date.now() })
+    .eq("id", txnId);
+  if (updErr) throw updErr;
 
   return json({ ok: true, status: "paid" });
 }
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `gateway_order` (0085) resolves either kind of order we sell — a
  * promotion/listing order (charged at the catalog price) or a wallet top-up
@@ -162,7 +167,9 @@ async function resolveOrder(
 ): Promise<
   { orderId: string; orderKind: string; expectedUzs: number } | { error: string }
 > {
-  const { data } = await supa.rpc("gateway_order", { p_order_id: orderId });
+  const trimmed = orderId.trim();
+  if (!UUID_RE.test(trimmed)) return { error: "order_not_found" };
+  const { data } = await supa.rpc("gateway_order", { p_order_id: trimmed });
   const order = (Array.isArray(data) ? data[0] : data) as
     | { order_id: string; kind: string; amount_uzs: number; status: string }
     | null

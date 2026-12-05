@@ -33,7 +33,7 @@ class EducationListPage extends ConsumerWidget {
             e.degree,
             e.field,
           ].where((s) => s != null && s.isNotEmpty).join(', '),
-          periodText(c, e.startDate, e.endDate),
+          periodText(c, e.startDate, e.endDate, current: e.isCurrent),
         ].where((s) => s.isNotEmpty).join(' • '),
         detail: e.description,
         onTap: () => _openEditor(context, e),
@@ -101,6 +101,7 @@ class _EducationEditPageState extends ConsumerState<EducationEditPage> {
       grade: _nullable(_grade.text),
       startDate: _start,
       endDate: _end,
+      isCurrent: _end == null && (widget.existing?.isCurrent ?? false),
       description: _nullable(_description.text),
     );
     try {

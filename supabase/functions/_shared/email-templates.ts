@@ -95,6 +95,7 @@ interface Strings {
   messageSubject: string;
   messageCta: string;
   applicationSubject: string;
+  jobClosedSubject: string;
   applicationCta: string;
   inviteSubject: string;
   inviteCta: string;
@@ -115,12 +116,12 @@ const COPY: Record<Loc, Strings> = {
     tagline: "O'zbekistondagi ishonchli ish bozori",
     greeting: "Assalomu alaykum, {name}!",
     greetingPlain: "Assalomu alaykum!",
-    welcomeSubject: "Yollaga xush kelibsiz",
+    welcomeSubject: "Yollla'ga xush kelibsiz",
     welcomeConfirmed: "Email manzilingiz tasdiqlandi — hisobingiz tayyor.",
     welcomeSeekerIntro:
-      "Yolla — ishchi kasblar uchun ish e'lonlari platformasi. Bu yerda ish beruvchilar tekshiriladi, maosh esa e'londa ochiq yoziladi.",
+      "Yollla — ishchi kasblar uchun ish e'lonlari platformasi. Bu yerda ish beruvchilar tekshiriladi, maosh esa e'londa ochiq yoziladi.",
     welcomeEmployerIntro:
-      "Yolla — ishchi kasblar uchun xodim topish platformasi. Vakansiyangiz mobil ilova va saytda bir vaqtda ko'rinadi.",
+      "Yollla — ishchi kasblar uchun xodim topish platformasi. Vakansiyangiz mobil ilova va saytda bir vaqtda ko'rinadi.",
     welcomeSeekerSteps: [
       "Rezyumeni to'ldiring — ish beruvchilar sizni o'zi topadi.",
       "Yo'nalish va shaharni saqlab qo'ying — yangi vakansiya chiqsa, xabar beramiz.",
@@ -147,31 +148,32 @@ const COPY: Record<Loc, Strings> = {
     messageSubject: "Sizga yangi xabar keldi",
     messageCta: "Xabarni o'qish",
     applicationSubject: "Ariza holati yangilandi",
+    jobClosedSubject: "Vakansiya yopildi",
     applicationCta: "Arizani ko'rish",
     inviteSubject: "Sizga ish taklifi bor",
     inviteCta: "Taklifni ko'rish",
     reviewCta: "Sharhni ko'rish",
-    marketingCta: "Yollani ochish",
-    openApp: "Yollani ochish",
+    marketingCta: "Yolllani ochish",
+    openApp: "Yolllani ochish",
     footerWhyAlert:
-      "Bu xat Yollada saqlagan qidiruvingiz yoki obuna bo'lgan kompaniyangiz bo'yicha yuborildi.",
-    footerWhyAccount: "Bu xat Yolladagi hisobingiz bo'yicha yuborildi.",
+      "Bu xat Yollla'da saqlagan qidiruvingiz yoki obuna bo'lgan kompaniyangiz bo'yicha yuborildi.",
+    footerWhyAccount: "Bu xat Yollla'dagi hisobingiz bo'yicha yuborildi.",
     footerWhyMarketing:
-      "Bu xat Yolla yangiliklariga obuna bo'lganingiz uchun yuborildi.",
+      "Bu xat Yollla yangiliklariga obuna bo'lganingiz uchun yuborildi.",
     unsubscribe: "Obunani bekor qilish",
     managePrefs: "Bildirishnoma sozlamalari",
-    footerLegal: "Yolla — ish qidirish va xodim topish platformasi.",
+    footerLegal: "Yollla — ish qidirish va xodim topish platformasi.",
   },
   ru: {
     tagline: "Надёжный рынок труда Узбекистана",
     greeting: "Здравствуйте, {name}!",
     greetingPlain: "Здравствуйте!",
-    welcomeSubject: "Добро пожаловать в Yolla",
+    welcomeSubject: "Добро пожаловать в Yollla",
     welcomeConfirmed: "Ваш email подтверждён — аккаунт готов к работе.",
     welcomeSeekerIntro:
-      "Yolla — площадка вакансий для рабочих профессий. Работодатели проходят проверку, а зарплата указывается прямо в объявлении.",
+      "Yollla — площадка вакансий для рабочих профессий. Работодатели проходят проверку, а зарплата указывается прямо в объявлении.",
     welcomeEmployerIntro:
-      "Yolla — площадка для найма рабочих специальностей. Ваша вакансия появляется в мобильном приложении и на сайте одновременно.",
+      "Yollla — площадка для найма рабочих специальностей. Ваша вакансия появляется в мобильном приложении и на сайте одновременно.",
     welcomeSeekerSteps: [
       "Заполните резюме — работодатели найдут вас сами.",
       "Сохраните направление и город — сообщим о новых вакансиях.",
@@ -198,31 +200,32 @@ const COPY: Record<Loc, Strings> = {
     messageSubject: "Вам пришло новое сообщение",
     messageCta: "Прочитать сообщение",
     applicationSubject: "Статус отклика обновлён",
+    jobClosedSubject: "Вакансия закрыта",
     applicationCta: "Открыть отклик",
     inviteSubject: "Вас приглашают на работу",
     inviteCta: "Посмотреть приглашение",
     reviewCta: "Посмотреть отзыв",
-    marketingCta: "Открыть Yolla",
-    openApp: "Открыть Yolla",
+    marketingCta: "Открыть Yollla",
+    openApp: "Открыть Yollla",
     footerWhyAlert:
-      "Вы получили это письмо по сохранённому поиску или подписке на компанию в Yolla.",
-    footerWhyAccount: "Вы получили это письмо как владелец аккаунта в Yolla.",
+      "Вы получили это письмо по сохранённому поиску или подписке на компанию в Yollla.",
+    footerWhyAccount: "Вы получили это письмо как владелец аккаунта в Yollla.",
     footerWhyMarketing:
-      "Вы получили это письмо, потому что подписаны на новости Yolla.",
+      "Вы получили это письмо, потому что подписаны на новости Yollla.",
     unsubscribe: "Отписаться",
     managePrefs: "Настройки уведомлений",
-    footerLegal: "Yolla — площадка поиска работы и найма.",
+    footerLegal: "Yollla — площадка поиска работы и найма.",
   },
   en: {
     tagline: "Uzbekistan's trusted job marketplace",
     greeting: "Hi {name},",
     greetingPlain: "Hi there,",
-    welcomeSubject: "Welcome to Yolla",
+    welcomeSubject: "Welcome to Yollla",
     welcomeConfirmed: "Your email is confirmed — your account is ready.",
     welcomeSeekerIntro:
-      "Yolla is a job marketplace for blue-collar work. Employers are verified and the pay is stated right in the posting.",
+      "Yollla is a job marketplace for blue-collar work. Employers are verified and the pay is stated right in the posting.",
     welcomeEmployerIntro:
-      "Yolla is where you hire for blue-collar roles. Your vacancy shows up in the mobile app and on the web at the same time.",
+      "Yollla is where you hire for blue-collar roles. Your vacancy shows up in the mobile app and on the web at the same time.",
     welcomeSeekerSteps: [
       "Fill in your résumé — employers will find you.",
       "Save a field and a city — we'll email you when a matching job appears.",
@@ -249,20 +252,21 @@ const COPY: Record<Loc, Strings> = {
     messageSubject: "You have a new message",
     messageCta: "Read the message",
     applicationSubject: "Your application was updated",
+    jobClosedSubject: "Vacancy closed",
     applicationCta: "Open application",
     inviteSubject: "You've been invited to apply",
     inviteCta: "See the invitation",
     reviewCta: "See the review",
-    marketingCta: "Open Yolla",
-    openApp: "Open Yolla",
+    marketingCta: "Open Yollla",
+    openApp: "Open Yollla",
     footerWhyAlert:
-      "You're getting this because of a search you saved or a company you follow on Yolla.",
-    footerWhyAccount: "You're getting this because you have a Yolla account.",
+      "You're getting this because of a search you saved or a company you follow on Yollla.",
+    footerWhyAccount: "You're getting this because you have a Yollla account.",
     footerWhyMarketing:
-      "You're getting this because you're subscribed to Yolla news.",
+      "You're getting this because you're subscribed to Yollla news.",
     unsubscribe: "Unsubscribe",
     managePrefs: "Notification settings",
-    footerLegal: "Yolla — find work, hire people.",
+    footerLegal: "Yollla — find work, hire people.",
   },
 };
 
@@ -413,7 +417,7 @@ function layout(input: LayoutInput): { html: string; text: string } {
       esc(site)
     }" style="text-decoration:none;display:inline-block;">
           <span style="display:inline-block;background:${VOLT};color:${INK};font-size:18px;font-weight:800;line-height:1;padding:8px 10px;border-radius:10px 10px 10px 2px;">yo</span>
-          <span style="color:${PAPER};font-size:20px;font-weight:800;letter-spacing:-0.3px;padding-left:8px;vertical-align:middle;">Yolla</span>
+          <span style="color:${PAPER};font-size:20px;font-weight:800;letter-spacing:-0.3px;padding-left:8px;vertical-align:middle;">yollla</span>
         </a>
         <div style="color:#9A9A93;font-size:12px;padding-top:8px;">${
       esc(s.tagline)
@@ -705,8 +709,13 @@ export function notificationEmail(
     input.invite,
   );
 
+  const isJobClosed =
+    kind === "application_update" && input.data.event === "job_closed";
+
   const subject = kind === "message"
     ? s.messageSubject
+    : isJobClosed
+    ? s.jobClosedSubject
     : kind === "application_update"
     ? s.applicationSubject
     : kind === "invite"

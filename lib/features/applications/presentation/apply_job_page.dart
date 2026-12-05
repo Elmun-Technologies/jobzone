@@ -16,6 +16,7 @@ import '../../profile/application/cv_providers.dart';
 import '../../profile/data/cv_repository.dart';
 import '../../profile/domain/cv_models.dart';
 import '../application/applications_controller.dart';
+import '../data/application_operation_error.dart';
 import '../data/applications_repository.dart' show NotSignedIn;
 
 class ApplyJobPage extends ConsumerStatefulWidget {
@@ -59,11 +60,12 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
   }
 
   Future<void> _pickCv() async {
+    if (_submitting) return;
     final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'doc', 'docx'],
     );
-    if (res != null && res.files.isNotEmpty) {
+    if (mounted && !_submitting && res != null && res.files.isNotEmpty) {
       // A freshly picked file wins over whatever was selected from the list.
       setState(() {
         _cvFile = res.files.first;
@@ -73,10 +75,18 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
   }
 
   Future<void> _submit(Job job) async {
+    if (_submitting) return;
     for (final q in job.screeningQuestions) {
       if (q.required) {
         final a = _answers[q.id];
-        if (a == null || (a is String && a.trim().isEmpty)) {
+        final missing = a == null || (a is String && a.trim().isEmpty);
+        final invalidYesNo = q.type == 'yesno' && a is! bool;
+        final invalidText = q.type != 'yesno' && a is! String;
+        final invalidChoice =
+            (q.type == 'choice' || q.type == 'multiple_choice') &&
+            q.options.isNotEmpty &&
+            (a is! String || !q.options.contains(a.trim()));
+        if (missing || invalidYesNo || invalidText || invalidChoice) {
           showErrorSnack(context, context.l10n.answerAllRequired);
           return;
         }
@@ -114,13 +124,28 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
               bytes: await cv.readAsBytes(),
               mimeType: _mimeFor(cv.extension),
             );
+        if (!mounted) return;
+        if (resumeId == null) throw const NotSignedIn();
+        // Reuse the uploaded file if the insert fails or requirements change;
+        // retrying must not create another résumé on every attempt.
+        setState(() {
+          _savedResumeId = resumeId;
+          _cvFile = null;
+          _resumeSeeded = true;
+        });
+        ref.invalidate(resumesControllerProvider);
       }
+      // Do not submit answers to questions removed after a refresh.
+      final currentAnswers = <String, dynamic>{
+        for (final q in job.screeningQuestions)
+          if (_answers.containsKey(q.id)) q.id: _answers[q.id],
+      };
       await ref
           .read(applicationsControllerProvider.notifier)
           .apply(
             job: job,
             coverLetter: _text.text.trim().isEmpty ? null : _text.text.trim(),
-            answers: _answers.isEmpty ? null : _answers,
+            answers: currentAnswers.isEmpty ? null : currentAnswers,
             resumeId: resumeId,
           );
       // pushReplacement (not go) so the stack behind this page (home ->
@@ -135,14 +160,35 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
         context.go(Routes.signIn);
       }
     } on PostgrestException catch (e) {
-      // 23505 = unique_violation on (job_id, applicant_id): already applied.
-      if (mounted) {
-        showErrorSnack(
-          context,
-          e.code == '23505'
-              ? context.l10n.alreadyApplied
-              : context.l10n.errUnknown,
-        );
+      if (!mounted) return;
+      final l = context.l10n;
+      switch (classifyApplicationOperationError(e)) {
+        case ApplicationOperationError.duplicate:
+          ref.invalidate(applicationsControllerProvider);
+          showErrorSnack(context, l.alreadyApplied);
+        case ApplicationOperationError.requirementsChanged:
+          // State (letter, answers, selected CV) remains on this page while
+          // the current vacancy is fetched again.
+          showErrorSnack(context, l.applicationRequirementsChanged);
+          try {
+            ref.invalidate(jobByIdProvider(widget.jobId));
+            await ref.read(jobByIdProvider(widget.jobId).future);
+          } catch (_) {
+            // The page's retry state handles a failed reload; keep the draft.
+          }
+        case ApplicationOperationError.jobUnavailable:
+          showErrorSnack(context, l.applicationJobUnavailable);
+        case ApplicationOperationError.invalidResume:
+          setState(() {
+            _savedResumeId = null;
+            _resumeSeeded = true;
+          });
+          ref.invalidate(resumesControllerProvider);
+          showErrorSnack(context, l.applicationResumeUnavailable);
+        case ApplicationOperationError.withdrawalFinalStatus:
+        case ApplicationOperationError.alreadyWithdrawn:
+        case ApplicationOperationError.unknown:
+          showErrorSnack(context, l.errUnknown);
       }
     } catch (_) {
       if (mounted) showErrorSnack(context, context.l10n.errUnknown);
@@ -219,10 +265,13 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
                           _SavedResumes(
                             resumes: savedResumes,
                             selectedId: _cvFile == null ? _savedResumeId : null,
-                            onSelect: (id) => setState(() {
-                              _savedResumeId = id;
-                              _cvFile = null;
-                            }),
+                            onSelect: (id) {
+                              if (_submitting) return;
+                              setState(() {
+                                _savedResumeId = id;
+                                _cvFile = null;
+                              });
+                            },
                           ),
                           _UploadBox(fileName: _cvFile?.name, onTap: _pickCv),
                           const SizedBox(height: AppSpacing.lg),
@@ -234,6 +283,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
                             const SizedBox(height: AppSpacing.sm),
                             for (final q in job.screeningQuestions)
                               Padding(
+                                key: ValueKey(q.id),
                                 padding: const EdgeInsets.only(
                                   bottom: AppSpacing.lg,
                                 ),

@@ -20,9 +20,12 @@ class SavedSearchesRepository {
 
   Future<List<SavedSearch>> list() async {
     if (!_live) return _offline.reversed.toList();
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return const [];
     final rows = await _client
         .from('saved_searches')
         .select()
+        .eq('profile_id', uid)
         .order('created_at', ascending: false);
     return rows.map<SavedSearch>((r) => SavedSearch.fromMap(r)).toList();
   }
@@ -32,23 +35,39 @@ class SavedSearchesRepository {
     String? keywords,
     String? city,
   }) async {
+    final trimmedName = name.trim();
+    final trimmedKw = keywords?.trim();
+    final trimmedCity = city?.trim();
+    final literalKw = trimmedKw?.replaceAll(RegExp(r'[%_\\\s]+'), '');
+    final cleanKw = (literalKw != null && literalKw.isNotEmpty)
+        ? trimmedKw
+        : null;
+    final cleanCity = (trimmedCity != null && trimmedCity.isNotEmpty)
+        ? trimmedCity
+        : null;
+
+    if (trimmedName.isEmpty || (cleanKw == null && cleanCity == null)) {
+      throw ArgumentError('Saved search requires keywords or city');
+    }
+
     if (!_live) {
       _offline.add(
         SavedSearch(
           id: 'local-${_seq++}',
-          name: name,
-          keywords: keywords,
-          city: city,
+          name: trimmedName,
+          keywords: cleanKw,
+          city: cleanCity,
         ),
       );
       return;
     }
     final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Not authenticated');
     await _client.from('saved_searches').insert({
       'profile_id': uid,
-      'name': name,
-      if (keywords != null && keywords.isNotEmpty) 'keywords': keywords,
-      if (city != null && city.isNotEmpty) 'city': city,
+      'name': trimmedName,
+      'keywords': ?cleanKw,
+      'city': ?cleanCity,
     });
   }
 
@@ -57,7 +76,13 @@ class SavedSearchesRepository {
       _offline.removeWhere((s) => s.id == id);
       return;
     }
-    await _client.from('saved_searches').delete().eq('id', id);
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Not authenticated');
+    await _client
+        .from('saved_searches')
+        .delete()
+        .eq('id', id)
+        .eq('profile_id', uid);
   }
 }
 
@@ -79,16 +104,26 @@ class SavedSearchesController extends AsyncNotifier<List<SavedSearch>> {
     await ref
         .read(savedSearchesRepositoryProvider)
         .create(name: name, keywords: keywords, city: city);
-    state = await AsyncValue.guard(
-      () => ref.read(savedSearchesRepositoryProvider).list(),
-    );
+    final updated = await ref.read(savedSearchesRepositoryProvider).list();
+    state = AsyncData(updated);
   }
 
   Future<void> remove(String id) async {
-    await ref.read(savedSearchesRepositoryProvider).delete(id);
-    state = await AsyncValue.guard(
-      () => ref.read(savedSearchesRepositoryProvider).list(),
-    );
+    final previous = state.value;
+    if (previous != null) {
+      state = AsyncData([
+        for (final item in previous)
+          if (item.id != id) item,
+      ]);
+    }
+    try {
+      await ref.read(savedSearchesRepositoryProvider).delete(id);
+    } catch (_) {
+      if (previous != null) {
+        state = AsyncData(previous);
+      }
+      rethrow;
+    }
   }
 }
 

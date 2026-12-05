@@ -2,12 +2,19 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
-import { createClient, createPublicClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 
 import { getOpenJobs } from "./jobs";
 import { toCompany, toJob, toReview } from "./mappers";
 import { hasSupabase } from "./supabase-env";
 import type { Company, CompanyReview, CompanyWithJobs, Job } from "./types";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function escapeIlike(raw: string): string {
+  return raw.replace(/[\\%_]/g, "\\$&");
+}
 
 /** Average review rating + review count, keyed by company id. */
 export type CompanyRatings = Record<string, { avg: number; count: number }>;
@@ -54,14 +61,16 @@ export async function getCompanyRating(
   companyId: string,
 ): Promise<{ avg: number; count: number }> {
   const empty = { avg: 0, count: 0 };
-  if (!hasSupabase()) return empty;
+  const trimmed = companyId.trim();
+  if (!hasSupabase() || !UUID_RE.test(trimmed)) return empty;
   try {
-    const supabase = await createClient();
-    const { data } = await supabase
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
       .from("company_rating_summary")
       .select("avg_rating, review_count")
-      .eq("company_id", companyId)
+      .eq("company_id", trimmed)
       .maybeSingle();
+    if (error) throw error;
     if (!data) return empty;
     return {
       avg: Number(data.avg_rating) || 0,
@@ -81,7 +90,8 @@ export async function getCompanies(opts?: {
   q?: string;
   limit?: number;
 }): Promise<CompanyWithJobs[]> {
-  const limit = opts?.limit ?? 48;
+  const limit = Math.min(Math.max(1, opts?.limit ?? 48), 200);
+  const needle = opts?.q?.trim().slice(0, 120) ?? "";
 
   // Online-only: without a configured backend there is nothing to show.
   if (!hasSupabase()) return [];
@@ -94,10 +104,11 @@ export async function getCompanies(opts?: {
     let req = supabase
       .from("companies")
       .select("*")
+      .is("blocked_at", null)
       .order("is_verified", { ascending: false })
       .order("name", { ascending: true })
       .limit(limit);
-    if (opts?.q) req = req.ilike("name", `%${opts.q}%`);
+    if (needle) req = req.ilike("name", `%${escapeIlike(needle)}%`);
 
     const { data, error } = await req;
     if (error) throw error;
@@ -107,14 +118,18 @@ export async function getCompanies(opts?: {
     // Bounded count: only open jobs belonging to the listed companies.
     const ids = companies.map((c) => c.id);
     const counts = new Map<string, number>();
-    const { data: jobRows } = await supabase
+    const { data: jobRows, error: jobError } = await supabase
       .from("job_feed")
       .select("company_id")
       .eq("status", "open")
       .in("company_id", ids);
-    for (const row of jobRows ?? []) {
-      const id = String((row as { company_id: unknown }).company_id);
-      counts.set(id, (counts.get(id) ?? 0) + 1);
+    if (jobError) {
+      console.error("getCompanies open-job count failed", jobError);
+    } else {
+      for (const row of jobRows ?? []) {
+        const id = String((row as { company_id: unknown }).company_id);
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
     }
 
     return companies.map((c) => ({ ...c, openJobs: counts.get(c.id) ?? 0 }));
@@ -138,6 +153,7 @@ const _getCompanyById = unstable_cache(
       .from("companies")
       .select("*")
       .eq("id", id)
+      .is("blocked_at", null)
       .maybeSingle();
     if (error) throw error;
     return data ? toCompany(data) : null;
@@ -148,9 +164,10 @@ const _getCompanyById = unstable_cache(
 
 /** A company profile by id, or null. */
 export async function getCompanyById(id: string): Promise<Company | null> {
-  if (!hasSupabase()) return null;
+  const trimmed = id.trim();
+  if (!hasSupabase() || !UUID_RE.test(trimmed)) return null;
   try {
-    return await _getCompanyById(id);
+    return await _getCompanyById(trimmed);
   } catch (e) {
     console.error("getCompanyById failed", e);
     return null;
@@ -175,9 +192,10 @@ const _getCompanyJobs = unstable_cache(
 
 /** Open jobs posted by a company. */
 export async function getCompanyJobs(companyId: string): Promise<Job[]> {
-  if (!hasSupabase()) return [];
+  const trimmed = companyId.trim();
+  if (!hasSupabase() || !UUID_RE.test(trimmed)) return [];
   try {
-    return await _getCompanyJobs(companyId);
+    return await _getCompanyJobs(trimmed);
   } catch (e) {
     console.error("getCompanyJobs failed", e);
     return [];
@@ -191,6 +209,7 @@ const _getCompanyReviews = unstable_cache(
       .from("company_reviews")
       .select("id, rating, body, created_at")
       .eq("company_id", companyId)
+      .is("hidden_at", null)
       .order("created_at", { ascending: false })
       .limit(20);
     if (error) throw error;
@@ -204,24 +223,26 @@ const _getCompanyReviews = unstable_cache(
 export async function getCompanyReviews(
   companyId: string,
 ): Promise<CompanyReview[]> {
-  if (!hasSupabase()) return [];
+  const trimmed = companyId.trim();
+  if (!hasSupabase() || !UUID_RE.test(trimmed)) return [];
   try {
-    return await _getCompanyReviews(companyId);
+    return await _getCompanyReviews(trimmed);
   } catch (e) {
     console.error("getCompanyReviews failed", e);
     return [];
   }
 }
 
-/** All company ids (for the sitemap). */
+/** All unblocked company ids (for the sitemap — anonymous-safe, no cookies()). */
 export async function getAllCompanyIds(limit = 1000): Promise<string[]> {
   if (!hasSupabase()) return [];
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("companies")
       .select("id")
-      .limit(limit);
+      .is("blocked_at", null)
+      .limit(Math.min(Math.max(1, limit), 5000));
     if (error) throw error;
     return (data ?? []).map((r) => String((r as { id: unknown }).id));
   } catch (e) {

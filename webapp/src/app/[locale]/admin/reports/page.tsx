@@ -22,8 +22,8 @@ export const dynamic = "force-dynamic";
 const TARGET_HREF: Record<AdminReportRow["targetType"], (id: string) => string> = {
   job: (id) => `/jobs/${id}`,
   company: (id) => `/companies/${id}`,
-  // Reviews live inside company pages; jump to the company for now.
-  review: (id) => `/companies/${id}`,
+  // Reviews can be company_reviews or worker_reviews; open the exact row in /admin/reviews.
+  review: (id) => `/admin/reviews?id=${encodeURIComponent(id)}`,
 };
 
 const STATUS_TONE: Record<string, "destructive" | "ok" | "muted"> = {

@@ -54,7 +54,7 @@ class CompanyFollowRepository {
       return;
     }
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
     // Idempotent: re-following an already-followed company is a no-op.
     await _ref.read(supabaseClientProvider).from('company_follows').upsert({
       'profile_id': uid,
@@ -68,7 +68,7 @@ class CompanyFollowRepository {
       return;
     }
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) throw StateError('Not authenticated');
     await _ref
         .read(supabaseClientProvider)
         .from('company_follows')
@@ -88,37 +88,30 @@ class CompanyFollowRepository {
     return !following;
   }
 
-  /// The followed companies, resolved through [CompaniesRepository] (so both the
-  /// live and offline company data are reused), sorted by name.
+  /// The followed companies, resolved in parallel through [CompaniesRepository]
+  /// (so both the live and offline company data are reused), sorted by name.
   Future<List<Company>> followedCompanies() async {
     final ids = await followedIds();
     if (ids.isEmpty) return const [];
     final repo = _ref.read(companiesRepositoryProvider);
-    final companies = <Company>[];
-    for (final id in ids) {
-      final c = await repo.byId(id);
-      if (c != null) companies.add(c);
-    }
-    companies.sort(
-      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
+    final resolved = await Future.wait(ids.map(repo.byId));
+    final companies = resolved.whereType<Company>().toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return companies;
   }
 
   /// Open jobs from every followed company, newest first — the "свежие
-  /// вакансии" feed of the subscriptions screen.
+  /// вакансии" feed of the subscriptions screen, fetched in parallel.
   Future<List<Job>> jobsFromFollowed() async {
     final ids = await followedIds();
     if (ids.isEmpty) return const [];
     final repo = _ref.read(jobsRepositoryProvider);
-    final jobs = <Job>[];
-    for (final id in ids) {
-      jobs.addAll(await repo.byCompany(id));
-    }
-    jobs.sort(
-      (a, b) =>
-          (b.postedAt ?? DateTime(0)).compareTo(a.postedAt ?? DateTime(0)),
-    );
+    final batches = await Future.wait(ids.map(repo.byCompany));
+    final jobs = [for (final batch in batches) ...batch]
+      ..sort(
+        (a, b) =>
+            (b.postedAt ?? DateTime(0)).compareTo(a.postedAt ?? DateTime(0)),
+      );
     return jobs;
   }
 }

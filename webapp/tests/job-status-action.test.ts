@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  from: vi.fn(),
+  getUser: vi.fn(),
+  stats: vi.fn(),
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  redirect: vi.fn((path: string): never => {
+    throw new Error(`REDIRECT:${path}`);
+  }),
+}));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/cache", () => ({
+  revalidatePath: mocks.revalidatePath,
+  revalidateTag: mocks.revalidateTag,
+}));
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("@/lib/data/employer", () => ({ getEmployerStats: mocks.stats }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    from: mocks.from,
+    auth: { getUser: mocks.getUser },
+  }),
+}));
+
+import { createJob, updateJobStatus } from "@/lib/actions/employer";
+
+function query(data: unknown, error: unknown = null) {
+  const q = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    update: vi.fn(),
+    maybeSingle: vi.fn().mockResolvedValue({ data, error }),
+  };
+  q.select.mockReturnValue(q);
+  q.eq.mockReturnValue(q);
+  q.update.mockReturnValue(q);
+  return q;
+}
+function form(action = "close") {
+  const fd = new FormData();
+  fd.set("locale", "uz");
+  fd.set("jobId", "job-1");
+  fd.set("action", action);
+  return fd;
+}
+function readJob(status: string) {
+  mocks.from.mockReturnValueOnce(query({ status, company_id: "company-1" }));
+  mocks.from.mockReturnValueOnce(query({ id: "company-1" }));
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.getUser.mockResolvedValue({
+    data: { user: { id: "owner" } },
+    error: null,
+  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("job status changes", () => {
+  it("checks the old state and redirects after a successful update", async () => {
+    readJob("open");
+    const update = query({ id: "job-1" });
+    mocks.from.mockReturnValueOnce(update);
+    await expect(updateJobStatus({}, form())).rejects.toThrow(
+      "REDIRECT:/uz/employer/jobs",
+    );
+    expect(update.update).toHaveBeenCalledWith({ status: "closed" });
+    expect(update.eq).toHaveBeenCalledWith("status", "open");
+    expect(mocks.revalidateTag).toHaveBeenCalledWith("jobs", "max");
+  });
+  it("reports write errors without claiming success or invalidating the cache", async () => {
+    readJob("open");
+    mocks.from.mockReturnValueOnce(query(null, { message: "denied" }));
+    await expect(updateJobStatus({}, form())).resolves.toEqual({ error: true });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+  it("reports a stale or denied zero-row update", async () => {
+    readJob("open");
+    mocks.from.mockReturnValueOnce(query(null));
+    await expect(updateJobStatus({}, form())).resolves.toEqual({ error: true });
+  });
+  it("sends a paid draft to checkout without publishing it", async () => {
+    readJob("draft");
+    mocks.stats.mockResolvedValue({ hasPublishedBefore: true });
+    await expect(updateJobStatus({}, form("publish"))).rejects.toThrow(
+      "REDIRECT:/uz/employer/jobs/job-1/pay",
+    );
+    expect(mocks.from).toHaveBeenCalledTimes(2);
+  });
+  it("does not publish when checking history fails", async () => {
+    readJob("draft");
+    mocks.stats.mockRejectedValue(new Error("offline"));
+    await expect(updateJobStatus({}, form("publish"))).resolves.toEqual({
+      error: true,
+    });
+    expect(mocks.from).toHaveBeenCalledTimes(2);
+  });
+  it("rejects missing, unauthorized and invalid transitions", async () => {
+    await expect(updateJobStatus({}, new FormData())).resolves.toEqual({
+      error: true,
+    });
+    readJob("open");
+    await expect(updateJobStatus({}, form("reopen"))).resolves.toEqual({
+      error: true,
+    });
+    mocks.from
+      .mockReturnValueOnce(query({ status: "open", company_id: "company-1" }))
+      .mockReturnValueOnce(query(null));
+    await expect(updateJobStatus({}, form())).resolves.toEqual({ error: true });
+  });
+  it("does not insert a new job if publication history cannot be checked", async () => {
+    mocks.from.mockReturnValueOnce(query({ id: "company-1" }));
+    mocks.stats.mockRejectedValue(new Error("offline"));
+    const fd = new FormData();
+    fd.set("title", "Driver");
+    fd.set("companyId", "company-1");
+    fd.set("status", "open");
+    await expect(createJob({}, fd)).resolves.toEqual({ error: "unknown" });
+    expect(mocks.from).toHaveBeenCalledTimes(1);
+  });
+});

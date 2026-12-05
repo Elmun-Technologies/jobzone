@@ -39,15 +39,15 @@ export default async function JobMatchesPage({
   setRequestLocale(locale);
   await requireEmployer(locale);
 
-  // Independent reads; getRecommendedCandidates is RLS-gated (is_job_owner) so
-  // it's safe before the company/ownership check below.
-  const [company, job, candidates] = await Promise.all([
+  // Verify ownership before fetching recommendations, so missing jobs still
+  // produce a 404 even if the recommendation service is unavailable.
+  const [company, job] = await Promise.all([
     getMyCompany(),
     getJobTitleAndCompany(id),
-    getRecommendedCandidates(id),
   ]);
   if (!company) redirect(`/${locale}/employer/onboarding`);
   if (!job || job.companyId !== company.id) notFound();
+  const candidates = await getRecommendedCandidates(id);
 
   const t = await getTranslations("employer");
 

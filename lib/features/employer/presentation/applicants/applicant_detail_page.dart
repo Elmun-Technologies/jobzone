@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/routes.dart';
@@ -8,6 +9,7 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/enums/enums.dart';
 import '../../../../shared/widgets/snackbars.dart';
+import '../../../applications/data/application_operation_error.dart';
 import '../../../applications/domain/application.dart';
 import '../../../applications/presentation/util/status_label.dart';
 import '../../../chat/data/chat_repository.dart';
@@ -37,6 +39,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
   bool _openingChat = false;
 
   Future<void> _pickStatus() async {
+    if (_applicant.status == ApplicationStatus.withdrawn) return;
     final l = context.l10n;
     final picked = await showModalBottomSheet<ApplicationStatus>(
       context: context,
@@ -57,13 +60,14 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
               ),
             ),
             for (final s in ApplicationStatus.values)
-              ListTile(
-                title: Text(applicationStatusLabel(c, s)),
-                trailing: _applicant.status == s
-                    ? Icon(Icons.check_rounded, color: c.colors.primary)
-                    : null,
-                onTap: () => Navigator.pop(c, s),
-              ),
+              if (s != ApplicationStatus.withdrawn)
+                ListTile(
+                  title: Text(applicationStatusLabel(c, s)),
+                  trailing: _applicant.status == s
+                      ? Icon(Icons.check_rounded, color: c.colors.primary)
+                      : null,
+                  onTap: () => Navigator.pop(c, s),
+                ),
             const SizedBox(height: AppSpacing.sm),
           ],
         ),
@@ -74,8 +78,21 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
       await ref
           .read(applicantsRepositoryProvider)
           .updateStatus(_applicant.id, picked);
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      final err = classifyApplicationOperationError(e);
+      if (err == ApplicationOperationError.alreadyWithdrawn) {
+        ref.invalidate(allApplicantsProvider);
+        ref.invalidate(jobApplicantsProvider(_applicant.jobId));
+        setState(() {
+          _applicant = _applicant.copyWith(status: ApplicationStatus.withdrawn);
+        });
+        showErrorSnack(context, context.l10n.applicationAlreadyWithdrawn);
+      } else {
+        showErrorSnack(context, localizedError(context, e));
+      }
+      return;
     } catch (e) {
-      // Don't optimistically flip the UI if the write failed — show why.
       if (mounted) showErrorSnack(context, localizedError(context, e));
       return;
     }
@@ -211,6 +228,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
     final colors = context.colors;
     final a = _applicant;
     final statusColor = applicationStatusColor(context, a.status);
+    final canUpdateStatus = a.status != ApplicationStatus.withdrawn;
 
     return Scaffold(
       body: SafeArea(
@@ -436,7 +454,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
                     Expanded(
                       child: JzPrimaryButton(
                         label: l.updateStatusCta,
-                        onPressed: _pickStatus,
+                        onPressed: canUpdateStatus ? _pickStatus : null,
                       ),
                     ),
                   ],

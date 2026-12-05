@@ -8,8 +8,11 @@ import {
   Star,
   type LucideIcon,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
+import { useSession } from "@/components/auth/session-provider";
+import { toast } from "@/components/ui/toast";
 import { markNotificationRead } from "@/lib/actions/notifications";
 import type { NotificationKind } from "@/lib/data/notifications";
 import { useRouter } from "@/i18n/navigation";
@@ -23,9 +26,10 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
 };
 
 /**
- * One notification. Clicking marks it read (fire-and-forget) and deep-links to
- * its destination — a job_match opens the matching vacancy, completing the
- * saved-search alert loop on the web.
+ * One notification. Clicking marks it read, refreshes the header bell's unread
+ * count once the DB update succeeds, and deep-links to its destination — or,
+ * for informational rows with no destination, waits for the server write
+ * before calling `router.refresh()` so the repaint never races the update.
  */
 export function NotificationRow({
   id,
@@ -48,15 +52,57 @@ export function NotificationRow({
 }) {
   const router = useRouter();
   const locale = useLocale();
+  const tc = useTranslations("common");
+  const { refresh: refreshSession } = useSession();
+  const [optimisticRead, setOptimisticRead] = useState(false);
+  const [pending, setPending] = useState(false);
+  const isUnread = unread && !optimisticRead;
   const Icon = ICONS[kind];
 
   function open() {
-    if (unread) void markNotificationRead(id, locale);
     if (href) {
+      if (isUnread && !pending) {
+        setPending(true);
+        setOptimisticRead(true);
+        void markNotificationRead(id, locale)
+          .then((res) => {
+            if (res.ok) {
+              refreshSession();
+            } else {
+              setOptimisticRead(false);
+            }
+          })
+          .catch(() => {
+            setOptimisticRead(false);
+          })
+          .finally(() => {
+            setPending(false);
+          });
+      }
       router.push(href);
-    } else if (unread) {
-      router.refresh();
+      return;
     }
+
+    if (!isUnread || pending) return;
+    setPending(true);
+    setOptimisticRead(true);
+    void (async () => {
+      let ok = false;
+      try {
+        const res = await markNotificationRead(id, locale);
+        ok = res.ok;
+      } catch {
+        // Network failures fall through to the rollback + error toast below.
+      }
+      setPending(false);
+      if (ok) {
+        refreshSession();
+        router.refresh();
+      } else {
+        setOptimisticRead(false);
+        toast({ title: tc("error"), variant: "error" });
+      }
+    })();
   }
 
   return (
@@ -64,11 +110,14 @@ export function NotificationRow({
       <button
         type="button"
         onClick={open}
-        className="hover:bg-muted/50 flex w-full items-start gap-3 p-4 text-left transition-colors"
+        disabled={!href && pending}
+        className="hover:bg-muted/50 flex w-full items-start gap-3 p-4 text-left transition-colors disabled:opacity-70"
       >
         <span
           className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
-            unread ? "bg-primary/15 text-primary-ink" : "bg-muted text-muted-foreground"
+            isUnread
+              ? "bg-primary/15 text-primary-ink"
+              : "bg-muted text-muted-foreground"
           }`}
         >
           <Icon className="size-4" />
@@ -77,7 +126,7 @@ export function NotificationRow({
           <span className="flex items-baseline justify-between gap-3">
             <span
               className={`text-foreground block truncate text-sm ${
-                unread ? "font-semibold" : "font-medium"
+                isUnread ? "font-semibold" : "font-medium"
               }`}
             >
               {title}
@@ -92,7 +141,7 @@ export function NotificationRow({
             </span>
           ) : null}
         </span>
-        {unread ? (
+        {isUnread ? (
           <span
             aria-hidden
             className="bg-primary mt-2 size-2 shrink-0 rounded-full"

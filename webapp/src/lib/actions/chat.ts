@@ -1,5 +1,6 @@
 "use server";
 
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
 
 export interface StartConversationState {
@@ -9,41 +10,94 @@ export interface StartConversationState {
   error?: boolean;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Opens (or creates) the direct conversation with another user.
  *
- * Goes through `get_or_create_direct_conversation` (0067) — the ONLY way a
- * client can create a conversation. `conversations` has had no client INSERT
- * policy since 0010, and `conversation_participants` none since 0027
- * ("Membership is created solely by start_direct_conversation() (SECURITY
- * DEFINER)"). This used to insert into both tables directly: every write hit
- * RLS, the caught error just redirected to `/account/messages`, and the
- * seeker landed on an empty inbox with no indication anything failed. No
- * conversation could ever be created from the web — mobile already calls this
- * same RPC (`ChatRepository.getOrCreateDirectConversation`).
- *
- * Returns a result instead of redirecting itself, so the caller can navigate
- * on success and show an error otherwise — the "Message" button silently
- * doing nothing was as much the bug as the RLS failure underneath it.
+ * Goes through `get_or_create_direct_conversation` (0067, hardened in 0091) —
+ * the ONLY way a client can create a conversation.
  */
 export async function startConversationWith(
   otherProfileId: string,
 ): Promise<StartConversationState> {
-  if (!otherProfileId) return { error: true };
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { signedOut: true };
-  if (otherProfileId === user.id) return { error: true };
+  const target = otherProfileId.trim();
+  if (!UUID_RE.test(target) || !hasSupabase()) return { error: true };
 
-  const { data, error } = await supabase.rpc(
-    "get_or_create_direct_conversation",
-    { p_other: otherProfileId },
-  );
-  if (error || !data) {
-    console.error("startConversationWith failed", error);
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { error: true };
+    if (!user) return { signedOut: true };
+    if (target === user.id) return { error: true };
+
+    const { data, error } = await supabase.rpc(
+      "get_or_create_direct_conversation",
+      { p_other: target },
+    );
+    if (error || !data) {
+      console.error("startConversationWith failed", error);
+      return { error: true };
+    }
+    return { ok: true, conversationId: String(data) };
+  } catch (e) {
+    console.error("startConversationWith failed", e);
     return { error: true };
   }
-  return { ok: true, conversationId: String(data) };
+}
+
+/**
+ * Records that the signed-in participant has read `conversationId` up to now,
+ * and marks any unread in-app `type = 'message'` notifications for that
+ * conversation as read (complementing the DB trigger in migration 0091).
+ */
+export async function markConversationRead(
+  conversationId: string,
+): Promise<{ ok: boolean }> {
+  const id = conversationId.trim();
+  if (!UUID_RE.test(id) || !hasSupabase()) return { ok: false };
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { ok: false };
+
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from("conversation_participants")
+      .update({ last_read_at: nowIso })
+      .eq("conversation_id", id)
+      .eq("profile_id", user.id);
+    if (error) {
+      console.error("markConversationRead failed", error.message);
+      return { ok: false };
+    }
+
+    // Defense-in-depth alongside migration 0091's AFTER UPDATE trigger: clear
+    // unread message notifications for this conversation even before 0091 runs.
+    const { error: notifError } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("recipient_id", user.id)
+      .eq("type", "message")
+      .eq("is_read", false)
+      .contains("data", { conversation_id: id });
+    if (notifError) {
+      console.error(
+        "markConversationRead notification sync failed",
+        notifError.message,
+      );
+    }
+
+    return { ok: true };
+  } catch (e) {
+    console.error("markConversationRead failed", e);
+    return { ok: false };
+  }
 }

@@ -87,7 +87,12 @@ class _NotificationToastHostState extends ConsumerState<NotificationToastHost> {
   void _open(AppNotification n) {
     final router = ref.read(goRouterProvider);
     _dismiss();
-    ref.read(notificationsControllerProvider.notifier).markRead(n.id);
+    unawaited(
+      ref
+          .read(notificationsControllerProvider.notifier)
+          .markRead(n.id)
+          .catchError((Object _) {}),
+    );
     router.push(notificationDestination(n) ?? Routes.notifications);
   }
 

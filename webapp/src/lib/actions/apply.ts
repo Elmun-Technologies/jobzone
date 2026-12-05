@@ -28,28 +28,83 @@ export async function applyToJob(
   const coverLetter = (formData.get("coverLetter") ?? "").toString().trim();
   if (!jobId) return { error: "unknown" };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { signedOut: true };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { signedOut: true };
 
-  const answers: Record<string, string> = {};
-  for (const [key, value] of formData.entries()) {
-    if (key.startsWith("answer:")) {
-      answers[key.slice("answer:".length)] = value.toString();
+    // Read the current, open listing rather than trusting a stale form. The
+    // database remains the authority for access and duplicate protection.
+    const { data: job, error: jobError } = await supabase
+      .from("job_feed")
+      .select("screening_questions, require_cover_letter")
+      .eq("id", jobId)
+      .eq("status", "open")
+      .maybeSingle();
+    if (jobError) throw jobError;
+    if (!job) return { error: "closed" };
+
+    const answers: Record<string, string> = {};
+    for (const [key, value] of formData.entries()) {
+      if (key.startsWith("answer:"))
+        answers[key.slice("answer:".length)] = value.toString();
     }
-  }
+    const listing = job as {
+      screening_questions?: unknown;
+      require_cover_letter?: unknown;
+    };
+    if (listing.require_cover_letter === true && !coverLetter)
+      return { error: "requirements" };
+    const questions = Array.isArray(listing.screening_questions)
+      ? listing.screening_questions
+      : [];
+    for (const raw of questions) {
+      if (!raw || typeof raw !== "object") continue;
+      const q = raw as {
+        id?: unknown;
+        required?: unknown;
+        type?: unknown;
+        options?: unknown;
+      };
+      if (q.required !== true) continue;
+      if (typeof q.id !== "string" || !q.id) return { error: "requirements" };
+      const answer = (answers[q.id] ?? "").trim();
+      if (!answer) return { error: "requirements" };
+      if (q.type === "yesno" && !["yes", "no"].includes(answer))
+        return { error: "requirements" };
+      if (
+        (q.type === "choice" || q.type === "multiple_choice") &&
+        Array.isArray(q.options) &&
+        q.options.length &&
+        !q.options.includes(answer)
+      )
+        return { error: "requirements" };
+    }
 
-  const { error } = await supabase.from("applications").insert({
-    job_id: jobId,
-    applicant_id: user.id,
-    cover_letter: coverLetter || null,
-    answers,
-  });
-
-  if (error) {
-    if (error.code === "23505") return { error: "duplicate" };
+    const { error } = await supabase.from("applications").insert({
+      job_id: jobId,
+      applicant_id: user.id,
+      cover_letter: coverLetter || null,
+      answers,
+    });
+    if (error) {
+      if (error.code === "23505") return { error: "duplicate" };
+      if (
+        error.code === "P0001" &&
+        error.message === "application_job_unavailable"
+      )
+        return { error: "closed" };
+      if (
+        error.code === "P0001" &&
+        error.message === "application_requirements_changed"
+      )
+        return { error: "requirements" };
+      throw error;
+    }
+  } catch (e) {
+    console.error("applyToJob failed", e);
     return { error: "unknown" };
   }
 
@@ -82,59 +137,68 @@ export interface QuickApplyState {
 export async function quickApply(jobId: string): Promise<QuickApplyState> {
   if (!jobId) return { error: true };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { signedOut: true };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { signedOut: true };
 
-  // A résumé must exist — an application with an empty profile is useless to
-  // the employer. onboarding_complete is the wizard's "résumé is done" flag; a
-  // filled name is an acceptable fallback (e.g. Google sign-up carried it).
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, onboarding_complete")
-    .eq("id", user.id)
-    .maybeSingle();
-  const p = (profile ?? {}) as {
-    full_name?: unknown;
-    onboarding_complete?: unknown;
-  };
-  const hasResume =
-    p.onboarding_complete === true ||
-    (typeof p.full_name === "string" && p.full_name.trim() !== "");
-  if (!hasResume) return { needsResume: true };
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("full_name, onboarding_complete")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const p = (profile ?? {}) as {
+      full_name?: unknown;
+      onboarding_complete?: unknown;
+    };
+    const hasResume =
+      p.onboarding_complete === true ||
+      (typeof p.full_name === "string" && p.full_name.trim() !== "");
+    if (!hasResume) return { needsResume: true };
 
-  // Required screening / cover-letter → the full form (can't answer here).
-  const { data: job } = await supabase
-    .from("jobs")
-    .select("screening_questions, require_cover_letter")
-    .eq("id", jobId)
-    .maybeSingle();
-  if (!job) return { error: true };
-  const j = job as {
-    screening_questions?: unknown;
-    require_cover_letter?: unknown;
-  };
-  const questions = Array.isArray(j.screening_questions)
-    ? (j.screening_questions as { required?: unknown }[])
-    : [];
-  const hasRequired = questions.some(
-    (q) => q && typeof q === "object" && q.required === true,
-  );
-  if (hasRequired || j.require_cover_letter === true) {
-    return { needsForm: true };
-  }
+    const { data: job, error: jobError } = await supabase
+      .from("job_feed")
+      .select("screening_questions, require_cover_letter")
+      .eq("id", jobId)
+      .eq("status", "open")
+      .maybeSingle();
+    if (jobError) throw jobError;
+    if (!job) return { error: true };
+    const j = job as {
+      screening_questions?: unknown;
+      require_cover_letter?: unknown;
+    };
+    const questions = Array.isArray(j.screening_questions)
+      ? j.screening_questions
+      : [];
+    if (
+      j.require_cover_letter === true ||
+      questions.some((q) => q && typeof q === "object" && q.required === true)
+    ) {
+      return { needsForm: true };
+    }
 
-  const { error } = await supabase.from("applications").insert({
-    job_id: jobId,
-    applicant_id: user.id,
-    cover_letter: null,
-    answers: {},
-  });
-  if (error) {
-    if (error.code === "23505") return { duplicate: true };
+    const { error } = await supabase.from("applications").insert({
+      job_id: jobId,
+      applicant_id: user.id,
+      cover_letter: null,
+      answers: {},
+    });
+    if (error) {
+      if (error.code === "23505") return { duplicate: true };
+      if (
+        error.code === "P0001" &&
+        error.message === "application_requirements_changed"
+      )
+        return { needsForm: true };
+      throw error;
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error("quickApply failed", e);
     return { error: true };
   }
-  return { ok: true };
 }

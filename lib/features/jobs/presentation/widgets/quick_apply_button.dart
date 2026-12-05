@@ -8,8 +8,10 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../applications/application/applications_controller.dart';
+import '../../../applications/data/application_operation_error.dart';
 import '../../../profile/application/cv_providers.dart';
 import '../../../profile/data/profile_repository.dart';
+import '../../application/jobs_providers.dart';
 import '../../domain/job.dart';
 import 'resume_pick_sheet.dart';
 
@@ -19,8 +21,8 @@ import 'resume_pick_sheet.dart';
 ///  - a job with a REQUIRED screening question or that wants a cover letter
 ///    can't skip the form — routes to the full apply page instead;
 ///  - an incomplete profile is useless to an employer — routes to Profile;
-///  - otherwise applies immediately and flips to a ✓ state (idempotent: a
-///    duplicate-apply error is treated as success, not shown as a failure).
+///  - otherwise applies immediately; a duplicate is reported separately and
+///    the application list is refreshed.
 class QuickApplyButton extends ConsumerStatefulWidget {
   const QuickApplyButton({super.key, required this.job, this.pill = false});
 
@@ -43,7 +45,9 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
 
   Future<void> _onTap() async {
     final l = context.l10n;
+    if (_pending) return;
     if (_needsForm) {
+      ref.invalidate(jobByIdProvider(widget.job.id));
       context.push(Routes.applyJob(widget.job.id));
       return;
     }
@@ -71,13 +75,10 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
         resumeId = usable.single.id;
       } else if (usable.length > 1) {
         if (!mounted) return;
-        // Drop the spinner while the sheet owns the screen, so the button
-        // isn't stuck pending behind it (and can't be double-fired).
-        setState(() => _pending = false);
+        // Keep pending while the sheet is open to prevent duplicate taps.
         final picked = await showResumePickSheet(context, usable);
         if (picked == null) return; // dismissed — nothing sent
         if (!mounted) return;
-        setState(() => _pending = true);
         resumeId = picked.id;
       }
 
@@ -85,12 +86,30 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
           .read(applicationsControllerProvider.notifier)
           .apply(job: widget.job, resumeId: resumeId);
       if (mounted) {
-        showSuccessSnack(context, "Ariza muvaffaqiyatli yuborildi!");
+        showSuccessSnack(context, l.applicationSubmittedShort);
       }
     } on PostgrestException catch (e) {
-      // 23505 = unique(job_id, applicant_id) — already applied is a success
-      // state here, not an error.
-      if (e.code != '23505' && mounted) showErrorSnack(context, l.errUnknown);
+      if (!mounted) return;
+      switch (classifyApplicationOperationError(e)) {
+        case ApplicationOperationError.duplicate:
+          ref.invalidate(applicationsControllerProvider);
+          showInfoSnack(context, l.alreadyApplied);
+        case ApplicationOperationError.requirementsChanged:
+          // The job card may be stale; force a fresh job before opening the
+          // full form rather than sending the same incomplete request again.
+          ref.invalidate(jobByIdProvider(widget.job.id));
+          showInfoSnack(context, l.applicationRequirementsChanged);
+          context.push(Routes.applyJob(widget.job.id));
+        case ApplicationOperationError.jobUnavailable:
+          showErrorSnack(context, l.applicationJobUnavailable);
+        case ApplicationOperationError.invalidResume:
+          ref.invalidate(resumesControllerProvider);
+          showErrorSnack(context, l.applicationResumeUnavailable);
+        case ApplicationOperationError.withdrawalFinalStatus:
+        case ApplicationOperationError.alreadyWithdrawn:
+        case ApplicationOperationError.unknown:
+          showErrorSnack(context, l.errUnknown);
+      }
     } catch (_) {
       if (mounted) showErrorSnack(context, l.errUnknown);
     } finally {
