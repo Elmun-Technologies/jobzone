@@ -1,49 +1,49 @@
 "use client";
 
 import {
+  AlertTriangle,
   Check,
   Loader2,
   Plus,
-  ShieldCheck,
+  RefreshCw,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { UzPhoneInput } from "@/components/ui/uz-phone-input";
-// The plain router, not the locale-aware one from @/i18n/navigation: `next`
-// arrives already locale-prefixed (quick-apply builds `/uz/jobs/<id>/apply`),
-// and pushing that through the i18n router would prefix it twice. Same choice
-// phone-otp-form makes for the same reason — so every path here is written
-// out in full.
-import { useRouter } from "next/navigation";
 import { generateResumeSummary } from "@/lib/actions/ai-resume";
 import { saveResume } from "@/lib/actions/resume";
-import { registerDraftCapture } from "@/lib/draft-stash";
 import { safeNext } from "@/lib/auth/safe-next";
-import { suggestProfessions } from "@/lib/professions";
-import { isCompleteUzPhone } from "@/lib/uz-phone";
-import { districtsFor } from "@/lib/uz-districts";
-import { UZ_REGIONS } from "@/lib/uz-regions";
-// The client-safe half of the résumé module — `data/resume` itself is
-// `server-only` (it holds the Supabase reads), and importing it from here
-// pulls the server client into the browser bundle.
 import {
   EMPTY_RESUME,
+  type CertificateEntry,
   type EducationEntry,
   type ExperienceEntry,
   type ResumeDraft,
 } from "@/lib/data/resume-draft";
+import { registerDraftCapture } from "@/lib/draft-stash";
+import { suggestProfessions } from "@/lib/professions";
 import { cn } from "@/lib/utils";
+import { districtsFor } from "@/lib/uz-districts";
+import { isCompleteUzPhone } from "@/lib/uz-phone";
+import { UZ_REGIONS } from "@/lib/uz-regions";
 
 const inputClass =
   "border-border bg-card text-foreground focus:ring-primary focus:border-primary block w-full rounded-lg border px-3 py-2 text-sm outline-none transition-all focus:ring-1";
 
 const STASH_KEY = "jz_resume_draft";
 const STASH_STEP_KEY = "jz_resume_step";
+const MAX_POSITIONS = 3;
+
+const EXP_LEVELS = ["none", "under_1", "1_3", "3_5", "5_plus"] as const;
+const VALID_EXP_SET = new Set<string>(EXP_LEVELS);
+const BUILTIN_LANGS = ["uz", "ru", "en", "tr", "tg"] as const;
+const LANG_LEVELS = ["none", "a1_a2", "b1_b2", "c1_c2", "native"] as const;
 
 const EMPTY_EDU: EducationEntry = {
   institution: "",
@@ -51,6 +51,7 @@ const EMPTY_EDU: EducationEntry = {
   field: "",
   startYear: null,
   endYear: null,
+  current: false,
 };
 
 const EMPTY_EXP: ExperienceEntry = {
@@ -64,20 +65,123 @@ const EMPTY_EXP: ExperienceEntry = {
   current: false,
 };
 
-function reviveDraft(d: Record<string, unknown>): ResumeDraft {
-  const certs = Array.isArray(d.certificates) ? d.certificates : [];
+const EMPTY_CERT: CertificateEntry = {
+  name: "",
+  organization: "",
+  issuedYear: null,
+  expiryYear: null,
+};
+
+function parseYear(v: unknown): number | null {
+  if (typeof v === "number" && Number.isInteger(v) && v >= 1900 && v <= 2100) {
+    return v;
+  }
+  if (typeof v === "string" && v.trim() !== "") {
+    const m = /^(\d{4})/.exec(v.trim());
+    if (m) {
+      const y = Number(m[1]);
+      return y >= 1900 && y <= 2100 ? y : null;
+    }
+  }
+  return null;
+}
+
+export function reviveDraft(d: Record<string, unknown>): ResumeDraft {
+  const positions = Array.isArray(d.positions)
+    ? d.positions
+        .filter((p): p is string => typeof p === "string")
+        .slice(0, MAX_POSITIONS)
+    : [];
+
+  const expLevel =
+    typeof d.experienceLevel === "string" &&
+    VALID_EXP_SET.has(d.experienceLevel)
+      ? d.experienceLevel
+      : "";
+
+  const educations: EducationEntry[] = (
+    Array.isArray(d.educations) ? d.educations : []
+  ).map((raw) => {
+    const e = (raw ?? {}) as Record<string, unknown>;
+    return {
+      id: typeof e.id === "string" && e.id ? e.id : undefined,
+      institution: typeof e.institution === "string" ? e.institution : "",
+      degree: typeof e.degree === "string" ? e.degree : "",
+      field: typeof e.field === "string" ? e.field : "",
+      startYear: parseYear(e.startYear),
+      endYear: parseYear(e.endYear),
+      current: e.current === true,
+    };
+  });
+
+  const experiences: ExperienceEntry[] = (
+    Array.isArray(d.experiences) ? d.experiences : []
+  ).map((raw) => {
+    const e = (raw ?? {}) as Record<string, unknown>;
+    return {
+      id: typeof e.id === "string" && e.id ? e.id : undefined,
+      title: typeof e.title === "string" ? e.title : "",
+      companyName: typeof e.companyName === "string" ? e.companyName : "",
+      description: typeof e.description === "string" ? e.description : "",
+      startYear: parseYear(e.startYear),
+      startMonth:
+        typeof e.startMonth === "number" &&
+        e.startMonth >= 1 &&
+        e.startMonth <= 12
+          ? e.startMonth
+          : null,
+      endYear: parseYear(e.endYear),
+      endMonth:
+        typeof e.endMonth === "number" && e.endMonth >= 1 && e.endMonth <= 12
+          ? e.endMonth
+          : null,
+      current: e.current === true,
+    };
+  });
+
+  const certificates: CertificateEntry[] = (
+    Array.isArray(d.certificates) ? d.certificates : []
+  ).map((raw) => {
+    const cert = (raw ?? {}) as Record<string, unknown>;
+    return {
+      id: typeof cert.id === "string" && cert.id ? cert.id : undefined,
+      name: typeof cert.name === "string" ? cert.name : "",
+      organization:
+        typeof cert.organization === "string" ? cert.organization : "",
+      issuedYear: parseYear(cert.issuedYear ?? cert.issueDate),
+      expiryYear: parseYear(cert.expiryYear),
+    };
+  });
+
+  const languages =
+    d.languages &&
+    typeof d.languages === "object" &&
+    !Array.isArray(d.languages)
+      ? Object.fromEntries(
+          Object.entries(d.languages as Record<string, unknown>).filter(
+            (entry): entry is [string, string] => typeof entry[1] === "string",
+          ),
+        )
+      : {};
+
   return {
     ...EMPTY_RESUME,
-    ...(d as Partial<ResumeDraft>),
-    certificates: certs.map((c: unknown) => {
-      const cert = (c ?? {}) as Record<string, unknown>;
-      const issueDate = cert.issueDate;
-      return {
-        name: typeof cert.name === "string" ? cert.name : "",
-        organization: typeof cert.organization === "string" ? cert.organization : "",
-        issueDate: typeof issueDate === "string" ? new Date(issueDate) : issueDate instanceof Date ? issueDate : null,
-      };
-    }),
+    positions,
+    fullName: typeof d.fullName === "string" ? d.fullName : "",
+    region: typeof d.region === "string" && d.region ? d.region : null,
+    city: typeof d.city === "string" && d.city ? d.city : null,
+    experienceLevel: expLevel,
+    phone: typeof d.phone === "string" ? d.phone : "",
+    expectedSalary:
+      typeof d.expectedSalary === "string" ? d.expectedSalary : "",
+    currency: d.currency === "USD" ? "USD" : "UZS",
+    summary: typeof d.summary === "string" ? d.summary : "",
+    summaryAiGenerated: d.summaryAiGenerated === true,
+    languages,
+    educations,
+    experiences,
+    certificates,
+    resumeExists: d.resumeExists === true,
   };
 }
 
@@ -85,15 +189,19 @@ function YearSelect({
   value,
   onChange,
   label,
+  hint,
+  futureYears = 0,
   className,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
   label: string;
+  hint?: string;
+  futureYears?: number;
   className?: string;
 }) {
-  const current = new Date().getFullYear();
-  const years = Array.from({ length: 60 }, (_, i) => current - i);
+  const maxYear = new Date().getFullYear() + futureYears;
+  const years = Array.from({ length: 60 + futureYears }, (_, i) => maxYear - i);
   return (
     <div className={className}>
       <label className="text-muted-foreground mb-1 block text-xs font-medium">
@@ -101,10 +209,12 @@ function YearSelect({
       </label>
       <select
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+        onChange={(e) =>
+          onChange(e.target.value ? Number(e.target.value) : null)
+        }
         className={inputClass}
       >
-        <option value="">—</option>
+        <option value="">{hint || "—"}</option>
         {years.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -126,50 +236,53 @@ export function ResumeWizard({
   next?: string;
 }) {
   const t = useTranslations("resume");
+  const tc = useTranslations("common");
   const router = useRouter();
+  const locale = useLocale();
+
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<ResumeDraft>(initial);
-  // The draft-capture callback is registered once, so it would close over the
-  // first render's values. These mirrors give it what is on screen right now,
-  // written in an effect rather than during render (refs are not render state).
+  const [draft, setDraft] = useState<ResumeDraft>(() => ({
+    ...initial,
+    positions: initial.positions.length > 0 ? initial.positions : [""],
+  }));
+  const [stashVersion, setStashVersion] = useState(0);
+  const [customLang, setCustomLang] = useState("");
+  const [error, setError] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [pending, start] = useTransition();
+
   const draftRef = useRef(draft);
   const stepRef = useRef(step);
   useEffect(() => {
     draftRef.current = draft;
     stepRef.current = step;
   }, [draft, step]);
-  const [error, setError] = useState(false);
-  const [pending, start] = useTransition();
-  const locale = useLocale();
 
   // Auth-last: if the guest signed in at save-time and came back, restore the
-  // résumé they were filling (stashed below) and jump to the final step so a
-  // single tap finishes the save. No work is lost to the sign-in detour.
+  // résumé they were filling and jump to the final step so one tap finishes it.
   useEffect(() => {
     const saved = sessionStorage.getItem(STASH_KEY);
     if (!saved) return;
     const savedStep = sessionStorage.getItem(STASH_STEP_KEY);
     sessionStorage.removeItem(STASH_KEY);
     sessionStorage.removeItem(STASH_STEP_KEY);
-    // Restoring client-only storage after mount is intentional here (a lazy
-    // initializer would desync SSR hydration).
     try {
+      const revived = reviveDraft(JSON.parse(saved) as Record<string, unknown>);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDraft(reviveDraft(JSON.parse(saved)));
-      // A parked step means the wizard was interrupted mid-flow (a language
-      // switch) — put them back where they were. Without one this is the
-      // sign-in detour, which happens at save-time and returns to the end.
+      setDraft({
+        ...revived,
+        positions: revived.positions.length > 0 ? revived.positions : [""],
+      });
+      setStashVersion((v) => v + 1);
       const parsed = savedStep === null ? NaN : Number(savedStep);
       setStep(
         Number.isInteger(parsed) && parsed >= 0 && parsed <= 3 ? parsed : 3,
       );
     } catch {
-      // Ignore a malformed stash.
+      // Ignore malformed sessionStorage payloads.
     }
   }, []);
 
-  // Changing language rebuilds the wizard; park the draft and the step so the
-  // remount picks both back up through the effect above.
   useEffect(
     () =>
       registerDraftCapture(() => {
@@ -182,40 +295,85 @@ export function ResumeWizard({
   const set = <K extends keyof ResumeDraft>(key: K, value: ResumeDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
+  const nonEmptyPositions = draft.positions
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const setPositionAt = (index: number, val: string) =>
+    setDraft((d) => {
+      const copy = [...d.positions];
+      copy[index] = val;
+      return { ...d, positions: copy };
+    });
+
+  const addPositionSlot = () =>
+    setDraft((d) =>
+      d.positions.length >= MAX_POSITIONS
+        ? d
+        : { ...d, positions: [...d.positions, ""] },
+    );
+
+  const removePositionSlot = (index: number) =>
+    setDraft((d) => {
+      const nextPositions = d.positions.filter((_, i) => i !== index);
+      return {
+        ...d,
+        positions: nextPositions.length > 0 ? nextPositions : [""],
+      };
+    });
+
   const [aiPending, setAiPending] = useState(false);
   const [aiFellBack, setAiFellBack] = useState(false);
 
-  // "Write with AI": turn the seeker's role + experience + a few notes into a
-  // professional summary. Never blocks — GLM off/erroring returns a localized
-  // starter (fellBack) the seeker edits. Overwrites the summary field (that's
-  // the point); anything else typed stays.
   async function writeSummaryWithAi() {
-    if (aiPending) return;
+    const primaryRole = nonEmptyPositions[0] ?? "";
+    if (aiPending || !primaryRole) return;
     setAiPending(true);
     setAiFellBack(false);
     try {
       const res = await generateResumeSummary({
-        // The AI writes about one role — the first title is the headline.
-        position: draft.positions[0] ?? "",
+        position: primaryRole,
         experienceLevel: draft.experienceLevel || null,
-        city: draft.city || null,
+        city: draft.city || draft.region || null,
         notes: draft.summary || null,
         locale,
       });
-      // Mark it as the untouched AI draft; a manual edit (below) clears this.
       setDraft((d) => ({
         ...d,
         summary: res.summary,
         summaryAiGenerated: true,
       }));
       if (res.source === "template" && res.fellBack) setAiFellBack(true);
+    } catch {
+      setAiFellBack(true);
     } finally {
       setAiPending(false);
     }
   }
 
   const setLang = (code: string, level: string) =>
-    setDraft((d) => ({ ...d, languages: { ...d.languages, [code]: level } }));
+    setDraft((d) => {
+      const nextLangs = { ...d.languages };
+      if (!level || level === "none") {
+        delete nextLangs[code];
+      } else {
+        nextLangs[code] = level;
+      }
+      return { ...d, languages: nextLangs };
+    });
+
+  const addCustomLanguage = () => {
+    const cleaned = customLang.trim();
+    if (!cleaned) return;
+    setDraft((d) => ({
+      ...d,
+      languages: {
+        ...d.languages,
+        [cleaned]: d.languages[cleaned] || "b1_b2",
+      },
+    }));
+    setCustomLang("");
+  };
 
   const addEdu = () =>
     setDraft((d) => ({
@@ -261,6 +419,28 @@ export function ResumeWizard({
       ),
     }));
 
+  const addCert = () =>
+    setDraft((d) => ({
+      ...d,
+      certificates: [...d.certificates, { ...EMPTY_CERT }],
+    }));
+  const removeCert = (i: number) =>
+    setDraft((d) => ({
+      ...d,
+      certificates: d.certificates.filter((_, j) => j !== i),
+    }));
+  const setCert = <K extends keyof CertificateEntry>(
+    i: number,
+    key: K,
+    value: CertificateEntry[K],
+  ) =>
+    setDraft((d) => ({
+      ...d,
+      certificates: d.certificates.map((c, j) =>
+        j === i ? { ...c, [key]: value } : c,
+      ),
+    }));
+
   const steps = [
     t("stepPersonal"),
     t("stepExperience"),
@@ -270,12 +450,21 @@ export function ResumeWizard({
 
   const valid =
     step === 0
-      ? draft.positions.length > 0 && draft.fullName.trim() !== ""
+      ? nonEmptyPositions.length > 0 && draft.fullName.trim() !== ""
       : step === 1
-        ? draft.experienceLevel !== ""
+        ? VALID_EXP_SET.has(draft.experienceLevel)
         : step === 3
           ? isCompleteUzPhone(draft.phone)
           : true;
+
+  function reloadSavedResume() {
+    sessionStorage.removeItem(STASH_KEY);
+    sessionStorage.removeItem(STASH_STEP_KEY);
+    const url =
+      `/${locale}/resumes/new` +
+      (nextParam ? `?next=${encodeURIComponent(nextParam)}` : "");
+    window.location.assign(url);
+  }
 
   function next() {
     if (!valid) return;
@@ -284,30 +473,38 @@ export function ResumeWizard({
       return;
     }
     setError(false);
+    setConflict(false);
     start(async () => {
-      const res = await saveResume(draft);
-      if (res.signedOut) {
-        // Auth-last: park the draft and sign in, returning here to finish.
-        // `next` rides along on the return URL, so the job the seeker was
-        // applying to survives the sign-in detour too, not just the draft.
-        sessionStorage.setItem(STASH_KEY, JSON.stringify(draft));
-        const back =
-          `/${locale}/resumes/new` +
-          (nextParam ? `?next=${encodeURIComponent(nextParam)}` : "");
-        router.push(`/${locale}/sign-in?next=${encodeURIComponent(back)}`);
-      } else if (res.error) setError(true);
-      // Back to the job they were applying to, if they came from one;
-      // otherwise the jobs matched to the résumé they just saved. `saved=1`
-      // is what makes that landing say the résumé went through — without it
-      // four steps of typing ended on a jobs list with no acknowledgement at
-      // all, and no way to tell a save from a silent failure.
-      else {
-        router.push(
-          safeNext(nextParam, `/${locale}/account/recommended?saved=1`),
-        );
+      try {
+        const payload: ResumeDraft = {
+          ...draft,
+          positions: nonEmptyPositions.slice(0, MAX_POSITIONS),
+        };
+        const res = await saveResume(payload);
+        if (res.signedOut) {
+          sessionStorage.setItem(STASH_KEY, JSON.stringify(payload));
+          const back =
+            `/${locale}/resumes/new` +
+            (nextParam ? `?next=${encodeURIComponent(nextParam)}` : "");
+          router.push(`/${locale}/sign-in?next=${encodeURIComponent(back)}`);
+        } else if (res.conflict) {
+          setConflict(true);
+        } else if (res.error || !res.ok) {
+          setError(true);
+        } else {
+          router.push(
+            safeNext(nextParam, `/${locale}/account/recommended?saved=1`),
+          );
+        }
+      } catch {
+        setError(true);
       }
     });
   }
+
+  const extraLanguages = Object.keys(draft.languages).filter(
+    (code) => !(BUILTIN_LANGS as readonly string[]).includes(code),
+  );
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -355,68 +552,107 @@ export function ResumeWizard({
                 type="text"
                 value={draft.fullName}
                 onChange={(e) => set("fullName", e.target.value)}
-                placeholder={t("fullNameHint")}
                 className={inputClass}
               />
+              <p className="text-muted-foreground mt-1 text-xs">
+                {t("fullNameHelp")}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-foreground block text-sm font-semibold">
+                {t("position")}
+              </label>
+              {draft.positions.map((pos, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <SuggestInput
+                      value={pos}
+                      onValueChange={(v) => setPositionAt(idx, v)}
+                      placeholder={t("positionHint")}
+                      suggest={suggestProfessions}
+                      className={inputClass}
+                    />
+                  </div>
+                  {draft.positions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removePositionSlot(idx)}
+                      aria-label={t("remove")}
+                      className="text-muted-foreground hover:text-destructive rounded-lg p-2 transition-colors"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-muted-foreground text-xs">
+                  {t("positionsHelp", { max: MAX_POSITIONS })}
+                </p>
+                {draft.positions.length < MAX_POSITIONS &&
+                  (draft.positions[draft.positions.length - 1] ?? "").trim() !==
+                    "" && (
+                    <button
+                      type="button"
+                      onClick={addPositionSlot}
+                      className="text-primary-ink flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline"
+                    >
+                      <Plus className="size-3.5" />
+                      {draft.positions.length + 1}/{MAX_POSITIONS}
+                    </button>
+                  )}
+              </div>
             </div>
 
             <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
-                {t("desiredPosition")}
-              </label>
-              <SuggestInput
-                value={draft.positions[0] || ""}
-                onValueChange={(v) => set("positions", v ? [v] : [])}
-                placeholder={t("desiredPositionHint")}
-                suggest={suggestProfessions}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
-                {t("summary")}
-              </label>
-              <div className="relative">
-                <textarea
-                  value={draft.summary}
-                  onChange={(e) => {
-                    set("summary", e.target.value);
-                    if (draft.summaryAiGenerated) {
-                      set("summaryAiGenerated", false);
-                    }
-                  }}
-                  placeholder={t("summaryHint")}
-                  rows={4}
-                  className={cn(inputClass, "pr-10")}
-                />
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="text-foreground text-sm font-semibold">
+                  {t("summaryLabel")}
+                </label>
                 <button
                   type="button"
                   onClick={writeSummaryWithAi}
-                  disabled={aiPending || draft.positions.length === 0}
+                  disabled={aiPending || nonEmptyPositions.length === 0}
                   className={cn(
-                    "absolute right-2 top-2 rounded-lg p-1.5 transition-colors",
-                    aiPending
+                    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                    aiPending || nonEmptyPositions.length === 0
                       ? "bg-muted text-muted-foreground"
-                      : "text-primary hover:bg-primary/10",
+                      : "bg-primary/15 text-primary-ink hover:bg-primary/25",
                   )}
-                  title={t("aiWrite")}
                 >
                   {aiPending ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
                   ) : (
-                    <Sparkles className="size-4" />
+                    <Sparkles className="size-3.5" />
                   )}
+                  {aiPending ? t("aiWriting") : t("aiWrite")}
                 </button>
               </div>
-              {aiFellBack && (
-                <p className="text-muted-foreground mt-1.5 text-xs">
-                  {t("aiFellBack")}
-                </p>
-              )}
+              <textarea
+                value={draft.summary}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDraft((d) => ({
+                    ...d,
+                    summary: val,
+                    summaryAiGenerated: false,
+                  }));
+                }}
+                placeholder={t("summaryHint")}
+                rows={4}
+                className={inputClass}
+              />
+              <p className="text-muted-foreground mt-1.5 text-xs">
+                {aiFellBack
+                  ? t("aiFellBack")
+                  : draft.summaryAiGenerated
+                    ? t("aiRealityCheckOn")
+                    : t("aiHint")}
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-foreground mb-1.5 block text-sm font-semibold">
                   {t("region")}
@@ -424,12 +660,12 @@ export function ResumeWizard({
                 <select
                   value={draft.region || ""}
                   onChange={(e) => {
-                    set("region", e.target.value || null);
-                    set("city", null);
+                    const nextRegion = e.target.value || null;
+                    setDraft((d) => ({ ...d, region: nextRegion, city: null }));
                   }}
                   className={inputClass}
                 >
-                  <option value="">—</option>
+                  <option value="">{t("regionAny")}</option>
                   {UZ_REGIONS.map((r) => (
                     <option key={r} value={r}>
                       {r}
@@ -439,7 +675,7 @@ export function ResumeWizard({
               </div>
               <div>
                 <label className="text-foreground mb-1.5 block text-sm font-semibold">
-                  {t("city")}
+                  {t("district")}
                 </label>
                 <select
                   value={draft.city || ""}
@@ -447,7 +683,7 @@ export function ResumeWizard({
                   disabled={!draft.region}
                   className={inputClass}
                 >
-                  <option value="">—</option>
+                  <option value="">{t("districtAny")}</option>
                   {draft.region &&
                     districtsFor(draft.region).map((d) => (
                       <option key={d} value={d}>
@@ -464,69 +700,95 @@ export function ResumeWizard({
           <div className="rise-in space-y-8">
             <div>
               <label className="text-foreground mb-1.5 block text-sm font-semibold">
-                {t("experienceLevel")}
+                {t("experience")}
               </label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {[
-                  { v: "entry", l: t("expEntry") },
-                  { v: "junior", l: t("expJunior") },
-                  { v: "mid", l: t("expMid") },
-                  { v: "senior", l: t("expSenior") },
-                  { v: "lead", l: t("expLead") },
-                ].map((l) => (
+                {EXP_LEVELS.map((code) => (
                   <button
-                    key={l.v}
+                    key={code}
                     type="button"
-                    onClick={() => set("experienceLevel", l.v)}
+                    onClick={() => set("experienceLevel", code)}
                     className={cn(
                       "rounded-xl border px-3 py-2 text-sm font-medium transition-all",
-                      draft.experienceLevel === l.v
-                        ? "border-primary bg-primary/5 text-primary"
+                      draft.experienceLevel === code
+                        ? "border-primary bg-primary/15 text-primary-ink font-semibold"
                         : "border-border bg-card text-muted-foreground hover:bg-muted",
                     )}
                   >
-                    {l.l}
+                    {t(`exp.${code}`)}
                   </button>
                 ))}
               </div>
             </div>
 
+            <div>
+              <label className="text-foreground mb-1.5 block text-sm font-semibold">
+                {t("expectedSalary")}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={draft.expectedSalary}
+                  onChange={(e) => set("expectedSalary", e.target.value)}
+                  placeholder={t("salaryHint")}
+                  className={cn(inputClass, "flex-1")}
+                />
+                <select
+                  value={draft.currency === "USD" ? "USD" : "UZS"}
+                  onChange={(e) =>
+                    set("currency", e.target.value === "USD" ? "USD" : "UZS")
+                  }
+                  className={cn(inputClass, "w-28 shrink-0")}
+                >
+                  <option value="UZS">UZS</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
+            </div>
+
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-foreground text-sm font-semibold">
-                  {t("workHistory")}
-                </h2>
+                <div>
+                  <h2 className="text-foreground text-sm font-semibold">
+                    {t("workHistory")}
+                  </h2>
+                  <p className="text-muted-foreground text-xs">
+                    {t("workHistoryNudge")}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={addExp}
-                  className="text-primary flex items-center gap-1 text-xs font-bold hover:underline"
+                  className="text-primary-ink flex shrink-0 items-center gap-1 text-xs font-bold hover:underline"
                 >
                   <Plus className="size-3" />
-                  {t("addExperience")}
+                  {t("addJob")}
                 </button>
               </div>
 
               {draft.experiences.map((exp, i) => (
                 <div
-                  key={i}
+                  key={exp.id ?? `exp-${i}`}
                   className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
                 >
                   <button
                     type="button"
                     onClick={() => removeExp(i)}
-                    className="text-muted-foreground hover:text-destructive absolute right-2 top-2 p-1 transition-colors"
+                    aria-label={t("remove")}
+                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
                   >
                     <Trash2 className="size-4" />
                   </button>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className="text-muted-foreground mb-1 block text-xs font-medium">
-                        {t("jobTitle")}
+                        {t("jobPosition")}
                       </label>
                       <SuggestInput
                         value={exp.title}
                         onValueChange={(v) => setExp(i, "title", v)}
-                        placeholder={t("jobTitleHint")}
                         suggest={suggestProfessions}
                         className={inputClass}
                       />
@@ -538,19 +800,19 @@ export function ResumeWizard({
                       <input
                         type="text"
                         value={exp.companyName}
-                        onChange={(e) => setExp(i, "companyName", e.target.value)}
-                        placeholder={t("companyHint")}
+                        onChange={(e) =>
+                          setExp(i, "companyName", e.target.value)
+                        }
                         className={inputClass}
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <YearSelect
                       label={t("startYear")}
                       value={exp.startYear}
                       onChange={(v) => setExp(i, "startYear", v)}
                     />
-                    <div className="opacity-0 sm:block" />
                     {!exp.current && (
                       <YearSelect
                         label={t("endYear")}
@@ -565,15 +827,22 @@ export function ResumeWizard({
                       id={`exp-current-${i}`}
                       checked={exp.current}
                       onChange={(e) => setExp(i, "current", e.target.checked)}
-                      className="text-primary focus:ring-primary size-4 rounded border-gray-300"
+                      className="accent-primary focus:ring-primary size-4 rounded border-gray-300"
                     />
                     <label
                       htmlFor={`exp-current-${i}`}
                       className="text-muted-foreground text-xs font-medium"
                     >
-                      {t("currentlyWorkHere")}
+                      {t("currentlyWorking")}
                     </label>
                   </div>
+                  <textarea
+                    value={exp.description}
+                    onChange={(e) => setExp(i, "description", e.target.value)}
+                    placeholder={t("jobDutiesHint")}
+                    rows={2}
+                    className={inputClass}
+                  />
                 </div>
               ))}
             </div>
@@ -590,7 +859,7 @@ export function ResumeWizard({
                 <button
                   type="button"
                   onClick={addEdu}
-                  className="text-primary flex items-center gap-1 text-xs font-bold hover:underline"
+                  className="text-primary-ink flex items-center gap-1 text-xs font-bold hover:underline"
                 >
                   <Plus className="size-3" />
                   {t("addEducation")}
@@ -599,26 +868,28 @@ export function ResumeWizard({
 
               {draft.educations.map((edu, i) => (
                 <div
-                  key={i}
+                  key={edu.id ?? `edu-${i}`}
                   className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
                 >
                   <button
                     type="button"
                     onClick={() => removeEdu(i)}
-                    className="text-muted-foreground hover:text-destructive absolute right-2 top-2 p-1 transition-colors"
+                    aria-label={t("remove")}
+                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
                   >
                     <Trash2 className="size-4" />
                   </button>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label className="text-muted-foreground mb-1 block text-xs font-medium">
-                        {t("institution")}
+                        {t("school")}
                       </label>
                       <input
                         type="text"
                         value={edu.institution}
-                        onChange={(e) => setEdu(i, "institution", e.target.value)}
-                        placeholder={t("institutionHint")}
+                        onChange={(e) =>
+                          setEdu(i, "institution", e.target.value)
+                        }
                         className={inputClass}
                       />
                     </div>
@@ -630,7 +901,17 @@ export function ResumeWizard({
                         type="text"
                         value={edu.degree}
                         onChange={(e) => setEdu(i, "degree", e.target.value)}
-                        placeholder={t("degreeHint")}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                        {t("field")}
+                      </label>
+                      <input
+                        type="text"
+                        value={edu.field}
+                        onChange={(e) => setEdu(i, "field", e.target.value)}
                         className={inputClass}
                       />
                     </div>
@@ -641,11 +922,28 @@ export function ResumeWizard({
                       value={edu.startYear}
                       onChange={(v) => setEdu(i, "startYear", v)}
                     />
-                    <YearSelect
-                      label={t("endYear")}
-                      value={edu.endYear}
-                      onChange={(v) => setEdu(i, "endYear", v)}
+                    {!edu.current && (
+                      <YearSelect
+                        label={t("endYear")}
+                        value={edu.endYear}
+                        onChange={(v) => setEdu(i, "endYear", v)}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id={`edu-current-${i}`}
+                      checked={edu.current === true}
+                      onChange={(e) => setEdu(i, "current", e.target.checked)}
+                      className="accent-primary focus:ring-primary size-4 rounded border-gray-300"
                     />
+                    <label
+                      htmlFor={`edu-current-${i}`}
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      {t("studying")}
+                    </label>
                   </div>
                 </div>
               ))}
@@ -654,35 +952,146 @@ export function ResumeWizard({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-foreground text-sm font-semibold">
-                  {t("languages")}
+                  {t("certificates")}
                 </h2>
+                <button
+                  type="button"
+                  onClick={addCert}
+                  className="text-primary-ink flex items-center gap-1 text-xs font-bold hover:underline"
+                >
+                  <Plus className="size-3" />
+                  {t("addCertificate")}
+                </button>
               </div>
+
+              {draft.certificates.map((cert, i) => (
+                <div
+                  key={cert.id ?? `cert-${i}`}
+                  className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => removeCert(i)}
+                    aria-label={t("remove")}
+                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                        {t("certName")}
+                      </label>
+                      <input
+                        type="text"
+                        value={cert.name}
+                        onChange={(e) => setCert(i, "name", e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                        {t("issuer")}
+                      </label>
+                      <input
+                        type="text"
+                        value={cert.organization}
+                        onChange={(e) =>
+                          setCert(i, "organization", e.target.value)
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <YearSelect
+                      label={t("issuedYear")}
+                      value={cert.issuedYear}
+                      onChange={(v) => setCert(i, "issuedYear", v)}
+                    />
+                    <YearSelect
+                      label={t("expiryYear")}
+                      hint={t("expiryHint")}
+                      futureYears={15}
+                      value={cert.expiryYear}
+                      onChange={(v) => setCert(i, "expiryYear", v)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="text-foreground text-sm font-semibold">
+                {t("languages")}
+              </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {[
-                  { c: "uz", n: "O'zbek tili" },
-                  { c: "ru", n: "Rus tili" },
-                  { c: "en", n: "Ingliz tili" },
-                ].map((l) => (
+                {BUILTIN_LANGS.map((code) => (
                   <div
-                    key={l.c}
+                    key={code}
                     className="border-border bg-card flex items-center justify-between rounded-xl border p-3"
                   >
                     <span className="text-foreground text-sm font-medium">
-                      {l.n}
+                      {t(`lang.${code}`)}
                     </span>
                     <select
-                      value={draft.languages[l.c] ?? ""}
-                      onChange={(e) => setLang(l.c, e.target.value)}
+                      value={draft.languages[code] ?? "none"}
+                      onChange={(e) => setLang(code, e.target.value)}
                       className="bg-accent text-foreground rounded-lg border-none px-2 py-1 text-xs outline-none"
                     >
-                      <option value="">—</option>
-                      <option value="a1_a2">A1 / A2</option>
-                      <option value="b1_b2">B1 / B2</option>
-                      <option value="c1_c2">C1 / C2</option>
-                      <option value="native">Native</option>
+                      {LANG_LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {t(`level.${lvl}`)}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 ))}
+                {extraLanguages.map((code) => (
+                  <div
+                    key={code}
+                    className="border-border bg-card flex items-center justify-between rounded-xl border p-3"
+                  >
+                    <span className="text-foreground text-sm font-medium">
+                      {code}
+                    </span>
+                    <select
+                      value={draft.languages[code] ?? "none"}
+                      onChange={(e) => setLang(code, e.target.value)}
+                      className="bg-accent text-foreground rounded-lg border-none px-2 py-1 text-xs outline-none"
+                    >
+                      {LANG_LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {t(`level.${lvl}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customLang}
+                  onChange={(e) => setCustomLang(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCustomLanguage();
+                    }
+                  }}
+                  placeholder={t("addLanguageHint")}
+                  className={cn(inputClass, "flex-1")}
+                />
+                <button
+                  type="button"
+                  onClick={addCustomLanguage}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                  )}
+                >
+                  {t("addLanguage")}
+                </button>
               </div>
             </div>
           </div>
@@ -695,28 +1104,43 @@ export function ResumeWizard({
                 {t("phone")}
               </label>
               <UzPhoneInput
+                key={stashVersion}
                 value={draft.phone}
                 onChange={(v) => set("phone", v)}
-                className={inputClass}
               />
-              <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
-                <ShieldCheck className="size-3.5 shrink-0" />
-                {t("phonePrivacy")}
-              </p>
             </div>
 
-            <div className="bg-primary/5 border-primary/20 rounded-2xl border p-4">
-              <h3 className="text-primary text-sm font-bold">
-                {t("readyToSave")}
-              </h3>
-              <p className="text-muted-foreground mt-1 text-xs">
-                {t("saveNotice")}
-              </p>
-            </div>
+            {conflict && (
+              <div
+                role="alert"
+                className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <p className="text-foreground font-medium">
+                    {t("errConflict")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={reloadSavedResume}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "inline-flex items-center gap-1.5",
+                  )}
+                >
+                  <RefreshCw className="size-3.5" />
+                  {t("errConflictReload")}
+                </button>
+              </div>
+            )}
 
             {error && (
-              <div className="bg-destructive/10 text-destructive rounded-xl p-3 text-sm font-medium">
-                {t("saveError")}
+              <div
+                role="alert"
+                className="bg-destructive/10 text-destructive rounded-xl p-3 text-sm font-medium"
+              >
+                {t("errSave")}
               </div>
             )}
           </div>
@@ -733,7 +1157,7 @@ export function ResumeWizard({
             "flex-1",
           )}
         >
-          {step === 0 ? t("cancel") : t("back")}
+          {step === 0 ? tc("close") : t("back")}
         </button>
         <button
           type="button"

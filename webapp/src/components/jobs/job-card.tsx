@@ -62,7 +62,8 @@ export function JobCard({
     else timeText = t("daysAgo", { days: info.dayOffset });
   }
   // Same gate the job-detail page's QuickApplyButton already uses.
-  const needsForm = job.screeningQuestions.some((q) => q.required);
+  const needsForm =
+    job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
   // Only the saved list can render a closed vacancy — every other list reads
   // job_feed, which withholds them. There the record is the point, and the
   // job page would 404, so the card says so and stops being a link.

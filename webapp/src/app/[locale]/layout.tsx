@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Space_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -18,24 +17,10 @@ import { routing } from "@/i18n/routing";
 import { THEME_COOKIE, themeCookieString } from "@/lib/theme";
 import { localeAlternates, siteUrl } from "@/lib/seo";
 
+import "@fontsource-variable/archivo/wght.css";
+import "@fontsource/space-mono/latin-400.css";
+import "@fontsource/space-mono/latin-700.css";
 import "../globals.css";
-
-// Yollla type: Archivo for everything (UI, body, headings via weight, and the
-// wordmark at 900) — multilingual (uz Latin + ru Cyrillic). Space Mono for
-// numbers/prices/tags. Anton (the board's poster face) is Latin-only, so it is
-// intentionally not used on localized text.
-const archivo = Archivo({
-  variable: "--font-archivo",
-  // uz Latin + latin-ext (ʻ/accents). Archivo has no Cyrillic subset, so ru
-  // text renders in the Cyrillic-capable system fallback below.
-  subsets: ["latin", "latin-ext"],
-  fallback: ["system-ui", "sans-serif"],
-});
-const spaceMono = Space_Mono({
-  variable: "--font-space-mono",
-  weight: ["400", "700"],
-  subsets: ["latin"],
-});
 
 // Pre-render every locale at build time.
 export function generateStaticParams() {
@@ -136,11 +121,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html
-      lang={locale}
-      className={`${archivo.variable} ${spaceMono.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <html lang={locale} className="h-full antialiased" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

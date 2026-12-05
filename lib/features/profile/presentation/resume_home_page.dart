@@ -19,6 +19,7 @@ class ResumeHomePage extends ConsumerWidget {
     final async = ref.watch(resumesControllerProvider);
     final resumes = async.value ?? const <Resume>[];
     final loading = async.isLoading && !async.hasValue;
+    final errored = async.hasError && !async.hasValue;
 
     return Scaffold(
       body: SafeArea(
@@ -30,20 +31,27 @@ class ResumeHomePage extends ConsumerWidget {
               child: JzTopBar(title: l.sectionResume),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.sm,
-                  bottom: AppSpacing.xl,
-                ),
-                children: [
-                  if (loading)
-                    const TileListSkeleton()
-                  else if (resumes.isEmpty)
-                    const _EmptyResume()
-                  else
-                    _ResumeList(resumes: resumes),
-                ],
-              ),
+              child: errored
+                  ? JzErrorState(
+                      title: l.errorTitle,
+                      message: l.errUnknown,
+                      retryLabel: l.retry,
+                      onRetry: () => ref.invalidate(resumesControllerProvider),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.sm,
+                        bottom: AppSpacing.xl,
+                      ),
+                      children: [
+                        if (loading)
+                          const TileListSkeleton()
+                        else if (resumes.isEmpty)
+                          const _EmptyResume()
+                        else
+                          _ResumeList(resumes: resumes),
+                      ],
+                    ),
             ),
           ],
         ),

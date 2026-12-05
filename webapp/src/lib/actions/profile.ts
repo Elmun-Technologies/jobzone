@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { routing, type Locale } from "@/i18n/routing";
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
+import { toE164 } from "@/lib/uz-phone";
 
 export interface ProfileFormState {
   error?: string;
@@ -13,8 +15,21 @@ export interface ProfileFormState {
 function field(formData: FormData, name: string): string {
   return (formData.get(name) ?? "").toString().trim();
 }
-function optional(formData: FormData, name: string): string | null {
-  return field(formData, name) || null;
+function optional(formData: FormData, name: string, maxLen: number): string | null {
+  const val = field(formData, name);
+  if (!val) return null;
+  return val.slice(0, maxLen);
+}
+function normalizeProfilePhone(raw: string | null): string | null {
+  if (!raw) return null;
+  const uz = toE164(raw);
+  if (uz) return uz;
+  return raw.slice(0, 32);
+}
+function safeLocale(raw: string): Locale {
+  return routing.locales.includes(raw as Locale)
+    ? (raw as Locale)
+    : routing.defaultLocale;
 }
 
 /** Updates the signed-in user's own profile (RLS: update own). */
@@ -22,26 +37,44 @@ export async function updateProfile(
   _prev: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
-  const locale = field(formData, "locale") || "uz";
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/sign-in`);
+  const locale = safeLocale(field(formData, "locale"));
+  if (!hasSupabase()) return { error: "unknown" };
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      full_name: optional(formData, "fullName"),
-      headline: optional(formData, "headline"),
-      bio: optional(formData, "bio"),
-      phone: optional(formData, "phone"),
-      city: optional(formData, "city"),
-      country: optional(formData, "country"),
-    })
-    .eq("id", user.id);
-  if (error) return { error: "unknown" };
+  let signedOut = false;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { error: "unknown" };
+    if (!user) {
+      signedOut = true;
+    } else {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: optional(formData, "fullName", 120),
+          headline: optional(formData, "headline", 160),
+          bio: optional(formData, "bio", 2000),
+          phone: normalizeProfilePhone(optional(formData, "phone", 32)),
+          city: optional(formData, "city", 100),
+          country: optional(formData, "country", 100),
+        })
+        .eq("id", user.id);
+      if (error) return { error: "unknown" };
 
+      revalidatePath(`/${locale}/account`);
+      revalidatePath(`/${locale}/account/profile`);
+    }
+  } catch (e) {
+    console.error("updateProfile failed:", e);
+    return { error: "unknown" };
+  }
+
+  if (signedOut) {
+    redirect(`/${locale}/sign-in`);
+  }
   redirect(`/${locale}/account`);
 }
 
@@ -59,12 +92,14 @@ export async function updateProfile(
  */
 export async function setPreferredLocale(locale: string): Promise<void> {
   if (!routing.locales.includes(locale as Locale)) return;
+  if (!hasSupabase()) return;
   try {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (!user) return;
+    if (authError || !user) return;
     await supabase
       .from("profiles")
       .update({ preferred_locale: locale })
@@ -79,30 +114,46 @@ export async function setPreferredLocale(locale: string): Promise<void> {
  *
  * The upload itself happens in the browser (see AvatarUpload) — Storage already
  * authorizes it by `auth.uid()` path prefix. This only writes the resulting
- * public URL, and re-checks the session rather than trusting the caller.
+ * public URL, and re-checks both the session and the `<uid>/` path prefix
+ * rather than trusting the caller.
  */
 export async function saveAvatarUrl(url: string): Promise<{ ok: boolean }> {
-  // Only our own Storage public URLs; the column is rendered as an <img src>
-  // on the applicant and chat screens, so it must not become a free-form sink
-  // for whatever a client posts.
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  if (!base || !url.startsWith(`${base}/storage/v1/object/public/avatars/`)) {
+  if (!hasSupabase()) return { ok: false };
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+  if (
+    !base ||
+    typeof url !== "string" ||
+    url.length > 512 ||
+    url.includes("..")
+  ) {
     return { ok: false };
   }
   try {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false };
+    if (authError || !user) return { ok: false };
+    const expectedPrefix = `${base}/storage/v1/object/public/avatars/${user.id}/`;
+    if (
+      !url.startsWith(expectedPrefix) ||
+      url.length <= expectedPrefix.length
+    ) {
+      return { ok: false };
+    }
     const { error } = await supabase
       .from("profiles")
       .update({ avatar_url: url })
       .eq("id", user.id);
     if (error) return { ok: false };
-    revalidatePath("/account");
+    for (const loc of routing.locales) {
+      revalidatePath(`/${loc}/account`);
+      revalidatePath(`/${loc}/account/profile`);
+    }
     return { ok: true };
-  } catch {
+  } catch (e) {
+    console.error("saveAvatarUrl failed:", e);
     return { ok: false };
   }
 }

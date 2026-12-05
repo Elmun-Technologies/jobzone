@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   try {
     if (action === "0") return await prepare(supa, { clickTransId, merchantTransId, amount, echo });
     if (action === "1") {
-      return await complete(supa, { clickTransId, merchantPrepareId, clickError, echo });
+      return await complete(supa, { clickTransId, merchantPrepareId, amount, clickError, echo });
     }
     return json({ ...echo, error: ERR.ACTION, error_note: "Action not found" });
   } catch (e) {
@@ -125,11 +125,20 @@ async function prepare(
 
 async function complete(
   supa: Supa,
-  a: { clickTransId: string; merchantPrepareId: string; clickError: number; echo: Echo },
+  a: {
+    clickTransId: string;
+    merchantPrepareId: string;
+    amount: string;
+    clickError: number;
+    echo: Echo;
+  },
 ) {
   const txn = await getTxn(supa, a.clickTransId);
   if (!txn || txn.id !== a.merchantPrepareId) {
     return json({ ...a.echo, error: ERR.TXN_NOT_FOUND, error_note: "Transaction not found" });
+  }
+  if (Math.abs(Number(a.amount) - Number(txn.amount_uzs)) > 0.001) {
+    return json({ ...a.echo, error: ERR.AMOUNT, error_note: "Incorrect amount" });
   }
   if (txn.state === 2) {
     // Already confirmed — idempotent success.
@@ -140,22 +149,31 @@ async function complete(
   }
   // Click reports its own failure via a negative `error` → cancel our side.
   if (a.clickError < 0) {
-    await supa.from("payment_transactions").update({ state: -1, cancel_time: Date.now() }).eq("id", txn.id);
-    await supa.rpc("gateway_settle_order", {
+    const { error: updErr } = await supa
+      .from("payment_transactions")
+      .update({ state: -1, cancel_time: Date.now() })
+      .eq("id", txn.id);
+    if (updErr) throw updErr;
+    const { error: settleErr } = await supa.rpc("gateway_settle_order", {
       p_order_id: txn.order_id,
       p_status: "cancelled",
       p_external_ref: txn.id,
     });
+    if (settleErr) throw settleErr;
     return json({ ...a.echo, error: ERR.CANCELLED, error_note: "Cancelled" });
   }
-  // Confirm: mark performed + settle the order — a vacancy order flips to paid
-  // (the trigger publishes it), a top-up becomes a completed wallet credit.
-  await supa.from("payment_transactions").update({ state: 2, perform_time: Date.now() }).eq("id", txn.id);
-  await supa.rpc("gateway_settle_order", {
+  // Confirm: settle the order first, then mark performed.
+  const { error: settleErr } = await supa.rpc("gateway_settle_order", {
     p_order_id: txn.order_id,
     p_status: "paid",
     p_external_ref: txn.id,
   });
+  if (settleErr) throw settleErr;
+  const { error: updErr } = await supa
+    .from("payment_transactions")
+    .update({ state: 2, perform_time: Date.now() })
+    .eq("id", txn.id);
+  if (updErr) throw updErr;
   return json({ ...a.echo, merchant_confirm_id: txn.id, error: OK, error_note: "Success" });
 }
 
@@ -164,12 +182,16 @@ async function complete(
 type Supa = ReturnType<typeof createClient>;
 type Echo = { click_trans_id: string; merchant_trans_id: string };
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Resolve + validate the order. `gateway_order` (0085) covers both kinds we
  * sell: a promotion/listing order (charged at the CATALOG price) and a wallet
  * top-up (charged at the server-bounded amount it was created with). */
 async function resolveOrder(supa: Supa, orderId: string) {
-  if (!orderId) return { error: ERR.ORDER_NOT_FOUND, note: "No order" };
-  const { data } = await supa.rpc("gateway_order", { p_order_id: orderId });
+  const trimmed = orderId.trim();
+  if (!UUID_RE.test(trimmed)) return { error: ERR.ORDER_NOT_FOUND, note: "No order" };
+  const { data } = await supa.rpc("gateway_order", { p_order_id: trimmed });
   const order = (Array.isArray(data) ? data[0] : data) as
     | { order_id: string; kind: string; amount_uzs: number; status: string }
     | null
@@ -190,11 +212,11 @@ async function getTxn(supa: Supa, clickTransId: string) {
   if (!clickTransId) return null;
   const { data } = await supa
     .from("payment_transactions")
-    .select("id, order_id, state")
+    .select("id, order_id, amount_uzs, state")
     .eq("provider", "click")
     .eq("provider_txn_id", clickTransId)
     .maybeSingle();
-  return data as { id: string; order_id: string; state: number } | null;
+  return data as { id: string; order_id: string; amount_uzs: number; state: number } | null;
 }
 
 async function md5Hex(s: string): Promise<string> {

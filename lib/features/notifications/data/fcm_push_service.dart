@@ -116,6 +116,9 @@ class FcmPushService implements PushService {
         return isEmployer
             ? Routes.employerApplicant(aid)
             : Routes.applicationStatus(aid);
+      case 'job_match':
+        final jid = data['job_id'] as String?;
+        return jid != null && jid.isNotEmpty ? Routes.jobDetails(jid) : null;
       default:
         return null;
     }
@@ -133,26 +136,24 @@ class FcmPushService implements PushService {
   @override
   Future<void> registerDevice() async {
     final token = _token;
-    if (token == null) return;
+    if (token == null || token.trim().isEmpty) return;
     final client = _ref.read(supabaseClientProvider);
     final uid = client.auth.currentUser?.id;
     if (uid == null) return;
-    // Upsert into the devices table (see migration 0008).
-    await client.from('devices').upsert({
-      'profile_id': uid,
-      'fcm_token': token,
-      'platform': 'mobile',
-    }, onConflict: 'fcm_token');
+    // Atomically bind (or re-bind on shared devices) this FCM token to the
+    // signed-in profile via SECURITY DEFINER RPC (migration 0097).
+    await client.rpc(
+      'register_my_device',
+      params: {'p_fcm_token': token, 'p_platform': 'mobile'},
+    );
   }
 
   @override
   Future<void> unregister() async {
     final token = _token;
-    if (token == null) return;
+    if (token == null || token.trim().isEmpty) return;
     await _ref
         .read(supabaseClientProvider)
-        .from('devices')
-        .delete()
-        .eq('fcm_token', token);
+        .rpc('unregister_my_device', params: {'p_fcm_token': token});
   }
 }

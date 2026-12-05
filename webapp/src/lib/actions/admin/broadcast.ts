@@ -4,15 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
-
-/**
- * Broadcast action. Calls the `is_admin()`-gated SECURITY DEFINER
- * `admin_broadcast` RPC (0056) with the user's own cookie client, so the DB
- * re-checks the actor, enforces the audience cap, and writes the audit row.
- * In mock mode (no Supabase env) it's a demo no-op. On success the admin lands
- * back with ?notice=sent&count=N; on failure with ?notice=err.
- */
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name);
@@ -22,17 +15,21 @@ function field(formData: FormData, name: string): string {
 const AUDIENCES = new Set(["all", "seekers", "employers"]);
 
 export async function sendBroadcast(formData: FormData): Promise<void> {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   const backTo = `/${locale}/admin/broadcast`;
   const title = field(formData, "title");
   const body = field(formData, "body");
   const audience = field(formData, "audience");
   const city = field(formData, "city");
-  // Opt-in per send: the in-app notification always goes out, the email only
-  // when the admin ticked the box (and then only to recipients who haven't
-  // switched marketing email off — notify-dispatch enforces that).
   const sendEmail = formData.get("send_email") !== null;
-  if (!title || !AUDIENCES.has(audience)) redirect(`${backTo}?notice=err`);
+  if (
+    !title ||
+    title.length > 200 ||
+    body.length > 4000 ||
+    !AUDIENCES.has(audience)
+  ) {
+    redirect(`${backTo}?notice=err`);
+  }
 
   if (!hasSupabase()) {
     redirect(`${backTo}?notice=sent&count=0`);
@@ -42,7 +39,7 @@ export async function sendBroadcast(formData: FormData): Promise<void> {
     p_title: title,
     p_body: body || null,
     p_audience: audience,
-    p_city: city || null,
+    p_city: city.slice(0, 100) || null,
     p_send_email: sendEmail,
   });
   if (error) {

@@ -35,22 +35,38 @@ interface Stashed {
   answers: Record<string, string>;
 }
 
+function readDraft(data: FormData): Stashed {
+  const answers: Record<string, string> = {};
+  for (const [key, value] of data.entries()) {
+    if (key.startsWith("answer:"))
+      answers[key.slice("answer:".length)] = value.toString();
+  }
+  return { coverLetter: (data.get("coverLetter") ?? "").toString(), answers };
+}
+
 export function ApplyForm({
   jobId,
   questions,
+  requireCoverLetter = false,
 }: {
   jobId: string;
   questions: ScreeningQuestion[];
+  requireCoverLetter?: boolean;
 }) {
   const t = useTranslations("apply");
   const locale = useLocale();
   const router = useRouter();
+  const submitted = useRef<FormData | null>(null);
   const [state, action, pending] = useActionState<ApplyState, FormData>(
-    applyToJob,
+    (previous, data) => {
+      submitted.current = data;
+      return applyToJob(previous, data);
+    },
     {},
   );
   const [restored, setRestored] = useState<Stashed | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const [formVersion, setFormVersion] = useState(0);
 
   // Auth-last: if the guest signed in at submit-time and came back, restore
   // the cover letter + answers they'd filled (stashed below) so nothing is
@@ -70,22 +86,11 @@ export function ApplyForm({
     }
   }, [jobId]);
 
-  // Reads the fields as they stand right now. Used both by the sign-in detour
-  // below and by the locale switcher, which rebuilds this form from scratch.
   const stashCurrent = useCallback(() => {
     if (!formRef.current) return;
-    const data = new FormData(formRef.current);
-    const answers: Record<string, string> = {};
-    for (const [key, value] of data.entries()) {
-      if (key.startsWith("answer:"))
-        answers[key.slice("answer:".length)] = value.toString();
-    }
     sessionStorage.setItem(
       stashKey(jobId),
-      JSON.stringify({
-        coverLetter: (data.get("coverLetter") ?? "").toString(),
-        answers,
-      }),
+      JSON.stringify(readDraft(new FormData(formRef.current))),
     );
   }, [jobId]);
 
@@ -94,12 +99,23 @@ export function ApplyForm({
   useEffect(() => registerDraftCapture(stashCurrent), [stashCurrent]);
 
   useEffect(() => {
-    if (!state.signedOut || !formRef.current) return;
-    stashCurrent();
+    if (!state.signedOut || !submitted.current) return;
+    sessionStorage.setItem(
+      stashKey(jobId),
+      JSON.stringify(readDraft(submitted.current)),
+    );
     router.push(
       `/sign-in?next=${encodeURIComponent(`/${locale}/jobs/${jobId}/apply`)}`,
     );
   }, [state.signedOut, jobId, locale, router, stashCurrent]);
+
+  // React resets the uncontrolled form after any resolved action, even an
+  // error. Remount from the submitted snapshot, including on repeated errors.
+  useEffect(() => {
+    if (!state.error || !submitted.current) return;
+    setRestored(readDraft(submitted.current));
+    setFormVersion((version) => version + 1);
+  }, [state]);
 
   // The success path redirects (server-side) so we never see an `ok`
   // state — fire the conversion at submit-intent time via onSubmit
@@ -109,9 +125,13 @@ export function ApplyForm({
   const errorMsg =
     state.error === "duplicate"
       ? t("errDuplicate")
-      : state.error
-        ? t("errUnknown")
-        : undefined;
+      : state.error === "requirements"
+        ? t("errRequirements")
+        : state.error === "closed"
+          ? t("errClosed")
+          : state.error
+            ? t("errUnknown")
+            : undefined;
 
   return (
     <form
@@ -119,7 +139,7 @@ export function ApplyForm({
       // forces a remount once the restored draft lands (a moment after the
       // initial paint) — otherwise a value restored via sessionStorage would
       // never reach the DOM.
-      key={restored ? "restored" : "initial"}
+      key={`${restored ? "restored" : "initial"}-${formVersion}`}
       ref={formRef}
       action={action}
       onSubmit={() => {
@@ -137,10 +157,15 @@ export function ApplyForm({
       <label className="block">
         <span className="text-foreground mb-1 block text-sm font-medium">
           {t("coverLetter")}{" "}
-          <span className="text-muted-foreground">({t("optional")})</span>
+          {requireCoverLetter ? (
+            " *"
+          ) : (
+            <span className="text-muted-foreground">({t("optional")})</span>
+          )}
         </span>
         <textarea
           name="coverLetter"
+          required={requireCoverLetter}
           rows={6}
           defaultValue={restored?.coverLetter}
           placeholder={t("coverLetterPlaceholder")}
@@ -202,7 +227,23 @@ export function ApplyForm({
       ))}
 
       {errorMsg ? (
-        <p className="text-destructive text-sm font-medium">{errorMsg}</p>
+        <div>
+          <p role="alert" className="text-destructive text-sm font-medium">
+            {errorMsg}
+          </p>
+          {state.error === "requirements" ? (
+            <button
+              type="button"
+              className="text-primary-ink mt-2 text-sm font-medium underline"
+              onClick={() => {
+                stashCurrent();
+                window.location.reload();
+              }}
+            >
+              {t("refreshRequirements")}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <button

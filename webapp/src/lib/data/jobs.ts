@@ -368,12 +368,19 @@ export async function getRecommendedJobs(): Promise<Job[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) return [];
+
     const { data, error } = await supabase.rpc("recommended_jobs");
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map(toJob);
   } catch (e) {
     console.error("getRecommendedJobs failed", e);
-    return [];
+    throw new Error("Recommended jobs unavailable", { cause: e });
   }
 }
 

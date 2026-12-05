@@ -97,11 +97,16 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
                     onRetry: () => ref.invalidate(promotionProductsProvider),
                   ),
                   data: (products) {
-                    // Skip the free "start" base (promoting is a paid boost)
-                    // and any not-yet-live "coming soon" tiers (kind 'ai').
+                    // Skip the free "start" base, any "coming soon" tiers, and
+                    // `tier_standard` (which carries no boost and is rejected
+                    // as `not_an_upgrade` on already-open vacancies).
                     final buyable = [
                       for (final p in products)
-                        if (p.kind != 'base' && !p.isComingSoon) p,
+                        if (p.kind != 'base' &&
+                            !p.isComingSoon &&
+                            p.code != 'tier_standard' &&
+                            p.priceUzs > 0)
+                          p,
                     ];
                     return Column(
                       children: [

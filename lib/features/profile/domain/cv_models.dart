@@ -78,6 +78,7 @@ class Education {
     this.field,
     this.startDate,
     this.endDate,
+    this.isCurrent = false,
     this.grade,
     this.description,
   });
@@ -88,6 +89,7 @@ class Education {
   final String? field;
   final DateTime? startDate;
   final DateTime? endDate;
+  final bool isCurrent;
   final String? grade;
   final String? description;
 
@@ -98,6 +100,7 @@ class Education {
     field: m['field'] as String?,
     startDate: parseDate(m['start_date']),
     endDate: parseDate(m['end_date']),
+    isCurrent: (m['is_current'] ?? false) as bool,
     grade: m['grade'] as String?,
     description: m['description'] as String?,
   );
@@ -107,7 +110,8 @@ class Education {
     'degree': degree,
     'field': field,
     'start_date': isoDate(startDate),
-    'end_date': isoDate(endDate),
+    'end_date': isCurrent ? null : isoDate(endDate),
+    'is_current': isCurrent,
     'grade': grade,
     'description': description,
   };

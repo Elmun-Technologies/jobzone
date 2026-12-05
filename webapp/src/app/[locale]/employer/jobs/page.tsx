@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
-import { updateJobStatus } from "@/lib/actions/employer";
+import { JobStatusForm } from "@/components/employer/job-status-form";
 import { getMyCompany, getMyJobs } from "@/lib/data/employer";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
@@ -172,7 +172,7 @@ export default async function MyJobsPage({
                   job.status === "closed") ? (
                   <div className="border-border mt-3 flex flex-wrap gap-2 border-t pt-3">
                     {job.status === "draft" ? (
-                      <StatusForm
+                      <JobStatusForm
                         locale={locale}
                         jobId={job.id}
                         action="publish"
@@ -181,7 +181,7 @@ export default async function MyJobsPage({
                       />
                     ) : null}
                     {job.status === "open" ? (
-                      <StatusForm
+                      <JobStatusForm
                         locale={locale}
                         jobId={job.id}
                         action="close"
@@ -189,7 +189,7 @@ export default async function MyJobsPage({
                       />
                     ) : null}
                     {job.status === "closed" ? (
-                      <StatusForm
+                      <JobStatusForm
                         locale={locale}
                         jobId={job.id}
                         action="reopen"
@@ -232,39 +232,5 @@ export default async function MyJobsPage({
         </ul>
       )}
     </Container>
-  );
-}
-
-/** A one-button form that posts a status transition to updateJobStatus. */
-function StatusForm({
-  locale,
-  jobId,
-  action,
-  label,
-  primary,
-}: {
-  locale: string;
-  jobId: string;
-  action: "publish" | "close" | "reopen";
-  label: string;
-  primary?: boolean;
-}) {
-  return (
-    <form action={updateJobStatus}>
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="jobId" value={jobId} />
-      <input type="hidden" name="action" value={action} />
-      <button
-        type="submit"
-        className={cn(
-          actionBtn,
-          primary
-            ? "border-primary bg-primary text-primary-foreground hover:opacity-90"
-            : "text-foreground",
-        )}
-      >
-        {label}
-      </button>
-    </form>
   );
 }

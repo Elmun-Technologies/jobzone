@@ -1,18 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
-/**
- * Category CMS actions. Both RPCs (0053) are `is_admin()`-gated SECURITY
- * DEFINER functions called with the user's own cookie client, mirroring
- * `actions/admin/moderation.ts`. In mock mode (no Supabase env) actions are
- * demo no-ops. On RPC failure the admin lands back on the page with
- * ?notice=err.
- */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name);
@@ -20,7 +17,7 @@ function field(formData: FormData, name: string): string {
 }
 
 function backPath(formData: FormData): string {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   return `/${locale}/admin/categories`;
 }
 
@@ -30,6 +27,8 @@ async function runAdminRpc(
   backTo: string,
 ): Promise<void> {
   if (!hasSupabase()) {
+    updateTag("categories");
+    updateTag("jobs");
     revalidatePath(backTo);
     return;
   }
@@ -39,6 +38,8 @@ async function runAdminRpc(
     console.error(`${fn} failed`, error);
     redirect(`${backTo}?notice=err`);
   }
+  updateTag("categories");
+  updateTag("jobs");
   revalidatePath(backTo);
 }
 
@@ -46,19 +47,25 @@ export async function upsertCategory(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
   const id = field(formData, "id");
   const name = field(formData, "name");
-  const slug = field(formData, "slug");
-  if (!name || !slug) redirect(`${backTo}?notice=err`);
+  const slug = field(formData, "slug").toLowerCase();
+  const bannerUrl = field(formData, "bannerUrl");
+  if (!name || !SLUG_RE.test(slug)) redirect(`${backTo}?notice=err`);
+  if (id && !UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
+  if (bannerUrl && !/^https:\/\/\S+$/i.test(bannerUrl)) {
+    redirect(`${backTo}?notice=err`);
+  }
 
+  const parsedOrder = Number.parseInt(field(formData, "sortOrder"), 10);
   await runAdminRpc(
     "admin_upsert_category",
     {
       p_id: id || null,
-      p_name: name,
-      p_slug: slug,
-      p_icon: field(formData, "icon") || null,
-      p_sort_order: Number(field(formData, "sortOrder")) || 0,
+      p_name: name.slice(0, 120),
+      p_slug: slug.slice(0, 80),
+      p_icon: field(formData, "icon").slice(0, 64) || null,
+      p_sort_order: Number.isFinite(parsedOrder) ? parsedOrder : 0,
       p_is_active: field(formData, "isActive") !== "0",
-      p_banner_url: field(formData, "bannerUrl") || null,
+      p_banner_url: bannerUrl || null,
     },
     backTo,
   );
@@ -67,7 +74,7 @@ export async function upsertCategory(formData: FormData): Promise<void> {
 export async function setCategoryActive(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
   const id = field(formData, "id");
-  if (!id) redirect(`${backTo}?notice=err`);
+  if (!UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
 
   await runAdminRpc(
     "admin_set_category_active",

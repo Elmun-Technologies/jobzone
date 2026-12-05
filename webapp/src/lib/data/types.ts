@@ -73,6 +73,8 @@ export interface Job {
   /** How many seekers have applied (bumped by the applications trigger). Powers
    * the apply page's "N already applied" social proof. */
   applicantsCount: number;
+  /** A cover letter is mandatory for this vacancy. */
+  requireCoverLetter: boolean;
   screeningQuestions: ScreeningQuestion[];
 }
 

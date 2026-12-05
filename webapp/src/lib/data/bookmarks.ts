@@ -8,44 +8,49 @@ import type { Job } from "./types";
 
 /**
  * Minimal Job stand-ins for saved vacancies no longer in `job_feed`, read from
- * the `my_bookmarked_jobs` definer view (0080). Only what the card renders.
+ * the `my_bookmarked_jobs` definer view (0080, hardened in 0092). Only what the
+ * card renders.
  */
 async function closedBookmarks(
   supabase: Awaited<ReturnType<typeof createClient>>,
   ids: string[],
 ): Promise<Job[]> {
-  try {
-    const { data, error } = await supabase
-      .from("my_bookmarked_jobs")
-      .select("id, title, status, company_name")
-      .in("id", ids);
-    if (error) throw error;
-    return (data ?? []).map((r) => {
-      const row = r as Record<string, unknown>;
-      return toJob({
-        id: row.id,
-        title: row.title,
-        status: row.status ?? "closed",
-        company_name: row.company_name,
-      });
-    });
-  } catch (e) {
-    // A database behind on 0080 has no such view. Degrade to the old
-    // behaviour (the row is dropped) rather than failing the whole list.
-    console.error("closedBookmarks failed", e);
-    return [];
+  const { data, error } = await supabase
+    .from("my_bookmarked_jobs")
+    .select("id, title, status, company_name")
+    .in("id", ids);
+  if (error) {
+    // A database behind on 0080 has no such view; degrade only for that case.
+    if (error.code === "42P01" || error.code === "PGRST205") {
+      console.error("closedBookmarks view missing", error.message);
+      return [];
+    }
+    throw error;
   }
+  return (data ?? []).map((r) => {
+    const row = r as Record<string, unknown>;
+    return toJob({
+      id: row.id,
+      title: row.title,
+      status: row.status ?? "closed",
+      company_name: row.company_name,
+    });
+  });
 }
 
-/** The signed-in user's bookmarked jobs, newest-saved first — including any
- * that have since closed, which are marked rather than dropped. */
+/**
+ * The signed-in user's bookmarked jobs, newest-saved first — including any
+ * that have since closed, which are marked rather than dropped.
+ */
 export async function getBookmarkedJobs(): Promise<Job[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) throw authError;
     if (!user) return [];
 
     const { data: bms, error } = await supabase
@@ -68,10 +73,9 @@ export async function getBookmarkedJobs(): Promise<Job[]> {
 
     const live = (rows ?? []).map(toJob);
     // Whatever job_feed withheld is a vacancy that has left the market — it
-    // only shows non-owners status='open'. Dropping those made a saved job
-    // silently disappear while its bookmark row sat in the database; the
-    // definer view (0080) carries just enough to keep the record on screen,
-    // marked closed, exactly as the applications list has since 0048.
+    // only shows non-owners status='open' unblocked non-expired jobs. The
+    // definer view (0080 / 0092) carries just enough to keep the record on
+    // screen, marked closed, exactly as the applications list has since 0048.
     const missing = ids.filter((id) => !live.some((j) => j.id === id));
     const closed = missing.length
       ? await closedBookmarks(supabase, missing)
@@ -82,14 +86,14 @@ export async function getBookmarkedJobs(): Promise<Job[]> {
     return ids.map((id) => byId.get(id)).filter((j): j is Job => Boolean(j));
   } catch (e) {
     console.error("getBookmarkedJobs failed", e);
-    return [];
+    throw new Error("Bookmarks unavailable", { cause: e });
   }
 }
 
 /**
  * The set of job ids the signed-in user has bookmarked. One query — pass the
  * set down to a list of cards so each can show its saved state without a
- * per-card round-trip. Empty for signed-out / offline.
+ * per-card round-trip. Empty for signed-out / offline / transient decorative read.
  */
 export async function getBookmarkedJobIds(): Promise<Set<string>> {
   if (!hasSupabase()) return new Set();
@@ -135,13 +139,9 @@ export async function isBookmarked(jobId: string): Promise<boolean> {
 }
 
 /**
- * Jobs the seeker archived ("not interested"). They are filtered out of every
- * feed, which made archiving irreversible in practice: the card carrying the
- * "tap to restore" affordance was exactly the card that had been hidden. This
- * is the one surface that can show them again.
- *
- * Reads `job_feed`, so a job that has since closed or expired drops out on its
- * own — there is nothing to restore it to.
+ * Jobs the seeker archived ("not interested"). Note `public.dismissed_jobs`
+ * (0052) stores `dismissed_at`, NOT `created_at` — querying `created_at`
+ * previously threw Postgres 42703 and was swallowed into a permanent `[]`.
  */
 export async function getArchivedJobs(): Promise<Job[]> {
   if (!hasSupabase()) return [];
@@ -149,14 +149,16 @@ export async function getArchivedJobs(): Promise<Job[]> {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    if (authError) throw authError;
     if (!user) return [];
 
     const { data: rowsIds, error } = await supabase
       .from("dismissed_jobs")
-      .select("job_id, created_at")
+      .select("job_id, dismissed_at")
       .eq("profile_id", user.id)
-      .order("created_at", { ascending: false });
+      .order("dismissed_at", { ascending: false });
     if (error) throw error;
 
     const ids = (rowsIds ?? []).map((b) =>
@@ -177,6 +179,6 @@ export async function getArchivedJobs(): Promise<Job[]> {
       .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   } catch (e) {
     console.error("getArchivedJobs failed", e);
-    return [];
+    throw new Error("Archived jobs unavailable", { cause: e });
   }
 }

@@ -46,7 +46,8 @@ export default async function ApplyPage({
   // One-tap "apply with my résumé" is offered unless the job needs answers a
   // form must collect (required screening question). The button itself handles
   // sign-in / missing-résumé by routing there and back.
-  const needsForm = job.screeningQuestions.some((q) => q.required);
+  const needsForm =
+    job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
 
   const tj = await getTranslations("jobs");
   const perKey = `per.${job.salaryPeriod}`;
@@ -138,7 +139,11 @@ export default async function ApplyPage({
                 </div>
               </div>
             ) : null}
-            <ApplyForm jobId={id} questions={job.screeningQuestions} />
+            <ApplyForm
+              jobId={id}
+              questions={job.screeningQuestions}
+              requireCoverLetter={job.requireCoverLetter}
+            />
           </>
         )}
       </div>

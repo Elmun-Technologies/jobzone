@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobCard } from "@/components/jobs/job-card";
@@ -94,7 +94,7 @@ export default async function CategoryLandingPage({
     // Only reached on real miss (the current-slug lookup already failed),
     // so no extra query for the happy path.
     const historical = await getCategoryByHistoricalSlug(category);
-    if (historical) redirect(`/${locale}/ish/${historical.slug}`);
+    if (historical) permanentRedirect(`/${locale}/ish/${historical.slug}`);
     notFound();
   }
 

@@ -24,14 +24,26 @@ class ApplicationsController extends AsyncNotifier<List<Application>> {
           answers: answers,
           resumeId: resumeId,
         );
+    // A refresh failure must not turn a successful write into a reported
+    // failure. The provider retains its error state for the list to surface.
     ref.invalidateSelf();
-    await future;
+    try {
+      await future;
+    } catch (_) {
+      // The write already succeeded; the list can be retried separately.
+    }
   }
 
   Future<void> withdraw(String applicationId) async {
     await ref.read(applicationsRepositoryProvider).withdraw(applicationId);
+    // A refresh failure must not turn a successful write into a reported
+    // failure. The provider retains its error state for the list to surface.
     ref.invalidateSelf();
-    await future;
+    try {
+      await future;
+    } catch (_) {
+      // The write already succeeded; the list can be retried separately.
+    }
   }
 }
 

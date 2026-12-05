@@ -5,6 +5,8 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { isUnsubscribeToken, parseScope } from "@/lib/email-scopes";
 
+const SUPPORTED_LOCALES = new Set(["uz", "ru", "en"]);
+
 /**
  * One-click unsubscribe (RFC 8058). Every marketing/alert email carries
  *
@@ -47,15 +49,17 @@ export async function POST(request: NextRequest) {
       p_enabled: false,
     });
     if (error) {
-      // An unknown token still gets a 200: the mail client shows the reader a
-      // failure banner otherwise, and there is nothing they could do about it.
-      // The log is where a real problem surfaces.
+      // Unknown/revoked token (P0002) returns 200 so mail clients don't retry
+      // forever on deleted accounts. Transient backend failures return 503 so
+      // RFC 8058 mailers know the opt-out was NOT persisted yet.
       if (error.code !== "P0002") {
         console.error("one-click unsubscribe failed", error.message);
+        return new NextResponse("unavailable", { status: 503 });
       }
     }
   } catch (e) {
     console.error("one-click unsubscribe threw", e);
+    return new NextResponse("unavailable", { status: 503 });
   }
 
   return new NextResponse("unsubscribed", { status: 200 });
@@ -66,9 +70,11 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const token = (searchParams.get("token") ?? "").trim();
   const scope = parseScope(searchParams.get("scope"));
+  const rawLocale = (searchParams.get("locale") ?? "").trim().toLowerCase();
+  const locale = SUPPORTED_LOCALES.has(rawLocale) ? rawLocale : "uz";
   const query = new URLSearchParams({ scope });
   if (isUnsubscribeToken(token)) query.set("token", token);
   return NextResponse.redirect(
-    new URL(`/uz/unsubscribe?${query.toString()}`, origin),
+    new URL(`/${locale}/unsubscribe?${query.toString()}`, origin),
   );
 }

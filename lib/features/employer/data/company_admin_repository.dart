@@ -41,10 +41,14 @@ class CompanyAdminRepository {
     String? website,
     String? headquarters,
   }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Company name is required');
+    }
     if (!_live) {
       final company = Company(
         id: MockEmployer.companyId,
-        name: name,
+        name: trimmedName,
         industry: industry,
         size: size,
         about: about,
@@ -55,7 +59,8 @@ class CompanyAdminRepository {
       return company;
     }
     final client = _ref.read(supabaseClientProvider);
-    final uid = client.auth.currentUser!.id;
+    final uid = client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Not authenticated');
     // Idempotent: a second create for the same owner would brick the employer
     // area (myCompany() then sees two rows). Return the existing one instead;
     // a unique index on owner_id (migration 0028) enforces this server-side too.
@@ -64,32 +69,46 @@ class CompanyAdminRepository {
     final row = await client
         .from('companies')
         .insert({
-          'name': name,
-          'slug': _slugify(name),
+          'name': trimmedName,
+          'slug': _slugify(trimmedName),
           'owner_id': uid,
-          if (industry != null && industry.isNotEmpty) 'industry': industry,
-          if (size != null && size.isNotEmpty) 'size': size,
-          if (about != null && about.isNotEmpty) 'about': about,
-          if (website != null && website.isNotEmpty) 'website': website,
-          if (headquarters != null && headquarters.isNotEmpty)
-            'headquarters': headquarters,
+          if (industry != null && industry.trim().isNotEmpty)
+            'industry': industry.trim(),
+          if (size != null && size.trim().isNotEmpty) 'size': size.trim(),
+          if (about != null && about.trim().isNotEmpty) 'about': about.trim(),
+          if (website != null && website.trim().isNotEmpty)
+            'website': website.trim(),
+          if (headquarters != null && headquarters.trim().isNotEmpty)
+            'headquarters': headquarters.trim(),
         })
         .select()
         .single();
+    // Flip account role to employer so web + mobile role checks stay consistent.
+    await client.from('profiles').update({'role': 'employer'}).eq('id', uid);
     return Company.fromMap(row);
   }
 
   /// Updates the employer's company profile and returns the new value.
   Future<Company> updateCompany(Company company) async {
+    final trimmedName = company.name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(
+        company.name,
+        'name',
+        'Company name is required',
+      );
+    }
     if (!_live) {
       mockEmployer.company = company;
       return company;
     }
     final client = _ref.read(supabaseClientProvider);
+    final uid = client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Not authenticated');
     final row = await client
         .from('companies')
         .update({
-          'name': company.name,
+          'name': trimmedName,
           'industry': company.industry,
           'size': company.size,
           'about': company.about,
@@ -97,6 +116,7 @@ class CompanyAdminRepository {
           'headquarters': company.headquarters,
         })
         .eq('id', company.id)
+        .eq('owner_id', uid)
         .select()
         .single();
     return Company.fromMap(row);
@@ -150,11 +170,14 @@ class CompanyAdminRepository {
       mockEmployer.people.removeWhere((p) => p.id == id);
       return;
     }
+    final company = await myCompany();
+    if (company == null) throw const NoCompanyError();
     await _ref
         .read(supabaseClientProvider)
         .from('company_people')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('company_id', company.id);
   }
 
   // ── Gallery ────────────────────────────────────────────────────────────────
@@ -203,11 +226,14 @@ class CompanyAdminRepository {
       mockEmployer.gallery.removeWhere((g) => g.id == id);
       return;
     }
+    final company = await myCompany();
+    if (company == null) throw const NoCompanyError();
     await _ref
         .read(supabaseClientProvider)
         .from('company_gallery')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('company_id', company.id);
   }
 
   /// Lowercased, hyphenated name plus a short timestamp suffix so the unique

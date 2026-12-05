@@ -46,15 +46,54 @@ class NotificationsController extends AsyncNotifier<List<AppNotification>> {
   }
 
   Future<void> markAllRead() async {
-    await ref.read(notificationsRepositoryProvider).markAllRead();
-    ref.invalidateSelf();
-    await future;
+    final previous = state.value;
+    final unreadIds = <String>{
+      if (previous != null)
+        for (final n in previous)
+          if (!n.isRead) n.id,
+    };
+    if (previous != null && unreadIds.isNotEmpty) {
+      state = AsyncData([
+        for (final n in previous)
+          if (n.isRead) n else n.copyWith(isRead: true),
+      ]);
+    }
+    try {
+      await ref.read(notificationsRepositoryProvider).markAllRead();
+    } catch (_) {
+      final current = state.value;
+      if (current != null && unreadIds.isNotEmpty) {
+        state = AsyncData([
+          for (final n in current)
+            if (unreadIds.contains(n.id)) n.copyWith(isRead: false) else n,
+        ]);
+      }
+      rethrow;
+    }
   }
 
   Future<void> markRead(String id) async {
-    await ref.read(notificationsRepositoryProvider).markRead(id);
-    ref.invalidateSelf();
-    await future;
+    final previous = state.value;
+    final wasUnread =
+        previous != null && previous.any((n) => n.id == id && !n.isRead);
+    if (wasUnread) {
+      state = AsyncData([
+        for (final n in previous)
+          if (n.id == id) n.copyWith(isRead: true) else n,
+      ]);
+    }
+    try {
+      await ref.read(notificationsRepositoryProvider).markRead(id);
+    } catch (_) {
+      final current = state.value;
+      if (wasUnread && current != null) {
+        state = AsyncData([
+          for (final n in current)
+            if (n.id == id) n.copyWith(isRead: false) else n,
+        ]);
+      }
+      rethrow;
+    }
   }
 }
 

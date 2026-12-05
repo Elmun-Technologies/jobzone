@@ -131,13 +131,18 @@ class JobsRepositoryImpl implements JobsRepository {
 
   @override
   Future<List<Job>> byIds(Iterable<String> ids) async {
-    if (ids.isEmpty) return [];
-    if (!_live) return mockJobs.where((j) => ids.contains(j.id)).toList();
-    final rows = await _client
-        .from('job_feed')
-        .select()
-        .inFilter('id', ids.toList());
-    return rows.map<Job>((r) => Job.fromMap(r)).toList();
+    final wanted = ids.toList();
+    if (wanted.isEmpty) return [];
+    if (!_live) {
+      final byId = {for (final j in mockJobs) j.id: j};
+      return [for (final id in wanted) ?byId[id]];
+    }
+    final rows = await _client.from('job_feed').select().inFilter('id', wanted);
+    final byId = {
+      for (final r in rows as List)
+        (r['id'] as String): Job.fromMap(r as Map<String, dynamic>),
+    };
+    return [for (final id in wanted) ?byId[id]];
   }
 
   @override

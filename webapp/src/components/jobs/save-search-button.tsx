@@ -5,52 +5,61 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { toast } from "@/components/ui/toast";
 import { saveSearch } from "@/lib/actions/saved-search";
 import { track } from "@/lib/analytics/track";
 
 /**
- * "Save this search" affordance on the jobs page. Web-native (no bottom sheet):
- * it captures the current URL filters and saves them for the seeker. Auth-last
- * — a guest is sent to sign in and back; the search lives in the URL, so it's
- * preserved across the round-trip with no stashing.
+ * "Save this search" affordance on the jobs page. Captures the current URL
+ * filters and saves them for the seeker. Keyed on the current filter signature
+ * so changing search filters immediately re-arms the button for the new query.
  */
 export function SaveSearchButton() {
   const t = useTranslations("savedSearches");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const q = params.get("q") ?? "";
-  const city = params.get("city") ?? "";
-  const category = params.get("category") ?? "";
+  const q = (params.get("q") ?? "").trim();
+  const city = (params.get("city") ?? "").trim();
+  const category = (params.get("category") ?? "").trim();
+  const literalCriterion = (q || category).replace(/[%_\\\s]+/g, "");
   // Only worth offering when there's actually a criterion to save.
-  if (!q && !city && !category) return null;
+  if (!literalCriterion && !city) return null;
+
+  const signature = `${q}\u0000${category}\u0000${city}`;
+  const saved = savedSignature === signature;
 
   function onSave() {
     const name = q || category || city;
     start(async () => {
-      const res = await saveSearch({
-        locale,
-        name,
-        keywords: q || category,
-        city,
-      });
-      if (res.signedOut) {
-        const next = `${pathname}?${params.toString()}`;
-        router.push(`/${locale}/sign-in?next=${encodeURIComponent(next)}`);
-      } else if (res.ok) {
-        setSaved(true);
-        // Funnel event — fired on the successful save only (not on the
-        // guest → sign-in bounce, which the user could always abandon).
-        // Props stay filter-shaped, no PII.
-        track("saved_search_created", {
-          q: q || null,
-          category: category || null,
-          city: city || null,
+      try {
+        const res = await saveSearch({
+          locale,
+          name,
+          keywords: q || category,
+          city,
         });
+        if (res.signedOut) {
+          const qs = params.toString();
+          const next = qs ? `${pathname}?${qs}` : pathname;
+          router.push(`/${locale}/sign-in?next=${encodeURIComponent(next)}`);
+        } else if (res.ok) {
+          setSavedSignature(signature);
+          track("saved_search_created", {
+            q: q || null,
+            category: category || null,
+            city: city || null,
+          });
+        } else {
+          toast({ title: tc("error"), variant: "error" });
+        }
+      } catch {
+        toast({ title: tc("error"), variant: "error" });
       }
     });
   }

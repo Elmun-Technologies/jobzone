@@ -60,46 +60,41 @@ class WalletRepository {
   /// are record-only until the payment gateway is wired — a webhook later
   /// marks the row `completed`, which moves the balance.
   Future<void> requestTopUp(num amountUzs) async {
+    final rounded = amountUzs.round();
+    if (rounded < 5000 || rounded > 50000000) {
+      throw ArgumentError.value(amountUzs, 'amountUzs', 'out of range');
+    }
     if (!_live) {
       _offlineTransactions.insert(
         0,
         WalletTransaction(
           id: 'tx-${DateTime.now().microsecondsSinceEpoch}',
           kind: 'topup',
-          amountUzs: amountUzs,
+          amountUzs: rounded,
           status: 'pending',
           createdAt: DateTime.now(),
         ),
       );
       return;
     }
-    final company = await _ownedCompany();
-    if (company == null) throw const NoCompanyError();
-    final client = _ref.read(supabaseClientProvider);
-    await client.from('wallet_transactions').insert({
-      'company_id': company['id'],
-      'kind': 'topup',
-      'amount_uzs': amountUzs.round(),
-      'status': 'pending',
-      'created_by': client.auth.currentUser?.id,
-    });
+    await createTopUpOrder(rounded);
   }
 
   /// Opens (or re-uses) a pending top-up and returns the id the gateway
   /// checkout addresses, plus the amount the server actually accepted.
   ///
-  /// `create_topup_order` (0085) bounds the amount server-side and hands back
-  /// the same pending row for a repeated same-amount request — so two payment
-  /// attempts settle one row and a single intent can never be credited twice.
-  /// The provider's callback flips the row to `completed`, which is what moves
-  /// the balance; the client never writes that itself.
+  /// `create_topup_order` (0085 / 0095) bounds the amount server-side and hands
+  /// back the same pending row for a repeated same-amount request — so two
+  /// payment attempts settle one row and a single intent can never be credited
+  /// twice. The provider's callback flips the row to `completed`, which is what
+  /// moves the balance; the client never writes that itself.
   Future<({String orderId, int amountUzs})> createTopUpOrder(
     num amountUzs,
   ) async {
-    // Round here too, so the offline substrate records exactly what the RPC
-    // would: the gateways charge whole so'm, and a fractional row would make
-    // the ledger and the checkout disagree about the amount.
     final rounded = amountUzs.round();
+    if (rounded < 5000 || rounded > 50000000) {
+      throw ArgumentError.value(amountUzs, 'amountUzs', 'out of range');
+    }
     if (!_live) {
       await requestTopUp(rounded);
       return (
@@ -107,10 +102,12 @@ class WalletRepository {
         amountUzs: rounded,
       );
     }
+    final company = await _ownedCompany();
+    if (company == null) throw const NoCompanyError();
     final client = _ref.read(supabaseClientProvider);
     final data = await client.rpc(
       'create_topup_order',
-      params: {'p_amount_uzs': rounded},
+      params: {'p_amount_uzs': rounded, 'p_company_id': company['id']},
     );
     final row = data is List
         ? (data.first as Map<String, dynamic>)

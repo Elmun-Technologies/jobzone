@@ -93,10 +93,11 @@ export async function getCompanyCandidates(
 
     const profiles = new Map<string, Record<string, unknown>>();
     if (ids.length) {
-      const { data: profs } = await supabase
+      const { data: profs, error: profileError } = await supabase
         .from("profiles_public")
         .select("id, full_name, headline, avatar_url")
         .in("id", ids);
+      if (profileError) throw profileError;
       for (const p of profs ?? []) {
         const pr = p as Record<string, unknown>;
         profiles.set(String(pr.id), pr);
@@ -119,7 +120,7 @@ export async function getCompanyCandidates(
     });
   } catch (e) {
     console.error("getCompanyCandidates failed", e);
-    return [];
+    throw new Error("Company candidates unavailable", { cause: e });
   }
 }
 
@@ -133,11 +134,12 @@ export async function getJobTitleAndCompany(jobId: string): Promise<{
   if (!hasSupabase()) return null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("jobs")
       .select("title, company_id, screening_questions")
       .eq("id", jobId)
       .maybeSingle();
+    if (error) throw error;
     if (!data) return null;
     const r = data as Record<string, unknown>;
     const questionLabels: Record<string, string> = {};
@@ -154,8 +156,9 @@ export async function getJobTitleAndCompany(jobId: string): Promise<{
       companyId: String(r.company_id),
       questionLabels,
     };
-  } catch {
-    return null;
+  } catch (e) {
+    console.error("getJobTitleAndCompany failed", e);
+    throw new Error("Job details unavailable", { cause: e });
   }
 }
 
@@ -179,10 +182,11 @@ export async function getJobApplicants(jobId: string): Promise<Applicant[]> {
 
     const profiles = new Map<string, Record<string, unknown>>();
     if (ids.length) {
-      const { data: profs } = await supabase
+      const { data: profs, error: profileError } = await supabase
         .from("profiles_public")
         .select("id, full_name, headline, avatar_url")
         .in("id", ids);
+      if (profileError) throw profileError;
       for (const p of profs ?? []) {
         const pr = p as Record<string, unknown>;
         profiles.set(String(pr.id), pr);
@@ -208,15 +212,15 @@ export async function getJobApplicants(jobId: string): Promise<Applicant[]> {
     });
   } catch (e) {
     console.error("getJobApplicants failed", e);
-    return [];
+    throw new Error("Job applicants unavailable", { cause: e });
   }
 }
 
 /**
  * Ranked candidate recommendations for a job — open-to-work seekers matched on
  * city / role / skills by the `recommended_candidates` definer RPC (0050),
- * gated to the job owner. Returns only safe card fields (no PII); an empty
- * array covers both "no matches" and a DB behind on 0050.
+ * gated to the job owner. Returns only safe card fields (no PII). Database
+ * errors propagate so they are not mistaken for an empty match list.
  */
 export async function getRecommendedCandidates(
   jobId: string,
@@ -238,11 +242,12 @@ export async function getRecommendedCandidates(
       score: typeof r.score === "number" ? r.score : 0,
       sameCity: r.same_city === true,
       roleMatch: r.role_match === true,
-      skillsMatched: typeof r.skills_matched === "number" ? r.skills_matched : 0,
+      skillsMatched:
+        typeof r.skills_matched === "number" ? r.skills_matched : 0,
     }));
   } catch (e) {
     console.error("getRecommendedCandidates failed", e);
-    return [];
+    throw new Error("Recommended candidates unavailable", { cause: e });
   }
 }
 
@@ -259,7 +264,7 @@ export async function getApplicantForJob(
   if (!hasSupabase()) return null;
   try {
     const supabase = await createClient();
-    const { data: app } = await supabase
+    const { data: app, error: appError } = await supabase
       .from("applications")
       .select(
         "id, current_status, applied_at, cover_letter, answers, applicant_id",
@@ -267,15 +272,17 @@ export async function getApplicantForJob(
       .eq("id", applicationId)
       .eq("job_id", jobId)
       .maybeSingle();
+    if (appError) throw appError;
     if (!app) return null;
     const r = app as Record<string, unknown>;
     const applicantId = String(r.applicant_id);
 
-    const { data: prof } = await supabase
+    const { data: prof, error: profileError } = await supabase
       .from("profiles_public")
       .select("full_name, headline, avatar_url, city, worker_verified")
       .eq("id", applicantId)
       .maybeSingle();
+    if (profileError) throw profileError;
     const p = (prof ?? {}) as Record<string, unknown>;
 
     return {
@@ -296,6 +303,6 @@ export async function getApplicantForJob(
     };
   } catch (e) {
     console.error("getApplicantForJob failed", e);
-    return null;
+    throw new Error("Applicant details unavailable", { cause: e });
   }
 }

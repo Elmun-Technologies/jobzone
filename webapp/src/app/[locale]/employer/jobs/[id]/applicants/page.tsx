@@ -145,6 +145,7 @@ export default async function JobApplicantsPage({
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <StatusSelect
+                    key={`${a.applicationId}:${a.status}`}
                     applicationId={a.applicationId}
                     initial={a.status}
                   />

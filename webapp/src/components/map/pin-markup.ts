@@ -23,7 +23,8 @@ export function escHtml(v: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /** The pin's drop shadow — a volt glow marks a paid (boosted) listing. */
@@ -52,7 +53,7 @@ export function salaryPinMarkup(v: {
   // `.yolla-pin` (hover lift + pointer, globals.css) sits on the bubble, not
   // the root: the root's inline transform would beat the class's hover
   // transform, and the bubble is what should visibly lift.
-  return `<div data-job-id="${v.jobId}" style="position:relative;display:inline-block;white-space:nowrap;transform:translate(-50%,-100%);will-change:transform;cursor:pointer">
+  return `<div data-job-id="${escHtml(v.jobId)}" style="position:relative;display:inline-block;white-space:nowrap;transform:translate(-50%,-100%);will-change:transform;cursor:pointer">
     <span class="yolla-pin" style="display:inline-block;background:#C7FB00;color:#0A0A0A;border:2px solid #0A0A0A;border-radius:9999px;padding:5px 11px;font-weight:700;font-size:12.5px;line-height:1.15;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:${v.shadow}">${v.pill}</span>
     <span style="position:absolute;left:50%;top:100%;transform:translate(-50%,-1px);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #0A0A0A"></span>
   </div>`;

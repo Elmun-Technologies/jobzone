@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
 
 export interface SaveSearchResult {
@@ -23,36 +24,73 @@ export async function saveSearch(input: {
   city?: string;
 }): Promise<SaveSearchResult> {
   const name = input.name.trim();
-  if (!name) return { error: true };
+  const keywords = input.keywords?.trim() || null;
+  const city = input.city?.trim() || null;
+  const literalKeywords = keywords?.replace(/[%_\\\s]+/g, "") || null;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { signedOut: true };
+  if (!name || name.length > 120) return { error: true };
+  if (!literalKeywords && !city) return { error: true };
+  if (!hasSupabase()) return { error: true };
 
-  const { error } = await supabase.from("saved_searches").insert({
-    profile_id: user.id,
-    name,
-    keywords: input.keywords?.trim() || null,
-    city: input.city?.trim() || null,
-  });
-  if (error) return { error: true };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { error: true };
+    if (!user) return { signedOut: true };
 
-  revalidatePath(`/${input.locale}/account/saved-searches`);
-  return { ok: true };
+    const { error } = await supabase.from("saved_searches").insert({
+      profile_id: user.id,
+      name,
+      keywords: literalKeywords ? keywords : null,
+      city,
+    });
+    if (error) {
+      console.error("saveSearch failed", error.message);
+      return { error: true };
+    }
+
+    revalidatePath(`/${input.locale}/account/saved-searches`);
+    return { ok: true };
+  } catch (e) {
+    console.error("saveSearch failed", e);
+    return { error: true };
+  }
 }
 
-/** Removes a saved search (RLS restricts the delete to the owner's rows). */
+/** Removes a saved search (scoped to `profile_id = user.id` + RLS). */
 export async function deleteSavedSearch(
   id: string,
   locale: string,
-): Promise<void> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from("saved_searches").delete().eq("id", id);
-  revalidatePath(`/${locale}/account/saved-searches`);
+): Promise<{ ok: boolean; signedOut?: boolean }> {
+  const trimmed = id.trim();
+  if (!trimmed || !hasSupabase()) return { ok: false };
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { ok: false };
+    if (!user) return { ok: false, signedOut: true };
+
+    const { error } = await supabase
+      .from("saved_searches")
+      .delete()
+      .eq("id", trimmed)
+      .eq("profile_id", user.id);
+    if (error) {
+      console.error("deleteSavedSearch failed", error.message);
+      return { ok: false };
+    }
+
+    revalidatePath(`/${locale}/account/saved-searches`);
+    return { ok: true };
+  } catch (e) {
+    console.error("deleteSavedSearch failed", e);
+    return { ok: false };
+  }
 }

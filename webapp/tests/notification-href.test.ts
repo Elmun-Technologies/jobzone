@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  inviteParts,
+  isJobClosed,
   notificationHref,
   notificationStatus,
   notificationTitleKey,
@@ -44,7 +46,17 @@ describe("notificationTitleKey", () => {
     expect(notificationTitleKey("application_update")).toBe(
       "typeApplicationUpdate",
     );
+    expect(
+      notificationTitleKey("application_update", { event: "job_closed" }),
+    ).toBe("typeJobClosed");
     expect(notificationTitleKey("message")).toBe("typeMessage");
+    expect(
+      notificationTitleKey("job_match", {
+        invited: true,
+        company: "Elmun",
+        title: "Payvandchi",
+      }),
+    ).toBe("typeJobInvite");
   });
 
   it("keeps the stored title where it is content, not copy", () => {
@@ -61,6 +73,20 @@ describe("notificationStatus", () => {
     expect(
       notificationStatus("application_update", { status: "shortlisted" }),
     ).toBe("shortlisted");
+    expect(
+      notificationStatus("application_update", {
+        event: "job_closed",
+        status: "shortlisted",
+      }),
+    ).toBeNull();
+    expect(isJobClosed({ event: "job_closed" })).toBe(true);
+    expect(
+      inviteParts("job_match", {
+        invited: true,
+        company: "Elmun",
+        title: "Payvandchi",
+      }),
+    ).toEqual({ company: "Elmun", title: "Payvandchi" });
   });
 
   it("keeps the stored body for every other type", () => {

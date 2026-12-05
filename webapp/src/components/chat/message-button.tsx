@@ -19,16 +19,20 @@ export function MessageButton({ profileId }: { profileId: string }) {
 
   function onClick() {
     startTransition(async () => {
-      const res = await startConversationWith(profileId);
-      if (res.signedOut) {
-        // Hard navigation (not the client router), matching bookmark/dismiss:
-        // a clean reload re-checks auth state instead of trusting stale
-        // client state through the sign-in round trip.
-        const next = encodeURIComponent(window.location.pathname);
-        window.location.href = `/${locale}/sign-in?next=${next}`;
-      } else if (res.ok && res.conversationId) {
-        router.push(`/account/messages/${res.conversationId}`);
-      } else {
+      try {
+        const res = await startConversationWith(profileId);
+        if (res.signedOut) {
+          // Hard navigation (not the client router), matching bookmark/dismiss:
+          // a clean reload re-checks auth state instead of trusting stale
+          // client state through the sign-in round trip.
+          const next = encodeURIComponent(window.location.pathname);
+          window.location.href = `/${locale}/sign-in?next=${next}`;
+        } else if (res.ok && res.conversationId) {
+          router.push(`/account/messages/${res.conversationId}`);
+        } else {
+          toast({ title: t("startFailed"), variant: "error" });
+        }
+      } catch {
         toast({ title: t("startFailed"), variant: "error" });
       }
     });

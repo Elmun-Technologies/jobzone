@@ -71,7 +71,16 @@ export async function reverseGeocode(
   lng: number,
   locale = "ru",
 ): Promise<GeoAddress | null> {
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
   const obj = await queryGeocoder(`${lng},${lat}`, locale);
   return obj ? toAddress(obj) : null;
 }
@@ -81,7 +90,7 @@ export async function forwardGeocode(
   q: string,
   locale = "ru",
 ): Promise<{ lat: number; lng: number } | null> {
-  const s = q.trim();
+  const s = (typeof q === "string" ? q : "").trim().slice(0, 200);
   if (s.length < 3) return null;
   const obj = await queryGeocoder(encodeURIComponent(s), locale);
   const pos = (obj?.Point as { pos?: string } | undefined)?.pos;

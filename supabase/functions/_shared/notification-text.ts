@@ -27,6 +27,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
   uz: {
     applicationTitle: "Ariza holati yangilandi",
     applicationBody: "Arizangiz holati: {status}",
+    jobClosedTitle: "Vakansiya yopildi",
+    jobClosedBody: "«{title}» endi ariza qabul qilmayapti.",
+    jobClosedBodyPlain:
+      "Siz ariza topshirgan vakansiya endi ariza qabul qilmayapti.",
     messageTitle: "Yangi xabar",
     inviteTitle: "Ish taklifi",
     inviteBody: '{company} sizni "{title}" lavozimiga taklif qilmoqda.',
@@ -43,6 +47,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
   ru: {
     applicationTitle: "Статус отклика обновлён",
     applicationBody: "Статус вашего отклика: {status}",
+    jobClosedTitle: "Вакансия закрыта",
+    jobClosedBody: "«{title}» больше не принимает отклики.",
+    jobClosedBodyPlain:
+      "Вакансия, на которую вы откликнулись, больше не принимает отклики.",
     messageTitle: "Новое сообщение",
     inviteTitle: "Приглашение на работу",
     inviteBody: '{company} приглашает вас на должность «{title}».',
@@ -59,6 +67,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
   en: {
     applicationTitle: "Application update",
     applicationBody: "Your application is now: {status}",
+    jobClosedTitle: "Vacancy closed",
+    jobClosedBody: "“{title}” is no longer accepting applications.",
+    jobClosedBodyPlain:
+      "A vacancy you applied to is no longer accepting applications.",
     messageTitle: "New message",
     inviteTitle: "Job invitation",
     inviteBody: '{company} is inviting you to apply for "{title}".',
@@ -117,6 +129,17 @@ export function localizedNotificationText(
   const s = STRINGS[locale];
 
   if (type === "application_update") {
+    // 0078 notifies active applicants when a vacancy closes, storing the
+    // vacancy's title in `body` and `event: 'job_closed'` in `data`.
+    if (data.event === "job_closed") {
+      const jobTitle = storedBody.trim();
+      return {
+        title: s.jobClosedTitle,
+        body: jobTitle
+          ? fill(s.jobClosedBody, { title: jobTitle })
+          : s.jobClosedBodyPlain,
+      };
+    }
     const status = String(data.status ?? "");
     return {
       title: s.applicationTitle,
@@ -134,12 +157,19 @@ export function localizedNotificationText(
   }
 
   if (type === "job_match" && data.invited === true) {
-    // Without the lookup, the stored Uzbek sentence beats saying nothing —
-    // a failed query must never cost the recipient the notification itself.
+    const company =
+      invite?.company?.trim() ||
+      (typeof data.company === "string" ? data.company.trim() : "");
+    const title =
+      invite?.title?.trim() ||
+      (typeof data.title === "string" ? data.title.trim() : "");
+    // Without the payload parts (0079) or lookup fallback, the stored Uzbek
+    // sentence beats saying nothing — a failed query must never cost the
+    // recipient the notification itself.
     return {
       title: s.inviteTitle,
-      body: invite?.company && invite.title
-        ? fill(s.inviteBody, { company: invite.company, title: invite.title })
+      body: company && title
+        ? fill(s.inviteBody, { company, title })
         : storedBody || s.inviteBodyPlain,
     };
   }

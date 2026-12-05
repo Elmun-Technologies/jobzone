@@ -1,12 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
+import { routing } from "@/i18n/routing";
+import type { ResumeDraft } from "@/lib/data/resume-draft";
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  CertificateEntry,
-  EducationEntry,
-  ExperienceEntry,
-  ResumeDraft,
-} from "@/lib/data/resume";
 
 export interface SaveResumeResult {
   ok?: boolean;
@@ -15,138 +14,167 @@ export interface SaveResumeResult {
   conflict?: boolean;
 }
 
-const clean = (v: string | null | undefined) => {
-  if (!v) return null;
+const VALID_EXP_LEVELS = new Set(["none", "under_1", "1_3", "3_5", "5_plus"]);
+
+const clean = (v: string | null | undefined): string | null => {
+  if (typeof v !== "string") return null;
   const t = v.trim();
   return t === "" ? null : t;
 };
 
-async function reconcileRows<T extends { id?: string }>(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  table: string,
-  profileId: string,
-  rows: T[],
-  toRow: (row: T) => Record<string, unknown>,
-): Promise<boolean> {
-  const { data: existingRows, error: selErr } = await supabase
-    .from(table)
-    .select("id")
-    .eq("profile_id", profileId);
-  if (selErr) return false;
-
-  const keepIds = new Set(
-    rows.map((r) => r.id).filter((id): id is string => Boolean(id)),
-  );
-  const toDelete = (existingRows ?? [])
-    .map((r) => String((r as { id: unknown }).id))
-    .filter((id) => !keepIds.has(id));
-  
-  if (toDelete.length) {
-    const del = await supabase.from(table).delete().in("id", toDelete);
-    if (del.error) return false;
+function toIsoDate(
+  year: number | null | undefined,
+  month: number | null | undefined = 1,
+): string | null {
+  if (
+    typeof year !== "number" ||
+    !Number.isInteger(year) ||
+    year < 1900 ||
+    year > 2100
+  ) {
+    return null;
   }
-
-  if (rows.length === 0) return true;
-  const payload = rows.map((r) => ({
-    ...toRow(r),
-    ...(r.id ? { id: r.id } : {}),
-  }));
-  const ups = await supabase.from(table).upsert(payload, { onConflict: "id" });
-  return !ups.error;
+  const safeMonth =
+    typeof month === "number" &&
+    Number.isInteger(month) &&
+    month >= 1 &&
+    month <= 12
+      ? month
+      : 1;
+  return `${String(year).padStart(4, "0")}-${String(safeMonth).padStart(2, "0")}-01`;
 }
 
 export async function saveResume(
   draft: ResumeDraft,
 ): Promise<SaveResumeResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { signedOut: true };
+  if (!hasSupabase()) return { error: true };
 
-  // Conflict check: if the account already has a resume but the draft is "new"
-  if (!draft.resumeExists) {
-    const { count } = await supabase
-      .from("experiences")
-      .select("*", { count: "exact", head: true })
-      .eq("profile_id", user.id);
-    if ((count ?? 0) > 0) return { conflict: true };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) return { error: true };
+    if (!user) return { signedOut: true };
+
+    const positions = Array.from(
+      new Set(
+        (Array.isArray(draft.positions) ? draft.positions : [])
+          .filter((p): p is string => typeof p === "string")
+          .map((p) => p.trim())
+          .filter(Boolean),
+      ),
+    ).slice(0, 3);
+
+    const rawPay = String(draft.expectedSalary ?? "").replace(/\s+/g, "");
+    const pay = rawPay === "" ? NaN : Number(rawPay);
+
+    const rawExp = clean(draft.experienceLevel);
+    const experienceLevel =
+      rawExp && VALID_EXP_LEVELS.has(rawExp) ? rawExp : null;
+
+    const region = clean(draft.region);
+    const district = clean(draft.city);
+
+    const languages: Record<string, string> = {};
+    if (
+      draft.languages &&
+      typeof draft.languages === "object" &&
+      !Array.isArray(draft.languages)
+    ) {
+      for (const [code, lvl] of Object.entries(draft.languages)) {
+        const cleanCode = code.trim();
+        const cleanLvl = typeof lvl === "string" ? lvl.trim() : "";
+        if (cleanCode && cleanLvl && cleanLvl !== "none") {
+          languages[cleanCode] = cleanLvl;
+        }
+      }
+    }
+
+    const educations = (Array.isArray(draft.educations) ? draft.educations : [])
+      .filter(
+        (e) =>
+          typeof e?.institution === "string" && e.institution.trim() !== "",
+      )
+      .map((e) => ({
+        id: clean(e.id),
+        school: e.institution.trim(),
+        degree: clean(e.degree),
+        field: clean(e.field),
+        start_date: toIsoDate(e.startYear),
+        end_date: e.current ? null : toIsoDate(e.endYear),
+        is_current: e.current === true,
+      }));
+
+    const experiences = (
+      Array.isArray(draft.experiences) ? draft.experiences : []
+    )
+      .filter((e) => typeof e?.title === "string" && e.title.trim() !== "")
+      .map((e) => ({
+        id: clean(e.id),
+        title: e.title.trim(),
+        company_name: clean(e.companyName),
+        description: clean(e.description),
+        start_date: toIsoDate(e.startYear, e.startMonth),
+        end_date: e.current ? null : toIsoDate(e.endYear, e.endMonth),
+        is_current: e.current === true,
+      }));
+
+    const certifications = (
+      Array.isArray(draft.certificates) ? draft.certificates : []
+    )
+      .filter((c) => typeof c?.name === "string" && c.name.trim() !== "")
+      .map((c) => ({
+        id: clean(c.id),
+        name: c.name.trim(),
+        issuer: clean(c.organization),
+        issued_date: toIsoDate(c.issuedYear),
+        expiry_date: toIsoDate(c.expiryYear),
+      }));
+
+    const { data, error } = await supabase.rpc("save_my_resume", {
+      p_payload: {
+        expect_fresh: draft.resumeExists !== true,
+        positions,
+        full_name: clean(draft.fullName),
+        desired_region: region,
+        desired_district: district,
+        city: district || region,
+        experience_level: experienceLevel,
+        phone: clean(draft.phone),
+        desired_pay_min: Number.isFinite(pay) && pay > 0 ? pay : null,
+        desired_pay_currency: draft.currency === "USD" ? "USD" : "UZS",
+        languages,
+        summary: clean(draft.summary),
+        summary_ai_generated: draft.summaryAiGenerated === true,
+        educations,
+        experiences,
+        certifications,
+      },
+    });
+
+    if (error) {
+      console.error("saveResume RPC error:", error);
+      return { error: true };
+    }
+
+    const res = (data ?? {}) as { ok?: boolean; conflict?: boolean };
+    if (res.conflict) {
+      return { conflict: true };
+    }
+    if (!res.ok) {
+      return { error: true };
+    }
+
+    for (const loc of routing.locales) {
+      revalidatePath(`/${loc}/account`);
+      revalidatePath(`/${loc}/account/recommended`);
+      revalidatePath(`/${loc}/resumes/new`);
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error("saveResume failed:", e);
+    return { error: true };
   }
-
-  const positions = Array.from(
-    new Set((draft.positions ?? []).map((p) => p.trim()).filter(Boolean)),
-  ).slice(0, 3);
-  const pay = Number(draft.expectedSalary);
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      full_name: clean(draft.fullName),
-      headline: positions[0] ?? null,
-      experience_level: clean(draft.experienceLevel),
-      phone: clean(draft.phone),
-      desired_pay_min: Number.isFinite(pay) && pay > 0 ? pay : null,
-      desired_pay_currency: draft.currency === "USD" ? "USD" : "UZS",
-      languages: draft.languages ?? {},
-      summary: clean(draft.summary),
-      summary_ai_generated: draft.summaryAiGenerated === true,
-      desired_positions: positions.length > 0 ? positions : null,
-      desired_region: clean(draft.region),
-      desired_district: clean(draft.city),
-      city: clean(draft.city) || clean(draft.region),
-      onboarding_complete: true,
-    })
-    .eq("id", user.id);
-
-  if (error) return { error: true };
-
-  const toDate = (y: number | null, m: number | null = 1) => 
-    y ? `${y}-${String(m ?? 1).padStart(2, "0")}-01` : null;
-
-  const eduOk = await reconcileRows<EducationEntry>(
-    supabase,
-    "educations",
-    user.id,
-    draft.educations.filter(e => e.institution.trim() !== ""),
-    (e) => ({
-      profile_id: user.id,
-      school: e.institution.trim(),
-      degree: clean(e.degree),
-      field: clean(e.field),
-      start_date: toDate(e.startYear),
-      end_date: toDate(e.endYear),
-    }),
-  );
-
-  const expOk = await reconcileRows<ExperienceEntry>(
-    supabase,
-    "experiences",
-    user.id,
-    draft.experiences.filter(e => e.title.trim() !== ""),
-    (e) => ({
-      profile_id: user.id,
-      title: e.title.trim(),
-      company_name: clean(e.companyName),
-      description: clean(e.description),
-      start_date: toDate(e.startYear, e.startMonth),
-      end_date: e.current ? null : toDate(e.endYear, e.endMonth),
-      is_current: e.current,
-    }),
-  );
-
-  const certOk = await reconcileRows<CertificateEntry>(
-    supabase,
-    "certifications",
-    user.id,
-    draft.certificates.filter(c => c.name.trim() !== ""),
-    (c) => ({
-      profile_id: user.id,
-      name: c.name.trim(),
-      issuer: clean(c.organization),
-      issued_date: c.issueDate ? c.issueDate.toISOString() : null,
-    }),
-  );
-
-  if (!eduOk || !expOk || !certOk) return { error: true };
-  return { ok: true };
 }

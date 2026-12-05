@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { getCurrentUser } from "@/lib/auth/user";
 import { getMyConversations } from "@/lib/data/chat";
 import { Link } from "@/i18n/navigation";
 
@@ -28,6 +30,9 @@ export default async function MessagesPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const user = await getCurrentUser();
+  if (!user) redirect(`/${locale}/sign-in?next=/${locale}/account/messages`);
+
   const t = await getTranslations("chat");
   const conversations = await getMyConversations();
 

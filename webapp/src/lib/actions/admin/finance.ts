@@ -1,18 +1,22 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Finance actions. All three RPCs (0055) are `is_admin()`-gated SECURITY
- * DEFINER functions called with the user's own cookie client, mirroring
- * `actions/admin/moderation.ts`. In mock mode (no Supabase env) actions are
- * demo no-ops. On RPC failure the admin lands back on the page with
- * ?notice=err.
+ * Finance actions. All RPCs (0055 / 0069 / 0095) are `is_admin()`-gated
+ * SECURITY DEFINER functions called with the user's own cookie client,
+ * mirroring `actions/admin/moderation.ts`. In mock mode (no Supabase env)
+ * actions are demo no-ops. On RPC failure the admin lands back on the page
+ * with ?notice=err.
  */
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name);
@@ -20,7 +24,7 @@ function field(formData: FormData, name: string): string {
 }
 
 function backPath(formData: FormData, page: string): string {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   return `/${locale}/admin/${page}`;
 }
 
@@ -48,7 +52,9 @@ export async function setTopupStatus(formData: FormData): Promise<void> {
   const backTo = backPath(formData, "finance");
   const id = field(formData, "id");
   const status = field(formData, "status");
-  if (!id || !TOPUP_STATUSES.has(status)) redirect(`${backTo}?notice=err`);
+  if (!UUID_RE.test(id) || !TOPUP_STATUSES.has(status)) {
+    redirect(`${backTo}?notice=err`);
+  }
   await runAdminRpc(
     "admin_set_topup_status",
     { p_id: id, p_status: status },
@@ -62,14 +68,15 @@ export async function setOrderStatus(formData: FormData): Promise<void> {
   const backTo = backPath(formData, "orders");
   const id = field(formData, "id");
   const status = field(formData, "status");
-  if (!id || !ORDER_STATUSES.has(status)) redirect(`${backTo}?notice=err`);
-  // Optional reason — captured on the audit row + on the compensating wallet
-  // transaction the RPC inserts for paid→refunded/cancelled transitions.
+  if (!UUID_RE.test(id) || !ORDER_STATUSES.has(status)) {
+    redirect(`${backTo}?notice=err`);
+  }
   await runAdminRpc(
     "admin_set_order_status",
     { p_id: id, p_status: status, p_reason: field(formData, "reason") || null },
     backTo,
   );
+  updateTag("jobs");
 }
 
 const CREDIT_KINDS = new Set(["bonus", "refund", "spend", "topup"]);
@@ -86,11 +93,12 @@ export async function creditWallet(formData: FormData): Promise<void> {
   const reason = field(formData, "reason");
   const amount = Number(field(formData, "amountUzs").replace(/\s+/g, ""));
   if (
-    !companyId ||
+    !UUID_RE.test(companyId) ||
     !CREDIT_KINDS.has(kind) ||
     !reason ||
     !Number.isFinite(amount) ||
-    amount === 0
+    amount === 0 ||
+    Math.trunc(amount) !== amount
   ) {
     redirect(`${backTo}?notice=err`);
   }
@@ -109,8 +117,13 @@ export async function creditWallet(formData: FormData): Promise<void> {
 export async function setProductPrice(formData: FormData): Promise<void> {
   const backTo = backPath(formData, "orders");
   const code = field(formData, "code");
-  const price = Number(field(formData, "priceUzs"));
-  if (!code || !Number.isFinite(price) || price < 0) {
+  const price = Number(field(formData, "priceUzs").replace(/\s+/g, ""));
+  if (
+    !code ||
+    !Number.isFinite(price) ||
+    price < 0 ||
+    Math.trunc(price) !== price
+  ) {
     redirect(`${backTo}?notice=err`);
   }
   await runAdminRpc(
@@ -122,4 +135,5 @@ export async function setProductPrice(formData: FormData): Promise<void> {
     },
     backTo,
   );
+  updateTag("pricing");
 }

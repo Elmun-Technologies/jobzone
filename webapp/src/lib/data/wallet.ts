@@ -41,9 +41,12 @@ function toTransaction(row: Record<string, unknown>): WalletTransaction {
  * plus the recent transaction ledger. RLS confines both reads to the owner, so
  * a missing backend or any error degrades to an empty, zero-balance wallet.
  */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getWallet(companyId: string): Promise<Wallet> {
   const empty: Wallet = { balanceUzs: 0, transactions: [] };
-  if (!hasSupabase()) return empty;
+  if (!hasSupabase() || !UUID_RE.test(companyId)) return empty;
   try {
     const supabase = await createClient();
     const [balanceRes, txRes] = await Promise.all([

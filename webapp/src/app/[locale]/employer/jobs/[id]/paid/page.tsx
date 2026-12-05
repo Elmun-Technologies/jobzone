@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Payment-return page (the gateway `return_url`). The provider callback flips
- * the order to paid out of band, which publishes the draft — so on arrival the
- * job may still be a draft for a moment. While it is, we poll; once it's open,
- * we show success + a link to the live listing.
+ * the order to paid out of band, which publishes an unscheduled draft — or
+ * keeps a future-scheduled draft (`publish_at > now()`, 0076) queued with its
+ * paid tier intact until its scheduled publish time.
  */
 export default async function PaidPage({
   params,
@@ -34,34 +34,55 @@ export default async function PaidPage({
 
   const { data: job } = await supabase
     .from("jobs")
-    .select("id, status")
+    .select("id, status, publish_at, companies!inner(owner_id)")
     .eq("id", id)
+    .eq("companies.owner_id", user.id)
     .maybeSingle();
   if (!job) redirect(`/${locale}/employer/jobs`);
 
-  const published = (job as { status: string }).status === "open";
+  const jobRow = job as { status: string; publish_at?: string | null };
+  const published = jobRow.status === "open";
+  let scheduledPaid = false;
+
+  if (!published && jobRow.status === "draft" && jobRow.publish_at) {
+    const { data: paidOrder } = await supabase
+      .from("promotion_orders")
+      .select("id")
+      .eq("job_id", id)
+      .eq("status", "paid")
+      .limit(1)
+      .maybeSingle();
+    scheduledPaid = Boolean(paidOrder);
+  }
 
   return (
     <Container className="max-w-lg py-16 text-center">
-      {published ? (
+      {published || scheduledPaid ? (
         <>
           <div className="text-5xl">🎉</div>
           <h1 className="text-foreground mt-4 text-2xl font-bold">
-            {t("publishedTitle")}
+            {scheduledPaid ? t("scheduledTitle") : t("publishedTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            {t("publishedSub")}
+            {scheduledPaid ? t("scheduledSub") : t("publishedSub")}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link
-              href={`/${locale}/jobs/${id}`}
-              className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
-            >
-              {t("viewListing")}
-            </Link>
+            {published ? (
+              <Link
+                href={`/${locale}/jobs/${id}`}
+                className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+              >
+                {t("viewListing")}
+              </Link>
+            ) : null}
             <Link
               href={`/${locale}/employer/jobs`}
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              className={cn(
+                buttonVariants({
+                  variant: published ? "outline" : "primary",
+                  size: "lg",
+                }),
+              )}
             >
               {t("myJobs")}
             </Link>

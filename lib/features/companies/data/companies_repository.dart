@@ -20,6 +20,7 @@ class CompaniesRepository {
         .from('companies')
         .select()
         .eq('id', id)
+        .isFilter('blocked_at', null)
         .maybeSingle();
     return row == null ? null : Company.fromMap(row);
   }

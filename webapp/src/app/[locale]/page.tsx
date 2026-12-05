@@ -22,6 +22,7 @@ import { groupNumber } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { orgJsonLd, websiteJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { UZ_REGIONS } from "@/lib/uz-regions";
 
 // Nothing here is read per visitor any more, so the home page is prerendered
 // and served from the CDN — the single biggest thing standing between a
@@ -82,6 +83,7 @@ export default async function HomePage({
       getCities(),
       getCompanies({ limit: 8 }),
     ]);
+  const regionOptions = cities.length > 0 ? cities : [...UZ_REGIONS];
 
   // Popular-search shortcuts, reusing existing job-filter labels.
   const presets = [
@@ -155,21 +157,19 @@ export default async function HomePage({
                 />
               </div>
               <div className="flex items-center gap-2">
-                {cities.length > 0 ? (
-                  <select
-                    name="city"
-                    defaultValue=""
-                    aria-label={t("allRegions")}
-                    className="h-10 max-w-[10rem] rounded-full bg-neutral-100 px-3 text-sm text-neutral-900 outline-none sm:bg-transparent"
-                  >
-                    <option value="">{t("allRegions")}</option>
-                    {cities.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
+                <select
+                  name="city"
+                  defaultValue=""
+                  aria-label={t("allRegions")}
+                  className="h-10 max-w-[10rem] rounded-full bg-neutral-100 px-3 text-sm text-neutral-900 outline-none sm:bg-transparent"
+                >
+                  <option value="">{t("allRegions")}</option>
+                  {regionOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="submit"
                   className={cn(

@@ -31,7 +31,9 @@ export default async function ConversationPage({
   setRequestLocale(locale);
 
   const user = await getCurrentUser();
-  if (!user) redirect(`/${locale}/sign-in`);
+  if (!user) {
+    redirect(`/${locale}/sign-in?next=/${locale}/account/messages/${id}`);
+  }
 
   const convo = await getConversation(id);
   if (!convo) notFound();

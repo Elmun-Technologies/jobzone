@@ -1,12 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useSession } from "@/components/auth/session-provider";
 import { buttonVariants } from "@/components/ui/button";
+import { markConversationRead } from "@/lib/actions/chat";
 import type { ChatMessage } from "@/lib/data/chat";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+
+const MAX_MESSAGE_LENGTH = 4000;
 
 export function ChatThread({
   conversationId,
@@ -19,14 +23,43 @@ export function ChatThread({
 }) {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
+  const { refresh: refreshSession } = useSession();
   const supabase = useMemo(() => createClient(), []);
-  const [messages, setMessages] = useState<ChatMessage[]>(initial);
+  const [liveAdded, setLiveAdded] = useState<ChatMessage[]>([]);
+  const [editedById, setEditedById] = useState<Record<string, string>>({});
+  const [deletedIds, setDeletedIds] = useState<Record<string, true>>({});
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Subscribe to new messages in this conversation (RLS still applies).
+  const messages = useMemo(() => {
+    const merged: ChatMessage[] = [];
+    const seen = new Set<string>();
+    for (const m of [...initial, ...liveAdded]) {
+      if (seen.has(m.id) || deletedIds[m.id]) continue;
+      seen.add(m.id);
+      const edited = editedById[m.id];
+      merged.push(edited !== undefined ? { ...m, content: edited } : m);
+    }
+    return merged;
+  }, [deletedIds, editedById, initial, liveAdded]);
+
+  const syncRead = useCallback(() => {
+    void markConversationRead(conversationId)
+      .then((res) => {
+        if (res.ok) refreshSession();
+      })
+      .catch(() => {});
+  }, [conversationId, refreshSession]);
+
+  // Mark conversation read on open so last_read_at and the header bell badge
+  // stay synchronized when entering directly via /account/messages/[id].
+  useEffect(() => {
+    syncRead();
+  }, [syncRead]);
+
+  // Subscribe to new and edited/soft-deleted messages in this conversation.
   useEffect(() => {
     const channel = supabase
       .channel(`messages:${conversationId}`)
@@ -40,62 +73,97 @@ export function ChatThread({
         },
         (payload) => {
           const m = payload.new as Record<string, unknown>;
+          if (m.deleted_at) return;
           const msg: ChatMessage = {
             id: String(m.id),
             senderId: String(m.sender_id),
             content: typeof m.content === "string" ? m.content : "",
             createdAt: typeof m.created_at === "string" ? m.created_at : null,
           };
-          setMessages((prev) =>
+          setLiveAdded((prev) =>
             prev.some((x) => x.id === msg.id) ? prev : [...prev, msg],
           );
+          if (msg.senderId !== currentUserId) {
+            syncRead();
+          }
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "messages",
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          const m = payload.new as Record<string, unknown>;
+          const id = String(m.id);
+          if (m.deleted_at) {
+            setDeletedIds((prev) =>
+              prev[id] ? prev : { ...prev, [id]: true },
+            );
+            return;
+          }
+          if (typeof m.content === "string") {
+            const nextContent = m.content;
+            setEditedById((prev) =>
+              prev[id] === nextContent ? prev : { ...prev, [id]: nextContent },
+            );
+          }
         },
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [conversationId, supabase]);
+  }, [conversationId, currentUserId, supabase, syncRead]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length]);
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = text.trim();
-    if (!content || sending) return;
+    if (!content || content.length > MAX_MESSAGE_LENGTH || sending) return;
     setSending(true);
     setText("");
     setSendError(false);
-    // Return the inserted row and append it directly (deduped by id against the
-    // realtime echo) — otherwise a message only appears IF realtime is live, so
-    // it would silently vanish when the channel isn't subscribed.
-    const { data, error } = await supabase
-      .from("messages")
-      .insert({
-        conversation_id: conversationId,
-        sender_id: currentUserId,
-        content,
-      })
-      .select()
-      .single();
-    if (error || !data) {
-      setText(content); // restore what they typed
+    try {
+      // Return the inserted row and append it directly (deduped by id against
+      // the realtime echo) — otherwise a message only appears IF realtime is
+      // live, so it would silently vanish when the channel isn't subscribed.
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({
+          conversation_id: conversationId,
+          sender_id: currentUserId,
+          content,
+        })
+        .select()
+        .single();
+      if (error || !data) {
+        setText(content);
+        setSendError(true);
+      } else {
+        const m = data as Record<string, unknown>;
+        const msg: ChatMessage = {
+          id: String(m.id),
+          senderId: String(m.sender_id),
+          content: typeof m.content === "string" ? m.content : content,
+          createdAt: typeof m.created_at === "string" ? m.created_at : null,
+        };
+        setLiveAdded((prev) =>
+          prev.some((x) => x.id === msg.id) ? prev : [...prev, msg],
+        );
+      }
+    } catch {
+      setText(content);
       setSendError(true);
-    } else {
-      const m = data as Record<string, unknown>;
-      const msg: ChatMessage = {
-        id: String(m.id),
-        senderId: String(m.sender_id),
-        content: typeof m.content === "string" ? m.content : content,
-        createdAt: typeof m.created_at === "string" ? m.created_at : null,
-      };
-      setMessages((prev) =>
-        prev.some((x) => x.id === msg.id) ? prev : [...prev, msg],
-      );
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   }
 
   return (
@@ -126,6 +194,7 @@ export function ChatThread({
       <form onSubmit={send} className="mt-3 flex gap-2">
         <input
           value={text}
+          maxLength={MAX_MESSAGE_LENGTH}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("messagePlaceholder")}
           aria-label={t("messagePlaceholder")}

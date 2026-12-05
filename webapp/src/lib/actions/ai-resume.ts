@@ -1,5 +1,8 @@
 "use server";
 
+import { hasSupabase } from "@/lib/data/supabase-env";
+import { createClient } from "@/lib/supabase/server";
+
 // AI helper for the résumé wizard: writes a seeker's professional summary
 // ("About me") from a few notes. Uses the same GLM (Z.ai) key + dual-base
 // retry + free-model default + template fallback as the post-a-job AI, so
@@ -72,6 +75,22 @@ export async function generateResumeSummary(input: {
       source: "template",
       summary: templateSummary(locale, position),
     };
+  }
+
+  // The résumé wizard lives behind sign-in (`/account/resume`); verify an
+  // authenticated user before consuming shared GLM API quota.
+  if (hasSupabase()) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return {
+        ok: true,
+        source: "template",
+        summary: templateSummary(locale, position),
+      };
+    }
   }
 
   const configured = process.env.GLM_BASE_URL?.replace(/\/$/, "");
@@ -157,7 +176,7 @@ Candidate's notes about themselves: ${notes?.trim() || "(none — infer a sensib
     ok: true,
     source: "template",
     fellBack: true,
-    debug: lastReason,
+    ...(process.env.NODE_ENV !== "production" ? { debug: lastReason } : {}),
     summary: templateSummary(locale, position),
   };
 }

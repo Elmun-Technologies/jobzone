@@ -172,17 +172,25 @@ Deno.serve(async (req) => {
     resolveEmail: wantsEmail,
   });
 
-  // An invitation (0050) stores only `job_id`, so the company and role have to
-  // be fetched to say it in any language other than the one it was written in.
+  // Invitations since 0079 carry `company` and `title` in `data`; rows written
+  // before 0079 carry only `job_id`, so keep the DB lookup as a fallback.
   let invite: InviteJob | null = null;
-  if (type === "job_match" && data.invited === true && data.job_id) {
-    const { data: job } = await supa
-      .from("jobs")
-      .select("title, companies(name)")
-      .eq("id", data.job_id)
-      .maybeSingle();
-    const company = (job?.companies as { name?: string } | null)?.name;
-    if (job?.title && company) invite = { company, title: job.title };
+  if (type === "job_match" && data.invited === true) {
+    const payloadCompany =
+      typeof data.company === "string" ? data.company.trim() : "";
+    const payloadTitle =
+      typeof data.title === "string" ? data.title.trim() : "";
+    if (payloadCompany && payloadTitle) {
+      invite = { company: payloadCompany, title: payloadTitle };
+    } else if (data.job_id) {
+      const { data: job } = await supa
+        .from("jobs")
+        .select("title, companies(name)")
+        .eq("id", data.job_id)
+        .maybeSingle();
+      const company = (job?.companies as { name?: string } | null)?.name;
+      if (job?.title && company) invite = { company, title: job.title };
+    }
   }
 
   const text = localizedNotificationText(

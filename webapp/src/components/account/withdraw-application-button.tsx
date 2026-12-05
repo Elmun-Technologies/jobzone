@@ -26,10 +26,18 @@ export function WithdrawApplicationButton({
 
   function withdraw() {
     startTransition(async () => {
-      const res = await withdrawApplication(applicationId, locale);
+      let result: { ok: boolean; reason?: "final" } = { ok: false };
+      try {
+        result = await withdrawApplication(applicationId, locale);
+      } catch {
+        // A network failure should show the same feedback as a failed RPC.
+      }
       setConfirming(false);
-      if (res.ok) {
+      if (result.ok) {
         toast({ title: t("withdrawnToast"), variant: "success" });
+        router.refresh();
+      } else if (result.reason === "final") {
+        toast({ title: t("withdrawFinalStatus"), variant: "error" });
         router.refresh();
       } else {
         toast({ title: t("withdrawFailed"), variant: "error" });

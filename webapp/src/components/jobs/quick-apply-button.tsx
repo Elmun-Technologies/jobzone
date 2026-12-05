@@ -36,7 +36,8 @@ export function QuickApplyButton({
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState<"sent" | "duplicate" | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const formHref = `/${locale}/jobs/${jobId}/apply`;
   const base =
@@ -50,8 +51,15 @@ export function QuickApplyButton({
       router.push(formHref);
       return;
     }
+    setFailed(false);
     start(async () => {
-      const res = await quickApply(jobId);
+      let res;
+      try {
+        res = await quickApply(jobId);
+      } catch {
+        setFailed(true);
+        return;
+      }
       if (res.signedOut) {
         router.push(`/${locale}/sign-in?next=${encodeURIComponent(formHref)}`);
       } else if (res.needsResume) {
@@ -69,14 +77,13 @@ export function QuickApplyButton({
           path: "quick",
           duplicate: res.duplicate === true,
         });
-        setApplied(true);
+        setApplied(res.duplicate ? "duplicate" : "sent");
         // Only for a real send. A duplicate means they had already applied —
         // congratulating them again for one tap would be a lie about what
         // just happened.
         if (res.ok && !res.duplicate) playSuccess();
       } else {
-        // Unexpected failure — fall back to the full form.
-        router.push(formHref);
+        setFailed(true);
       }
     });
   }
@@ -91,24 +98,31 @@ export function QuickApplyButton({
         )}
       >
         <Check className="size-4" />
-        {t("quickApplied")}
+        {t(applied === "duplicate" ? "alreadyApplied" : "quickApplied")}
       </span>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={pending}
-      className={cn(base, "bg-primary text-primary-foreground", className)}
-    >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : needsForm ? null : (
-        <Zap className="size-4" />
-      )}
-      {needsForm ? t("apply") : t("quickApply")}
-    </button>
+    <span className="inline-flex w-full flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={pending}
+        className={cn(base, "bg-primary text-primary-foreground", className)}
+      >
+        {pending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : needsForm ? null : (
+          <Zap className="size-4" />
+        )}
+        {needsForm ? t("apply") : t("quickApply")}
+      </button>
+      {failed ? (
+        <span role="alert" className="text-destructive text-xs">
+          {t("errUnknown")}
+        </span>
+      ) : null}
+    </span>
   );
 }

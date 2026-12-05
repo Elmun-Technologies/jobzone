@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/routes.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
+import '../../../../shared/widgets/snackbars.dart';
 import '../../application/bookmarks_controller.dart';
 import '../../application/dismissed_controller.dart';
 import '../../domain/job.dart';
@@ -147,14 +148,22 @@ class JobCard extends ConsumerWidget {
                             bookmarksControllerProvider.notifier,
                           );
                           if (!bookmarked) {
-                            notifier.toggle(job.id);
+                            final ok = await notifier.toggle(job.id);
+                            if (!ok && context.mounted) {
+                              showErrorSnack(context, l.errUnknown);
+                            }
                             return;
                           }
                           final remove = await showRemoveBookmarkSheet(
                             context,
                             job,
                           );
-                          if (remove == true) notifier.toggle(job.id);
+                          if (remove == true) {
+                            final ok = await notifier.toggle(job.id);
+                            if (!ok && context.mounted) {
+                              showErrorSnack(context, l.errUnknown);
+                            }
+                          }
                         },
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -167,9 +176,14 @@ class JobCard extends ConsumerWidget {
                         semanticLabel: dismissed
                             ? l.jobDismissed
                             : l.dismissJob,
-                        onTap: () => ref
-                            .read(dismissedControllerProvider.notifier)
-                            .toggle(job.id),
+                        onTap: () async {
+                          final ok = await ref
+                              .read(dismissedControllerProvider.notifier)
+                              .toggle(job.id);
+                          if (!ok && context.mounted) {
+                            showErrorSnack(context, l.errUnknown);
+                          }
+                        },
                       ),
                     ],
                   ),

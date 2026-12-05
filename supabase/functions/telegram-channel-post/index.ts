@@ -1,20 +1,25 @@
 // telegram-channel-post — the platform's self-marketing loop: when a job
-// becomes 'open' the `trg_telegram_channel_dispatch` trigger (migration 0058)
-// pg_net-POSTs { job_id } here. This looks up the job's category + region,
-// finds the matching Telegram channel (falling back to that category's
-// catch-all channel, region = null), and posts a formatted card — the
-// category's static banner image if the CMS has one, else a text-only
-// message — with a link back to the job on the web (auth-last, no app
-// install required to view/apply). The bot must already be an admin of every
-// target channel; channels are mapped in the admin CMS (telegram_channels).
+// becomes 'open' the `trg_telegram_channel_dispatch` trigger (0058 / 0096)
+// pg_net-POSTs { job_id } here.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN,
 //                    EDGE_SHARED_SECRET
-// Optional: WEBAPP_URL (default https://yollla.uz) — base URL for the job link
+// Optional: WEBAPP_URL (default https://yollla.uz)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function groupDigits(n: number): string {
   return Math.round(n)
@@ -43,7 +48,6 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  // Server-to-server only (the jobs trigger). Fail closed.
   const denied = requireEdgeSecret(req);
   if (denied) return denied;
 
@@ -51,8 +55,8 @@ Deno.serve(async (req) => {
   if (!botToken) return json({ ok: true, skipped: "no bot token" });
 
   const payload = await req.json().catch(() => ({}));
-  const jobId = payload?.job_id ?? payload?.record?.id;
-  if (!jobId) return json({ ok: false, error: "missing job_id" }, 400);
+  const jobId = String(payload?.job_id ?? payload?.record?.id ?? "").trim();
+  if (!UUID_RE.test(jobId)) return json({ ok: false, error: "missing job_id" }, 400);
 
   const supa = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -61,16 +65,26 @@ Deno.serve(async (req) => {
 
   const { data: job } = await supa
     .from("jobs")
-    .select("id, title, region, district, city, salary_min, salary_max, currency, company_id, category_id, status")
+    .select(
+      "id, title, region, district, city, salary_min, salary_max, currency, company_id, category_id, status, blocked_at",
+    )
     .eq("id", jobId)
     .maybeSingle();
-  if (!job || job.status !== "open" || !job.category_id) {
+  if (!job || job.status !== "open" || job.blocked_at || !job.category_id) {
     return json({ ok: true, skipped: "job not open" });
   }
 
   const [{ data: category }, { data: company }, { data: channels }] = await Promise.all([
-    supa.from("job_categories").select("name, banner_url").eq("id", job.category_id).maybeSingle(),
-    supa.from("companies").select("name").eq("id", job.company_id).maybeSingle(),
+    supa
+      .from("job_categories")
+      .select("name, banner_url")
+      .eq("id", job.category_id)
+      .maybeSingle(),
+    supa
+      .from("companies")
+      .select("name, blocked_at")
+      .eq("id", job.company_id)
+      .maybeSingle(),
     supa
       .from("telegram_channels")
       .select("chat_id, region")
@@ -78,22 +92,26 @@ Deno.serve(async (req) => {
       .eq("is_active", true),
   ]);
 
+  if (company?.blocked_at) {
+    return json({ ok: true, skipped: "company blocked" });
+  }
+
   const exact = (channels ?? []).filter((c) => c.region === job.region);
   const target = exact.length > 0 ? exact : (channels ?? []).filter((c) => c.region === null);
   if (target.length === 0) {
     return json({ ok: true, skipped: "no channel mapped" });
   }
 
-  const webappUrl = Deno.env.get("WEBAPP_URL") ?? "https://yollla.uz";
+  const webappUrl = (Deno.env.get("WEBAPP_URL") ?? "https://yollla.uz").replace(/\/+$/, "");
   const jobUrl = `${webappUrl}/uz/jobs/${job.id}`;
   const salary = salaryText(job.salary_min, job.salary_max, job.currency ?? "UZS");
   const location = [job.region, job.district ?? job.city].filter(Boolean).join(", ");
 
   const lines = [
-    `🆕 *${job.title}*`,
-    company?.name ? `🏢 ${company.name}` : null,
-    location ? `📍 ${location}` : null,
-    salary ? `💰 ${salary}` : null,
+    `🆕 <b>${escapeHtml(String(job.title ?? ""))}</b>`,
+    company?.name ? `🏢 ${escapeHtml(String(company.name))}` : null,
+    location ? `📍 ${escapeHtml(location)}` : null,
+    salary ? `💰 ${escapeHtml(salary)}` : null,
     "",
     "👉 Ariza qoldirish uchun havolani bosing:",
   ].filter((l): l is string => l !== null);
@@ -105,24 +123,35 @@ Deno.serve(async (req) => {
 
   let sent = 0;
   for (const channel of target) {
-    const method = category?.banner_url ? "sendPhoto" : "sendMessage";
-    const body: Record<string, unknown> = {
-      chat_id: channel.chat_id,
-      parse_mode: "Markdown",
-      reply_markup: replyMarkup,
-    };
+    let delivered = false;
     if (category?.banner_url) {
-      body.photo = category.banner_url;
-      body.caption = caption;
-    } else {
-      body.text = caption;
+      const photoRes = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: channel.chat_id,
+          photo: category.banner_url,
+          caption,
+          parse_mode: "HTML",
+          reply_markup: replyMarkup,
+        }),
+      }).catch(() => null);
+      delivered = Boolean(photoRes?.ok);
     }
-    const r = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }).catch(() => null);
-    if (r && r.ok) sent++;
+    if (!delivered) {
+      const msgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: channel.chat_id,
+          text: caption,
+          parse_mode: "HTML",
+          reply_markup: replyMarkup,
+        }),
+      }).catch(() => null);
+      delivered = Boolean(msgRes?.ok);
+    }
+    if (delivered) sent++;
   }
 
   return json({ ok: true, sent, matched: target.length });

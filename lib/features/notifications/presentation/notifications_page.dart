@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../../shared/widgets/snackbars.dart';
 import '../application/notifications_providers.dart';
 import '../domain/notification.dart';
 import 'notification_display.dart';
@@ -89,6 +92,7 @@ class _GroupedList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final hasUnread = items.any((n) => !n.isRead);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -127,13 +131,20 @@ class _GroupedList extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                // Only once (first group) — it acts on all notifications, so
-                // repeating it per date-group was misleading and overflowed.
-                if (i == 0)
+                // Only once (first group), and only while unread rows exist.
+                if (i == 0 && hasUnread)
                   GestureDetector(
-                    onTap: () => ref
-                        .read(notificationsControllerProvider.notifier)
-                        .markAllRead(),
+                    onTap: () async {
+                      try {
+                        await ref
+                            .read(notificationsControllerProvider.notifier)
+                            .markAllRead();
+                      } catch (e) {
+                        if (context.mounted) {
+                          showErrorSnack(context, localizedError(context, e));
+                        }
+                      }
+                    },
                     child: Text(
                       l.markAllRead,
                       style: context.text.labelMedium?.copyWith(
@@ -222,6 +233,20 @@ class _NotificationTile extends ConsumerWidget {
                 ],
               ),
             ),
+            if (unread) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -231,12 +256,19 @@ class _NotificationTile extends ConsumerWidget {
   // Mark read on tap, then deep-link by type — this completes the alert loop:
   // tapping a job-match notification opens the matching vacancy.
   void _open(BuildContext context, WidgetRef ref) {
-    if (!notification.isRead) {
-      ref
-          .read(notificationsControllerProvider.notifier)
-          .markRead(notification.id);
-    }
     final dest = notificationDestination(notification);
+    if (!notification.isRead) {
+      unawaited(
+        ref
+            .read(notificationsControllerProvider.notifier)
+            .markRead(notification.id)
+            .catchError((Object e) {
+              if (dest == null && context.mounted) {
+                showErrorSnack(context, localizedError(context, e));
+              }
+            }),
+      );
+    }
     if (dest != null) context.push(dest);
   }
 

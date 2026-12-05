@@ -68,7 +68,7 @@ export default async function CandidatesPage({
           {candidates.map((c) => (
             <li key={c.applicationId}>
               <Link
-                href={`/employer/jobs/${c.jobId}/applicants`}
+                href={`/employer/jobs/${c.jobId}/applicants/${c.applicationId}`}
                 className="border-border bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border p-4 transition-colors"
               >
                 {c.avatarUrl ? (

@@ -1,5 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { WithdrawApplicationButton } from "@/components/account/withdraw-application-button";
@@ -7,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { getCurrentUser } from "@/lib/auth/user";
 import { getMyApplications } from "@/lib/data/applications";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
@@ -58,6 +60,11 @@ export default async function MyApplicationsPage({
   const { locale } = await params;
   const { applied } = await searchParams;
   setRequestLocale(locale);
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/${locale}/sign-in?next=/${locale}/account/applications`);
+  }
+
   const t = await getTranslations("applications");
   const apps = await getMyApplications();
   // The full apply form (apply.ts:applyToJob) redirects here with ?applied=1 —
@@ -74,7 +81,7 @@ export default async function MyApplicationsPage({
           {/* Sends the confirmation chime — the seeker landed here from a
               redirect, so the tap that earned it is already gone. */}
           <Celebrate />
-          <CheckCircle2 className="text-primary size-5 shrink-0" />
+          <CheckCircle2 className="text-primary-ink size-5 shrink-0" />
           {t("appliedBanner")}
         </div>
       ) : null}
