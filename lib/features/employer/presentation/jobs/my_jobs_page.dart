@@ -246,7 +246,9 @@ class _MyJobCard extends StatelessWidget {
     final colors = context.colors;
     final tags = [
       ?jobTypeLabel(context, job.jobType),
-      ?workingModelLabel(context, job.workingModel),
+      // On-site is the default; only remote/hybrid earns a chip.
+      if (job.workingModel != 'onsite')
+        ?workingModelLabel(context, job.workingModel),
       ?experienceLabel(context, job.experienceLevel),
     ];
     return GestureDetector(

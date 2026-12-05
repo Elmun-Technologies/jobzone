@@ -35,7 +35,7 @@ class EmployerShell extends StatelessWidget {
           NavigationDestination(
             icon: const Icon(Icons.work_outline_rounded),
             selectedIcon: const Icon(Icons.work_rounded),
-            label: l.navMyJobs,
+            label: l.navMyJobsTab,
           ),
           NavigationDestination(
             icon: const Icon(Icons.people_outline_rounded),

@@ -206,7 +206,7 @@ class _StatGrid extends StatelessWidget {
     final l = context.l10n;
     final cards = [
       (l.statOpenJobs, stats.openJobs, Icons.work_outline_rounded),
-      (l.applicants, stats.totalApplicants, Icons.people_outline_rounded),
+      (l.statApplicants, stats.totalApplicants, Icons.people_outline_rounded),
       (l.statNew, stats.newApplicants, Icons.fiber_new_outlined),
       (l.statInterviews, stats.interviews, Icons.event_outlined),
     ];
