@@ -63,6 +63,10 @@ export default async function JobsPage({
     const n = Number(pick(v));
     return Number.isFinite(n) && n > 0 ? n : undefined;
   };
+  // On/off facets are "1" in the URL; anything else is "not set" (undefined,
+  // so the JSON key of the query — and the results remount — stays stable).
+  const flag = (v: string | string[] | undefined) =>
+    pick(v) === "1" ? true : undefined;
 
   const query: JobQuery = {
     q: pick(sp.q),
@@ -74,6 +78,13 @@ export default async function JobsPage({
     salaryMin: num(sp.salaryMin),
     currency: pick(sp.currency),
     postedWithin: num(sp.postedWithin),
+    schedule: pick(sp.schedule),
+    nightShift: flag(sp.night),
+    womenFriendly: flag(sp.women),
+    disabilityFriendly: flag(sp.disability),
+    formal: flag(sp.formal),
+    verified: flag(sp.verified),
+    salaryShown: flag(sp.salaryShown),
     sort: pick(sp.sort),
     limit: PAGE_SIZE,
   };
@@ -91,11 +102,18 @@ export default async function JobsPage({
   // Only fire when the seeker actually searched or filtered — the bare
   // /jobs page load is captured by autocapture (GA/PostHog page views).
   const searched = Boolean(
-    query.q || query.category || query.city || query.jobType,
+    query.q ||
+    query.category ||
+    query.city ||
+    query.jobType ||
+    query.schedule ||
+    query.formal ||
+    query.nightShift ||
+    query.womenFriendly,
   );
 
   return (
-    <Container className="py-8">
+    <Container className="px-2 py-2 sm:px-4 sm:py-3 lg:px-4">
       {searched ? (
         <PageEvent
           name="search_performed"
@@ -108,25 +126,28 @@ export default async function JobsPage({
           }}
         />
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        {/* Filters — top on mobile, right column on desktop */}
-        <aside className="lg:col-start-2 lg:row-start-1">
+      {/* Title, count and the search first — on every width. Phones used to
+          get the filter card above the page title. */}
+      <div className="bg-card rounded-[2rem] p-5 sm:p-8">
+        <h1 className="text-foreground text-[clamp(1.75rem,3.6vw,2.75rem)] leading-tight font-medium tracking-[-0.035em]">
+          {title}
+        </h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          {t("resultsCount", { count: groupNumber(count) })}
+        </p>
+        <div className="mt-5">
+          <JobToolbar />
+        </div>
+      </div>
+
+      <div className="mt-2 grid gap-2 sm:mt-3 sm:gap-3 lg:grid-cols-[300px_1fr]">
+        {/* Filters — under the search on phones (collapsed), the left rail
+            on desktop. */}
+        <aside className="lg:sticky lg:top-24 lg:self-start">
           <JobFilters cities={cities} />
         </aside>
 
-        {/* Results */}
-        <main className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <div className="mb-4">
-            <h1 className="text-foreground text-xl font-bold sm:text-2xl">
-              {title}
-            </h1>
-            <p className="text-muted-foreground mt-0.5 text-sm">
-              {t("resultsCount", { count: groupNumber(count) })}
-            </p>
-          </div>
-
-          <JobToolbar />
-
+        <main className="min-w-0">
           <JobResults
             key={`${JSON.stringify(query)}|${view}`}
             initial={jobs}

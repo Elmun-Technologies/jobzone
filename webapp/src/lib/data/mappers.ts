@@ -128,6 +128,10 @@ export function toCategory(r: Row): JobCategory {
     id: String(r.id),
     slug: String(r.slug ?? r.id),
     name: String(r.name ?? ""),
+    bannerUrl:
+      typeof r.banner_url === "string" && r.banner_url.startsWith("https://")
+        ? r.banner_url
+        : null,
   };
 }
 

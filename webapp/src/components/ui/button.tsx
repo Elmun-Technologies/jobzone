@@ -9,8 +9,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:opacity-90",
-        outline:
-          "border border-border bg-background text-foreground hover:bg-muted",
+        // The black pill — the default "do it" button on light panels, where
+        // a volt fill would compete with the one volt accent on screen.
+        ink: "bg-ink text-ink-foreground hover:bg-ink/85",
+        outline: "border border-border bg-card text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
       },
       size: {

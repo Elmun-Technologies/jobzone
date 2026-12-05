@@ -4,24 +4,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --radius: 0.75rem;
+  /* Big, soft corners: panels read as objects laid on a canvas, not boxes
+     ruled onto a page. lg = 16px (inputs, chips), xl = 20px (cards); hero
+     and section panels use rounded-[2rem]/[2.5rem] directly. */
+  --radius: 1rem;
 
-  /* Yolla — Qog'oz Oq / Siyoh Qora / Volt. 90% white+black, 10% volt. */
-  --background: #ffffff;
+  /* Yollla — Canvas / Paper / Ink / Volt.
+     The page is a warm light-grey canvas and content sits on white panels
+     (--card) above it, so a listing, a form or a hero is one clear object
+     instead of lines on a white sheet. Volt stays an accent (≤10%). */
+  --background: #ededea;
   --foreground: #0a0a0a;
   --card: #ffffff;
   --card-foreground: #0a0a0a;
-  --muted: #f3f3f1;
-  --muted-foreground: #54544f;
-  --border: #e2e2de;
-  --input: #e2e2de;
+  --muted: #f4f4f1;
+  /* ~5.6:1 on the canvas, ~6.6:1 on white — AA for body text on both. */
+  --muted-foreground: #5e5e58;
+  --border: #dadad5;
+  --input: #dadad5;
+
+  /* The ink panel (hero search, employer block, rails). Same in both themes:
+     it is a deliberate black object, not a surface that follows the theme. */
+  --ink: #0a0a0a;
+  --ink-foreground: #f4f4f1;
+  /* Volt as text, but only ON the ink panel (~17:1 there). On any light
+     surface use --primary-ink instead; bare volt text is invisible. */
+  --ink-accent: #c7fb00;
 
   /* Yolla Volt — accent / CTA only (buttons, verified, active state). */
   --primary: #c7fb00;
   --primary-foreground: #0a0a0a;
-  --accent: #f3f3f1;
+  --accent: #f4f4f1;
   --accent-foreground: #0a0a0a;
-  --ring: #c7fb00;
+  --ring: #0a0a0a;
 
   /* Volt AS TEXT, not as a fill. `--primary` on `--background` is ~1.2:1 —
      effectively invisible — because volt only works as a fill with dark ink
@@ -104,14 +119,21 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-accent: var(--ink-accent);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* Self-hosted through fontsource: builds do not depend on Google Fonts. */
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  /* Self-hosted through fontsource: builds do not depend on Google Fonts.
+     Manrope carries Cyrillic, so the ru locale renders in the brand face
+     instead of falling back to the system font (Archivo has no Cyrillic).
+     Archivo stays for the logo wordmark only (--font-logo). */
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-logo: "Archivo Variable", "Manrope Variable", system-ui, sans-serif;
   --font-mono: "Space Mono", monospace;
 }
 
@@ -193,7 +215,7 @@ body {
   }
 }
 
-/* Search bars: cycles through example queries ("Marketolog" → "Sotuvchi" →
+/* Search bars: cycles through example queries ("Sotuvchi" → "Haydovchi" →
    …) in place of a static placeholder, so an empty search never reads as a
    dead end. One cycle's duration matches the JS rotation interval so a word
    is fully faded out exactly as the next one swaps in. */
@@ -217,26 +239,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-placeholder-cycle {
-    animation: none;
-  }
-}
-
-/* Hero map backdrop: floating salary pins bob gently, like they're pinned to
-   a live map rather than a static graphic. */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-.animate-float {
-  animation: float 4.5s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-float {
     animation: none;
   }
 }

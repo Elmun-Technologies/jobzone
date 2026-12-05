@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CircleUser } from "lucide-react";
+import { Bell, CircleUser, Heart } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
@@ -50,14 +50,32 @@ export function HeaderAuth() {
     );
   }
 
+  // Saved jobs, from md up (phones have it in the tab bar). It replaced the
+  // "Saved" text link in the nav, which spent a nav slot on a personal list.
+  const saved = (
+    <Link
+      href="/account/bookmarks"
+      aria-label={t("saved")}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        "hidden px-2.5 md:inline-flex",
+      )}
+    >
+      <Heart className="size-4" />
+    </Link>
+  );
+
   if (!signedIn) {
     return (
-      <Link
-        href="/sign-in"
-        className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
-      >
-        {t("signIn")}
-      </Link>
+      <>
+        {saved}
+        <Link
+          href="/sign-in"
+          className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
+        >
+          {t("signIn")}
+        </Link>
+      </>
     );
   }
 
@@ -66,6 +84,7 @@ export function HeaderAuth() {
       {/* Renders nothing; subscribes to this user's notifications and pops a
           toast for each one that arrives live. */}
       {userId ? <NotificationListener userId={userId} /> : null}
+      {saved}
       <Link
         href="/account/notifications"
         aria-label={t("notifications")}

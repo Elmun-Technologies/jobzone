@@ -7,10 +7,7 @@ function useRotatingIndex(length: number, intervalMs: number) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     if (length <= 1) return;
-    const id = setInterval(
-      () => setIndex((i) => (i + 1) % length),
-      intervalMs,
-    );
+    const id = setInterval(() => setIndex((i) => (i + 1) % length), intervalMs);
     return () => clearInterval(id);
   }, [length, intervalMs]);
   return index;
@@ -18,7 +15,7 @@ function useRotatingIndex(length: number, intervalMs: number) {
 
 /**
  * A search `<input>` whose empty-state placeholder cycles through example
- * queries ("Marketolog" → "Sotuvchi" → …) instead of sitting static, so the
+ * queries ("Sotuvchi" → "Haydovchi" → …) instead of sitting static, so the
  * bar never reads as an empty dead end. On focus it also drops a real,
  * clickable suggestion list (filtered by whatever's typed) from the same
  * `examples` — so the rotating word isn't just decorative copy, it's

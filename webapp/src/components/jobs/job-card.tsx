@@ -14,7 +14,7 @@ import { QuickApplyButton } from "./quick-apply-button";
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="border-border text-muted-foreground rounded-full border px-2.5 py-1 text-xs font-medium">
+    <span className="bg-muted text-foreground/80 rounded-full px-2.5 py-1 text-xs font-medium">
       {children}
     </span>
   );
@@ -68,13 +68,34 @@ export function JobCard({
   // job_feed, which withholds them. There the record is the point, and the
   // job page would 404, so the card says so and stops being a link.
   const closed = job.status !== "open";
-  const cardClass = `group block rounded-2xl border p-4 shadow-sm transition-all duration-200 sm:p-5 ${
-    closed ? "opacity-75" : "hover:-translate-y-0.5 hover:shadow-lg"
+  // White card straight on the canvas — no border, a ring on hover. A paid
+  // "standout" listing keeps the volt ring so it still reads as promoted.
+  const cardClass = `group block rounded-3xl bg-card p-4 transition-all duration-200 sm:p-5 ${
+    closed
+      ? "opacity-75"
+      : "hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]"
   } ${
     standout
-      ? "border-primary bg-primary/[0.04] ring-primary/20 shadow-[0_6px_28px_-8px_rgba(199,251,0,0.55)] ring-2"
-      : "border-border bg-card hover:border-primary/40"
+      ? "ring-primary shadow-[0_6px_28px_-8px_rgba(199,251,0,0.55)] ring-2"
+      : "ring-border/0 hover:ring-border ring-1"
   }`;
+
+  // The facts a blue-collar seeker filters on, straight from the posting:
+  // schedule, shift, official contract, women-friendly.
+  const schedule =
+    job.schedulePattern && job.schedulePattern !== "custom"
+      ? job.schedulePattern.replace("_", "/")
+      : null;
+  const facts = [
+    typeLabel,
+    schedule,
+    job.nightShift ? t("nightShift") : null,
+    job.formalization === "employment_contract"
+      ? t("formValues.employment_contract")
+      : null,
+    job.womenFriendly ? t("womenFriendly") : null,
+    modelLabel && job.workingModel !== "onsite" ? modelLabel : null,
+  ].filter((f): f is string => Boolean(f));
 
   const body = (
     <>
@@ -93,7 +114,7 @@ export function JobCard({
             // Fixed pixel size — one srcset entry is enough; Next still emits
             // width/height so layout doesn't shift on load.
             sizes="52px"
-            className={`ring-border size-13 shrink-0 rounded-xl object-cover ring-1 ${
+            className={`ring-border size-13 shrink-0 rounded-2xl object-cover ring-1 ${
               glow
                 ? "ring-primary shadow-[0_0_12px_rgba(199,251,0,0.55)] ring-2"
                 : ""
@@ -101,7 +122,7 @@ export function JobCard({
           />
         ) : (
           <div
-            className={`bg-primary text-primary-foreground ring-border flex size-13 shrink-0 items-center justify-center rounded-xl text-lg font-bold ring-1 ${
+            className={`bg-muted text-foreground flex size-13 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${
               glow
                 ? "ring-primary shadow-[0_0_12px_rgba(199,251,0,0.55)] ring-2"
                 : ""
@@ -159,10 +180,11 @@ export function JobCard({
             </div>
           ) : null}
 
-          {typeLabel || modelLabel ? (
+          {facts.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {typeLabel ? <Chip>{typeLabel}</Chip> : null}
-              {modelLabel ? <Chip>{modelLabel}</Chip> : null}
+              {facts.map((f) => (
+                <Chip key={f}>{f}</Chip>
+              ))}
             </div>
           ) : null}
 
@@ -186,16 +208,17 @@ export function JobCard({
             </div>
           ) : null}
 
-          <div className="border-border mt-3 border-t" />
-
           {/* Salary + one-tap apply share the footer row — the two things a
               seeker actually decides on, given equal visual weight. The card
               is one big <Link>; stop the tap from also navigating. */}
-          <div className="mt-3 flex items-center justify-between gap-3">
+          {/* Wraps instead of truncating: a salary cut to "6 000 000 - 8 00…"
+              hides the one number the card exists to show, so the apply
+              button drops to its own line when both do not fit. */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span
-              className={`text-foreground truncate text-lg font-extrabold sm:text-xl ${
+              className={`whitespace-nowrap ${
                 salary
-                  ? "font-mono"
+                  ? "text-foreground text-lg font-extrabold tracking-tight sm:text-xl"
                   : "text-muted-foreground text-sm font-semibold"
               }`}
             >

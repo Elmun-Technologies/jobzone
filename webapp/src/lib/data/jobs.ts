@@ -91,6 +91,16 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
   }
   const cutoff = postedCutoff(query);
   if (cutoff) r = r.gte("posted_at", cutoff);
+  // Blue-collar facets — the columns every posting form (web + mobile)
+  // already fills; mirrors the mobile SearchRepository filter chain.
+  if (query.schedule) r = r.eq("schedule_pattern", query.schedule);
+  if (query.nightShift) r = r.eq("night_shift", true);
+  if (query.womenFriendly) r = r.eq("women_friendly", true);
+  if (query.disabilityFriendly) r = r.eq("disability_friendly", true);
+  if (query.formal) r = r.eq("formalization", "employment_contract");
+  if (query.verified) r = r.eq("company_is_verified", true);
+  if (query.salaryShown)
+    r = r.or("salary_min.not.is.null,salary_max.not.is.null");
   return r as T;
 }
 

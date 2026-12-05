@@ -57,7 +57,7 @@ export function JobResults({
     <div>
       <ul
         className={cn(
-          "grid gap-3",
+          "grid gap-2 sm:gap-3",
           view === "grid" ? "sm:grid-cols-2" : "grid-cols-1",
         )}
       >

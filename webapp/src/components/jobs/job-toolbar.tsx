@@ -29,7 +29,9 @@ export function JobToolbar() {
 
   function onSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const q = (new FormData(event.currentTarget).get("q")?.toString() ?? "").trim();
+    const q = (
+      new FormData(event.currentTarget).get("q")?.toString() ?? ""
+    ).trim();
     update({ q });
   }
 
@@ -37,10 +39,10 @@ export function JobToolbar() {
   const view = params.get("view") === "grid" ? "grid" : "list";
 
   return (
-    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <form
         onSubmit={onSearch}
-        className="border-border bg-card focus-within:ring-ring flex flex-1 items-center gap-2 rounded-full border p-1.5 focus-within:ring-2"
+        className="bg-muted focus-within:ring-ring flex flex-1 items-center gap-2 rounded-full p-1.5 focus-within:ring-2"
       >
         <Search className="text-muted-foreground ml-2 size-5 shrink-0" />
         <AnimatedSearchInput
@@ -49,7 +51,7 @@ export function JobToolbar() {
           defaultValue={currentQ}
           examples={tc.raw("searchExamples") as string[]}
           ariaLabel={t("search")}
-          className="text-foreground placeholder:text-muted-foreground h-9 w-full bg-transparent px-1 outline-none"
+          className="text-foreground placeholder:text-muted-foreground h-10 w-full bg-transparent px-1 outline-none"
         />
         {currentQ ? (
           <button
@@ -63,7 +65,7 @@ export function JobToolbar() {
         ) : null}
         <button
           type="submit"
-          className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+          className="bg-ink text-ink-foreground hover:bg-ink/85 shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
         >
           {t("search")}
         </button>
@@ -75,7 +77,7 @@ export function JobToolbar() {
           value={params.get("sort") ?? ""}
           onChange={(e) => update({ sort: e.target.value })}
           aria-label={t("sort")}
-          className="border-border bg-background text-foreground focus-visible:ring-ring h-10 rounded-full border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+          className="border-border bg-card text-foreground focus-visible:ring-ring h-11 rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
         >
           <option value="">{t("sortNewest")}</option>
           <option value="salary">{t("sortSalary")}</option>

@@ -1,12 +1,13 @@
 import { getTranslations } from "next-intl/server";
 
 import { CookieSettingsButton } from "@/components/consent/cookie-settings-button";
-import { Container } from "@/components/ui/container";
+import { SoundToggle } from "@/components/ui/sound-toggle";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { regionNames } from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
 import { slugify } from "@/lib/slug";
 
+import { ThemeToggle } from "./theme-toggle";
 import { YollaLogo } from "./yolla-logo";
 
 /** How many trades to link. Enough to cover the market, short of a link farm. */
@@ -37,8 +38,8 @@ export async function SiteFooter() {
   const linkClass = "hover:text-primary-ink block py-1 transition-colors";
 
   return (
-    <footer className="border-border text-muted-foreground border-t text-sm">
-      <Container className="py-10">
+    <footer className="text-muted-foreground mt-12 px-2 pb-3 text-sm sm:px-4">
+      <div className="bg-card mx-auto w-full max-w-7xl overflow-hidden rounded-[2rem] px-5 pt-10 sm:px-10 sm:pt-14">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <nav aria-labelledby="footer-regions" className="col-span-2">
             <h2
@@ -128,16 +129,31 @@ export async function SiteFooter() {
           </nav>
         </div>
 
-        <div className="border-border mt-8 flex flex-col items-center justify-between gap-3 border-t pt-6 sm:flex-row">
+        <div className="border-border mt-10 flex flex-col items-center justify-between gap-3 border-t pt-6 sm:flex-row">
           <div className="flex items-center gap-2">
-            <YollaLogo />
-            <span>— {t("tagline")}</span>
+            <YollaLogo withWordmark={false} />
+            <span>{t("tagline")}</span>
+          </div>
+          {/* Theme and sound: set once and forgotten, so they live here and
+              in the phone drawer rather than in the header. */}
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <SoundToggle />
           </div>
           <p>
             © {year} Yollla. {t("rights")}
           </p>
         </div>
-      </Container>
+
+        {/* The wordmark as the page's closing image — decorative, the logo
+            above already names the site for assistive tech. */}
+        <p
+          aria-hidden
+          className="font-logo text-foreground -mb-[0.2em] pt-6 text-center text-[clamp(5rem,22vw,20rem)] leading-[0.9] font-black tracking-[-0.06em] select-none"
+        >
+          yollla
+        </p>
+      </div>
     </footer>
   );
 }

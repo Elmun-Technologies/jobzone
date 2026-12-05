@@ -95,7 +95,7 @@ const _getCategories = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("job_categories")
-      .select("id, slug, name")
+      .select("id, slug, name, banner_url")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true });

@@ -32,6 +32,7 @@ export function YollaLogo({
           dominantBaseline="central"
           className="fill-[#c7fb00] dark:fill-[#0a0a0a]"
           style={{
+            fontFamily: "var(--font-logo)",
             fontWeight: 900,
             fontSize: "17px",
             letterSpacing: "-0.04em",
@@ -41,7 +42,7 @@ export function YollaLogo({
         </text>
       </svg>
       {withWordmark ? (
-        <span className="text-foreground text-2xl leading-none font-black tracking-[-0.05em]">
+        <span className="text-foreground font-logo text-2xl leading-none font-black tracking-[-0.05em]">
           yollla
         </span>
       ) : null}

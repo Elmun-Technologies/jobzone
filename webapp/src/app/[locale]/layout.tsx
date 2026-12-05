@@ -18,6 +18,7 @@ import { THEME_COOKIE, themeCookieString } from "@/lib/theme";
 import { localeAlternates, siteUrl } from "@/lib/seo";
 
 import "@fontsource-variable/archivo/wght.css";
+import "@fontsource-variable/manrope/wght.css";
 import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-mono/latin-700.css";
 import "../globals.css";
@@ -32,7 +33,7 @@ export function generateStaticParams() {
 // so mobile browsers tint the address bar to match the app.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#ededea" },
     { media: "(prefers-color-scheme: dark)", color: "#181817" },
   ],
 };

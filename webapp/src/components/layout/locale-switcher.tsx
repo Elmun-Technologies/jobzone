@@ -25,7 +25,7 @@ const LOCALE_SHORT: Record<Locale, string> = {
 
 const segment =
   "rounded-full px-2.5 py-1 text-sm font-medium transition-colors disabled:opacity-60";
-const active = "bg-background text-foreground shadow-sm";
+const active = "bg-card text-foreground shadow-sm";
 const inactive = "text-muted-foreground hover:text-foreground";
 
 /**

@@ -18,8 +18,7 @@ import { RoleToggle } from "./role-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * The mobile navigation drawer (below `xl`, where the desktop nav is hidden
- * — see header-nav.tsx for why xl, not lg). A hamburger opens a slide-in
+ * The mobile navigation drawer (below `lg`, where the desktop nav is hidden). A hamburger opens a slide-in
  * sheet with the seeker⇄employer toggle, the mode-aware links (same
  * navModel as the desktop nav), and the primary CTA — so a phone/tablet user
  * can actually reach Jobs / Companies / About / Saved and switch audience.
@@ -47,7 +46,7 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
   }, [pathname]);
 
   return (
-    <div className="xl:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -80,7 +79,7 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
                 aria-modal="true"
                 aria-label={t("openMenu")}
                 tabIndex={-1}
-                className="bg-background absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto p-5 shadow-xl"
+                className="bg-card absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto p-5 shadow-xl"
               >
                 <div className="flex items-center justify-between">
                   <RoleToggle employerHref={employerHref} />
@@ -118,8 +117,8 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
                   })}
                 </nav>
 
-                {/* Locale, theme and sound live here below xl (hidden in the
-                    header to keep it from overflowing on phones/tablets).
+                {/* Locale, theme and sound live here on phones and tablets
+                    (the header keeps only the language pill, from md).
                     Stacked, not one row: the three language pills already fill
                     the drawer's 288px, so a row with the icon buttons beside
                     them pushed them off its right edge — where they were

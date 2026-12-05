@@ -24,7 +24,10 @@
     "closeMenu": "Close menu",
     "pricing": "Pricing",
     "language": "Language",
-    "tabBar": "Primary navigation"
+    "tabBar": "Primary navigation",
+    "forEmployers": "For employers",
+    "forSeekers": "For job seekers",
+    "mapLong": "On the map"
   },
   "explore": {
     "title": "Jobs map",
@@ -597,27 +600,74 @@
     "savedAccount": "Go to account"
   },
   "home": {
-    "heroTitle": "Find the right job across Uzbekistan",
-    "heroSubtitle": "Any field. Any experience.",
+    "heroTitle": "Need a job?",
+    "heroSubtitle": "Vacancies in your district and across the country — with pay, schedule and address. Search without signing up.",
     "jobCount": "{count} jobs",
     "allRegions": "All regions",
     "vacancyCount": "{count} openings",
-    "searchPlaceholder": "Title, company or city",
-    "searchCta": "Search",
-    "browseAll": "Browse all jobs",
-    "recentJobs": "Recent jobs",
+    "searchPlaceholder": "Job title or trade",
+    "searchCta": "Find a job",
+    "recentJobs": "New vacancies",
     "viewAll": "View all",
     "topCompanies": "Top companies",
-    "popularSearches": "Popular searches",
-    "heroBadge": "Jobs near you · on the map",
     "mapTitle": "Jobs near you — on the map",
-    "mapLead": "Tap a pin: salary, schedule, distance — and apply in 2 clicks.",
+    "mapLead": "Tap a pin: pay, schedule and distance at a glance.",
     "exploreCta": "Open the full map",
     "learnMore": "Learn more",
     "map": {
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out"
-    }
+    },
+    "heroEyebrow": "Jobs across Uzbekistan",
+    "heroTitleAccent": "It's all here.",
+    "quickLabel": "Quick picks",
+    "quick": {
+      "noExperience": "No experience",
+      "partTime": "Part-time",
+      "formal": "Official contract",
+      "women": "Women-friendly",
+      "night": "Night shift",
+      "rotational": "Rotational"
+    },
+    "statJobs": "open vacancies",
+    "statToday": "added in the last 24 hours",
+    "statFreeValue": "0 so'm",
+    "statFree": "for job seekers",
+    "liveLabel": "Just posted",
+    "categoriesTitle": "By trade",
+    "categoriesLead": "Pick your trade — every open vacancy in it, in one place.",
+    "allCategories": "All trades",
+    "appsEyebrow": "App and Telegram",
+    "appsTitle": "Yollla in your pocket",
+    "appsLead": "Search, apply and hear back from your phone. Connect the Telegram bot and updates on your applications and matching jobs arrive there.",
+    "appsTelegramBot": "Telegram bot",
+    "appsTelegramChannel": "Telegram channel",
+    "appsInstagram": "Instagram",
+    "whyEyebrow": "Why Yollla",
+    "whyTitle": "Finding work should be simple",
+    "why": {
+      "salary": {
+        "title": "Pay up front",
+        "body": "Salary is required to post — you know what a job pays before you call."
+      },
+      "noSignup": {
+        "title": "No sign-up to start",
+        "body": "Search, filter, fill in a résumé. Sign-in is asked only when you apply, and nothing you typed is lost."
+      },
+      "verified": {
+        "title": "Verified employers",
+        "body": "Verified companies carry a badge. Report a suspicious listing in one click."
+      },
+      "near": {
+        "title": "Close to home",
+        "body": "See jobs around you on the map — know the commute before you apply."
+      }
+    },
+    "employerEyebrow": "For employers",
+    "employerTitle": "Hiring? Post your vacancy today.",
+    "employerBody": "A vacancy takes minutes and is visible on the website and the mobile app at once. Applications, candidates and chats in one panel.",
+    "employerCta": "Post a vacancy",
+    "employerPricing": "Pricing"
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
@@ -795,7 +845,9 @@
       "week": "per week",
       "month": "per month",
       "year": "per year"
-    }
+    },
+    "verifiedOnly": "Verified companies",
+    "salaryShownOnly": "Salary stated"
   },
   "company": {
     "about": "About",
@@ -827,14 +879,14 @@
     "notFound": "Page not found",
     "goHome": "Go home",
     "searchExamples": [
-      "Marketer",
       "Sales assistant",
       "Driver",
       "Cook",
-      "Construction worker",
+      "Warehouse worker",
       "Cashier",
       "Courier",
-      "Designer"
+      "Builder",
+      "Cleaner"
     ],
     "close": "Close"
   },
@@ -851,35 +903,6 @@
     "sheetTitle": "Choose your language",
     "sheetBody": "Which language would you like to browse jobs in? You can change it any time in your profile.",
     "close": "Close"
-  },
-  "landing": {
-    "how": {
-      "eyebrow": "For job seekers",
-      "title": "Three steps to a job",
-      "steps": {
-        "open": {
-          "title": "Open the map",
-          "body": "No sign-up, no résumé. You instantly see who's hiring near your home."
-        },
-        "filter": {
-          "title": "Filter",
-          "body": "Field, salary, schedule and a “near me” radius — only what you need remains."
-        },
-        "apply": {
-          "title": "Apply in two clicks",
-          "body": "Name and phone — that's it. The employer gets your application straight to Telegram."
-        }
-      }
-    },
-    "employers": {
-      "eyebrow": "For employers",
-      "title": "A vacancy on the map — in 3 minutes",
-      "body": "No managers, no drawn-out approvals: you fill the form — your pin is already on your district's map.",
-      "cta": "Post a vacancy"
-    },
-    "pricing": {
-      "eyebrow": "Pricing"
-    }
   },
   "promote": {
     "title": "Promote vacancy",

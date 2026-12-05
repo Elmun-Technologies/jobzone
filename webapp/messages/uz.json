@@ -24,7 +24,10 @@
     "closeMenu": "Menyuni yopish",
     "pricing": "Narxlar",
     "language": "Til",
-    "tabBar": "Asosiy navigatsiya"
+    "tabBar": "Asosiy navigatsiya",
+    "forEmployers": "Ish beruvchilarga",
+    "forSeekers": "Ish izlovchilarga",
+    "mapLong": "Xaritada"
   },
   "explore": {
     "title": "Ishlar xaritasi",
@@ -597,27 +600,74 @@
     "savedAccount": "Kabinetga o'tish"
   },
   "home": {
-    "heroTitle": "O'zbekiston bo'ylab mos ishni toping",
-    "heroSubtitle": "Har qanday soha. Har qanday tajriba.",
+    "heroTitle": "Ish kerakmi?",
+    "heroSubtitle": "Tumaningizdagi va butun respublikadagi vakansiyalar — maoshi, grafigi va manzili bilan. Ro'yxatdan o'tmasdan qidiring.",
     "jobCount": "{count} ta ish",
     "allRegions": "Barcha hududlar",
     "vacancyCount": "{count} ish o'rni",
-    "searchPlaceholder": "Lavozim, kompaniya yoki shahar",
-    "searchCta": "Qidirish",
-    "browseAll": "Barcha ishlarni ko'rish",
-    "recentJobs": "So'nggi ishlar",
+    "searchPlaceholder": "Lavozim yoki kasb",
+    "searchCta": "Ish topish",
+    "recentJobs": "Yangi vakansiyalar",
     "viewAll": "Hammasi",
     "topCompanies": "Top kompaniyalar",
-    "popularSearches": "Ommabop qidiruvlar",
-    "heroBadge": "Yoningdagi ishlar · xaritada",
-    "mapTitle": "Yoningdagi ishlar — xaritada",
-    "mapLead": "Belgini bosing: maosh, jadval, masofa — va 2 klikda ariza.",
+    "mapTitle": "Yoningizdagi ishlar — xaritada",
+    "mapLead": "Belgini bosing: maosh, grafik va masofa darhol ko'rinadi.",
     "exploreCta": "Xaritani to'liq ochish",
     "learnMore": "Batafsil",
     "map": {
       "zoomIn": "Kattalashtirish",
       "zoomOut": "Kichiklashtirish"
-    }
+    },
+    "heroEyebrow": "O'zbekiston bo'ylab ish e'lonlari",
+    "heroTitleAccent": "Hammasi shu yerda.",
+    "quickLabel": "Tez tanlash",
+    "quick": {
+      "noExperience": "Tajribasiz",
+      "partTime": "Yarim stavka",
+      "formal": "Rasmiy ish",
+      "women": "Ayollar uchun",
+      "night": "Tungi smena",
+      "rotational": "Vahta"
+    },
+    "statJobs": "ochiq vakansiya",
+    "statToday": "so'nggi 24 soatda qo'shildi",
+    "statFreeValue": "0 so'm",
+    "statFree": "ish izlovchi uchun",
+    "liveLabel": "Yangi e'lonlar",
+    "categoriesTitle": "Soha bo'yicha",
+    "categoriesLead": "Kasbingizni tanlang — shu sohadagi barcha ochiq e'lonlar bir joyda.",
+    "allCategories": "Barcha sohalar",
+    "appsEyebrow": "Ilova va Telegram",
+    "appsTitle": "Yollla doim yoningizda",
+    "appsLead": "Telefoningizda qidiring, ariza bering va javobni kuting. Telegram botni ulasangiz, ariza holati va mos ishlar haqidagi xabarlar shu yerga keladi.",
+    "appsTelegramBot": "Telegram bot",
+    "appsTelegramChannel": "Telegram kanal",
+    "appsInstagram": "Instagram",
+    "whyEyebrow": "Nega Yollla",
+    "whyTitle": "Ish izlash oson bo'lishi kerak",
+    "why": {
+      "salary": {
+        "title": "Maosh ochiq",
+        "body": "E'lon joylashda maosh majburiy — qancha to'lanishini qo'ng'iroq qilmasdan bilasiz."
+      },
+      "noSignup": {
+        "title": "Ro'yxatdan o'tmasdan",
+        "body": "Qidiring, saralang, rezyume to'ldiring. Kirish faqat ariza yuborishda so'raladi va hech narsa yo'qolmaydi."
+      },
+      "verified": {
+        "title": "Tekshirilgan ish beruvchilar",
+        "body": "Tekshiruvdan o'tgan kompaniyalar belgi bilan ajralib turadi. Shubhali e'lonni bir bosishda xabar qiling."
+      },
+      "near": {
+        "title": "Uyingizga yaqin",
+        "body": "Xaritada atrofingizdagi ishlarni ko'ring — yo'lga qancha vaqt ketishini oldindan bilasiz."
+      }
+    },
+    "employerEyebrow": "Ish beruvchilarga",
+    "employerTitle": "Xodim kerakmi? E'lonni bugun joylang.",
+    "employerBody": "Vakansiya bir necha daqiqada tayyor bo'ladi va saytda hamda mobil ilovada darhol ko'rinadi. Arizalar, nomzodlar va suhbatlar — bitta panelda.",
+    "employerCta": "Vakansiya joylash",
+    "employerPricing": "Narxlar"
   },
   "homeFaq": {
     "heading": "Ko'p beriladigan savollar",
@@ -795,7 +845,9 @@
       "week": "haftasiga",
       "month": "oyiga",
       "year": "yiliga"
-    }
+    },
+    "verifiedOnly": "Tekshirilgan kompaniyalar",
+    "salaryShownOnly": "Maoshi ko'rsatilgan"
   },
   "company": {
     "about": "Kompaniya haqida",
@@ -827,14 +879,14 @@
     "notFound": "Sahifa topilmadi",
     "goHome": "Bosh sahifaga",
     "searchExamples": [
-      "Marketolog",
       "Sotuvchi",
       "Haydovchi",
       "Oshpaz",
-      "Qurilishchi",
+      "Omborchi",
       "Kassir",
       "Kuryer",
-      "Dizayner"
+      "Qurilishchi",
+      "Farrosh"
     ],
     "close": "Yopish"
   },
@@ -851,35 +903,6 @@
     "sheetTitle": "Tilni tanlang",
     "sheetBody": "Vakansiyalarni qaysi tilda ko'rishni xohlaysiz? Keyinroq profilda o'zgartirishingiz mumkin.",
     "close": "Yopish"
-  },
-  "landing": {
-    "how": {
-      "eyebrow": "Ish izlovchilarga",
-      "title": "Ishgacha uch qadam",
-      "steps": {
-        "open": {
-          "title": "Xaritani oching",
-          "body": "Ro'yxatdan o'tish va rezyumesiz. Uyingiz yaqinida kim odam izlayotgani darhol ko'rinadi."
-        },
-        "filter": {
-          "title": "Filtrlang",
-          "body": "Soha, maosh, jadval va «yonimda» radiusi — faqat keraklisi qoladi."
-        },
-        "apply": {
-          "title": "Ikki klikda ariza qoldiring",
-          "body": "Ism va telefon — bo'ldi. Ish beruvchi arizani darhol Telegramda oladi."
-        }
-      }
-    },
-    "employers": {
-      "eyebrow": "Ish beruvchilarga",
-      "title": "Vakansiya xaritada — 3 daqiqada",
-      "body": "Menejerlar va uzoq kelishuvlarsiz: formani to'ldirdingiz — belgi allaqachon tumaningiz xaritasida.",
-      "cta": "Vakansiya joylash"
-    },
-    "pricing": {
-      "eyebrow": "Tariflar"
-    }
   },
   "promote": {
     "title": "Vakansiyani reklama qilish",

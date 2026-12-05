@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,17 @@ const JOB_TYPES = [
 ];
 const WORKING_MODELS = ["onsite", "remote", "hybrid"];
 const EXPERIENCE = ["entry", "mid", "senior", "lead"];
+// Blue-collar schedules, as posted ("custom" = negotiable, not filterable).
+const SCHEDULES = ["6_1", "5_2", "2_2", "4_4"];
+// On/off facets: URL param → label key. Each maps to a JobQuery boolean.
+const FLAGS = [
+  { param: "formal", key: "formValues.employment_contract" },
+  { param: "night", key: "nightShift" },
+  { param: "women", key: "womenFriendly" },
+  { param: "disability", key: "disabilityFriendly" },
+  { param: "verified", key: "verifiedOnly" },
+  { param: "salaryShown", key: "salaryShownOnly" },
+];
 const POSTED = [
   { value: "1", key: "last24h" },
   { value: "3", key: "last3days" },
@@ -26,6 +37,8 @@ const POSTED = [
 
 // Params this panel owns — "Clear" resets exactly these (keeps q + category).
 const OWNED = [
+  "schedule",
+  ...FLAGS.map((f) => f.param),
   "workingModel",
   "jobType",
   "experienceLevel",
@@ -64,49 +77,74 @@ export function JobFilters({ cities }: { cities: string[] }) {
   const activeCount = OWNED.filter((k) => params.get(k)).length;
 
   return (
-    <div className="border-border bg-card rounded-2xl border p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-foreground flex items-center gap-2 font-semibold">
+    <div className="bg-card rounded-3xl p-4 sm:p-5">
+      {/* One header row. On phones the title itself is the toggle — it used
+          to be a "Filters" heading with a second "Filters" button beside it. */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="text-foreground flex flex-1 items-center gap-2 text-left font-semibold lg:pointer-events-none"
+        >
           <SlidersHorizontal className="size-4" />
           {t("filters")}
           {activeCount > 0 ? (
-            <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs font-bold">
+            <span className="bg-ink text-ink-foreground rounded-full px-1.5 text-xs font-bold">
               {activeCount}
             </span>
           ) : null}
-        </h2>
-        <div className="flex items-center gap-2">
-          {activeCount > 0 ? (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="text-primary-ink inline-flex items-center gap-1 text-sm font-medium hover:underline"
-            >
-              <X className="size-3.5" />
-              {t("clear")}
-            </button>
-          ) : null}
+          <ChevronDown
+            className={cn(
+              "text-muted-foreground ml-auto size-4 transition-transform lg:hidden",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+        {activeCount > 0 ? (
           <button
             type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            className="border-border rounded-full border px-3 py-1 text-sm lg:hidden"
+            onClick={clearAll}
+            className="text-primary-ink inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline"
           >
-            {open ? t("hideFilters") : t("filters")}
+            <X className="size-3.5" />
+            {t("clear")}
           </button>
-        </div>
+        ) : null}
       </div>
 
-      <div className={cn("mt-4 space-y-5", open ? "block" : "hidden lg:block")}>
+      <div className={cn("mt-5 space-y-6", open ? "block" : "hidden lg:block")}>
         <ChipGroup
-          label={t("workingModel")}
-          active={params.get("workingModel")}
-          options={WORKING_MODELS.map((v) => ({
+          label={t("schedule")}
+          active={params.get("schedule")}
+          options={SCHEDULES.map((v) => ({
             value: v,
-            label: t(`model.${v}`),
+            label: v.replace("_", "/"),
           }))}
-          onToggle={(v) => toggle("workingModel", v)}
+          onToggle={(v) => toggle("schedule", v)}
         />
+
+        <div>
+          <p className="text-muted-foreground mb-2 text-sm font-medium">
+            {t("conditions")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {FLAGS.map((f) => {
+              const on = params.get(f.param) === "1";
+              return (
+                <button
+                  key={f.param}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => update({ [f.param]: on ? "" : "1" })}
+                  className={chipCls(on)}
+                >
+                  {t(f.key)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <ChipGroup
           label={t("jobType")}
@@ -134,7 +172,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
               value={params.get("city") ?? ""}
               onChange={(e) => update({ city: e.target.value })}
               aria-label={t("region")}
-              className="border-border bg-background text-foreground focus-visible:ring-ring h-10 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+              className="border-border bg-card text-foreground focus-visible:ring-ring h-11 w-full rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
             >
               <option value="">{t("allRegions")}</option>
               {cities.map((c) => (
@@ -160,7 +198,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
                   className={cn(
                     "rounded-full px-2.5 py-1 transition-colors",
                     currency === c
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground",
                   )}
                 >
@@ -181,9 +219,19 @@ export function JobFilters({ cities }: { cities: string[] }) {
               if (e.key === "Enter")
                 update({ salaryMin: e.currentTarget.value.trim() });
             }}
-            className="border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring h-10 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="border-border bg-card text-foreground placeholder:text-muted-foreground focus-visible:ring-ring h-11 w-full rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
           />
         </div>
+
+        <ChipGroup
+          label={t("workingModel")}
+          active={params.get("workingModel")}
+          options={WORKING_MODELS.map((v) => ({
+            value: v,
+            label: t(`model.${v}`),
+          }))}
+          onToggle={(v) => toggle("workingModel", v)}
+        />
 
         <ChipGroup
           label={t("postedWithin")}
@@ -219,12 +267,7 @@ function ChipGroup({
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(o.value)}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
-                on
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-foreground hover:border-primary/40",
-              )}
+              className={chipCls(on)}
             >
               {o.label}
             </button>
@@ -232,5 +275,14 @@ function ChipGroup({
         })}
       </div>
     </div>
+  );
+}
+
+function chipCls(on: boolean): string {
+  return cn(
+    "rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+    on
+      ? "border-ink bg-ink text-ink-foreground"
+      : "border-border bg-card text-foreground hover:border-foreground/40",
   );
 }
