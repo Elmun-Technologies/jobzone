@@ -217,9 +217,8 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                       style: _sectionStyle(context),
                     ),
                     value: _draft.nightShift,
-                    onChanged: (v) => setState(
-                      () => _draft = _draft.copyWith(nightShift: v),
-                    ),
+                    onChanged: (v) =>
+                        setState(() => _draft = _draft.copyWith(nightShift: v)),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
