@@ -32,4 +32,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - name: Check formatting (tracked Dart files; generated is gitignored)
-        run: dart format --set-exit-if-changed $(git ls-files '*.dart')
+        run: |
+          if ! dart format --set-exit-if-changed $(git ls-files '*.dart'); then
+            echo "::error title=FMT::$(git diff | base64 -w0)"
+            exit 1
+          fi
