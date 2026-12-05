@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
+
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -52,7 +54,10 @@ export async function getMyResume(): Promise<ResumeDraft> {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) {
+    // No session is a guest, not a failure: getUser() reports it as
+    // AuthSessionMissingError, which used to error out a signed-out visitor
+    // (the résumé wizard rendered the error page instead of the form).
+    if (authError && !isAuthSessionMissingError(authError)) {
       throw new Error("Resume auth check failed", { cause: authError });
     }
     if (!user) return EMPTY_RESUME;

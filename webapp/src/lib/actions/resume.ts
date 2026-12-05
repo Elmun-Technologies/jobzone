@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { routing } from "@/i18n/routing";
@@ -55,7 +56,11 @@ export async function saveResume(
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) return { error: true };
+    // No session is a guest, not a failure: getUser() reports it as
+    // AuthSessionMissingError, which used to error out a signed-out visitor
+    // (the résumé wizard rendered the error page instead of the form).
+    if (authError && !isAuthSessionMissingError(authError))
+      return { error: true };
     if (!user) return { signedOut: true };
 
     const positions = Array.from(

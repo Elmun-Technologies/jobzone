@@ -204,7 +204,7 @@ export default async function JobDetailsPage({
   const localePath = `${base}/${locale}`;
 
   return (
-    <Container className="py-8">
+    <Container className="px-2 pt-2 pb-24 sm:px-4 sm:pt-3 lg:px-4 lg:pb-3">
       <JsonLd data={jobPostingJsonLd(job)} />
       <JsonLd
         data={breadcrumbJsonLd([
@@ -224,9 +224,9 @@ export default async function JobDetailsPage({
         }}
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Main column */}
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
+        {/* Main column — one white panel on the canvas. */}
+        <div className="bg-card rounded-[2rem] p-6 sm:p-10 lg:col-span-2">
           <div className="flex gap-4">
             {job.companyLogoUrl ? (
               <Image
@@ -239,15 +239,15 @@ export default async function JobDetailsPage({
                 // slot; one srcset entry is enough.
                 priority
                 sizes="64px"
-                className="size-16 shrink-0 rounded-xl object-cover"
+                className="size-16 shrink-0 rounded-2xl object-cover"
               />
             ) : (
-              <div className="bg-primary text-primary-foreground flex size-16 shrink-0 items-center justify-center rounded-xl text-2xl font-bold">
+              <div className="bg-muted text-foreground flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold">
                 {job.companyName.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-foreground text-2xl font-bold">
+              <h1 className="text-foreground text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em]">
                 {job.title}
               </h1>
               <Link
@@ -273,7 +273,7 @@ export default async function JobDetailsPage({
               {metaChips.map((c) => (
                 <span
                   key={c}
-                  className="border-border bg-muted text-foreground rounded-full border px-3 py-1 text-sm font-medium"
+                  className="bg-muted text-foreground rounded-full px-3 py-1 text-sm font-medium"
                 >
                   {c}
                 </span>
@@ -281,7 +281,7 @@ export default async function JobDetailsPage({
               {flagChips.map((c) => (
                 <span
                   key={c}
-                  className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-sm font-medium"
+                  className="bg-primary text-primary-foreground rounded-full px-3 py-1 text-sm font-medium"
                 >
                   {c}
                 </span>
@@ -317,7 +317,7 @@ export default async function JobDetailsPage({
               <h2 className="text-foreground mb-2 text-lg font-semibold">
                 {t("conditions")}
               </h2>
-              <dl className="border-border bg-card divide-border divide-y rounded-xl border">
+              <dl className="bg-muted divide-border divide-y rounded-2xl">
                 {facts.map((f) => (
                   <div
                     key={f.label}
@@ -341,7 +341,7 @@ export default async function JobDetailsPage({
               <h2 className="text-foreground mb-2 text-lg font-semibold">
                 {t("aboutCompany")}
               </h2>
-              <div className="border-border bg-card rounded-xl border p-5">
+              <div className="bg-muted rounded-3xl p-5">
                 <div className="flex items-center gap-3">
                   {company.logoUrl ? (
                     <Image
@@ -353,7 +353,7 @@ export default async function JobDetailsPage({
                       className="size-12 shrink-0 rounded-lg object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+                    <div className="bg-card text-foreground flex size-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
                       {company.name.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -396,9 +396,9 @@ export default async function JobDetailsPage({
 
         {/* Sidebar */}
         <aside className="lg:col-span-1">
-          <div className="border-border bg-card sticky top-20 rounded-xl border p-5">
+          <div className="bg-card sticky top-24 rounded-[2rem] p-6">
             <p className="text-muted-foreground text-sm">{t("salary")}</p>
-            <p className="text-foreground mt-1 text-xl font-bold">
+            <p className="text-foreground mt-1 text-2xl font-bold tracking-tight">
               {salary ?? t("negotiable")}
             </p>
             <ApplyCta
@@ -440,6 +440,23 @@ export default async function JobDetailsPage({
             <ReportButton targetType="job" targetId={id} />
           </div>
         </aside>
+      </div>
+
+      {/* Phones: salary + apply pinned above the tab bar. On a long posting
+          the sidebar's button sat below the whole description, so the one
+          action the page exists for was a long scroll away. */}
+      <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="text-muted-foreground text-xs">{t("salary")}</p>
+          <p className="text-foreground truncate font-bold">
+            {salary ?? t("negotiable")}
+          </p>
+        </div>
+        {/* The button renders full-width by default; boxed here so the
+            salary keeps its half of the bar. */}
+        <div className="shrink-0">
+          <ApplyCta jobId={id} needsForm={needsForm} className="h-11 px-5" />
+        </div>
       </div>
     </Container>
   );

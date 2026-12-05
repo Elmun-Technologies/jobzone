@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,7 +33,11 @@ export async function toggleDismiss(
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) return { dismissed: previousDismissed, error: true };
+    // No session is a guest, not a failure: getUser() reports it as
+    // AuthSessionMissingError, which used to error out a signed-out visitor
+    // (the résumé wizard rendered the error page instead of the form).
+    if (authError && !isAuthSessionMissingError(authError))
+      return { dismissed: previousDismissed, error: true };
     if (!user) return { dismissed: false, signedOut: true };
 
     const { data: existing, error: selectError } = await supabase
