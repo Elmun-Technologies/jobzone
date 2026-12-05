@@ -365,11 +365,9 @@ class _HomeMapPreview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(
-          title: l.mapPreviewTitle,
-          actionLabel: l.openFullMap,
-          onAction: () => context.go(Routes.explore),
-        ),
+        // No header action: the map card below already carries an "open
+        // map" button, and the duplicate link squeezed the title to "…".
+        SectionHeader(title: l.mapPreviewTitle),
         const SizedBox(height: AppSpacing.xs),
         Text(
           l.mapPreviewSubtitle,

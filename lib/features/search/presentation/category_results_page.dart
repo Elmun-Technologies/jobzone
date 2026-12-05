@@ -24,7 +24,7 @@ final categoryCountsProvider =
                 (e) => (
                   name: e.key,
                   count: e.value,
-                  emoji: nameToEmoji[e.key] ?? '🗂️',
+                  emoji: nameToEmoji[e.key] ?? JobCategory.emojiFor(e.key),
                 ),
               )
               .toList()

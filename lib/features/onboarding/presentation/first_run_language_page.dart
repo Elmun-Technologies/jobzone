@@ -22,9 +22,29 @@ class FirstRunLanguagePage extends ConsumerStatefulWidget {
 }
 
 class _FirstRunLanguagePageState extends ConsumerState<FirstRunLanguagePage> {
-  // Default to Uzbek — the product's first language — until the user picks.
+  // Preselect the phone's language when we speak it (many phones in
+  // Uzbekistan run in Russian), otherwise Uzbek, the product's first language.
   late String _selected =
-      ref.read(localeControllerProvider)?.languageCode ?? 'uz';
+      ref.read(localeControllerProvider)?.languageCode ?? _deviceDefault();
+
+  static String _deviceDefault() {
+    final device =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    return device == 'ru' ? 'ru' : 'uz';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // With no saved locale the app renders in the device language, so an
+    // English phone saw this screen in English with "O'zbekcha" ticked.
+    // Preview the preselected language from the first frame instead.
+    if (ref.read(localeControllerProvider) == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _select(_selected);
+      });
+    }
+  }
 
   void _select(String code) {
     setState(() => _selected = code);

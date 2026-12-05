@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 /// Type scale. Colors are applied later in `app_theme.dart` via
-/// `textTheme.apply(...)`. The Yolla brand face is Archivo, bundled as static
-/// weights (see pubspec `fonts:`) so it renders offline and in tests. Archivo
-/// is Latin; Cyrillic (ru) falls back to the platform font automatically, so
-/// no glyphs are ever missing.
+/// `textTheme.apply(...)`. The UI face is Manrope, bundled as static weights
+/// (see pubspec `fonts:`) so it renders offline and in tests, and it covers
+/// Latin and Cyrillic, so uz, ru and en all render in the brand face.
+/// Archivo is kept for the "yollla" wordmark only.
 abstract final class AppTypography {
-  static const String fontFamily = 'Archivo';
+  static const String fontFamily = 'Manrope';
+
+  /// The wordmark face (Archivo 900), Latin-only by design.
+  static const String logoFontFamily = 'Archivo';
 
   static const TextTheme textTheme = TextTheme(
     displayLarge: TextStyle(

@@ -74,7 +74,10 @@ class JobCard extends ConsumerWidget {
     final meta = <String>[
       if (job.locationText.isNotEmpty) job.locationText,
       ?jobTypeLabel(context, job.jobType),
-      ?workingModelLabel(context, job.workingModel),
+      // On-site is the blue-collar default — only a remote/hybrid model is
+      // worth a slot in the one-line meta (the web card does the same).
+      if (job.workingModel != 'onsite')
+        ?workingModelLabel(context, job.workingModel),
       ?experienceLabel(context, job.experienceLevel),
     ];
 
