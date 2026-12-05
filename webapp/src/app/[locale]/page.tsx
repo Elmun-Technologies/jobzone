@@ -218,7 +218,7 @@ export default async function HomePage({
                   nearMeCta: tm("nearMe"),
                   youAreHere: tm("youAreHere"),
                   pinHint: t("mapLead"),
-                  cityLabel: "TOSHKENT",
+                  cityLabel: (cities[0] ?? "Toshkent").toUpperCase(),
                   negotiable: tj("negotiable"),
                   zoomIn: t("map.zoomIn"),
                   zoomOut: t("map.zoomOut"),

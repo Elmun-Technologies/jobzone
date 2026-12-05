@@ -13,8 +13,9 @@
 //   ANTHROPIC_API_KEY  — enables real Claude drafting (else templates)
 //   EDGE_SHARED_SECRET — gates the endpoint (x-edge-secret header)
 
-import { corsHeaders, json } from "../_shared/cors.ts";
+import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
+import { checkRateLimit } from "../_shared/rate-limit.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 // Currently issued Anthropic model id. `claude-opus-4-8` was a placeholder
@@ -274,34 +275,52 @@ async function claudeMatch(input: Record<string, unknown>) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsFor(req) });
   }
   // Require either a signed-in Supabase user JWT (mobile/web client) or the
   // server-to-server EDGE_SHARED_SECRET. Bare anon keys are rejected.
   const denied = await requireUserOrEdgeSecret(req);
   if (denied) return denied;
+  const authTail = req.headers.get("authorization")?.slice(-24) ?? "";
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
+  const rl = checkRateLimit(`ai:${authTail || ip}`, 20, 60);
+  if (!rl.allowed) {
+    return json(
+      { ok: false, error: "rate_limited", retryAfter: rl.retryAfter },
+      429,
+      req,
+    );
+  }
   const body = await req.json().catch(() => ({}));
-  if (body?.action === "rank") return json({ ok: true, ...rank(body) });
+  if (body?.action === "rank") return json({ ok: true, ...rank(body) }, 200, req);
 
   if (body?.action === "match") {
     if (ANTHROPIC_API_KEY) {
       try {
-        return json({ ok: true, source: "claude", ...(await claudeMatch(body)) });
+        return json(
+          { ok: true, source: "claude", ...(await claudeMatch(body)) },
+          200,
+          req,
+        );
       } catch (e) {
         console.error("claudeMatch failed, using rule-based:", e);
       }
     }
-    return json({ ok: true, source: "rule", ...matchScore(body) });
+    return json({ ok: true, source: "rule", ...matchScore(body) }, 200, req);
   }
 
   // draft — real Claude when a key is present, templates otherwise. Any API
   // error falls back to the template so the button never dead-ends.
   if (ANTHROPIC_API_KEY) {
     try {
-      return json({ ok: true, source: "claude", ...(await claudeDraft(body)) });
+      return json(
+        { ok: true, source: "claude", ...(await claudeDraft(body)) },
+        200,
+        req,
+      );
     } catch (e) {
       console.error("claudeDraft failed, using template:", e);
     }
   }
-  return json({ ok: true, source: "template", ...templateDraft(body) });
+  return json({ ok: true, source: "template", ...templateDraft(body) }, 200, req);
 });
