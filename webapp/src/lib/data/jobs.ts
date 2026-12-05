@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
+import { openCities } from "./feed-aggregates";
 import { toJob } from "./mappers";
 import { hasSupabase } from "./supabase-env";
 import type { Job, JobQuery } from "./types";
@@ -262,19 +263,9 @@ export async function getPublicJobCount(query: JobQuery = {}): Promise<number> {
 // so it stops scanning up to `limit` open-job rows on every request.
 const _getCities = unstable_cache(
   async (limit: number): Promise<string[]> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from("job_feed")
-      .select("city")
-      .eq("status", "open")
-      .not("city", "is", null)
-      .limit(limit);
-    if (error) throw error;
-    const set = new Set<string>();
-    for (const row of data ?? []) {
-      const c = (row as { city: unknown }).city;
-      if (typeof c === "string" && c.trim()) set.add(c.trim());
-    }
+    // Grouped in Postgres (0099): scanning rows stopped at the first 1000
+    // open vacancies, so cities further down the feed never made the list.
+    const set = new Set(await openCities(createPublicClient(), limit));
     return [...set].sort((a, b) => a.localeCompare(b));
   },
   ["cities"],
