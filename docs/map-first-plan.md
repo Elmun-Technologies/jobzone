@@ -103,16 +103,16 @@ To'lov infratuzilmasi bor, lekin to'xtatilgan (`listing_payment_required`,
 
 ## 6. Bosqichlar
 
-| # | Ish | Server kerakmi |
-|---|---|---|
-| 1 | Uy nuqtasi (mobil + veb), bazaga yaxlitlangan yozuv | Yo'q (ustun bor) |
-| 2 | Kartalarda masofa + rang, vakansiyada «Yo'lni ko'rish» | Yo'q |
-| 3 | Radius + «Eng yaqin» saralash (qidiruv, xarita) | Yo'q (bbox) |
-| 4 | «Siz uchun» aylanuvchi lenta | Yo'q |
-| 5 | Xarita: tablar, chiplar, animatsiyalar | Yo'q |
-| 6 | Signallarni serverga yig'ish, PostGIS radius RPC | Ha |
-| 7 | Shaxs sifatida «kunlik ish» joylash | Ha |
-| 8 | Plus / Pro (entitlements, to'lov) | Ha + merchant |
+| # | Ish | Server kerakmi | Holat |
+|---|---|---|---|
+| 1 | Uy nuqtasi (mobil + veb), bazaga yaxlitlangan yozuv | Yo'q (ustun bor) | Tayyor |
+| 2 | Kartalarda masofa + rang, vakansiyada «Yo'lni ko'rish» | Yo'q | Tayyor |
+| 3 | Radius + «Eng yaqin» saralash (qidiruv, xarita) | Yo'q (bbox) | Tayyor |
+| 4 | «Siz uchun» aylanuvchi lenta | Yo'q | Tayyor |
+| 5 | Xarita: tablar, ixcham kartalar, pin↔karta, veb xaritada uy | Yo'q | Tayyor |
+| 6 | Signallarni serverga yig'ish, PostGIS radius RPC | Ha | Kutilmoqda |
+| 7 | Shaxs sifatida «kunlik ish» joylash | Ha | Kutilmoqda |
+| 8 | Plus / Pro (entitlements, to'lov) | Ha + merchant | Kutilmoqda |
 
 ## 7. Sifat
 

@@ -297,7 +297,13 @@ runbook (`docs/go-live-checklist.md`), the Telegram channel network (web
 `/telegram` + app screen), free posting (0100), and "why we ask" guidance
 across both cabinets: post-form hints, employer getting-started card, status
 legends (vacancies and applications), the seeker's what-is-left checklist and
-the applicant ↔ requirements match (`requirement-match.ts` / its Dart twin).
+the applicant ↔ requirements match (`requirement-match.ts` / its Dart twin), and the
+**commute-first map** (`docs/map-first-plan.md`): a seeker's home point
+(exact point local-only; a ~500 m coarse copy on `profiles.lat/lng`),
+distance-from-home on every card, 2/5/10/20 km radius + "nearest" sort,
+Yandex public-transport route links, and the personal rotating
+**"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
+`webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side): `supabase db push` (→0084),
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
