@@ -22,4 +22,7 @@ abstract final class CacheKeys {
   static const String bookmarks = 'pref_bookmarks';
   static const String dismissedJobs = 'pref_dismissed_jobs';
   static const String recentSearches = 'pref_recent_searches';
+  static const String homePoint = 'pref_home_point';
+  static const String interestSignals = 'pref_interest_signals';
+  static const String feedVisits = 'pref_feed_visits';
 }

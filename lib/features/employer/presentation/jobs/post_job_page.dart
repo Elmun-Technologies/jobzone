@@ -11,6 +11,7 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../app/router/routes.dart';
 import '../../../../shared/enums/enums.dart';
+import '../../../../shared/widgets/jz_map/jz_location_picker.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../jobs/data/categories_repository.dart';
 import '../../../jobs/domain/job.dart';
@@ -22,7 +23,6 @@ import '../../data/ai_content_repository.dart';
 import '../../data/employer_jobs_repository.dart';
 import '../../domain/publish_gate.dart';
 import 'listing_payment_page.dart';
-import 'widgets/job_location_picker.dart';
 
 /// Create or edit a job posting. Pass [job] (via the edit route's `extra`) to
 /// prefill the form for editing; omit it to create a new posting.
@@ -168,7 +168,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
   Future<void> _pickLocation() async {
     final picked = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
-        builder: (_) => JobLocationPicker(
+        builder: (_) => JzLocationPicker(
           initial: _lat != null && _lng != null ? LatLng(_lat!, _lng!) : null,
         ),
       ),

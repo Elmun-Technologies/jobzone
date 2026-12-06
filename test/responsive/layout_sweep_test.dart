@@ -108,7 +108,13 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      SharedPreferences.setMockInitialValues({CacheKeys.locale: locale});
+      // Large text also runs with a home point set, so the commute badges,
+      // the route strip and the radius chips are swept in their widest
+      // state; normal text keeps the "set your home" prompts.
+      SharedPreferences.setMockInitialValues({
+        CacheKeys.locale: locale,
+        if (scale > 1) CacheKeys.homePoint: '|41.2995,69.2401',
+      });
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],

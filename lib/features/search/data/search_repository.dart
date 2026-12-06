@@ -3,9 +3,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
+import '../../commute/application/home_point_controller.dart';
 import '../../jobs/application/dismissed_controller.dart';
 import '../../jobs/data/mock_jobs.dart';
 import '../../jobs/domain/job.dart';
+import '../domain/commute_filter.dart';
 import '../domain/search_filters.dart';
 
 /// Runs job search against the `job_feed` view (Postgres) when Supabase is
@@ -32,6 +34,32 @@ class SearchRepository {
   /// never drift from the results it promises.
   Future<int> count(SearchFilters filters) async {
     if (!Env.hasSupabase) return _filterMock(filters).length;
+    final home = _ref.read(homePointProvider);
+    if (filters.radiusKm != null && home != null) {
+      // The box over-counts its corners, so a radius count reads the
+      // candidates' coordinates (no other columns) and measures exactly —
+      // the preview must equal what "show" then lists.
+      final rows = await (await _applyFilters(
+        _ref
+            .read(supabaseClientProvider)
+            .from('job_feed')
+            .select('id, lat, lng')
+            .eq('status', 'open'),
+        filters,
+      )).limit(1000);
+      final r = filters.radiusKm!.toDouble();
+      return rows
+          .where(
+            (m) =>
+                (home.kmTo(
+                      (m['lat'] as num?)?.toDouble(),
+                      (m['lng'] as num?)?.toDouble(),
+                    ) ??
+                    double.infinity) <=
+                r,
+          )
+          .length;
+    }
     final q = await _applyFilters(
       _ref
           .read(supabaseClientProvider)
@@ -54,16 +82,20 @@ class SearchRepository {
     );
 
     final orderCol = switch (f.sort) {
-      SearchSort.newest => 'posted_at',
+      SearchSort.newest || SearchSort.nearest => 'posted_at',
       SearchSort.salaryHigh => 'salary_max',
       SearchSort.salaryLow => 'salary_min',
     };
+    // Distance-shaped reads take a larger pool: the box already bounds them,
+    // and the exact pass below may drop the box's corners.
+    final byDistance = commuteBox(f, _ref.read(homePointProvider)) != null;
     final rows = await q
         // Active paid promotions float to the top, then the chosen sort.
         .order('boost_active', ascending: false)
         .order(orderCol, ascending: f.sort == SearchSort.salaryLow)
-        .limit(60);
-    return rows.map<Job>((r) => Job.fromMap(r)).toList();
+        .limit(byDistance ? 200 : 60);
+    final jobs = rows.map<Job>((r) => Job.fromMap(r)).toList();
+    return applyCommute(jobs, f, _ref.read(homePointProvider));
   }
 
   /// Applies the free-text + facet filters shared by [search] and [count] to a
@@ -140,6 +172,16 @@ class SearchRepository {
         Duration(days: f.postedWithin!),
       );
       q = q.gte('posted_at', cutoff.toIso8601String());
+    }
+    // Radius / nearest: a lat/lng box around home (also drops pinless jobs,
+    // whose distance would be a guess); the exact cut happens client-side.
+    final box = commuteBox(f, _ref.read(homePointProvider));
+    if (box != null) {
+      q = q
+          .gte('lat', box.minLat)
+          .lte('lat', box.maxLat)
+          .gte('lng', box.minLng)
+          .lte('lng', box.maxLng);
     }
     return q;
   }
@@ -220,8 +262,10 @@ class SearchRepository {
         list.sort((a, b) => (b.salaryMax ?? 0).compareTo(a.salaryMax ?? 0));
       case SearchSort.salaryLow:
         list.sort((a, b) => (a.salaryMin ?? 0).compareTo(b.salaryMin ?? 0));
+      case SearchSort.nearest:
+        break; // applyCommute orders by distance below.
     }
-    return list;
+    return applyCommute(list, f, _ref.read(homePointProvider));
   }
 }
 

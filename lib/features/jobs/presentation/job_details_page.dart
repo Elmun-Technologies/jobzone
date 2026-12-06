@@ -14,6 +14,7 @@ import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/report_content_dialog.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../applications/application/applications_controller.dart';
+import '../../commute/presentation/commute_strip.dart';
 import '../../employer/data/ai_content_repository.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
@@ -283,14 +284,22 @@ class _Header extends ConsumerWidget {
                   color: colors.primary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text(
-                  job.locationText,
-                  style: context.text.bodySmall?.copyWith(
-                    color: colors.textSecondary,
+                Flexible(
+                  child: Text(
+                    job.locationText,
+                    textAlign: TextAlign.center,
+                    style: context.text.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
               ],
             ),
+          ],
+          // How far, and how to get there — the commute is the decision.
+          if (job.lat != null && job.lng != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            CommuteStrip(lat: job.lat, lng: job.lng),
           ],
         ],
       ),

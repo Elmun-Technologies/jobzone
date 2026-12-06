@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/applications/application/applications_controller.dart';
 import '../../features/applications/data/applications_repository.dart';
 import '../../features/chat/application/chat_providers.dart';
+import '../../features/commute/application/home_point_controller.dart';
 import '../../features/companies/data/company_follow_repository.dart';
 import '../../features/employer/data/applicants_repository.dart';
 import '../../features/employer/data/company_admin_repository.dart';
@@ -93,4 +94,5 @@ void invalidateAccountScope(WidgetRef ref) {
   ref.invalidate(employerStatsProvider);
   ref.invalidate(walletProvider);
   ref.invalidate(myOrdersProvider);
+  ref.invalidate(homePointProvider);
 }

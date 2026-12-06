@@ -9,6 +9,9 @@ import '../../../localization/l10n_extension.dart';
 import '../../../shared/utils/uz_geo.dart';
 import '../../../shared/widgets/jz_map/jz_map.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../commute/application/home_point_controller.dart';
+import '../../commute/domain/home_point.dart';
+import '../../commute/presentation/commute_badge.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
@@ -84,11 +87,41 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     messenger.clearSnackBars();
   }
 
+  /// Zoom that frames a radius around home on a phone screen.
+  static double _zoomFor(int? km) => switch (km) {
+    null => 12,
+    <= 2 => 14,
+    <= 5 => 13,
+    <= 10 => 12,
+    _ => 11,
+  };
+
+  void _setRadius(int? km) {
+    final ctrl = ref.read(searchControllerProvider.notifier);
+    ctrl.applyFilters(
+      km == null
+          ? ctrl.filters.copyWith(clearRadius: true)
+          : ctrl.filters.copyWith(radiusKm: km),
+    );
+    final home = ref.read(homePointProvider);
+    if (home != null) {
+      _map.moveTo(LatLng(home.lat, home.lng), zoom: _zoomFor(km));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = ref.watch(searchControllerProvider);
     final jobs = results.value ?? const <Job>[];
     final l = context.l10n;
+    final home = ref.watch(homePointProvider);
+    // A newly set home brings the map to it — the seeker just told us where
+    // the search starts.
+    ref.listen(homePointProvider, (prev, next) {
+      if (next != null && prev != next) {
+        _map.moveTo(LatLng(next.lat, next.lng), zoom: 13);
+      }
+    });
 
     return Scaffold(
       body: SafeArea(
@@ -106,6 +139,14 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 children: [
                   const _SearchBar(),
                   const SizedBox(height: AppSpacing.sm),
+                  _RadiusRow(
+                    radiusKm: ref
+                        .read(searchControllerProvider.notifier)
+                        .filters
+                        .radiusKm,
+                    onChanged: _setRadius,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   _MapListToggle(
                     value: _tab,
                     onChanged: (v) => setState(() => _tab = v),
@@ -122,6 +163,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                     initialCenter: _initialCenter,
                     myLocation: _myLocation,
                     markers: [
+                      if (home != null)
+                        JzMapMarker(
+                          id: 'home',
+                          point: LatLng(home.lat, home.lng),
+                          kind: JzMarkerKind.picked,
+                          label: l.homePointChipSet,
+                        ),
                       // Every job gets a pin: exact coords when set, else the
                       // city centroid (jittered) so a pinless posting is never
                       // dropped from the map — matches the web.
@@ -225,7 +273,11 @@ class _MapTab extends StatelessWidget {
           ),
         Positioned(
           right: AppSpacing.lg,
-          bottom: 264,
+          // Just above the carousel, which grows with the text size.
+          bottom:
+              MediaQuery.textScalerOf(context).scale(330) +
+              AppSpacing.lg +
+              AppSpacing.sm,
           child: _NearMeButton(onTap: onMyLocation),
         ),
         Positioned(
@@ -237,7 +289,9 @@ class _MapTab extends StatelessWidget {
             // wrap + the salary/apply row + an applicants-count line. 244 and
             // then 280 still clipped it into "BOTTOM OVERFLOWED" stripes on a
             // narrow phone; and it grows with the user's text size.
-            height: MediaQuery.textScalerOf(context).scale(300),
+            // +30 since cards may lead their meta line with the distance
+            // from home, which can push the meta to one more line.
+            height: MediaQuery.textScalerOf(context).scale(330),
             child: carousel.isEmpty
                 ? const SizedBox.shrink()
                 : ListView.separated(
@@ -554,6 +608,56 @@ class _NearMeButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Joymee-style chip row under the search bar: the home chip, then "within
+/// N km" chips once a home exists. One tap re-runs the search and frames the
+/// radius on the map.
+class _RadiusRow extends ConsumerWidget {
+  const _RadiusRow({required this.radiusKm, required this.onChanged});
+
+  final int? radiusKm;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final colors = context.colors;
+    ref.watch(searchControllerProvider);
+    final hasHome = ref.watch(homePointProvider) != null;
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          const HomePointChip(),
+          if (hasHome)
+            for (final km in kCommuteRadiiKm)
+              Padding(
+                padding: const EdgeInsets.only(left: AppSpacing.sm),
+                child: ChoiceChip(
+                  label: Text(l.radiusWithin('$km')),
+                  selected: radiusKm == km,
+                  showCheckmark: false,
+                  selectedColor: colors.primary,
+                  labelStyle: context.text.labelLarge?.copyWith(
+                    color: radiusKm == km
+                        ? colors.onPrimary
+                        : colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: radiusKm == km ? colors.primary : colors.border,
+                    ),
+                  ),
+                  onSelected: (on) => onChanged(on ? km : null),
+                ),
+              ),
+        ],
       ),
     );
   }

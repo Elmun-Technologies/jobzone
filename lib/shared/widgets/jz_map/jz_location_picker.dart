@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../../../design_system/design_system.dart';
-import '../../../../../localization/l10n_extension.dart';
-import '../../../../../shared/widgets/jz_map/jz_map.dart';
+import '../../../design_system/design_system.dart';
+import '../../../localization/l10n_extension.dart';
+import 'jz_map.dart';
 
-/// Full-screen map picker for a job's work location. Tap the map to drop the
-/// pin; the chosen [LatLng] is returned via `Navigator.pop`. Renders Yandex
-/// (official SDK) on mobile and OpenStreetMap on web (via [JzMapView]).
-class JobLocationPicker extends StatefulWidget {
-  const JobLocationPicker({super.key, this.initial});
+/// Full-screen map picker: tap the map to drop the pin; the chosen [LatLng] is
+/// returned via `Navigator.pop`. Used for a job's work address and for the
+/// seeker's home point. Renders Yandex (official SDK) on mobile and
+/// OpenStreetMap on web (via [JzMapView]).
+class JzLocationPicker extends StatefulWidget {
+  const JzLocationPicker({super.key, this.initial, this.title, this.hint});
 
   final LatLng? initial;
 
+  /// Top-bar title; defaults to the work-address label.
+  final String? title;
+
+  /// Optional one-line explanation under the title.
+  final String? hint;
+
   @override
-  State<JobLocationPicker> createState() => _JobLocationPickerState();
+  State<JzLocationPicker> createState() => _JzLocationPickerState();
 }
 
-class _JobLocationPickerState extends State<JobLocationPicker> {
+class _JzLocationPickerState extends State<JzLocationPicker> {
   static const _tashkent = LatLng(41.3111, 69.2797);
   late LatLng? _picked = widget.initial;
 
@@ -31,8 +38,23 @@ class _JobLocationPickerState extends State<JobLocationPicker> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: l.fieldWorkAddress),
+              child: JzTopBar(title: widget.title ?? l.fieldWorkAddress),
             ),
+            if (widget.hint != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Text(
+                  widget.hint!,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+              ),
             Expanded(
               child: JzMapView(
                 initialCenter: center,

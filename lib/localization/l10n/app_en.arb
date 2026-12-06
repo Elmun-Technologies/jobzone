@@ -1229,5 +1229,43 @@
   },
   "matchNote": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met.",
   "homeTgTitle": "Jobs on Telegram too",
-  "homeTgBody": "Subscribe to your trade's or region's channel and new vacancies come to you."
+  "homeTgBody": "Subscribe to your trade's or region's channel and new vacancies come to you.",
+  "homePointTitle": "Where do you live?",
+  "homePointBody": "We'll show how far every job is from your home — pick one nearby and you won't be late.",
+  "homePointPrivacy": "The exact point stays on this phone. Your profile gets a point rounded to ~500 m, seen only by the owner of a job you applied to.",
+  "homePointUseGps": "I'm at home now",
+  "homePointPickOnMap": "Pick on the map",
+  "homePointPickTitle": "Mark your home",
+  "homePointPickHint": "Tap the map: your home or the nearest stop.",
+  "homePointRemove": "Remove home point",
+  "homePointSaved": "Home point saved",
+  "homePointSavedLocalOnly": "Saved on this phone but not to your profile — check your connection",
+  "homePointChipSet": "Home",
+  "homePointChipUnset": "Set your home",
+  "commuteFromHome": "{distance} from home",
+  "@commuteFromHome": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "commuteBandNear": "Close",
+  "commuteBandMedium": "Medium",
+  "commuteBandFar": "Far",
+  "commuteRouteCta": "Route from home",
+  "commuteRouteHint": "Opens in Yandex Maps by public transport",
+  "commuteStraightLine": "In a straight line",
+  "radiusTitle": "Distance from home",
+  "radiusAny": "Any",
+  "radiusWithin": "within {km} km",
+  "@radiusWithin": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "radiusNeedsHome": "Set your home to search by distance.",
+  "radiusPinnedOnly": "Only vacancies with an exact address on the map."
 }

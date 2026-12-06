@@ -8,6 +8,9 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/enums/enums.dart';
 import '../../../shared/options/option_lists.dart';
+import '../../commute/application/home_point_controller.dart';
+import '../../commute/domain/home_point.dart';
+import '../../commute/presentation/commute_badge.dart';
 import '../../jobs/presentation/util/job_labels.dart';
 import '../../preferences/presentation/widgets/preference_step.dart';
 import '../application/search_controller.dart';
@@ -92,6 +95,17 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                   AppSpacing.lg,
                 ),
                 children: [
+                  // Distance from home leads the sheet: it is the question
+                  // this product exists to answer.
+                  _RadiusSection(
+                    radiusKm: _draft.radiusKm,
+                    onChanged: (km) => setState(
+                      () => _draft = km == null
+                          ? _draft.copyWith(clearRadius: true)
+                          : _draft.copyWith(radiusKm: km),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
                   Text(l.locationLabel, style: _sectionStyle(context)),
                   const SizedBox(height: AppSpacing.sm),
                   DropdownButtonFormField<String>(
@@ -284,6 +298,18 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                             ),
                           ),
                         ),
+                        // Only meaningful once there is a home to measure
+                        // from.
+                        if (ref.watch(homePointProvider) != null)
+                          _Chip(
+                            label: l.sortNearest,
+                            selected: _draft.sort == SearchSort.nearest,
+                            onTap: () => setState(
+                              () => _draft = _draft.copyWith(
+                                sort: SearchSort.nearest,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -477,6 +503,70 @@ class _Chip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Uyimdan masofa": any / 2 / 5 / 10 / 20 km. Without a home point the chips
+/// are replaced by the prompt to set one — a radius around nothing would
+/// silently filter by a guess.
+class _RadiusSection extends ConsumerWidget {
+  const _RadiusSection({required this.radiusKm, required this.onChanged});
+
+  final int? radiusKm;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final colors = context.colors;
+    final hasHome = ref.watch(homePointProvider) != null;
+    final note = context.text.bodySmall?.copyWith(color: colors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.radiusTitle,
+                style: context.text.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const Flexible(child: HomePointChip()),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (!hasHome)
+          Text(l.radiusNeedsHome, style: note)
+        else ...[
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _Chip(
+                  label: l.radiusAny,
+                  selected: radiusKm == null,
+                  onTap: () => onChanged(null),
+                ),
+                for (final km in kCommuteRadiiKm)
+                  _Chip(
+                    label: l.radiusWithin('$km'),
+                    selected: radiusKm == km,
+                    onTap: () => onChanged(km),
+                  ),
+              ],
+            ),
+          ),
+          if (radiusKm != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(l.radiusPinnedOnly, style: note),
+          ],
+        ],
+      ],
     );
   }
 }

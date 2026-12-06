@@ -7,6 +7,8 @@ import '../../../../app/router/routes.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
+import '../../../commute/application/home_point_controller.dart';
+import '../../../commute/presentation/commute_badge.dart';
 import '../../application/bookmarks_controller.dart';
 import '../../application/dismissed_controller.dart';
 import '../../domain/job.dart';
@@ -67,6 +69,8 @@ class JobCard extends ConsumerWidget {
         ref.watch(bookmarksControllerProvider).value?.contains(job.id) ?? false;
     final dismissed =
         ref.watch(dismissedControllerProvider).value?.contains(job.id) ?? false;
+    final hasDistance =
+        ref.watch(homePointProvider)?.kmTo(job.lat, job.lng) != null;
 
     // Location + working conditions collapse into one dotted meta line — the
     // old separate location row + three-chip Wrap could run to two lines and
@@ -239,9 +243,21 @@ class JobCard extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (meta.isNotEmpty) ...[
+                  if (meta.isNotEmpty || hasDistance) ...[
                     const SizedBox(height: AppSpacing.md),
-                    _MetaLine(parts: meta),
+                    // Distance from home leads the meta line: for a commute-
+                    // first seeker it is the first thing to decide on.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hasDistance) ...[
+                          CommuteBadge(lat: job.lat, lng: job.lng),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        if (meta.isNotEmpty)
+                          Expanded(child: _MetaLine(parts: meta)),
+                      ],
+                    ),
                   ],
                   const SizedBox(height: AppSpacing.md),
                   Divider(color: colors.border, height: 1),
