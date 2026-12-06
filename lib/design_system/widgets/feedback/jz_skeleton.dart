@@ -178,9 +178,14 @@ class TileListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A placeholder: on a short screen the extra rows are cropped, not
+    // reported as an overflow.
     return Shimmer(
-      child: Column(
-        children: [for (var i = 0; i < count; i++) const ListTileSkeleton()],
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
+          children: [for (var i = 0; i < count; i++) const ListTileSkeleton()],
+        ),
       ),
     );
   }

@@ -137,7 +137,10 @@ class _JobsScene extends StatelessWidget {
             left: -24,
             child: _Disc(size: 110, alpha: 0.3),
           ),
-          Padding(
+          // The mock cards are an illustration: on a short screen the panel
+          // crops them at its rounded edge instead of overflowing.
+          SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
             padding: const EdgeInsets.all(22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

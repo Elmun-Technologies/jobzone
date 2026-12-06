@@ -17,71 +17,81 @@ class WelcomePage extends StatelessWidget {
     final l = context.l10n;
     final colors = context.colors;
     return Scaffold(
-      body: Column(
-        children: [
-          const Expanded(child: _WelcomeArt()),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              0,
-              AppSpacing.xl,
-              AppSpacing.lg,
+      body: JzFillViewport(
+        child: Column(
+          children: [
+            // The art takes what the copy leaves, but never less than this —
+            // on a small phone with large text the page scrolls instead.
+            Expanded(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 220),
+                child: const _WelcomeArt(),
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                HighlightText(
-                  l.welcomeTitle,
-                  textAlign: TextAlign.center,
-                  highlightColor: colors.primary,
-                  style: context.text.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l.welcomeSubtitle,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                JzPrimaryButton(
-                  label: l.getStarted,
-                  onPressed: () => context.go(
-                    Env.hasSupabase ? Routes.createAccount : Routes.home,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      l.alreadyHaveAccount,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HighlightText(
+                    l.welcomeTitle,
+                    textAlign: TextAlign.center,
+                    highlightColor: colors.primary,
+                    style: context.text.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    GestureDetector(
-                      onTap: () => context.push(Routes.signIn),
-                      child: Text(
-                        l.signIn,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    l.welcomeSubtitle,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  JzPrimaryButton(
+                    label: l.getStarted,
+                    onPressed: () => context.go(
+                      Env.hasSupabase ? Routes.createAccount : Routes.home,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        l.alreadyHaveAccount,
                         style: context.text.bodyMedium?.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
+                          color: colors.textSecondary,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: AppSpacing.xs),
+                      GestureDetector(
+                        onTap: () => context.push(Routes.signIn),
+                        child: Text(
+                          l.signIn,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

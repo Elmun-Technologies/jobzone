@@ -65,18 +65,29 @@ class ApplicantSortBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            _SortChip(
-              label: l.sortNewest,
-              selected: sort == ApplicantSort.newest,
-              onTap: () => onSort(ApplicantSort.newest),
+            // The sort chips scroll sideways when they and the map link don't
+            // fit one line (a small phone, large text) rather than overflow.
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _SortChip(
+                      label: l.sortNewest,
+                      selected: sort == ApplicantSort.newest,
+                      onTap: () => onSort(ApplicantSort.newest),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _SortChip(
+                      label: l.sortNearest,
+                      selected: sort == ApplicantSort.nearest,
+                      onTap: () => onSort(ApplicantSort.nearest),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            _SortChip(
-              label: l.sortNearest,
-              selected: sort == ApplicantSort.nearest,
-              onTap: () => onSort(ApplicantSort.nearest),
-            ),
-            const Spacer(),
             InkWell(
               onTap: onMap,
               borderRadius: BorderRadius.circular(AppRadius.pill),

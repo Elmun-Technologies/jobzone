@@ -67,12 +67,17 @@ class AuthSocialRow extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Divider(color: colors.border)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Text(
-                label,
-                style: context.text.bodySmall?.copyWith(
-                  color: colors.textSecondary,
+            // Flexible: the uz/ru labels are longer than the en one, and on
+            // a 320px phone or with large text they pushed past the edge.
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
             ),

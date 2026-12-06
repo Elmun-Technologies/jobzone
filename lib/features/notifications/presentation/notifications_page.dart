@@ -132,27 +132,32 @@ class _GroupedList extends ConsumerWidget {
                   ),
                 ),
                 // Only once (first group), and only while unread rows exist.
-                if (i == 0 && hasUnread)
-                  GestureDetector(
-                    onTap: () async {
-                      try {
-                        await ref
-                            .read(notificationsControllerProvider.notifier)
-                            .markAllRead();
-                      } catch (e) {
-                        if (context.mounted) {
-                          showErrorSnack(context, localizedError(context, e));
+                if (i == 0 && hasUnread) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Flexible(
+                    child: GestureDetector(
+                      onTap: () async {
+                        try {
+                          await ref
+                              .read(notificationsControllerProvider.notifier)
+                              .markAllRead();
+                        } catch (e) {
+                          if (context.mounted) {
+                            showErrorSnack(context, localizedError(context, e));
+                          }
                         }
-                      }
-                    },
-                    child: Text(
-                      l.markAllRead,
-                      style: context.text.labelMedium?.copyWith(
-                        color: context.colors.primary,
-                        fontWeight: FontWeight.w600,
+                      },
+                      child: Text(
+                        l.markAllRead,
+                        textAlign: TextAlign.end,
+                        style: context.text.labelMedium?.copyWith(
+                          color: context.colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),

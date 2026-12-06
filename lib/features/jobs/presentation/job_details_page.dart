@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router/routes.dart';
 import '../../../core/config/env.dart';
+import '../../../core/utils/figures.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/report_content_dialog.dart';
@@ -54,31 +55,67 @@ class _JobDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The page starts below the status bar (filled in the header's colour),
+    // so the pinned tab bar never slides under the clock.
+    final topPad = MediaQuery.of(context).padding.top;
+    return ColoredBox(
+      color: context.colors.surfaceVariant,
+      child: Padding(
+        padding: EdgeInsets.only(top: topPad),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: _tabs(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabs(BuildContext context) {
     final l = context.l10n;
+    // The header and the fact cards scroll away with the content and the
+    // tab bar pins: as a fixed Column above an Expanded TabBarView they left
+    // a small phone with large text a few pixels for the tab itself.
     return DefaultTabController(
       length: 3,
       child: Column(
         children: [
-          _Header(job: job),
-          _InfoGrid(job: job),
-          const SizedBox(height: AppSpacing.sm),
-          TabBar(
-            tabs: [
-              Tab(text: l.tabAbout),
-              Tab(text: l.tabCompany),
-              Tab(text: l.tabReviews),
-            ],
-          ),
           Expanded(
-            child: TabBarView(
-              children: [
-                _AboutTab(job: job),
-                _CompanyTab(job: job),
-                CompanyReviewsView(
-                  companyId: job.companyId,
-                  companyName: job.companyName,
+            child: NestedScrollView(
+              headerSliverBuilder: (context, _) => [
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      _Header(job: job),
+                      _InfoGrid(job: job),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                  ),
+                ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _PinnedTabBar(
+                    TabBar(
+                      tabs: [
+                        Tab(text: l.tabAbout),
+                        Tab(text: l.tabCompany),
+                        Tab(text: l.tabReviews),
+                      ],
+                    ),
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                  ),
                 ),
               ],
+              body: TabBarView(
+                children: [
+                  _AboutTab(job: job),
+                  _CompanyTab(job: job),
+                  CompanyReviewsView(
+                    companyId: job.companyId,
+                    companyName: job.companyName,
+                  ),
+                ],
+              ),
             ),
           ),
           // The apply bar rises from the bottom after the content settles —
@@ -92,6 +129,26 @@ class _JobDetail extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Keeps the tab bar on screen once the header has scrolled away.
+class _PinnedTabBar extends SliverPersistentHeaderDelegate {
+  _PinnedTabBar(this.tabBar, {required this.color});
+  final TabBar tabBar;
+  final Color color;
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      ColoredBox(color: color, child: tabBar);
+
+  @override
+  bool shouldRebuild(_PinnedTabBar old) =>
+      old.tabBar != tabBar || old.color != color;
 }
 
 class _Header extends ConsumerWidget {
@@ -250,7 +307,9 @@ class _InfoGrid extends StatelessWidget {
     final l = context.l10n;
     final salary = job.salaryText == null
         ? '—'
-        : '${job.salaryText}${salaryPeriodLabel(context, job.salaryPeriod) != null ? ' ${salaryPeriodLabel(context, job.salaryPeriod)}' : ''}';
+        : keepFiguresTogether(
+            '${job.salaryText}${salaryPeriodLabel(context, job.salaryPeriod) != null ? ' ${salaryPeriodLabel(context, job.salaryPeriod)}' : ''}',
+          );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -368,13 +427,15 @@ class _InfoCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                // Two lines: a salary range cut to "6 000 000 - 8 0…" on a
+                // narrow phone hid the one figure the card is for.
                 Text(
                   value,
                   style: context.text.titleSmall?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w700,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -694,20 +755,35 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: colors.border),
       ),
+      // Prompt on its own line, the button under it: side by side the uz
+      // label pushed the button off a phone-width card.
       child: r == null
-          ? Row(
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Icon(Icons.auto_awesome_rounded, color: colors.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(l.matchPrompt, style: context.text.bodyMedium),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: colors.primary),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l.matchPrompt,
+                        style: context.text.bodyMedium,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.md),
                 FilledButton(
                   onPressed: _loading ? null : _run,
+                  // The theme's buttons are full-width (Size.fromHeight);
+                  // this one is sized to its label. (In the Row it used to
+                  // sit in, that infinite width broke the whole tab.)
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
                     shape: const StadiumBorder(),
+                    minimumSize: const Size(0, 44),
                   ),
                   child: _loading
                       ? const SizedBox(

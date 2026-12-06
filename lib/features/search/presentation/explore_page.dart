@@ -234,10 +234,10 @@ class _MapTab extends StatelessWidget {
           bottom: AppSpacing.lg,
           child: SizedBox(
             // Tall enough for the fullest card — TOP badge + a two-line meta
-            // wrap + the salary/apply row + an applicants-count line — which
-            // runs to ~267px. 244 clipped that into RenderFlex overflow stripes
-            // ("BOTTOM OVERFLOWED"); the extra margin keeps every card clear.
-            height: 280,
+            // wrap + the salary/apply row + an applicants-count line. 244 and
+            // then 280 still clipped it into "BOTTOM OVERFLOWED" stripes on a
+            // narrow phone; and it grows with the user's text size.
+            height: MediaQuery.textScalerOf(context).scale(300),
             child: carousel.isEmpty
                 ? const SizedBox.shrink()
                 : ListView.separated(

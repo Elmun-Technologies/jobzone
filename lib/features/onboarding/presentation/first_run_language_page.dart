@@ -68,7 +68,7 @@ class _FirstRunLanguagePageState extends ConsumerState<FirstRunLanguagePage> {
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: JzFillViewport(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
 import '../../../../core/config/env.dart';
+import '../../../../core/utils/figures.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
@@ -278,21 +279,33 @@ class _MyJobCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Status (and TOP) under the title rather than beside it:
+                // in a row with the menu they squeezed the title to a word
+                // and ran off a small phone in Russian at large text.
                 Expanded(
-                  child: Text(
-                    job.title,
-                    style: context.text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        job.title,
+                        style: context.text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          _StatusChip(status: job.status),
+                          if (job.isBoosted) const JzTopBadge(),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                if (job.isBoosted) ...[
-                  const JzTopBadge(),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-                _StatusChip(status: job.status),
                 PopupMenuButton<String>(
                   onSelected: (v) => switch (v) {
                     'edit' => onEdit(),
@@ -373,15 +386,22 @@ class _MyJobCard extends StatelessWidget {
                     color: colors.textSecondary,
                   ),
                 ),
-                const Spacer(),
-                if (job.salaryText != null)
-                  Text(
-                    job.salaryText!,
-                    style: context.text.titleSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                const SizedBox(width: AppSpacing.md),
+                // Takes the rest of the line and wraps to a second one: a
+                // full range beside the count ran off a small phone.
+                Expanded(
+                  child: job.salaryText == null
+                      ? const SizedBox.shrink()
+                      : Text(
+                          keepFiguresTogether(job.salaryText!),
+                          textAlign: TextAlign.end,
+                          maxLines: 2,
+                          style: context.text.titleSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
               ],
             ),
           ],

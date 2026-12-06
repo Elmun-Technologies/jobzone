@@ -251,7 +251,18 @@ class JobCard extends ConsumerWidget {
                     children: [
                       Expanded(child: _Salary(job: job)),
                       const SizedBox(width: AppSpacing.sm),
-                      QuickApplyButton(job: job, pill: true),
+                      // Capped and scaled down only past the cap: with large
+                      // text on a narrow card the pill alone was wider than
+                      // the row. Normal sizes are untouched (the pill is
+                      // ~120px), and the salary always keeps the rest.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: QuickApplyButton(job: job, pill: true),
+                        ),
+                      ),
                     ],
                   ),
                   if (job.applicantsCount > 0) ...[

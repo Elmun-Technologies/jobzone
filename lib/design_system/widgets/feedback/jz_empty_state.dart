@@ -23,44 +23,48 @@ class JzEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Scrolls when the space is shorter than the message (a small phone,
+    // large text, or a short pane under a header) instead of overflowing.
     return Center(
-      child: JzFadeSlideIn(
-        dy: 14,
-        scaleFrom: 0.96,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: colors.chipBackground,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 36, color: colors.primary),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                title,
-                style: context.text.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              if (message != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  message!,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: colors.textSecondary,
+      child: SingleChildScrollView(
+        child: JzFadeSlideIn(
+          dy: 14,
+          scaleFrom: 0.96,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: colors.chipBackground,
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(icon, size: 36, color: colors.primary),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  title,
+                  style: context.text.titleMedium,
                   textAlign: TextAlign.center,
                 ),
+                if (message != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    message!,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                if (action != null) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  action!,
+                ],
               ],
-              if (action != null) ...[
-                const SizedBox(height: AppSpacing.xl),
-                action!,
-              ],
-            ],
+            ),
           ),
         ),
       ),

@@ -194,8 +194,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 label: Text(l.continueWithPhone),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Wrap: "Akkauntingiz yo'qmi? Ro'yxatdan o'tish" is wider than
+              // a small phone; the link drops to the next line instead of
+              // running off the screen.
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     l.dontHaveAccount,

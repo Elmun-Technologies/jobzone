@@ -209,22 +209,26 @@ class _Fact extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: colors.primary),
         const SizedBox(width: AppSpacing.xs),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: context.text.labelSmall?.copyWith(
-                color: colors.textSecondary,
+        // Flexible: inside the Wrap a long pay range has to wrap within the
+        // card's width instead of running past it.
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: context.text.labelSmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
-            ),
-            Text(
-              value,
-              style: context.text.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              Text(
+                value,
+                style: context.text.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

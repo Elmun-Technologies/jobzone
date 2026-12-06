@@ -132,11 +132,18 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      // Flexible: four tick labels at large text on a 320px
+                      // phone are wider than the slider; each may shrink.
                       for (final k in const [0, 10, 20, 30])
-                        Text(
-                          k == 30 ? '30 mln+' : '$k mln',
-                          style: context.text.labelSmall?.copyWith(
-                            color: colors.textSecondary,
+                        Flexible(
+                          child: Text(
+                            k == 30 ? '30 mln+' : '$k mln',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.fade,
+                            style: context.text.labelSmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
                     ],

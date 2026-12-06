@@ -184,8 +184,9 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                 label: Text(l.continueWithPhone),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     l.alreadyHaveAccount,
