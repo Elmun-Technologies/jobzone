@@ -12,6 +12,7 @@ import { getWallet } from "@/lib/data/wallet";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 
 export async function generateMetadata({
   params,
@@ -49,6 +50,11 @@ export default async function PromoteJobPage({
 
   const company = await getMyCompany();
   if (!company) redirect(`/${locale}/employer/onboarding`);
+  // Posting is free (0100): there is no tier to buy, so the way to reach
+  // more people is sharing the vacancy.
+  if (!(await isListingPaymentRequired())) {
+    redirect(`/${locale}/employer/jobs/${id}/share`);
+  }
 
   const [t, job, wallet] = await Promise.all([
     getTranslations("promote"),

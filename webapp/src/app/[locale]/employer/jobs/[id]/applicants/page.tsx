@@ -83,12 +83,12 @@ export default async function JobApplicantsPage({
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link
-                href={`/employer/jobs/${id}/promote`}
+                href={`/employer/jobs/${id}/share`}
                 className={cn(
                   buttonVariants({ variant: "primary", size: "sm" }),
                 )}
               >
-                {t("promote")}
+                {t("promoteShare")}
               </Link>
               <Link
                 href={`/jobs/${id}`}

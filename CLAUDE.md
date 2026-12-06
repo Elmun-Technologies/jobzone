@@ -34,7 +34,8 @@ lib/            Flutter app (feature-first: data / domain / presentation per fea
   shared/       DB-mirrored enums (wire/fromWire), app flags, shared widgets
   features/     auth · onboarding · preferences · permissions · home · jobs ·
                 search · applications · profile · companies · reviews · chat ·
-                notifications · calls · account · employer · monetization · splash
+                notifications · calls · account · employer · monetization · splash ·
+                channels (Telegram network screen, /account/telegram)
 webapp/         Next.js 16 web client (see webapp/CLAUDE.md → AGENTS.md note)
   src/app/[locale]/   App Router pages (uz default / ru / en via next-intl)
   src/lib/data/       server-only Supabase readers (job_feed etc.)
@@ -284,7 +285,11 @@ call the same RPC), one-tap apply from any job card (web + mobile), a seeker's
 "archive" control over their browse feed, a map-first mobile Home on the
 **official Yandex MapKit SDK**, **Firebase push wired**, the **web admin panel**
 (moderation/finance/categories/broadcast/audit/settings), and the go-live
-runbook (`docs/go-live-checklist.md`).
+runbook (`docs/go-live-checklist.md`), the Telegram channel network (web
+`/telegram` + app screen), free posting (0100), and "why we ask" guidance
+across both cabinets: post-form hints, employer getting-started card, status
+legends (vacancies and applications), the seeker's what-is-left checklist and
+the applicant ↔ requirements match (`requirement-match.ts` / its Dart twin).
 
 **Go-live is ops, not code** (user's side): `supabase db push` (→0084),
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,

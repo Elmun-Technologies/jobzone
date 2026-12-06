@@ -10,6 +10,7 @@ import { StatusLegend } from "@/components/employer/status-legend";
 import { EmptyState } from "@/components/ui/states";
 import { JobStatusForm } from "@/components/employer/job-status-form";
 import { getMyCompany, getMyJobs } from "@/lib/data/employer";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
@@ -53,6 +54,9 @@ export default async function MyJobsPage({
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
   const t = await getTranslations("employer");
+  // Tier upgrades exist only while listings are paid (0100); otherwise the
+  // promote links would lead to a page with nothing to buy.
+  const paidListings = await isListingPaymentRequired();
   const jobs = await getMyJobs(company.id);
 
   const banner = promoted
@@ -100,14 +104,16 @@ export default async function MyJobsPage({
               >
                 {t("promoteShare")}
               </Link>
-              <Link
-                href={`/employer/jobs/${justPublishedJobId}/promote`}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                )}
-              >
-                {t("promoteThisJob")}
-              </Link>
+              {paidListings ? (
+                <Link
+                  href={`/employer/jobs/${justPublishedJobId}/promote`}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                  )}
+                >
+                  {t("promoteThisJob")}
+                </Link>
+              ) : null}
               <Link
                 href={`/jobs/${justPublishedJobId}`}
                 className={cn(
@@ -211,7 +217,7 @@ export default async function MyJobsPage({
                         {t("promoteShare")}
                       </Link>
                     ) : null}
-                    {job.status === "open" ? (
+                    {paidListings && job.status === "open" ? (
                       <Link
                         href={`/employer/jobs/${job.id}/promote`}
                         className={cn(actionBtn, "text-foreground")}

@@ -33,6 +33,7 @@ void main() {
     'companyGalleryProvider',
     'companyReviewsProvider',
     'promotionProductsProvider',
+    'telegramChannelsProvider', // the public channel list
     'searchControllerProvider', // the query being typed
     // Device-local search history in SharedPreferences, like a browser's.
     // Invalidating wouldn't clear it anyway — it rebuilds from the same prefs.

@@ -88,6 +88,7 @@ void invalidateAccountScope(WidgetRef ref) {
   // account is their recruiter — so it is per-account data despite the key.
   ref.invalidate(applicantCertificationsProvider);
   ref.invalidate(applicantExperiencesProvider);
+  ref.invalidate(applicantMatchProvider);
   ref.invalidate(applicantEducationsProvider);
   ref.invalidate(employerStatsProvider);
   ref.invalidate(walletProvider);
