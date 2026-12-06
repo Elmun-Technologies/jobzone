@@ -1102,5 +1102,44 @@
   "tgChSafetyTitle": "Beware of fake channels",
   "tgChSafety1": "The official channels are the ones listed here and on our site.",
   "tgChSafety2": "Yollla never asks job seekers for money.",
-  "tgChSafety3": "If a post asks for money up front, report it from the vacancy page."
+  "tgChSafety3": "If a post asks for money up front, report it from the vacancy page.",
+  "empStartTitle": "Getting started",
+  "empStartProgress": "{done} / {total}",
+  "@empStartProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "empStartCompany": "Company created",
+  "empStartLogo": "Add a logo",
+  "empStartLogoWhy": "The logo appears on every vacancy card and on the company page.",
+  "empStartAbout": "Describe the company",
+  "empStartAboutWhy": "Before applying, a seeker reads the company page to see who they would work for.",
+  "empStartPost": "Post your first vacancy",
+  "empStartPostWhy": "Free. It appears in the app, on the site and in the Telegram channels.",
+  "jobBlocked": "Blocked",
+  "jobStatusLegendTitle": "What do the statuses mean?",
+  "jobStatusHelpOpen": "Visible in the app and on the site, and sent to the matching Telegram channels. Applications are open.",
+  "jobStatusHelpDraft": "Only you can see it. It is not published until you press Publish; if a time is set, it goes live at that time.",
+  "jobStatusHelpClosed": "Hidden from seekers and closed to new applications. Received applications are kept and waiting candidates are notified. You can reopen it.",
+  "jobStatusHelpBlocked": "Hidden by a moderator — seekers can't see it and you can't change it.",
+  "postWhyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
+  "postWhyRequirements": "Listing requirements lets candidates who don't fit filter themselves out before applying.",
+  "postWhySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
+  "postWhyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
+  "postWhyAbout": "Duties, conditions and skills answer the questions candidates would otherwise ask you one by one.",
+  "postWhyScreening": "A candidate answers these when applying, so you see the answers before you call.",
+  "postWhyResponses": "Choose how a candidate reaches you. Applications through Yollla land in your Applicants section.",
+  "postReachTitle": "Where the vacancy appears",
+  "postReachApp": "In the app and on the site — under its trade and on the map",
+  "postReachMain": "Telegram: the main channel",
+  "postReachTrade": "Telegram: its trade's channel",
+  "postReachRegion": "Telegram: its region's channel",
+  "postReachHint": "Where a channel is connected, the bot posts the vacancy there by itself. Free.",
+  "postReachChannels": "See the channels"
 }

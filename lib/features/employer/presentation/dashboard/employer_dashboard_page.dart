@@ -10,6 +10,7 @@ import '../../data/company_admin_repository.dart';
 import '../../data/employer_stats_provider.dart';
 import '../../domain/employer_stats.dart';
 import '../applicants/widgets/applicant_card.dart';
+import 'getting_started_card.dart';
 
 /// Employer home: a greeting, hiring stat cards and recent applicants.
 class EmployerDashboardPage extends ConsumerWidget {
@@ -74,12 +75,25 @@ class EmployerDashboardPage extends ConsumerWidget {
                   onRetry: () => ref.invalidate(employerStatsProvider),
                 ),
                 data: (s) {
+                  final showStart =
+                      company != null &&
+                      !GettingStartedCard.isComplete(
+                        company,
+                        hasPublished: s.publishedJobs > 0,
+                      );
                   final rate = s.totalApplicants > 0
                       ? ((s.interviews / s.totalApplicants) * 100)
                             .toStringAsFixed(1)
                       : null;
                   return Column(
                     children: [
+                      if (showStart) ...[
+                        GettingStartedCard(
+                          company: company,
+                          hasPublished: s.publishedJobs > 0,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       _StatGrid(stats: s),
                       const SizedBox(height: AppSpacing.md),
                       Container(

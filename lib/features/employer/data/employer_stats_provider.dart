@@ -18,6 +18,7 @@ final employerStatsProvider = FutureProvider<EmployerStats>((ref) async {
   return EmployerStats(
     totalJobs: jobs.length,
     openJobs: jobs.where((j) => j.status == 'open').length,
+    publishedJobs: jobs.where((j) => j.status != 'draft').length,
     totalApplicants: applicants.length,
     newApplicants: countWhere(ApplicationStatus.submitted),
     interviews: countWhere(ApplicationStatus.interview),

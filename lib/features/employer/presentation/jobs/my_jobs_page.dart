@@ -104,8 +104,20 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Center(
-                child: Text(l.navMyJobs, style: context.text.titleLarge),
+              child: Row(
+                children: [
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Center(
+                      child: Text(l.navMyJobs, style: context.text.titleLarge),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.jobStatusLegendTitle,
+                    icon: const Icon(Icons.info_outline_rounded),
+                    onPressed: () => showJobStatusLegend(context),
+                  ),
+                ],
               ),
             ),
             SizedBox(
@@ -308,7 +320,13 @@ class _MyJobCard extends StatelessWidget {
                         value: 'publish',
                         child: Text(l.publishJob),
                       ),
-                    PopupMenuItem(value: 'edit', child: Text(l.jobEditAction)),
+                    // A blocked vacancy is the moderator's call: it can be
+                    // copied into a new one, not edited or closed.
+                    if (job.status != 'blocked')
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(l.jobEditAction),
+                      ),
                     PopupMenuItem(
                       value: 'duplicate',
                       child: Text(l.jobDuplicateAction),
@@ -318,7 +336,7 @@ class _MyJobCard extends StatelessWidget {
                         value: 'reopen',
                         child: Text(l.jobReopenAction),
                       )
-                    else if (job.status != 'draft')
+                    else if (job.status != 'draft' && job.status != 'blocked')
                       PopupMenuItem(
                         value: 'close',
                         child: Text(l.jobCloseAction),
@@ -384,6 +402,8 @@ class _StatusChip extends StatelessWidget {
     final (label, color) = switch (status) {
       'draft' => (l.jobDraft, colors.textSecondary),
       'closed' => (l.jobClosed, const Color(0xFFDB2777)),
+      // Hidden by moderation (0039): never shown as open.
+      'blocked' => (l.jobBlocked, colors.danger),
       _ => (l.jobOpen, const Color(0xFF16A34A)),
     };
     return Container(
@@ -429,4 +449,56 @@ class _Tag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What each vacancy status means, in the order a vacancy moves through
+/// them. Opened from the info button on My jobs.
+Future<void> showJobStatusLegend(BuildContext context) {
+  final l = context.l10n;
+  final colors = context.colors;
+  final rows = [
+    ('open', l.jobStatusHelpOpen),
+    ('draft', l.jobStatusHelpDraft),
+    ('closed', l.jobStatusHelpClosed),
+    ('blocked', l.jobStatusHelpBlocked),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.jobStatusLegendTitle, style: context.text.titleMedium),
+            const SizedBox(height: AppSpacing.md),
+            for (final (status, help) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _StatusChip(status: status),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      help,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
