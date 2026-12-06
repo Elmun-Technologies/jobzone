@@ -18,6 +18,7 @@ import { getCompanyById } from "@/lib/data/companies";
 import { getPublicJobById } from "@/lib/data/jobs";
 import {
   formatDate,
+  keepFiguresTogether,
   locationText,
   salaryText,
   schedulePatternLabel,
@@ -448,8 +449,10 @@ export default async function JobDetailsPage({
       <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="text-muted-foreground text-xs">{t("salary")}</p>
-          <p className="text-foreground truncate font-bold">
-            {salary ?? t("negotiable")}
+          {/* Two lines at most, broken between the ends of a range:
+              "6 000 000 - 8 0…" hid the number the bar is there to show. */}
+          <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
+            {salary ? keepFiguresTogether(salary) : t("negotiable")}
           </p>
         </div>
         {/* The button renders full-width by default; boxed here so the

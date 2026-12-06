@@ -44,7 +44,7 @@ export async function WhereSection({ index }: { index: string }) {
   return (
     <Panel>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-14">
-        <div>
+        <div className="min-w-0">
           <SectionHeading
             index={index}
             eyebrow={t("whereEyebrow")}
@@ -55,7 +55,7 @@ export async function WhereSection({ index }: { index: string }) {
             {options.map(({ key, Icon, href, external }, i) => {
               const inner = (
                 <>
-                  <span className="text-muted-foreground w-6 text-sm">
+                  <span className="text-muted-foreground hidden w-6 text-sm sm:inline">
                     {i + 1}
                   </span>
                   <span className="bg-card flex size-11 shrink-0 items-center justify-center rounded-2xl">
@@ -65,7 +65,9 @@ export async function WhereSection({ index }: { index: string }) {
                     <span className="text-foreground font-semibold">
                       {t(`where${key}`)}
                     </span>
-                    <span className="text-muted-foreground truncate text-sm">
+                    {/* Wraps on phones — cut to a few words the line says
+                        nothing; one line from sm, where it fits. */}
+                    <span className="text-muted-foreground text-sm sm:truncate">
                       {t(`where${key}Body`)}
                     </span>
                   </span>
@@ -77,7 +79,7 @@ export async function WhereSection({ index }: { index: string }) {
                 </>
               );
               const cls =
-                "bg-muted hover:bg-primary/40 flex items-center gap-4 rounded-2xl px-4 py-3 transition-colors";
+                "bg-muted hover:bg-primary/40 flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors sm:gap-4 sm:px-4";
               return (
                 <li key={key}>
                   {external ? (

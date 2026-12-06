@@ -6,7 +6,12 @@ import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
-import { locationText, postedInfo, salaryText } from "@/lib/format";
+import {
+  keepFiguresTogether,
+  locationText,
+  postedInfo,
+  salaryText,
+} from "@/lib/format";
 import { useNow } from "@/lib/use-now";
 
 import { JobCardActions } from "./job-card-actions";
@@ -114,7 +119,7 @@ export function JobCard({
             // Fixed pixel size — one srcset entry is enough; Next still emits
             // width/height so layout doesn't shift on load.
             sizes="52px"
-            className={`ring-border size-13 shrink-0 rounded-2xl object-cover ring-1 ${
+            className={`ring-border size-11 shrink-0 rounded-2xl object-cover ring-1 sm:size-13 ${
               glow
                 ? "ring-primary shadow-[0_0_12px_rgba(199,251,0,0.55)] ring-2"
                 : ""
@@ -122,7 +127,7 @@ export function JobCard({
           />
         ) : (
           <div
-            className={`bg-muted text-foreground flex size-13 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${
+            className={`bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-bold sm:size-13 ${
               glow
                 ? "ring-primary shadow-[0_0_12px_rgba(199,251,0,0.55)] ring-2"
                 : ""
@@ -135,7 +140,10 @@ export function JobCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-start gap-2">
+              {/* flex-wrap: a long title takes the line and the tier badge
+                  drops under it, instead of squeezing the title to one
+                  letter beside the badge on a narrow phone. */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {/* Wrap to two lines instead of truncating — on a phone the
                     single-line ellipsis left 4-6 characters of the title. */}
                 <h3 className="text-foreground line-clamp-2 min-w-0 font-semibold">
@@ -216,13 +224,13 @@ export function JobCard({
               button drops to its own line when both do not fit. */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span
-              className={`whitespace-nowrap ${
+              className={`min-w-0 ${
                 salary
                   ? "text-foreground text-lg font-extrabold tracking-tight sm:text-xl"
                   : "text-muted-foreground text-sm font-semibold"
               }`}
             >
-              {salary ?? t("negotiable")}
+              {salary ? keepFiguresTogether(salary) : t("negotiable")}
             </span>
             <div
               className="shrink-0"

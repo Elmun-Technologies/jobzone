@@ -436,9 +436,15 @@ function ChannelGrid({
                 <Send className="size-5" />
               </span>
               {c.url ? (
-                <span className="text-foreground inline-flex items-center gap-1 text-sm font-semibold">
-                  {join}
-                  <ArrowUpRight className="size-4" />
+                <span className="text-foreground inline-flex min-w-0 items-center gap-1 text-sm font-semibold">
+                  {/* Two columns on a phone leave no room for the word next
+                      to the icon: the arrow alone says it opens elsewhere. */}
+                  <span
+                    className={compact ? "sr-only sm:not-sr-only" : undefined}
+                  >
+                    {join}
+                  </span>
+                  <ArrowUpRight className="size-4 shrink-0" />
                 </span>
               ) : null}
             </div>
@@ -447,7 +453,9 @@ function ChannelGrid({
                 {c.title}
               </p>
               {c.handle ? (
-                <p className="text-muted-foreground mt-1 text-sm">{c.handle}</p>
+                <p className="text-muted-foreground mt-1 text-sm [overflow-wrap:anywhere]">
+                  {c.handle}
+                </p>
               ) : null}
               {!compact ? (
                 <p className="text-muted-foreground mt-3 text-sm">{scope}</p>
@@ -455,9 +463,9 @@ function ChannelGrid({
             </div>
           </>
         );
-        const cls = "bg-muted block h-full rounded-3xl p-5";
+        const cls = "bg-muted block h-full rounded-3xl p-4 sm:p-5";
         return (
-          <li key={c.id}>
+          <li key={c.id} className="min-w-0">
             {c.url ? (
               <a
                 href={c.url}

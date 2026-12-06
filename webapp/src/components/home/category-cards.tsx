@@ -39,14 +39,17 @@ export async function CategoryCards({
         title={t("categoriesLead")}
       />
 
-      <ul className="mt-10 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <ul className="mt-10 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
         {featured.map((c) => {
           const photo = categoryImage(c);
           return (
             <li key={c.id}>
               <Link
                 href={`/ish/${c.slug}`}
-                className="group bg-muted relative isolate flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-3xl p-4 sm:aspect-[4/4.6] sm:p-5"
+                // min-h-min: with overflow-hidden an aspect-ratio box stops
+                // growing for its content, so on a 320px phone a three-line
+                // trade name ran into the arrow and out of the card.
+                className="group bg-muted relative isolate flex aspect-[4/5] min-h-min flex-col justify-between gap-3 overflow-hidden rounded-3xl p-3 min-[400px]:p-4 sm:aspect-[4/4.6] sm:p-5"
               >
                 {photo ? (
                   <>
@@ -76,7 +79,7 @@ export async function CategoryCards({
                 </span>
                 <span className="mt-auto">
                   <span
-                    className={`block text-lg leading-tight font-semibold sm:text-xl ${photo ? "text-white" : "text-foreground"}`}
+                    className={`block text-[15px] leading-tight font-semibold [overflow-wrap:break-word] min-[400px]:text-lg sm:text-xl ${photo ? "text-white" : "text-foreground"}`}
                   >
                     {c.name}
                   </span>

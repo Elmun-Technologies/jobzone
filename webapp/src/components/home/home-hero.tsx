@@ -6,7 +6,7 @@ import { AnimatedSearchInput } from "@/components/ui/animated-search-input";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
-import { groupNumber, salaryText } from "@/lib/format";
+import { groupNumber, keepFiguresTogether, salaryText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** The quick picks under the search — each one a real /jobs filter. */
@@ -54,7 +54,10 @@ export async function HomeHero({
   return (
     <section className="px-2 pt-2 sm:px-4 sm:pt-3">
       <div className="mx-auto grid w-full max-w-7xl gap-2 sm:gap-3 lg:grid-cols-[1.4fr_1fr]">
-        <div className="bg-card flex flex-col rounded-[2rem] p-6 sm:p-10 lg:p-14">
+        {/* min-w-0: a grid item's automatic minimum is its min-content
+            width, and the swipeable chip row below is w-max — without it the
+            whole column (and the page) grows to the row's width on phones. */}
+        <div className="bg-card flex min-w-0 flex-col rounded-[2rem] p-6 sm:p-10 lg:p-14">
           <span className="text-muted-foreground inline-flex w-fit items-center gap-2 text-sm font-medium">
             <span className="relative flex size-2">
               <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
@@ -90,14 +93,16 @@ export async function HomeHero({
                 className="text-foreground placeholder:text-muted-foreground h-12 w-full bg-transparent text-base outline-none"
               />
             </label>
-            <div className="flex items-center gap-2">
+            {/* Below 400px the region and the button stack: side by side
+                the region name was cut to "Barc…". */}
+            <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-center">
               <label className="bg-card flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-4 sm:flex-none">
                 <MapPin className="text-muted-foreground size-4 shrink-0" />
                 <select
                   name="city"
                   defaultValue=""
                   aria-label={t("allRegions")}
-                  className="h-12 w-full max-w-[11rem] min-w-0 truncate bg-transparent pr-3 text-sm outline-none"
+                  className="h-12 w-full min-w-0 truncate bg-transparent pr-3 text-sm outline-none min-[400px]:max-w-[11rem]"
                 >
                   <option value="">{t("allRegions")}</option>
                   {regions.map((c) => (
@@ -156,7 +161,7 @@ export async function HomeHero({
           </dl>
         </div>
 
-        <div className="bg-ink relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-[2rem] p-3 sm:p-4">
+        <div className="bg-ink relative isolate flex min-h-[26rem] min-w-0 flex-col justify-end overflow-hidden rounded-[2rem] p-3 sm:p-4">
           <Image
             src="/images/jobs/chef.webp"
             alt=""
@@ -201,8 +206,10 @@ export async function HomeHero({
                       </span>
                       {/* Phones: the salary under the title, so neither is
                           cut to a few letters. */}
-                      <span className="text-foreground mt-0.5 block truncate text-sm font-bold sm:hidden">
-                        {salary ?? tj("negotiable")}
+                      <span className="text-foreground mt-0.5 block text-sm font-bold sm:hidden">
+                        {salary
+                          ? keepFiguresTogether(salary)
+                          : tj("negotiable")}
                       </span>
                     </span>
                     <span className="text-foreground hidden shrink-0 text-right text-sm font-bold sm:block">

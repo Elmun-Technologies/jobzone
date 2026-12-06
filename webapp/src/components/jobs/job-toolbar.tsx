@@ -58,7 +58,7 @@ export function JobToolbar() {
             type="button"
             onClick={() => update({ q: "" })}
             aria-label={t("clear")}
-            className="text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors"
+            className="text-muted-foreground hover:text-foreground inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors"
           >
             <X className="size-4" />
           </button>
@@ -90,7 +90,7 @@ export function JobToolbar() {
             aria-pressed={view === "list"}
             aria-label={t("viewList")}
             className={cn(
-              "rounded-full p-1.5 transition-colors",
+              "inline-flex size-10 items-center justify-center rounded-full transition-colors",
               view === "list"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground",
@@ -104,7 +104,7 @@ export function JobToolbar() {
             aria-pressed={view === "grid"}
             aria-label={t("viewGrid")}
             className={cn(
-              "rounded-full p-1.5 transition-colors",
+              "inline-flex size-10 items-center justify-center rounded-full transition-colors",
               view === "grid"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground",

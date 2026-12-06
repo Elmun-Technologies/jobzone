@@ -85,7 +85,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="text-foreground flex flex-1 items-center gap-2 text-left font-semibold lg:pointer-events-none"
+          className="text-foreground -my-2 flex flex-1 items-center gap-2 py-2 text-left font-semibold lg:pointer-events-none"
         >
           <SlidersHorizontal className="size-4" />
           {t("filters")}

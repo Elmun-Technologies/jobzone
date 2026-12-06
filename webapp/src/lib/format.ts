@@ -121,6 +121,18 @@ export function postedInfo(
 }
 
 /** Groups an integer with regular spaces for display: 8913 -> "8 913". */
+/**
+ * For display where a long salary may have to wrap: the spaces inside a
+ * number ("7 000 000") and the one before its currency ("000 so'm") become
+ * no-break spaces, so a narrow card breaks the line only between the two
+ * ends of a range, never in the middle of a figure.
+ */
+export function keepFiguresTogether(text: string): string {
+  return text
+    .replace(/(\d) (?=\d)/g, "$1\u00a0")
+    .replace(/(\d) (?=[^\d\s\-–/])/g, "$1\u00a0");
+}
+
 export function groupNumber(n: number): string {
   return Math.round(n)
     .toString()
