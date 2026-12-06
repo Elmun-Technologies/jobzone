@@ -69,7 +69,10 @@ class AuthSocialRow extends ConsumerWidget {
             Expanded(child: Divider(color: colors.border)),
             // Flexible: the uz/ru labels are longer than the en one, and on
             // a 320px phone or with large text they pushed past the edge.
+            // flex 6 against the rules' 1 each: an equal third squeezed the
+            // label into three lines; the rules only need a stub.
             Flexible(
+              flex: 6,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: Text(
