@@ -9,6 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
+import { channelsForJob } from "../_shared/channel-routing.ts";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,25 +71,28 @@ Deno.serve(async (req) => {
     )
     .eq("id", jobId)
     .maybeSingle();
-  if (!job || job.status !== "open" || job.blocked_at || !job.category_id) {
+  if (!job || job.status !== "open" || job.blocked_at) {
     return json({ ok: true, skipped: "job not open" });
   }
 
   const [{ data: category }, { data: company }, { data: channels }] = await Promise.all([
-    supa
-      .from("job_categories")
-      .select("name, banner_url")
-      .eq("id", job.category_id)
-      .maybeSingle(),
+    job.category_id
+      ? supa
+          .from("job_categories")
+          .select("name, banner_url")
+          .eq("id", job.category_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
     supa
       .from("companies")
       .select("name, blocked_at")
       .eq("id", job.company_id)
       .maybeSingle(),
+    // Every active row: the network is a few dozen channels, and the main and
+    // region channels carry no category (0101).
     supa
       .from("telegram_channels")
-      .select("chat_id, region")
-      .eq("category_id", job.category_id)
+      .select("chat_id, category_id, region")
       .eq("is_active", true),
   ]);
 
@@ -96,8 +100,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, skipped: "company blocked" });
   }
 
-  const exact = (channels ?? []).filter((c) => c.region === job.region);
-  const target = exact.length > 0 ? exact : (channels ?? []).filter((c) => c.region === null);
+  const target = channelsForJob(channels ?? [], job);
   if (target.length === 0) {
     return json({ ok: true, skipped: "no channel mapped" });
   }

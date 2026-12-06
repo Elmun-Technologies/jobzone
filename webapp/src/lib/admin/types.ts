@@ -117,7 +117,8 @@ export interface AdminCategoryRow {
 /** category+region -> Telegram channel mapping (0058); region null = catch-all. */
 export interface AdminTelegramChannelRow {
   id: string;
-  categoryId: string;
+  /** null = every trade: the main channel, or a region channel (0101). */
+  categoryId: string | null;
   categoryName: string;
   region: string | null;
   chatId: string;

@@ -27,7 +27,8 @@
     "tabBar": "Asosiy navigatsiya",
     "forEmployers": "Ish beruvchilarga",
     "forSeekers": "Ish izlovchilarga",
-    "mapLong": "Xaritada"
+    "mapLong": "Xaritada",
+    "telegram": "Telegram kanallar"
   },
   "explore": {
     "title": "Ishlar xaritasi",
@@ -667,7 +668,18 @@
     "employerTitle": "Xodim kerakmi? E'lonni bugun joylang.",
     "employerBody": "Vakansiya bir necha daqiqada tayyor bo'ladi va saytda hamda mobil ilovada darhol ko'rinadi. Arizalar, nomzodlar va suhbatlar — bitta panelda.",
     "employerCta": "Vakansiya joylash",
-    "employerHow": "Qanday ishlaydi"
+    "employerHow": "Qanday ishlaydi",
+    "whereEyebrow": "Qayerda qidirasiz",
+    "whereTitle": "Ishni qanday qidirasiz?",
+    "whereLead": "Hammasi bitta akkauntga bogʻlangan: saqlangan ish va arizalar hamma joyda bir xil.",
+    "whereSite": "Saytda qidiraman",
+    "whereSiteBody": "Filtrlar, maosh va jadval boʻyicha",
+    "whereChannels": "Telegram kanallarda",
+    "whereChannelsBody": "Soha va viloyat kanaliga obuna",
+    "whereBot": "Telegram bot orqali",
+    "whereBotBody": "Ariza holati va mos ishlar haqida xabar",
+    "whereMap": "Xaritada",
+    "whereMapBody": "Uyimga yaqin ishlar"
   },
   "homeFaq": {
     "heading": "Ko'p beriladigan savollar",
@@ -1145,5 +1157,78 @@
     "scope_messages": "Yangi xabarlar",
     "scope_application": "Ariza holati",
     "scope_reviews": "Sharhlar"
+  },
+  "telegramPage": {
+    "metaTitle": "Telegram kanallar — vakansiyalar soha va viloyat boʻyicha",
+    "metaDescription": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanal, soha va viloyat kanallari. Obuna boʻling — yangi ish lentangizga tushadi.",
+    "eyebrow": "Telegram kanallar",
+    "title": "Ish Telegramʼda oʻzi keladi.",
+    "lead": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanalga, sohasi va viloyati kanaliga. Kerakli kanalga obuna boʻling — yangi ish lentangizga tushadi.",
+    "joinMain": "Asosiy kanalga qoʻshilish",
+    "openBot": "Botni ochish",
+    "seeChannels": "Kanallarni koʻrish",
+    "waysEyebrow": "Toʻrt yoʻl — bitta akkaunt",
+    "waysTitle": "Ishni qayerda qidirish qulay boʻlsa, oʻsha yerda",
+    "ways": {
+      "site": {
+        "title": "Saytda",
+        "body": "Filtr, xarita va maosh boʻyicha qidiruv. Ariza ikki bosishda.",
+        "cta": "Ishlarni koʻrish"
+      },
+      "channels": {
+        "title": "Telegram kanallarda",
+        "body": "Sohangiz yoki viloyatingiz kanaliga obuna boʻling — yangi eʼlonlar oʻzi keladi.",
+        "cta": "Kanalni tanlash"
+      },
+      "bot": {
+        "title": "Telegram botda",
+        "body": "Akkauntingizni botga ulang — ariza holati va saqlangan qidiruvga mos vakansiyalar Telegramʼga keladi.",
+        "cta": "Botni ochish"
+      },
+      "map": {
+        "title": "Xaritada",
+        "body": "Uyingizga yaqin ishlarni xaritada koʻring va masofani solishtiring.",
+        "cta": "Xaritani ochish"
+      }
+    },
+    "tradesEyebrow": "Soha kanallari",
+    "tradesTitle": "Kasbingiz boʻyicha kanal",
+    "tradesLead": "Har bir kanalga faqat oʻsha sohadagi vakansiyalar chiqadi.",
+    "regionsEyebrow": "Viloyat kanallari",
+    "regionsTitle": "Viloyatingizdagi ishlar",
+    "regionsLead": "Har bir kanalga faqat oʻsha viloyatdagi vakansiyalar chiqadi.",
+    "allTrades": "Barcha sohalar",
+    "allRegions": "Barcha viloyatlar",
+    "join": "Qoʻshilish",
+    "flowEyebrow": "Eʼlon qanday tarqaladi",
+    "flowTitle": "Bitta eʼlon — hamma joyda",
+    "flow": {
+      "s1": {
+        "title": "Ish beruvchi joylaydi",
+        "body": "Vakansiya joylash bepul. Maosh, manzil va jadval majburiy."
+      },
+      "s2": {
+        "title": "Saytda va ilovada",
+        "body": "Eʼlon darhol oʻz sohasi va xaritada chiqadi."
+      },
+      "s3": {
+        "title": "Telegram kanallarda",
+        "body": "Bot uni asosiy, soha va viloyat kanaliga yuboradi."
+      },
+      "s4": {
+        "title": "Siz ariza berasiz",
+        "body": "Postdagi «Ariza qoldirish» tugmasi Yolllaʼdagi vakansiyani ochadi."
+      }
+    },
+    "safetyEyebrow": "Xavfsizlik",
+    "safetyTitle": "Soxta kanallardan ehtiyot boʻling",
+    "safety": {
+      "s1": "Rasmiy kanallar roʻyxati faqat shu sahifada.",
+      "s2": "Ish izlovchidan Yollla hech qachon pul soʻramaydi.",
+      "s3": "Ish uchun oldindan pul soʻragan eʼlon haqida vakansiya sahifasidan xabar bering."
+    },
+    "ctaTitle": "Eʼloningiz saytda, ilovada va Telegramʼda. Bepul.",
+    "ctaBody": "Vakansiyani bir marta joylang — u avtomatik ravishda mos kanallarga chiqadi.",
+    "ctaButton": "Vakansiya joylash — bepul"
   }
 }

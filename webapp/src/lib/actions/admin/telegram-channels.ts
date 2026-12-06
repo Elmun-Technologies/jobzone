@@ -43,7 +43,12 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
   const id = field(formData, "id");
   const categoryId = field(formData, "categoryId");
   const chatId = field(formData, "chatId");
-  if (!UUID_RE.test(categoryId) || !chatId || chatId.length > 120) {
+  // An empty category is "every trade": the main or a region channel (0101).
+  if (
+    (categoryId && !UUID_RE.test(categoryId)) ||
+    !chatId ||
+    chatId.length > 120
+  ) {
     redirect(`${backTo}?notice=err`);
   }
   if (id && !UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
@@ -52,7 +57,7 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
     "admin_upsert_telegram_channel",
     {
       p_id: id || null,
-      p_category_id: categoryId,
+      p_category_id: categoryId || null,
       p_region: field(formData, "region").slice(0, 100) || null,
       p_chat_id: chatId,
       p_title: field(formData, "title").slice(0, 160) || null,
@@ -62,7 +67,9 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
   );
 }
 
-export async function setTelegramChannelActive(formData: FormData): Promise<void> {
+export async function setTelegramChannelActive(
+  formData: FormData,
+): Promise<void> {
   const backTo = backPath(formData);
   const id = field(formData, "id");
   if (!UUID_RE.test(id)) redirect(`${backTo}?notice=err`);

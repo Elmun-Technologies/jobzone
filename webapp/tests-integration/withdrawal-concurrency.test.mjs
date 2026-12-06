@@ -1215,3 +1215,51 @@ test("15. auth.users OTP phone_confirmed_at sync + verified-phone anti-spoofing 
   assert.equal(bc1.rows[0].n, 4);
   assert.ok(bc2.rows[0].n >= 1);
 });
+
+test("0101 telegram network: main and region channels need no category, one per slot, publicly readable", async () => {
+  const cat = "00000000-0000-0000-0000-000000001101";
+  await admin.query(`delete from public.telegram_channels`);
+  await admin.query(
+    `insert into public.job_categories (id, name, slug)
+     values ($1, 'Ombor 0101', 'ombor-0101') on conflict (id) do nothing`,
+    [cat],
+  );
+
+  await admin.query(
+    `insert into public.telegram_channels (category_id, region, chat_id, title) values
+       (null, null, '@yolla_ish', 'Yollla — ish'),
+       (null, 'Samarqand', '@yolla_samarqand', 'Samarqand'),
+       ($1, null, '@yolla_ombor', 'Ombor')`,
+    [cat],
+  );
+
+  await assert.rejects(
+    admin.query(
+      `insert into public.telegram_channels (category_id, region, chat_id)
+       values (null, null, '@second_main')`,
+    ),
+    { code: "23505" },
+  );
+  await assert.rejects(
+    admin.query(
+      `insert into public.telegram_channels (category_id, region, chat_id)
+       values (null, 'Samarqand', '@second_samarqand')`,
+    ),
+    { code: "23505" },
+  );
+  await admin.query(
+    `insert into public.telegram_channels (category_id, region, chat_id)
+     values (null, 'Buxoro', '@yolla_buxoro')`,
+  );
+
+  await beginAnon(a);
+  const visible = await a.query(
+    `select chat_id from public.telegram_channels order by chat_id`,
+  );
+  await a.query("rollback");
+  assert.deepEqual(
+    visible.rows.map((r) => r.chat_id),
+    ["@yolla_buxoro", "@yolla_ish", "@yolla_ombor", "@yolla_samarqand"],
+  );
+  await admin.query(`delete from public.telegram_channels`);
+});

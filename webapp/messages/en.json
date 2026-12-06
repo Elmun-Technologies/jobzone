@@ -27,7 +27,8 @@
     "tabBar": "Primary navigation",
     "forEmployers": "For employers",
     "forSeekers": "For job seekers",
-    "mapLong": "On the map"
+    "mapLong": "On the map",
+    "telegram": "Telegram channels"
   },
   "explore": {
     "title": "Jobs map",
@@ -667,7 +668,18 @@
     "employerTitle": "Hiring? Post your vacancy today.",
     "employerBody": "A vacancy takes minutes and is visible on the website and the mobile app at once. Applications, candidates and chats in one panel.",
     "employerCta": "Post a vacancy",
-    "employerHow": "How it works"
+    "employerHow": "How it works",
+    "whereEyebrow": "Where to look",
+    "whereTitle": "How do you look for work?",
+    "whereLead": "It all ties to one account: saved jobs and applications are the same everywhere.",
+    "whereSite": "I search on the site",
+    "whereSiteBody": "Filters for pay and schedule",
+    "whereChannels": "In Telegram channels",
+    "whereChannelsBody": "Subscribe to a trade or region channel",
+    "whereBot": "Through the Telegram bot",
+    "whereBotBody": "Updates on applications and matching jobs",
+    "whereMap": "On the map",
+    "whereMapBody": "Jobs near my home"
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
@@ -1145,5 +1157,78 @@
     "scope_messages": "New messages",
     "scope_application": "Application status",
     "scope_reviews": "Reviews"
+  },
+  "telegramPage": {
+    "metaTitle": "Telegram channels — vacancies by trade and region",
+    "metaDescription": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, trade channels and region channels. Subscribe and new jobs come to your feed.",
+    "eyebrow": "Telegram channels",
+    "title": "Jobs come to you on Telegram.",
+    "lead": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, its trade channel and its region channel. Subscribe to the one you need and new jobs land in your feed.",
+    "joinMain": "Join the main channel",
+    "openBot": "Open the bot",
+    "seeChannels": "See the channels",
+    "waysEyebrow": "Four ways, one account",
+    "waysTitle": "Look for work wherever suits you",
+    "ways": {
+      "site": {
+        "title": "On the site",
+        "body": "Search by filters, on the map and by pay. Apply in two taps.",
+        "cta": "Browse jobs"
+      },
+      "channels": {
+        "title": "In Telegram channels",
+        "body": "Subscribe to your trade or region channel and new vacancies come to you.",
+        "cta": "Pick a channel"
+      },
+      "bot": {
+        "title": "In the Telegram bot",
+        "body": "Link your account to the bot to get application updates and saved-search matches on Telegram.",
+        "cta": "Open the bot"
+      },
+      "map": {
+        "title": "On the map",
+        "body": "See jobs near your home and compare the distance.",
+        "cta": "Open the map"
+      }
+    },
+    "tradesEyebrow": "Trade channels",
+    "tradesTitle": "A channel for your trade",
+    "tradesLead": "Each channel carries only that trade's vacancies.",
+    "regionsEyebrow": "Region channels",
+    "regionsTitle": "Jobs in your region",
+    "regionsLead": "Each channel carries only that region's vacancies.",
+    "allTrades": "All trades",
+    "allRegions": "All regions",
+    "join": "Join",
+    "flowEyebrow": "How a vacancy spreads",
+    "flowTitle": "One post, everywhere",
+    "flow": {
+      "s1": {
+        "title": "The employer posts it",
+        "body": "Posting is free. Pay, address and schedule are required."
+      },
+      "s2": {
+        "title": "On the site and in the app",
+        "body": "The vacancy appears at once under its trade and on the map."
+      },
+      "s3": {
+        "title": "In the Telegram channels",
+        "body": "The bot sends it to the main, trade and region channels."
+      },
+      "s4": {
+        "title": "You apply",
+        "body": "The post's “Apply” button opens the vacancy on Yollla."
+      }
+    },
+    "safetyEyebrow": "Safety",
+    "safetyTitle": "Watch out for fake channels",
+    "safety": {
+      "s1": "The list of official channels is only on this page.",
+      "s2": "Yollla never asks job seekers for money.",
+      "s3": "If a vacancy asks for money up front, report it from the vacancy page."
+    },
+    "ctaTitle": "Your vacancy on the site, in the app and on Telegram. Free.",
+    "ctaBody": "Post the vacancy once and it goes to the matching channels automatically.",
+    "ctaButton": "Post a vacancy — free"
   }
 }

@@ -55,6 +55,7 @@ export function navModel(
       { href: "/jobs", labelKey: "jobs" },
       { href: "/explore", labelKey: "mapLong" },
       { href: "/companies", labelKey: "companies" },
+      { href: "/telegram", labelKey: "telegram" },
       // The employer side as a plain link, not a segmented toggle next to
       // the logo: the toggle, the nav and three icon toggles in one row was
       // what made the header read as a control panel. Saved jobs live in the

@@ -103,6 +103,11 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/telegram" className={linkClass}>
+                  {tn("telegram")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/employer/jobs/new" className={linkClass}>
                   {tn("postVacancy")}
                 </Link>

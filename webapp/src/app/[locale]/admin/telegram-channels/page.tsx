@@ -56,7 +56,9 @@ export default async function AdminTelegramChannelsPage({
 
       {/* New mapping */}
       <div className="border-border bg-card mb-6 rounded-xl border p-4">
-        <p className="text-foreground mb-3 text-sm font-semibold">{s.newTitle}</p>
+        <p className="text-foreground mb-3 text-sm font-semibold">
+          {s.newTitle}
+        </p>
         <form
           action={upsertTelegramChannel}
           className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:items-end"
@@ -64,7 +66,8 @@ export default async function AdminTelegramChannelsPage({
           <input type="hidden" name="locale" value={locale} />
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.category}</span>
-            <select name="categoryId" required className={inputClass}>
+            <select name="categoryId" defaultValue="" className={inputClass}>
+              <option value="">{s.allCategories}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -128,9 +131,14 @@ export default async function AdminTelegramChannelsPage({
               </tr>
             ) : (
               channels.map((c) => (
-                <tr key={c.id} className="border-border border-b last:border-b-0 align-top">
+                <tr
+                  key={c.id}
+                  className="border-border border-b align-top last:border-b-0"
+                >
                   <td className="px-4 py-3">
-                    <p className="text-foreground font-medium">{c.categoryName}</p>
+                    <p className="text-foreground font-medium">
+                      {c.categoryName || s.allCategories}
+                    </p>
                     {c.title ? (
                       <p className="text-muted-foreground text-xs">{c.title}</p>
                     ) : null}
@@ -140,7 +148,11 @@ export default async function AdminTelegramChannelsPage({
                   <td className="px-4 py-3">
                     <ModerationForm
                       action={setTelegramChannelActive}
-                      fields={{ locale, id: c.id, active: c.isActive ? "0" : "1" }}
+                      fields={{
+                        locale,
+                        id: c.id,
+                        active: c.isActive ? "0" : "1",
+                      }}
                       label={c.isActive ? s.deactivate : s.activate}
                     />
                   </td>

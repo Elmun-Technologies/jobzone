@@ -4,6 +4,7 @@ import { AppsSection } from "@/components/home/apps-section";
 import { CategoryCards } from "@/components/home/category-cards";
 import { EmployerPanel } from "@/components/home/employer-panel";
 import { HomeHero } from "@/components/home/home-hero";
+import { WhereSection } from "@/components/home/where-section";
 import { Panel, SectionHeading } from "@/components/home/section-heading";
 import { WhySection } from "@/components/home/why-section";
 import { LandingMap } from "@/components/landing/landing-map";
@@ -89,6 +90,7 @@ export default async function HomePage({
   const categoriesIndex = hasCategories ? next() : "";
   const recentIndex = recent.length > 0 ? next() : "";
   const mapIndex = next();
+  const whereIndex = next();
   const appsIndex = hasAnyAppLink(appLinks()) ? next() : "";
   const whyIndex = next();
   const employerIndex = next();
@@ -184,6 +186,8 @@ export default async function HomePage({
           />
         </div>
       </Panel>
+
+      <WhereSection index={whereIndex} />
 
       {appsIndex ? <AppsSection index={appsIndex} /> : null}
 
