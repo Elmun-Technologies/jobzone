@@ -6,6 +6,7 @@ import {
   Bookmark,
   Briefcase,
   Building2,
+  ChevronRight,
   FileText,
   LayoutDashboard,
   MessageSquare,
@@ -59,23 +60,37 @@ type Item = {
 
 // How "complete" the seeker's résumé is — the same signals an employer now sees
 // on the applicant page. Drives the progress bar + CTA on the résumé card.
+type ResumeSection =
+  | "basics"
+  | "summary"
+  | "experience"
+  | "education"
+  | "languages"
+  | "salary"
+  | "phone";
+
 function resumeReadiness(r: ResumeDraft): {
   done: number;
   total: number;
   pct: number;
+  missing: ResumeSection[];
 } {
-  const checks = [
-    Boolean(r.fullName && r.positions.length > 0 && (r.city || r.region)),
-    Boolean(r.summary),
-    r.experiences.length > 0 || Boolean(r.experienceLevel),
-    r.educations.length > 0,
-    Object.keys(r.languages).length > 0,
-    Boolean(r.expectedSalary),
-    Boolean(r.phone),
+  const checks: [ResumeSection, boolean][] = [
+    [
+      "basics",
+      Boolean(r.fullName && r.positions.length > 0 && (r.city || r.region)),
+    ],
+    ["summary", Boolean(r.summary)],
+    ["experience", r.experiences.length > 0 || Boolean(r.experienceLevel)],
+    ["education", r.educations.length > 0],
+    ["languages", Object.keys(r.languages).length > 0],
+    ["salary", Boolean(r.expectedSalary)],
+    ["phone", Boolean(r.phone)],
   ];
   const total = checks.length;
-  const done = checks.filter(Boolean).length;
-  return { done, total, pct: Math.round((done / total) * 100) };
+  const missing = checks.filter(([, ok]) => !ok).map(([key]) => key);
+  const done = total - missing.length;
+  return { done, total, pct: Math.round((done / total) * 100), missing };
 }
 
 export default async function AccountPage({
@@ -324,6 +339,37 @@ export default async function AccountPage({
             })}{" "}
             · {trc("seen")}
           </p>
+          {/* Which parts are still empty and why each one is asked, in the
+              order the wizard asks them — so the percentage is never a
+              riddle. */}
+          {readiness.missing.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-foreground text-sm font-semibold">
+                {trc("missingTitle")}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {readiness.missing.map((key) => (
+                  <li key={key}>
+                    <Link
+                      href="/resumes/new"
+                      className="hover:bg-muted flex items-center gap-3 rounded-xl p-2 transition-colors"
+                    >
+                      <span className="border-border size-4 shrink-0 rounded-full border-2" />
+                      <span className="min-w-0 flex-1">
+                        <span className="text-foreground block text-sm font-medium">
+                          {trc(`items.${key}.title`)}
+                        </span>
+                        <span className="text-muted-foreground block text-xs text-pretty">
+                          {trc(`items.${key}.why`)}
+                        </span>
+                      </span>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {/* The photo the résumé wizard cannot ask for: it runs guest-first,
               and Storage only accepts a write from the account that owns the
               path. Here the seeker is signed in, so this is the first moment

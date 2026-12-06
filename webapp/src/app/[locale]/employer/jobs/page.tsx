@@ -6,6 +6,7 @@ import { JobStatusPill } from "@/components/employer/job-status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
 import { Container } from "@/components/ui/container";
+import { StatusLegend } from "@/components/employer/status-legend";
 import { EmptyState } from "@/components/ui/states";
 import { JobStatusForm } from "@/components/employer/job-status-form";
 import { getMyCompany, getMyJobs } from "@/lib/data/employer";
@@ -231,6 +232,7 @@ export default async function MyJobsPage({
           })}
         </ul>
       )}
+      {jobs.length > 0 ? <StatusLegend className="mt-6" /> : null}
     </Container>
   );
 }

@@ -139,7 +139,38 @@
       "photoCta": "Upload photo",
       "photoSaved": "Photo saved",
       "photoFailed": "Could not upload the photo. Try again.",
-      "photoInvalid": "Use a JPG or PNG under 5 MB."
+      "photoInvalid": "Use a JPG or PNG under 5 MB.",
+      "missingTitle": "What is left",
+      "items": {
+        "basics": {
+          "title": "Name, position and city",
+          "why": "Employers search for candidates by these first."
+        },
+        "summary": {
+          "title": "About you",
+          "why": "Two or three sentences: who you are and what you do best."
+        },
+        "experience": {
+          "title": "Experience",
+          "why": "Where you have worked. If you have none, say so — that is an answer too."
+        },
+        "education": {
+          "title": "Education",
+          "why": "Some vacancies ask for a certain education."
+        },
+        "languages": {
+          "title": "Languages",
+          "why": "In many jobs it matters which language you speak."
+        },
+        "salary": {
+          "title": "Expected salary",
+          "why": "Employers see up front what you expect."
+        },
+        "phone": {
+          "title": "Phone",
+          "why": "So an employer can reach you quickly."
+        }
+      }
     }
   },
   "chat": {
@@ -518,7 +549,33 @@
       "confirmingTitle": "Confirming your payment…",
       "confirmingSub": "This can take a few seconds. This page will update automatically."
     },
-    "openCertificate": "Open certificate"
+    "openCertificate": "Open certificate",
+    "statusLegendTitle": "What do the statuses mean?",
+    "statusHelp": {
+      "open": "Visible on the site and in the app, and sent to the matching Telegram channels. Applications are open.",
+      "draft": "Only you can see it. It is not published until you press Publish; if a time is set, it goes live at that time.",
+      "closed": "Hidden from seekers and closed to new applications. Received applications are kept and waiting candidates are notified. You can reopen it.",
+      "blocked": "Hidden by a moderator — seekers can't see it and you can't change it."
+    },
+    "start": {
+      "title": "Getting started",
+      "progress": "{done} / {total}",
+      "company": {
+        "title": "Company created"
+      },
+      "logo": {
+        "title": "Add a logo",
+        "why": "The logo appears on every vacancy card and on the company page."
+      },
+      "about": {
+        "title": "Describe the company",
+        "why": "Before applying, a seeker reads the company page to see who they would work for."
+      },
+      "post": {
+        "title": "Post your first vacancy",
+        "why": "Free. It appears on the site, in the app and in the Telegram channels."
+      }
+    }
   },
   "wallet": {
     "title": "Wallet",

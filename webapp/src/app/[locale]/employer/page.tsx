@@ -8,6 +8,8 @@ import { Container } from "@/components/ui/container";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/states";
 import { EmployerLanding } from "@/components/employer/employer-landing";
+import { GettingStarted } from "@/components/employer/getting-started";
+import { StatusLegend } from "@/components/employer/status-legend";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getMyCompany, getMyJobs, getMyRole } from "@/lib/data/employer";
 import { formatDate } from "@/lib/format";
@@ -101,6 +103,14 @@ export default async function EmployerHomePage({
         </h1>
       </div>
 
+      <GettingStarted
+        state={{
+          hasLogo: Boolean(company.logoUrl),
+          hasAbout: Boolean(company.about?.trim()),
+          hasPublished: jobs.some((j) => j.status !== "draft"),
+        }}
+      />
+
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label={t("statOpenJobs")}
@@ -190,6 +200,7 @@ export default async function EmployerHomePage({
             })}
           </ul>
         )}
+        {recentJobs.length > 0 ? <StatusLegend className="mt-4" /> : null}
       </div>
     </Container>
   );

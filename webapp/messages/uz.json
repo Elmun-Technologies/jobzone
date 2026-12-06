@@ -139,7 +139,38 @@
       "photoCta": "Foto yuklash",
       "photoSaved": "Foto saqlandi",
       "photoFailed": "Fotoni yuklab bo'lmadi. Qayta urinib ko'ring.",
-      "photoInvalid": "JPG yoki PNG, 5 MB gacha bo'lsin."
+      "photoInvalid": "JPG yoki PNG, 5 MB gacha bo'lsin.",
+      "missingTitle": "Nima qoldi",
+      "items": {
+        "basics": {
+          "title": "Ism, lavozim va shahar",
+          "why": "Ish beruvchi nomzodni avvalo shular boʻyicha qidiradi."
+        },
+        "summary": {
+          "title": "Oʻzingiz haqingizda",
+          "why": "Ikki-uch gap: kim ekaningiz va nimani yaxshi qilasiz."
+        },
+        "experience": {
+          "title": "Tajriba",
+          "why": "Qayerda ishlagansiz. Tajriba boʻlmasa, shuni belgilang — bu ham javob."
+        },
+        "education": {
+          "title": "Taʼlim",
+          "why": "Baʼzi vakansiyalar maʼlum taʼlimni soʻraydi."
+        },
+        "languages": {
+          "title": "Tillar",
+          "why": "Koʻp ish joyida qaysi tilda gaplashishingiz muhim."
+        },
+        "salary": {
+          "title": "Kutilayotgan maosh",
+          "why": "Ish beruvchi qancha kutayotganingizni oldindan biladi."
+        },
+        "phone": {
+          "title": "Telefon",
+          "why": "Ish beruvchi siz bilan tez bogʻlanishi uchun."
+        }
+      }
     }
   },
   "chat": {
@@ -518,7 +549,33 @@
       "confirmingTitle": "To‘lovingiz tasdiqlanmoqda…",
       "confirmingSub": "Bu bir necha soniya olishi mumkin. Sahifa avtomatik yangilanadi."
     },
-    "openCertificate": "Sertifikatni ochish"
+    "openCertificate": "Sertifikatni ochish",
+    "statusLegendTitle": "Holatlar nimani bildiradi?",
+    "statusHelp": {
+      "open": "Saytda va ilovada koʻrinadi, mos Telegram kanallariga yuboriladi. Arizalar qabul qilinadi.",
+      "draft": "Faqat sizga koʻrinadi. «Joylash»ni bosmaguningizcha chiqmaydi; vaqt belgilangan boʻlsa, oʻsha vaqtda oʻzi chiqadi.",
+      "closed": "Izlovchilarga koʻrinmaydi, yangi ariza kelmaydi. Kelgan arizalar saqlanadi, kutayotgan nomzodlarga xabar boradi. Qayta ochish mumkin.",
+      "blocked": "Moderator yashirgan — izlovchilarga koʻrinmaydi va uni oʻzgartira olmaysiz."
+    },
+    "start": {
+      "title": "Ishni boshlash",
+      "progress": "{done} / {total}",
+      "company": {
+        "title": "Kompaniya yaratildi"
+      },
+      "logo": {
+        "title": "Logotip qoʻshing",
+        "why": "Logotip har bir eʼlon kartasida va kompaniya sahifasida chiqadi."
+      },
+      "about": {
+        "title": "Kompaniya haqida yozing",
+        "why": "Izlovchi ariza berishdan oldin kim bilan ishlashini kompaniya sahifasida oʻqiydi."
+      },
+      "post": {
+        "title": "Birinchi vakansiyani joylang",
+        "why": "Bepul. Eʼlon saytda, ilovada va Telegram kanallarida chiqadi."
+      }
+    }
   },
   "wallet": {
     "title": "Hamyon",
