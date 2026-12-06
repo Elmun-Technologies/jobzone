@@ -264,18 +264,111 @@ body {
 /* Map job pins (Leaflet divIcons + Yandex template layouts): a gentle lift on
    hover so the tag under the cursor reads as clickable and separates from its
    neighbours. Transform only — the tag's shadow stays inline. */
-.yolla-pin {
+/* Map pins (see components/map/pin-markup.ts). A white pill with the
+   salary, hairline border, soft shadow; ink when hovered or selected; a
+   premium listing is ink with a volt dot. Centred on the point. */
+.ypin {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
   cursor: pointer;
-  transition: transform 0.15s ease;
 }
-.yolla-pin:hover {
-  transform: scale(1.07);
+.ypin__b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0a0a0a;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgb(10 10 10 / 0.1);
+  box-shadow:
+    0 1px 2px rgb(10 10 10 / 0.08),
+    0 6px 16px -6px rgb(10 10 10 / 0.3);
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+.ypin__dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #c7fb00;
+}
+.ypin__more {
+  margin-left: 1px;
+  padding: 2px 5px;
+  border-radius: 9999px;
+  background: rgb(10 10 10 / 0.08);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ypin--premium .ypin__more,
+.ypin:hover .ypin__more,
+.ypin.is-active .ypin__more {
+  background: rgb(255 255 255 / 0.18);
+}
+.ypin--brand .ypin__b {
+  border-color: #0a0a0a;
+}
+.ypin--premium .ypin__b {
+  background: #0a0a0a;
+  color: #fff;
+  border-color: #0a0a0a;
+}
+.ypin--premium .ypin__dot {
+  display: inline-block;
+}
+.ypin:hover .ypin__b,
+.ypin.is-active .ypin__b {
+  background: #0a0a0a;
+  color: #fff;
+  border-color: #0a0a0a;
+  transform: scale(1.08);
+}
+.ypin--premium:hover .ypin__b,
+.ypin--premium.is-active .ypin__b {
+  box-shadow:
+    0 0 0 3px rgb(199 251 0 / 0.55),
+    0 6px 16px -6px rgb(10 10 10 / 0.3);
+}
+.ypin-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: #0a0a0a;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(10 10 10 / 0.35);
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+.ypin-dot.ypin--premium {
+  background: #c7fb00;
+  border-color: #0a0a0a;
+}
+.ypin-dot:hover,
+.ypin-dot.is-active {
+  transform: translate(-50%, -50%) scale(1.35);
 }
 @media (prefers-reduced-motion: reduce) {
-  .yolla-pin {
+  .ypin__b,
+  .ypin-dot {
     transition: none;
   }
-  .yolla-pin:hover {
+  .ypin:hover .ypin__b,
+  .ypin.is-active .ypin__b {
     transform: none;
   }
 }

@@ -1,0 +1,12 @@
+import type { LatLng } from "@/lib/geo";
+
+/**
+ * The camera handle both map engines hand to /explore once they exist, so
+ * zoom buttons, "near me", home framing and the selected card drive either
+ * engine the same way.
+ */
+export type MapApi = {
+  zoomBy: (delta: number) => void;
+  /** Glide to [p]; with [zoom], also change the zoom. */
+  panTo: (p: LatLng, zoom?: number) => void;
+};

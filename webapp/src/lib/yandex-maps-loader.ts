@@ -39,7 +39,14 @@ export type YmapsMap = {
     enable: (name: string) => void;
   };
   controls: { add: (name: string, opts?: Record<string, unknown>) => void };
-  setCenter: (c: [number, number], zoom?: number) => void;
+  setCenter: (
+    c: [number, number],
+    zoom?: number,
+    opts?: Record<string, unknown>,
+  ) => void;
+  getZoom: () => number;
+  setZoom: (zoom: number, opts?: Record<string, unknown>) => void;
+  panTo: (c: [number, number], opts?: Record<string, unknown>) => unknown;
   setBounds: (
     bounds: [[number, number], [number, number]],
     opts?: Record<string, unknown>,

@@ -54,7 +54,15 @@
       "topRated": "Top-rated",
       "hint": "Find a job on the map — filter by field, company or rating, then tap a pin.",
       "emptyNoJobs": "No open vacancies yet — they'll appear here soon.",
-      "emptyFiltered": "No jobs match your filters."
+      "emptyFiltered": "No jobs match your filters.",
+      "filters": "Filters",
+      "reset": "Reset",
+      "showResults": "Show {count} jobs",
+      "close": "Close",
+      "sortNewest": "Newest",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "anyDistance": "Any distance"
     }
   },
   "auth": {

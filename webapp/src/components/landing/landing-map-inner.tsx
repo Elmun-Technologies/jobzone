@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
 import { Minus, Navigation, Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
 
 import { Link, useRouter } from "@/i18n/navigation";
@@ -17,6 +17,7 @@ import {
   usePinHover,
   type PinRating,
 } from "../map/job-pin-card";
+import { foldOverlaps } from "../map/pin-groups";
 import { salaryPinIcon } from "../map/pin-icon";
 import { mapTier } from "../map/tier";
 import { LANDING_MAP_PIN_COUNT } from "./landing-map-shared";
@@ -40,7 +41,6 @@ type Labels = {
   nearMeCta: string;
   youAreHere: string;
   pinHint: string;
-  cityLabel: string;
   negotiable: string;
   zoomIn: string;
   zoomOut: string;
@@ -76,6 +76,26 @@ export default function LandingMapInner({
   // marker effect on each hover re-render, recreating the hovered pin's DOM
   // under the cursor (and swallowing its mouseout — the card never closes).
   const pinned = useMemo(() => jobs.slice(0, LANDING_MAP_PIN_COUNT), [jobs]);
+  // The live zoom, so pills that would overlap fold into one with "+N"
+  // (as on /explore) and come apart as the visitor zooms in.
+  const [zoom, setZoom] = useState(LANDING_ZOOM);
+  useEffect(() => {
+    if (!map) return;
+    const sync = () => setZoom(map.getZoom());
+    sync();
+    map.on("zoomend", sync);
+    return () => {
+      map.off("zoomend", sync);
+    };
+  }, [map]);
+  const groups = useMemo(
+    () =>
+      foldOverlaps(
+        pinned.map((j) => ({ ...j, ...jobLatLng(j) })),
+        (lat, lng) => L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom),
+      ),
+    [pinned, zoom],
+  );
 
   // Frame every pin comfortably inside the viewport — with only a few
   // salaried jobs, centering on Tashkent at a fixed zoom leaves the map
@@ -132,28 +152,26 @@ export default function LandingMapInner({
             // Attribution is required once the base map is actually explorable.
             attributionControl
             className="h-full w-full"
-            // Ink base while tiles load — the showcase map is dark to match
-            // the brand and the /explore map (volt pins pop on ink).
-            style={{ background: "#0A0A0A" }}
+            // Light neutral while tiles load — the same quiet base as the
+            // /explore map, so the white pills never sit on a black hole.
+            style={{ background: "#EEEFEC" }}
           >
             <TileLayer
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
               attribution="&copy; OpenStreetMap &copy; CARTO"
             />
-            {pinned.map((job) => {
-              const pos = jobLatLng(job);
-              return (
-                <Marker
-                  key={job.id}
-                  position={[pos.lat, pos.lng]}
-                  icon={salaryPinIcon(
-                    salaryPill(job) ?? labels.negotiable,
-                    job.id,
-                    mapTier(job.boostKind),
-                  )}
-                />
-              );
-            })}
+            {groups.map(({ lead, also }) => (
+              <Marker
+                key={lead.id}
+                position={[lead.lat, lead.lng]}
+                icon={salaryPinIcon(
+                  salaryPill(lead) ?? labels.negotiable,
+                  lead.id,
+                  mapTier(lead.boostKind),
+                  also,
+                )}
+              />
+            ))}
           </MapContainer>
         )}
 
@@ -180,7 +198,7 @@ export default function LandingMapInner({
             aria-hidden
             className="absolute top-1/2 left-1/2 block size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2F6BFF] shadow-[0_0_0_5px_rgba(47,107,255,.22)] ring-[3px] ring-white"
           />
-          <span className="absolute top-1/2 left-1/2 mt-4 -translate-x-1/2 rounded-md bg-white/95 px-2 py-1 font-mono text-[10px] tracking-wide text-neutral-900 shadow-md ring-1 ring-black/10 backdrop-blur">
+          <span className="absolute top-1/2 left-1/2 mt-4 -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5">
             {labels.youAreHere}
           </span>
         </div>
@@ -196,7 +214,7 @@ export default function LandingMapInner({
             {labels.chipSchedule}
           </ChipLink>
 
-          <span className="ml-auto rounded-full bg-black/85 px-3 py-1.5 text-sm font-semibold text-white shadow-md backdrop-blur">
+          <span className="ml-auto rounded-full bg-neutral-950 px-3 py-1.5 text-sm font-semibold text-white tabular-nums shadow-md">
             {labels.results}
           </span>
         </div>
@@ -223,19 +241,9 @@ export default function LandingMapInner({
           <Navigation className="size-4" aria-hidden />
           {labels.nearMeCta}
         </Link>
-
-        {/* Bottom-left: mock coordinate strip — sets the "this is a map" tone
-            without pretending to reflect an actual fix. Hidden on the Yandex
-            engine, where it would collide with Yandex's own "Open in Yandex
-            Maps" link + attribution in that corner. */}
-        {!useYandex ? (
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[600] hidden font-mono text-[10px] tracking-wider text-neutral-800/80 sm:block">
-            41.2995°N 69.2401°E · {labels.cityLabel}
-          </div>
-        ) : null}
       </div>
 
-      <div className="border-border border-t bg-white/60 px-4 py-2 text-center font-mono text-[11px] tracking-wide text-neutral-700 backdrop-blur">
+      <div className="border-border text-muted-foreground border-t bg-white px-4 py-2.5 text-center text-xs">
         {labels.pinHint}
       </div>
     </div>
@@ -252,7 +260,7 @@ function ChipLink({
   return (
     <Link
       href={href}
-      className="pointer-events-auto rounded-full bg-white/95 px-3.5 py-1.5 text-sm font-semibold text-neutral-900 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white"
+      className="pointer-events-auto rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5 transition-colors hover:bg-neutral-50"
     >
       {children}
     </Link>
@@ -273,7 +281,7 @@ function ZoomBadge({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="flex size-8 items-center justify-center rounded-md bg-white/95 text-neutral-800 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white"
+      className="flex size-9 items-center justify-center rounded-xl bg-white text-neutral-800 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white"
     >
       {children}
     </button>

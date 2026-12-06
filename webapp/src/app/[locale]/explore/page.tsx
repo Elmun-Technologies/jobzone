@@ -1,14 +1,10 @@
-import { List } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobsMap } from "@/components/map/jobs-map";
-import { buttonVariants } from "@/components/ui/button";
 import { getCompanyRatings } from "@/lib/data/companies";
 import { getOpenJobs } from "@/lib/data/jobs";
-import { Link } from "@/i18n/navigation";
 import { localeAlternates } from "@/lib/seo";
-import { cn } from "@/lib/utils";
 
 // The map reads the live open-job feed through the session client (it hides
 // the vacancies this seeker archived), so a static prerender would both freeze
@@ -50,17 +46,6 @@ export default async function ExplorePage({
           without a header bar competing with the map for space. */}
       <h1 className="sr-only">{t("title")}</h1>
       <JobsMap jobs={jobs} ratings={ratings} fullBleed />
-      {/* Floating "list view" escape hatch (bottom-left, clear of near-me). */}
-      <Link
-        href="/jobs"
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "bg-background/95 absolute bottom-6 left-4 z-[1001] gap-1.5 shadow-lg",
-        )}
-      >
-        <List className="size-4" />
-        {t("listView")}
-      </Link>
     </div>
   );
 }
