@@ -95,6 +95,12 @@ class JzColors extends ThemeExtension<JzColors> {
     chipBackground: Color(0xFF2A2A2E),
   );
 
+  /// The outline for a raised card: the hairline on a light canvas, none on
+  /// the dark one, where the card's fill alone lifts it (a grey outline on
+  /// charcoal reads as a wireframe).
+  Color get cardBorder =>
+      background.computeLuminance() < 0.2 ? const Color(0x00000000) : border;
+
   @override
   JzColors copyWith({
     Color? primary,

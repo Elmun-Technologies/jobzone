@@ -115,7 +115,7 @@ class _ResumeList extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: colors.border),
+                      border: Border.all(color: colors.cardBorder),
                     ),
                     child: Row(
                       children: [

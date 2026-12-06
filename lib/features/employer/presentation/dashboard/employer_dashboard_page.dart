@@ -53,8 +53,10 @@ class EmployerDashboardPage extends ConsumerWidget {
                         ),
                         Text(
                           company?.name ?? l.navDashboard,
-                          style: context.text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                          style: context.text.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: -0.8,
+                            height: 1.1,
                           ),
                         ),
                       ],
@@ -81,6 +83,7 @@ class EmployerDashboardPage extends ConsumerWidget {
                         company,
                         hasPublished: s.publishedJobs > 0,
                       );
+                  final dark = Theme.of(context).brightness == Brightness.dark;
                   final rate = s.totalApplicants > 0
                       ? ((s.interviews / s.totalApplicants) * 100)
                             .toStringAsFixed(1)
@@ -99,19 +102,25 @@ class EmployerDashboardPage extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
-                          color: context.colors.primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(
-                            color: context.colors.primary.withValues(
-                              alpha: 0.15,
-                            ),
-                          ),
+                          color: dark
+                              ? context.colors.surface
+                              : context.colors.primary.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          border: dark
+                              ? null
+                              : Border.all(
+                                  color: context.colors.primary.withValues(
+                                    alpha: 0.15,
+                                  ),
+                                ),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               Icons.insights_rounded,
-                              color: context.colors.primary,
+                              color: dark
+                                  ? context.colors.accent
+                                  : context.colors.primary,
                               size: 28,
                             ),
                             const SizedBox(width: AppSpacing.md),
@@ -236,7 +245,7 @@ class _StatGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: AppSpacing.md,
         crossAxisSpacing: AppSpacing.md,
-        mainAxisExtent: 80,
+        mainAxisExtent: 116,
       ),
       children: [
         // Cards cascade in; the numbers themselves count up (in _StatCard).
@@ -261,38 +270,51 @@ class _StatCard extends StatelessWidget {
   final int value;
   final IconData icon;
 
+  /// A raised tile: the icon in a small disc top-right, the figure big and
+  /// light bottom-left (counting up), the label under it. No outline in the
+  /// dark theme — the fill alone lifts it off the canvas.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: dark ? null : Border.all(color: colors.border),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.chipBackground,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+          Align(
+            alignment: Alignment.topRight,
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: dark ? colors.surfaceVariant : colors.chipBackground,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: dark ? colors.accent : colors.primary,
+                size: 18,
+              ),
             ),
-            child: Icon(icon, color: colors.primary, size: 20),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
+          Align(
+            alignment: Alignment.bottomLeft,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 JzCountUp(
                   value: value,
-                  style: context.text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: context.text.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w300,
+                    letterSpacing: -1,
+                    height: 1.05,
                   ),
                 ),
                 Text(

@@ -482,7 +482,7 @@ class _AppliedFor extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Row(
         children: [
@@ -618,7 +618,7 @@ class _Certifications extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: colors.surfaceVariant,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colors.border),
+                border: Border.all(color: colors.cardBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -703,7 +703,7 @@ class _CvEntry extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surfaceVariant,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

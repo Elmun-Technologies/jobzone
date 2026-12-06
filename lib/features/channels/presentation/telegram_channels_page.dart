@@ -365,7 +365,7 @@ class _Safety extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(

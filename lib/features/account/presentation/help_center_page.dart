@@ -222,7 +222,7 @@ class _AccordionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -311,7 +311,7 @@ class _ContactCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.md),

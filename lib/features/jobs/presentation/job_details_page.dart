@@ -798,7 +798,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       decoration: BoxDecoration(
         color: colors.chipBackground,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       // Prompt on its own line, the button under it: side by side the uz
       // label pushed the button off a phone-width card.
@@ -1097,7 +1097,7 @@ class _ContactTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Row(
         children: [

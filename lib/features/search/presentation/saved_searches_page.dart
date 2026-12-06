@@ -146,7 +146,7 @@ class _SavedSearchCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: colors.border),
+            border: Border.all(color: colors.cardBorder),
           ),
           child: Row(
             children: [

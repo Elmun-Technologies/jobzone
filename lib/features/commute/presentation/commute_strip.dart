@@ -96,7 +96,7 @@ class CommuteStrip extends ConsumerWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       // Side by side when there is room; on a small phone or with large
       // text the route button drops under the distance instead of

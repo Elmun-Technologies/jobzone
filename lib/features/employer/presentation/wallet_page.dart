@@ -246,7 +246,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
             decoration: BoxDecoration(
               color: colors.chipBackground,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: colors.border),
+              border: Border.all(color: colors.cardBorder),
             ),
             child: Row(
               children: [
@@ -275,7 +275,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
             decoration: BoxDecoration(
               color: colors.chipBackground,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: colors.border),
+              border: Border.all(color: colors.cardBorder),
             ),
             child: Text(
               l.payUnconfigured,
@@ -344,7 +344,7 @@ class _BalanceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceVariant,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
