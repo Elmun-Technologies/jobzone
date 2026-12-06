@@ -58,6 +58,7 @@ String? resolveRedirect({
     Routes.accountPassword,
     Routes.accountHelp,
     Routes.accountPrivacy,
+    Routes.telegramChannels,
   }.contains(location);
 
   // The allowed "setup" zone differs by role: seekers run the preference +

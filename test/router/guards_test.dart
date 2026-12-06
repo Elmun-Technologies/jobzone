@@ -400,6 +400,7 @@ void main() {
         Routes.accountNotificationSettings,
         Routes.accountHelp,
         Routes.accountPrivacy,
+        Routes.telegramChannels,
       ]) {
         expect(
           resolveRedirect(

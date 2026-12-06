@@ -178,6 +178,11 @@ class ProfilePage extends ConsumerWidget {
               onTap: () => context.push(Routes.savedSearches),
             ),
             _MenuTile(
+              icon: Icons.send_outlined,
+              label: l.tgChTitle,
+              onTap: () => context.push(Routes.telegramChannels),
+            ),
+            _MenuTile(
               icon: Icons.settings_outlined,
               label: l.settings,
               onTap: () => context.push(Routes.accountSettings),

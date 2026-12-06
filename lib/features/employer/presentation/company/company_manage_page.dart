@@ -254,6 +254,13 @@ class _CompanyView extends StatelessWidget {
           label: l.manageGalleryTitle,
           onTap: () => context.push(Routes.employerCompanyGallery),
         ),
+        // Where every posted vacancy also goes: the same channel list the
+        // seekers see.
+        _ManageRow(
+          icon: Icons.send_outlined,
+          label: l.tgChTitle,
+          onTap: () => context.push(Routes.telegramChannels),
+        ),
         // Posting is free (0100): no tiers, promotions or wallet rows here.
         // Their routes stay registered for links already in the wild and for
         // the day the listing-payment switch is turned back on.
