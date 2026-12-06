@@ -28,8 +28,12 @@ export function QuickApplyButton({
   needsForm = false,
   className,
   category,
+  tone = "primary",
 }: {
   jobId: string;
+  /** "ink" for list cards and map previews, where a row of volt buttons
+   * shouted; the job page keeps the volt one, its single main action. */
+  tone?: "primary" | "ink";
   /** The job's trade — an application is the strongest "Siz uchun" signal. */
   category?: string | null;
   /** The job has required screening / wants a cover letter — go straight to
@@ -45,6 +49,10 @@ export function QuickApplyButton({
   const [failed, setFailed] = useState(false);
 
   const formHref = `/${locale}/jobs/${jobId}/apply`;
+  const toneCls =
+    tone === "ink"
+      ? "bg-foreground text-background"
+      : "bg-primary text-primary-foreground";
   const base =
     "inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-opacity hover:opacity-90 disabled:opacity-60";
 
@@ -97,11 +105,7 @@ export function QuickApplyButton({
   if (applied) {
     return (
       <span
-        className={cn(
-          base,
-          "success-pop bg-primary text-primary-foreground cursor-default",
-          className,
-        )}
+        className={cn(base, "success-pop cursor-default", toneCls, className)}
       >
         <Check className="size-4" />
         {t(applied === "duplicate" ? "alreadyApplied" : "quickApplied")}
@@ -115,7 +119,7 @@ export function QuickApplyButton({
         type="button"
         onClick={onClick}
         disabled={pending}
-        className={cn(base, "bg-primary text-primary-foreground", className)}
+        className={cn(base, toneCls, className)}
       >
         {pending ? (
           <Loader2 className="size-4 animate-spin" />

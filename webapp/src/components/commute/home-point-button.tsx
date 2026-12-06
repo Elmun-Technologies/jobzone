@@ -31,7 +31,7 @@ export function HomePointButton({
         className={cn(
           "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
           point
-            ? "border-primary bg-primary text-primary-foreground"
+            ? "border-foreground bg-foreground text-background"
             : "border-border bg-card text-foreground hover:border-foreground/40",
           className,
         )}

@@ -39,10 +39,19 @@ Color commuteBandColor(BuildContext context, CommuteBand band) {
 /// Renders nothing until a home point is set or when the job has no exact
 /// address — a city-centre guess would be a made-up distance.
 class CommuteBadge extends ConsumerWidget {
-  const CommuteBadge({super.key, required this.lat, required this.lng});
+  const CommuteBadge({
+    super.key,
+    required this.lat,
+    required this.lng,
+    this.plain = false,
+  });
 
   final double? lat;
   final double? lng;
+
+  /// Inline text for a card's meta line: the house, the distance and a small
+  /// band dot, no tinted pill.
+  final bool plain;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,6 +61,36 @@ class CommuteBadge extends ConsumerWidget {
     final band = CommuteBand.of(km);
     final color = commuteBandColor(context, band);
     final text = commuteDistanceText(context, km);
+    if (plain) {
+      return Semantics(
+        label: context.l10n.commuteFromHome(text),
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.home_rounded,
+              size: 14,
+              color: context.colors.textPrimary,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              text,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       label: context.l10n.commuteFromHome(text),
       excludeSemantics: true,

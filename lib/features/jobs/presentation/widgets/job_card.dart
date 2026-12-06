@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,10 +19,10 @@ import '../util/job_labels.dart';
 import 'bookmark_confirm_sheet.dart';
 import 'quick_apply_button.dart';
 
-/// Job summary card used across Home, See-all, Bookmarks and Search. Tapping
-/// opens details (with an ink ripple); the top strip carries the bookmark and
-/// archive toggles (animated); the footer pairs the salary — the number a
-/// seeker decides on — with a one-tap [QuickApplyButton] "⚡ Apply" pill.
+/// Job summary card used across Home, See-all, Bookmarks and Search: logo,
+/// title and company with the bookmark/archive toggles; then the pay, one
+/// quiet meta line (distance from home first) and a footer with the one-tap
+/// [QuickApplyButton] in ink. Tapping opens details.
 /// Pass [width] to use it inside a horizontal carousel.
 class JobCard extends ConsumerWidget {
   const JobCard({super.key, required this.job, this.width});
@@ -29,38 +30,42 @@ class JobCard extends ConsumerWidget {
   final Job job;
   final double? width;
 
-  /// The listing-tier badge shown top-left: a gold "Premium"/"TOP" pill for a
-  /// standout tier, a volt-outline "Brend" tag for the logo-glow tier (where the
-  /// glowing logo is the main signal), or nothing for a plain listing.
-  Widget? _tierBadge(BuildContext context) {
+  /// The listing tier as a quiet label after the company name: a small volt
+  /// dot and the tier's name in ink, never a neon badge.
+  Widget? _tierLabel(BuildContext context) {
     final l = context.l10n;
     final colors = context.colors;
-    if (job.tierStandout) {
-      return JzTopBadge(
-        label: job.boostKind == 'premium' ? l.tierPremiumName : 'TOP',
-      );
-    }
-    if (job.tierGlowLogo) {
-      return Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: 3,
-        ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(color: colors.primary, width: 1.4),
-        ),
-        child: Text(
-          l.tierBrandName,
-          style: context.text.labelSmall?.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.3,
+    final name = job.tierStandout
+        ? (job.boostKind == 'premium' ? l.tierPremiumName : 'TOP')
+        : job.tierGlowLogo
+        ? l.tierBrandName
+        : null;
+    if (name == null) return null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: colors.gold,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.textPrimary.withValues(alpha: 0.2),
+              width: 0.5,
+            ),
           ),
         ),
-      );
-    }
-    return null;
+        const SizedBox(width: 4),
+        Text(
+          name,
+          style: context.text.labelSmall?.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -90,7 +95,7 @@ class JobCard extends ConsumerWidget {
     // JzPressable: the whole card eases down slightly while pressed — tactile
     // feedback on the app's most-tapped surface (raw Listener, so it never
     // steals the InkWell's tap or the toggles' taps).
-    final tierBadge = _tierBadge(context);
+    final tierLabel = _tierLabel(context);
     // Only reachable from the saved list, whose reader (0080) deliberately
     // keeps vacancies that have left the market. Saying so is the whole point
     // of keeping them: a card that just vanished told the seeker nothing.
@@ -102,25 +107,20 @@ class JobCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
+          // A paid listing gets a slightly firmer hairline, not a glow.
           border: Border.all(
-            color: job.tierStandout ? colors.primary : colors.border,
-            width: job.tierStandout ? 1.6 : 1,
+            color: job.tierStandout || job.tierGlowLogo
+                ? colors.textPrimary.withValues(alpha: 0.18)
+                : colors.border,
           ),
           // A soft lift so the card reads as tappable (no-op in dark, where the
-          // border carries separation instead); a Premium standout listing gets
-          // a volt glow so it visibly pops off the feed.
+          // border carries separation instead).
           boxShadow: [
-            job.tierStandout
-                ? BoxShadow(
-                    color: colors.primary.withValues(alpha: 0.28),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  )
-                : BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6),
-                  ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
           ],
         ),
         child: Material(
@@ -146,14 +146,68 @@ class JobCard extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ?tierBadge,
-                      const Spacer(),
+                      JobCompanyLogo(
+                        name: job.companyName,
+                        url: job.companyLogoUrl,
+                        size: 48,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              job.title,
+                              style: context.text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        closed
+                                            ? '${job.companyName} · ${l.positionClosed}'
+                                            : job.companyName,
+                                        style: context.text.bodySmall?.copyWith(
+                                          color: colors.textSecondary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (job.companyVerified) ...[
+                                      const SizedBox(width: 4),
+                                      const JzTrustBadge(
+                                        kind: JzTrustKind.employer,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                ?tierLabel,
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
                       _IconToggle(
                         active: bookmarked,
                         activeIcon: Icons.bookmark_rounded,
                         inactiveIcon: Icons.bookmark_border_rounded,
-                        activeColor: colors.primary,
+                        activeColor: colors.textPrimary,
                         semanticLabel: bookmarked
                             ? l.removeBookmark
                             : l.addBookmark,
@@ -190,7 +244,7 @@ class JobCard extends ConsumerWidget {
                         active: dismissed,
                         activeIcon: Icons.archive_rounded,
                         inactiveIcon: Icons.archive_outlined,
-                        activeColor: colors.primary,
+                        activeColor: colors.textPrimary,
                         size: 20,
                         semanticLabel: dismissed
                             ? l.jobDismissed
@@ -213,102 +267,56 @@ class JobCard extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: [
-                      JobCompanyLogo(
-                        name: job.companyName,
-                        url: job.companyLogoUrl,
-                        glow: job.tierGlowLogo,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              job.title,
-                              style: context.text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    closed
-                                        ? '${job.companyName} · ${l.positionClosed}'
-                                        : job.companyName,
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (job.companyVerified) ...[
-                                  const SizedBox(width: 4),
-                                  const JzTrustBadge(
-                                    kind: JzTrustKind.employer,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  // The pay first: the number a seeker decides on.
+                  _Salary(job: job),
                   if (meta.isNotEmpty || hasDistance) ...[
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.xs),
                     // Distance from home leads the meta line: for a commute-
                     // first seeker it is the first thing to decide on.
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (hasDistance) ...[
-                          CommuteBadge(lat: job.lat, lng: job.lng),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        if (meta.isNotEmpty)
-                          Expanded(child: _MetaLine(parts: meta)),
-                      ],
+                    _MetaLine(
+                      lead: hasDistance
+                          ? CommuteBadge(
+                              plain: true,
+                              lat: job.lat,
+                              lng: job.lng,
+                            )
+                          : null,
+                      parts: meta,
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),
                   Divider(color: colors.border, height: 1),
                   const SizedBox(height: AppSpacing.md),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Expanded(child: _Salary(job: job)),
+                      Expanded(
+                        child: job.applicantsCount > 0
+                            ? Text(
+                                '${job.applicantsCount} ${l.applicants}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.labelSmall?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       // Capped and scaled down only past the cap: with large
                       // text on a narrow card the pill alone was wider than
-                      // the row. Normal sizes are untouched (the pill is
-                      // ~120px), and the salary always keeps the rest.
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: QuickApplyButton(job: job, pill: true),
+                      // the row.
+                      if (!closed)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 170),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: QuickApplyButton(job: job, pill: true),
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                  if (job.applicantsCount > 0) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      '${job.applicantsCount} ${l.applicants}',
-                      style: context.text.labelSmall?.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -409,36 +417,122 @@ class _Salary extends StatelessWidget {
 /// A dotted, single-run meta line: "Location · Full-time · Experience". Wraps
 /// gracefully rather than overflowing.
 class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.parts});
+  const _MetaLine({required this.parts, this.lead});
   final List<String> parts;
+
+  /// Shown first (the distance from home), before the text parts.
+  final Widget? lead;
+
+  /// The gap, dot and gap set before every item.
+  static const _sep = AppSpacing.sm * 2 + 3;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final style = context.text.bodySmall?.copyWith(color: colors.textSecondary);
-    final children = <Widget>[];
-    for (var i = 0; i < parts.length; i++) {
-      if (i > 0) {
-        children.add(
-          Container(
-            width: 3,
-            height: 3,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              color: colors.textSecondary.withValues(alpha: 0.6),
-              shape: BoxShape.circle,
-            ),
-          ),
-        );
-      }
-      children.add(Text(parts[i], style: style));
-    }
-    return Wrap(
-      spacing: AppSpacing.sm,
+    final dot = Container(
+      width: 3,
+      height: 3,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.textSecondary.withValues(alpha: 0.6),
+        shape: BoxShape.circle,
+      ),
+    );
+    // Every item carries its dot in front; [_DotWrap] slides each row left
+    // by one separator under a clip, so the dot of whichever item starts a
+    // row is cut off: no row starts (or ends) with a dot.
+    return _DotWrap(
+      lead: _sep,
       runSpacing: AppSpacing.xs,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
+      children: [
+        for (final item in [
+          ?lead,
+          for (final p in parts) Text(p, style: style),
+        ])
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              dot,
+              Flexible(child: item),
+            ],
+          ),
+      ],
     );
+  }
+}
+
+/// A [Wrap] whose rows all start [lead] pixels left of its box, clipped:
+/// the leading separator of each row's first child is hidden.
+class _DotWrap extends Wrap {
+  const _DotWrap({
+    required this.lead,
+    super.runSpacing,
+    super.crossAxisAlignment,
+    super.children,
+  });
+
+  final double lead;
+
+  @override
+  RenderWrap createRenderObject(BuildContext context) => _RenderDotWrap(
+    lead: lead,
+    runSpacing: runSpacing,
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: textDirection ?? Directionality.maybeOf(context),
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderWrap renderObject) {
+    super.updateRenderObject(context, renderObject);
+    (renderObject as _RenderDotWrap).lead = lead;
+  }
+}
+
+class _RenderDotWrap extends RenderWrap {
+  _RenderDotWrap({
+    required this._lead,
+    super.runSpacing,
+    super.crossAxisAlignment,
+    super.textDirection,
+  });
+
+  double _lead;
+  set lead(double v) {
+    if (v == _lead) return;
+    _lead = v;
+    markNeedsLayout();
+  }
+
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    var child = firstChild;
+    while (child != null) {
+      final data = child.parentData! as WrapParentData;
+      data.offset = data.offset.translate(-_lead, 0);
+      child = data.nextSibling;
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      super.paint,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }
 
@@ -506,7 +600,7 @@ class JobCompanyLogo extends StatelessWidget {
   final String? url;
   final double size;
 
-  /// Brand/Premium listings light the logo up with a volt ring + glow.
+  /// Brand/Premium listings get a fine ink ring round the logo.
   final bool glow;
 
   static const _palette = [
@@ -548,19 +642,14 @@ class JobCompanyLogo extends StatelessWidget {
       ),
     );
     if (!glow) return logo;
-    final colors = context.colors;
+    // A paid listing: a fine ink ring round the logo, not a volt glow.
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.md + 2),
-        border: Border.all(color: colors.primary, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.5),
-            blurRadius: 10,
-            spreadRadius: 0.5,
-          ),
-        ],
+        border: Border.all(
+          color: context.colors.textPrimary.withValues(alpha: 0.25),
+        ),
       ),
       child: logo,
     );

@@ -7,6 +7,12 @@ import { commuteBand, formatCommuteKm, kmTo } from "@/lib/commute";
 import { useHomePoint } from "@/lib/home-point";
 import { cn } from "@/lib/utils";
 
+const DOT_CLS = {
+  near: "bg-green-600",
+  medium: "bg-amber-500",
+  far: "bg-muted-foreground/50",
+} as const;
+
 const BAND_CLS = {
   near: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300",
   medium:
@@ -23,10 +29,14 @@ export function CommuteBadge({
   lat,
   lng,
   className,
+  plain = false,
 }: {
   lat: number | null;
   lng: number | null;
   className?: string;
+  /** Inline text for a meta line: the house, the distance and a small band
+   * dot, no coloured pill. */
+  plain?: boolean;
 }) {
   const t = useTranslations("commute");
   const locale = useLocale();
@@ -34,6 +44,25 @@ export function CommuteBadge({
   const km = kmTo(point, lat, lng);
   if (km == null) return null;
   const text = formatCommuteKm(km, locale);
+  if (plain) {
+    return (
+      <span
+        className={cn(
+          "text-foreground inline-flex shrink-0 items-center gap-1 font-semibold whitespace-nowrap",
+          className,
+        )}
+        title={t("fromHome", { distance: text })}
+      >
+        <Home className="size-3.5" aria-hidden />
+        <span className="sr-only">{t("fromHome", { distance: text })}</span>
+        <span aria-hidden>{text}</span>
+        <span
+          aria-hidden
+          className={cn("size-1.5 rounded-full", DOT_CLS[commuteBand(km)])}
+        />
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

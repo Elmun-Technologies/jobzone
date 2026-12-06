@@ -130,6 +130,7 @@ export function JobPinCard({
       ) : null}
 
       <QuickApplyButton
+        tone="ink"
         jobId={job.id}
         needsForm={job.screeningQuestions.some((q) => q.required)}
         className="mt-3 w-full px-4 py-2 text-sm"
