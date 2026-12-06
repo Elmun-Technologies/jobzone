@@ -59,7 +59,7 @@ export function HomePointDialog({
       }}
     >
       <div className="bg-background border-border rise-in max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border p-5 shadow-2xl sm:rounded-3xl sm:p-6">
-        <div className="bg-primary text-primary-foreground flex size-11 items-center justify-center rounded-2xl">
+        <div className="bg-ink text-ink-foreground flex size-11 items-center justify-center rounded-2xl">
           <Home className="size-5" aria-hidden />
         </div>
         <h2

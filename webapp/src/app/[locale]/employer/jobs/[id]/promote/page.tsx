@@ -89,7 +89,7 @@ export default async function PromoteJobPage({
         <div className="bg-primary/15 absolute -top-10 -right-10 size-36 rounded-full blur-2xl" />
         <div className="relative">
           <div className="mb-3 flex items-center gap-2">
-            <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-2xl">
+            <span className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-2xl">
               <Megaphone className="size-5" />
             </span>
             <span className="text-muted-foreground truncate text-sm font-medium">
@@ -126,7 +126,7 @@ export default async function PromoteJobPage({
           <div className="mt-4 flex justify-center gap-2">
             <Link
               href={`/employer/jobs/${job.id}/share`}
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
             >
               {t("shareInstead")}
             </Link>

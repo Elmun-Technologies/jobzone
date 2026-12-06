@@ -61,7 +61,7 @@ export default async function CompaniesPage({
         />
         <button
           type="submit"
-          className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
           <Search className="size-4 sm:hidden" />
           <span className="hidden sm:inline">{tj("search")}</span>

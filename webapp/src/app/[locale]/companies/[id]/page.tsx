@@ -114,7 +114,7 @@ export default async function CompanyPage({
             className="size-[72px] shrink-0 rounded-xl object-cover"
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-[72px] shrink-0 items-center justify-center rounded-xl text-3xl font-bold">
+          <div className="bg-ink text-ink-foreground flex size-[72px] shrink-0 items-center justify-center rounded-xl text-3xl font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}

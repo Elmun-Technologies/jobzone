@@ -87,7 +87,7 @@ export function ProfileForm({ initial }: { initial: ProfileDetails }) {
       <button
         type="submit"
         disabled={pending}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
       >
         {t("save")}
       </button>

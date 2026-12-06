@@ -23,7 +23,7 @@ export default function NotFound() {
       <p className="text-foreground text-lg font-semibold">{t("notFound")}</p>
       <Link
         href="/"
-        className={cn(buttonVariants({ variant: "primary", size: "md" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "md" }))}
       >
         {t("goHome")}
       </Link>

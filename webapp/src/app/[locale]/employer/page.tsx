@@ -91,7 +91,7 @@ export default async function EmployerHomePage({
             className="size-10 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
+          <div className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}
@@ -128,7 +128,7 @@ export default async function EmployerHomePage({
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/employer/jobs/new"
-          className={cn(buttonVariants({ variant: "primary", size: "md" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "md" }))}
         >
           {t("postJob")}
         </Link>
@@ -173,7 +173,7 @@ export default async function EmployerHomePage({
                 <li key={job.id}>
                   <Link
                     href={`/employer/jobs/${job.id}/applicants`}
-                    className="border-border bg-card hover:border-primary/40 flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+                    className="border-border bg-card hover:border-foreground/25 flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-foreground truncate font-semibold">

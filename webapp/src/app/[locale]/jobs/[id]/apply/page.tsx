@@ -111,7 +111,7 @@ export default async function ApplyPage({
             <Link
               href="/account/applications"
               className={cn(
-                buttonVariants({ variant: "primary", size: "md" }),
+                buttonVariants({ variant: "ink", size: "md" }),
                 "mt-4",
               )}
             >

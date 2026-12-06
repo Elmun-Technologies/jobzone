@@ -713,7 +713,7 @@ export default function JobsMapInner({
             >
               <SlidersHorizontal className="size-[18px]" aria-hidden />
               {sheetCount > 0 ? (
-                <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
+                <span className="bg-ink text-ink-foreground absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
                   {sheetCount}
                 </span>
               ) : null}

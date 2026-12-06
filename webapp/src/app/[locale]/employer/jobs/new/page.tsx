@@ -52,7 +52,8 @@ export default async function PostJobPage({
 
   return (
     <Container className="py-10">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">
+      {/* Same column as the form below, so the title sits over it. */}
+      <h1 className="text-foreground mx-auto mb-6 max-w-2xl text-2xl font-bold">
         {t("postJob")}
       </h1>
       <PostJobForm

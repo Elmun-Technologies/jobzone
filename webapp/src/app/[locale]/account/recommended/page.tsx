@@ -94,9 +94,7 @@ export default async function RecommendedJobsPage({
             <div className="flex flex-wrap justify-center gap-2">
               <Link
                 href="/resumes/new"
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "sm" }),
-                )}
+                className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
               >
                 {t("completeResume")}
               </Link>

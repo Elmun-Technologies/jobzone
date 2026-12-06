@@ -93,7 +93,7 @@ export default async function MyApplicationsPage({
           action={
             <Link
               href="/jobs"
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
             >
               {t("browseJobs")}
             </Link>
@@ -137,7 +137,7 @@ export default async function MyApplicationsPage({
                 {isOpen ? (
                   <Link
                     href={`/jobs/${a.jobId}`}
-                    className={cn(cardClass, "hover:border-primary/40")}
+                    className={cn(cardClass, "hover:border-foreground/25")}
                   >
                     {content}
                   </Link>

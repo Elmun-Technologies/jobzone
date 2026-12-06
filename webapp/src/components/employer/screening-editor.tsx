@@ -141,8 +141,8 @@ export function ScreeningEditor({
                   className={cn(
                     "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                     q.type === ty
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:border-primary/40",
+                      ? "border-ink bg-ink text-ink-foreground"
+                      : "border-border bg-background text-muted-foreground hover:border-foreground/25",
                   )}
                 >
                   {t(`qtype.${ty}`)}
@@ -205,7 +205,7 @@ export function ScreeningEditor({
         <button
           type="button"
           onClick={() => setQs((p) => [...p, { ...EMPTY_Q }])}
-          className="border-border text-foreground hover:border-primary/40 inline-flex items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm font-medium"
+          className="border-border text-foreground hover:border-foreground/25 inline-flex items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm font-medium"
         >
           <Plus className="size-4" /> {t("addQuestion")}
         </button>

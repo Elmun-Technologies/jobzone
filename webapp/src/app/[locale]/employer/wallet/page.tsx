@@ -49,7 +49,7 @@ function TxRow({
         <p className="text-muted-foreground text-xs">{meta}</p>
       </div>
       <span
-        className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${
+        className={`shrink-0 text-sm font-semibold tabular-nums ${
           pending
             ? "text-muted-foreground"
             : credit
@@ -100,7 +100,7 @@ export default async function WalletPage({
       {/* Balance */}
       <section className="border-border bg-card rounded-2xl border p-6">
         <p className="text-muted-foreground text-sm">{t("balance")}</p>
-        <p className="text-foreground mt-1 font-mono text-4xl font-bold tabular-nums">
+        <p className="text-foreground mt-1 text-4xl font-bold tabular-nums">
           {groupNumber(wallet.balanceUzs)}{" "}
           <span className="text-muted-foreground text-xl font-semibold">
             so&apos;m

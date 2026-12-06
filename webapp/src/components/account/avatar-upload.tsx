@@ -126,7 +126,7 @@ export function AvatarUpload({ current }: { current: string | null }) {
         disabled={busy}
         onClick={() => fileRef.current?.click()}
         className={cn(
-          "border-border text-foreground hover:border-primary/40 ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
+          "border-border text-foreground hover:border-foreground/25 ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
         )}
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}

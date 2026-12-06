@@ -90,9 +90,7 @@ export default async function MyJobsPage({
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/employer/jobs/${justPublishedJobId}/matches`}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "sm" }),
-                )}
+                className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
               >
                 {t("viewMatches")}
               </Link>
@@ -131,7 +129,7 @@ export default async function MyJobsPage({
         <h1 className="text-foreground text-2xl font-bold">{t("myJobs")}</h1>
         <Link
           href="/employer/jobs/new"
-          className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
           {t("postJob")}
         </Link>

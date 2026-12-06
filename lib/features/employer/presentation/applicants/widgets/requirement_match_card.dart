@@ -86,12 +86,14 @@ class RequirementMatchView extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: row.met ? colors.accent : colors.chipBackground,
+                      color: row.met
+                          ? colors.textPrimary
+                          : colors.chipBackground,
                     ),
                     child: Icon(
                       row.met ? Icons.check_rounded : Icons.close_rounded,
                       size: 14,
-                      color: row.met ? colors.onGold : colors.textSecondary,
+                      color: row.met ? colors.surface : colors.textSecondary,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),

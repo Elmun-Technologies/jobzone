@@ -69,7 +69,7 @@ export default async function CandidatesPage({
             <li key={c.applicationId}>
               <Link
                 href={`/employer/jobs/${c.jobId}/applicants/${c.applicationId}`}
-                className="border-border bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border p-4 transition-colors"
+                className="border-border bg-card hover:border-foreground/25 flex items-center gap-3 rounded-xl border p-4 transition-colors"
               >
                 {c.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

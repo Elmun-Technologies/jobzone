@@ -84,9 +84,7 @@ export default async function JobApplicantsPage({
             <div className="flex flex-wrap justify-center gap-2">
               <Link
                 href={`/employer/jobs/${id}/share`}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "sm" }),
-                )}
+                className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
               >
                 {t("promoteShare")}
               </Link>
@@ -120,7 +118,7 @@ export default async function JobApplicantsPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {a.name.charAt(0).toUpperCase()}
                     </div>
                   )}

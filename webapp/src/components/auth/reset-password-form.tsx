@@ -4,10 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import {
-  updatePasswordAction,
-  type AuthFormState,
-} from "@/lib/auth/actions";
+import { updatePasswordAction, type AuthFormState } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
 import { FormError } from "./auth-fields";
@@ -65,7 +62,7 @@ export function ResetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
       >
         {t("updatePassword")}
       </button>

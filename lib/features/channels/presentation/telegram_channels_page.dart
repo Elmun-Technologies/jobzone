@@ -249,7 +249,7 @@ class _ChannelTile extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: channel.kind == TelegramChannelKind.main
-                      ? colors.accent
+                      ? colors.textPrimary
                       : colors.surface,
                   child: Icon(
                     switch (channel.kind) {
@@ -259,7 +259,7 @@ class _ChannelTile extends StatelessWidget {
                     },
                     size: 20,
                     color: channel.kind == TelegramChannelKind.main
-                        ? colors.onGold
+                        ? colors.surface
                         : colors.textPrimary,
                   ),
                 ),
@@ -328,7 +328,7 @@ class _Steps extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == items.length - 1
-                        ? colors.accent
+                        ? colors.textPrimary
                         : colors.chipBackground,
                     shape: BoxShape.circle,
                   ),
@@ -336,7 +336,7 @@ class _Steps extends StatelessWidget {
                     '${i + 1}',
                     style: context.text.labelMedium?.copyWith(
                       color: i == items.length - 1
-                          ? colors.onGold
+                          ? colors.surface
                           : colors.textPrimary,
                       fontWeight: FontWeight.w800,
                     ),

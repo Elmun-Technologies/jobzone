@@ -249,7 +249,7 @@ export default async function CategoryCityLandingPage({
                   <li key={c}>
                     <Link
                       href={`/ish/${category}/${slugify(c)}`}
-                      className="border-border bg-card hover:border-primary/40 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                      className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                     >
                       {t("titleCategoryCity", {
                         city: c,

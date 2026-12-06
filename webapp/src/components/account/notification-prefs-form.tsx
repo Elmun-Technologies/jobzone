@@ -28,7 +28,7 @@ function Toggle({
         type="checkbox"
         name={name}
         defaultChecked={defaultChecked}
-        className="accent-primary mt-1 size-5 shrink-0 cursor-pointer"
+        className="accent-ink mt-1 size-5 shrink-0 cursor-pointer"
       />
       <span className="min-w-0">
         <span className="text-foreground block text-sm font-medium">
@@ -133,7 +133,7 @@ export function NotificationPrefsForm({
         <button
           type="submit"
           disabled={pending}
-          className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          className="bg-ink text-ink-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {pending ? t("notifSaving") : t("notifSave")}
         </button>

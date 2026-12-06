@@ -55,12 +55,17 @@ export default async function AdminBroadcastPage({
       {notice === "sent" ? (
         <ActionNote ok={`${groupNumber(sentCount)} ${s.sentCount}`} />
       ) : null}
-      {notice === "err" ? <ActionNote error={adminStrings.actionFailed} /> : null}
+      {notice === "err" ? (
+        <ActionNote error={adminStrings.actionFailed} />
+      ) : null}
 
       {/* Reach summary */}
       <div className="mb-6 grid grid-cols-3 gap-3">
         {reach.map((r) => (
-          <div key={r.key} className="border-border bg-card rounded-xl border p-3">
+          <div
+            key={r.key}
+            className="border-border bg-card rounded-xl border p-3"
+          >
             <p className="text-muted-foreground text-xs">{r.label}</p>
             <p className="text-foreground mt-1 font-mono text-xl font-bold tabular-nums">
               {groupNumber(r.n)}
@@ -77,11 +82,18 @@ export default async function AdminBroadcastPage({
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-foreground text-sm font-medium">{s.body}</span>
-          <textarea name="body" rows={4} maxLength={1000} className={inputClass} />
+          <textarea
+            name="body"
+            rows={4}
+            maxLength={1000}
+            className={inputClass}
+          />
         </label>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
-            <span className="text-foreground text-sm font-medium">{s.audience}</span>
+            <span className="text-foreground text-sm font-medium">
+              {s.audience}
+            </span>
             <select name="audience" defaultValue="all" className={inputClass}>
               <option value="all">{s.audienceAll}</option>
               <option value="seekers">{s.audienceSeekers}</option>
@@ -89,15 +101,21 @@ export default async function AdminBroadcastPage({
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-foreground text-sm font-medium">{s.city}</span>
-            <input name="city" placeholder={s.cityHint} className={inputClass} />
+            <span className="text-foreground text-sm font-medium">
+              {s.city}
+            </span>
+            <input
+              name="city"
+              placeholder={s.cityHint}
+              className={inputClass}
+            />
           </label>
         </div>
         <label className="border-border bg-card flex cursor-pointer items-start gap-3 rounded-xl border p-3">
           <input
             type="checkbox"
             name="send_email"
-            className="accent-primary mt-0.5 size-4 cursor-pointer"
+            className="accent-ink mt-0.5 size-4 cursor-pointer"
           />
           <span>
             <span className="text-foreground block text-sm font-medium">

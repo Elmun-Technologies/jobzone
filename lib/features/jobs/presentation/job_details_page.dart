@@ -818,7 +818,7 @@ class _MatchResult extends StatelessWidget {
     final pct = result.score.clamp(0, 100);
     final tone = pct >= 70
         ? colors.success
-        : (pct >= 40 ? colors.gold : colors.danger);
+        : (pct >= 40 ? colors.warning : colors.danger);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

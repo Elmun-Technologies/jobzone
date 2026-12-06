@@ -204,7 +204,7 @@ export default async function AccountPage({
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
-        <span className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-semibold">
+        <span className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-semibold">
           {isEmployer ? tn("employer") : tn("seeker")}
         </span>
       </div>
@@ -228,7 +228,7 @@ export default async function AccountPage({
                 className="size-12 shrink-0 rounded-lg object-cover"
               />
             ) : (
-              <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+              <div className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
                 {company.name.charAt(0).toUpperCase()}
               </div>
             )}
@@ -262,7 +262,7 @@ export default async function AccountPage({
           <p className="text-muted-foreground text-sm">{ts("noCompanyYet")}</p>
           <Link
             href="/employer/onboarding"
-            className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+            className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
           >
             {ts("createCompany")}
           </Link>
@@ -272,7 +272,7 @@ export default async function AccountPage({
       {!isEmployer ? (
         <div className="border-border bg-card mt-6 rounded-2xl border p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+            <div className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
               {seekerName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -312,7 +312,7 @@ export default async function AccountPage({
               href="/resumes/new"
               className={cn(
                 buttonVariants({
-                  variant: readiness.pct >= 100 ? "outline" : "primary",
+                  variant: readiness.pct >= 100 ? "outline" : "ink",
                   size: "sm",
                 }),
               )}
@@ -328,7 +328,7 @@ export default async function AccountPage({
             aria-valuemax={100}
           >
             <div
-              className="bg-primary h-full rounded-full transition-all"
+              className="bg-ink h-full rounded-full transition-all"
               style={{ width: `${readiness.pct}%` }}
             />
           </div>
@@ -388,15 +388,15 @@ export default async function AccountPage({
               className={cn(
                 "flex h-full items-center gap-3 rounded-2xl border p-4 transition-colors min-[400px]:flex-col min-[400px]:items-start min-[400px]:p-5",
                 featured
-                  ? "border-primary bg-accent"
-                  : "border-border bg-card hover:border-primary/40",
+                  ? "border-foreground/20 bg-card hover:border-foreground/40"
+                  : "border-border bg-card hover:border-foreground/25",
               )}
             >
               <span
                 className={cn(
                   "flex size-10 items-center justify-center rounded-xl",
                   featured
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-ink text-ink-foreground"
                     : "bg-muted text-foreground",
                 )}
               >

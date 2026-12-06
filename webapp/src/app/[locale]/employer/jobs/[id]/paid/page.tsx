@@ -70,7 +70,7 @@ export default async function PaidPage({
             {published ? (
               <Link
                 href={`/${locale}/jobs/${id}`}
-                className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+                className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
               >
                 {t("viewListing")}
               </Link>

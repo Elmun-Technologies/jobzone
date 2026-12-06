@@ -36,7 +36,7 @@ export function JobStatusForm({
         className={cn(
           "border-border hover:bg-muted rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",
           primary
-            ? "border-primary bg-primary text-primary-foreground hover:opacity-90"
+            ? "border-ink bg-ink text-ink-foreground hover:opacity-90"
             : "text-foreground",
         )}
       >

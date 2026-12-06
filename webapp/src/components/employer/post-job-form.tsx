@@ -230,7 +230,7 @@ function ChipRadio({
             defaultChecked={defaultValue === o.value}
             className="peer sr-only"
           />
-          <span className="border-border peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground hover:border-primary/40 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
+          <span className="border-border peer-checked:border-ink peer-checked:bg-ink peer-checked:text-ink-foreground hover:border-foreground/25 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
             {o.label}
           </span>
         </label>
@@ -680,7 +680,7 @@ export function PostJobForm({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
                   i <= step
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-ink text-ink-foreground"
                     : "bg-muted text-muted-foreground",
                 )}
               >
@@ -699,7 +699,7 @@ export function PostJobForm({
               <span
                 className={cn(
                   "mx-2 h-px flex-1 transition-colors",
-                  i < step ? "bg-primary" : "bg-border",
+                  i < step ? "bg-ink" : "bg-border",
                 )}
               />
             ) : null}
@@ -738,10 +738,10 @@ export function PostJobForm({
             </Labeled>
             {/* AI assist: gather the employer's key points, then generate a
                 full professional posting from them. */}
-            <div className="border-primary/40 bg-accent rounded-xl border p-4">
+            <div className="bg-muted rounded-xl p-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="text-primary-ink size-4" />
-                <span className="text-accent-foreground text-sm font-semibold">
+                <Sparkles className="text-foreground size-4" />
+                <span className="text-foreground text-sm font-semibold">
                   {tp("aiTitle")}
                 </span>
               </div>
@@ -760,7 +760,7 @@ export function PostJobForm({
                   type="button"
                   onClick={() => fillWithAi()}
                   disabled={aiPending}
-                  className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="bg-ink text-ink-foreground inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   <Sparkles
                     className={cn("size-4", aiPending && "animate-spin")}
@@ -790,7 +790,7 @@ export function PostJobForm({
                       type="button"
                       onClick={() => fillWithAi({ force: true })}
                       className={cn(
-                        buttonVariants({ variant: "primary", size: "sm" }),
+                        buttonVariants({ variant: "ink", size: "sm" }),
                       )}
                     >
                       {tp("aiOverwriteConfirm")}
@@ -1137,7 +1137,7 @@ export function PostJobForm({
           <button
             type="button"
             onClick={goNext}
-            className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
+            className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
           >
             {tp("next")} →
           </button>
@@ -1145,7 +1145,7 @@ export function PostJobForm({
           <button
             type="submit"
             disabled={pending}
-            className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {t("saveChanges")}
           </button>
@@ -1165,7 +1165,7 @@ export function PostJobForm({
               name="status"
               value="open"
               disabled={pending}
-              className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {willCharge ? tp("publishAndPay") : t("publishJob")}
             </button>
@@ -1257,7 +1257,7 @@ function JobPreview({
 
   return (
     <div>
-      <p className="text-primary-ink font-mono text-xs font-semibold tracking-wider uppercase">
+      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
         {title}
       </p>
       <p className="text-muted-foreground mt-1 mb-4 text-sm">{sub}</p>
@@ -1278,7 +1278,7 @@ function JobPreview({
             {data.location ? <span>📍 {data.location}</span> : null}
           </div>
           {data.salary ? (
-            <p className="text-foreground mt-3 font-mono text-lg font-bold">
+            <p className="text-foreground mt-3 text-lg font-bold tabular-nums">
               {data.salary}
             </p>
           ) : null}
@@ -1295,7 +1295,7 @@ function JobPreview({
               {data.flags.map((chip, i) => (
                 <span
                   key={`f${i}`}
-                  className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-medium"
+                  className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-medium"
                 >
                   {chip}
                 </span>
@@ -1338,7 +1338,7 @@ function JobPreview({
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
-                  className="border-border bg-background text-foreground hover:border-primary rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors"
+                  className="border-border bg-background text-foreground hover:border-foreground/40 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors"
                 >
                   {expanded ? labels.showLess : labels.showFull}
                 </button>
@@ -1413,7 +1413,7 @@ function PaymentPanel({ willCharge }: { willCharge: boolean }) {
 
   if (!willCharge) {
     return (
-      <div className="border-primary/40 bg-accent mt-4 rounded-2xl border p-4 text-sm font-medium">
+      <div className="border-border bg-muted mt-4 rounded-2xl border p-4 text-sm font-medium">
         {tp("paymentFree")}
       </div>
     );
@@ -1422,7 +1422,7 @@ function PaymentPanel({ willCharge }: { willCharge: boolean }) {
   // The cheapest tier — the "from" price shown before the picker on the pay page.
   const fromUzs = Math.min(...LISTING_TIERS.map((t) => t.priceUzs));
   return (
-    <div className="border-primary/40 bg-accent mt-4 rounded-2xl border p-4 text-sm">
+    <div className="border-border bg-muted mt-4 rounded-2xl border p-4 text-sm">
       <p className="text-accent-foreground font-medium">
         {tp("paymentTierNext", { price: `${groupNumber(fromUzs)} so'm` })}
       </p>

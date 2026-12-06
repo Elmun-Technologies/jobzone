@@ -33,10 +33,10 @@ export function QuickFacts({
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
         {items.map((it) => (
           <div key={it.label} className="flex flex-col">
-            <dt className="text-muted-foreground text-xs uppercase tracking-wide">
+            <dt className="text-muted-foreground text-xs tracking-wide uppercase">
               {it.label}
             </dt>
-            <dd className="text-foreground mt-0.5 font-mono text-base font-semibold">
+            <dd className="text-foreground mt-0.5 text-base font-semibold tabular-nums">
               {it.value}
             </dd>
           </div>
@@ -44,7 +44,8 @@ export function QuickFacts({
       </dl>
       {updatedIso ? (
         <p className="text-muted-foreground mt-3 text-xs">
-          {updatedLabel}: <time dateTime={updatedIso}>{formatDate(updatedIso)}</time>
+          {updatedLabel}:{" "}
+          <time dateTime={updatedIso}>{formatDate(updatedIso)}</time>
         </p>
       ) : null}
     </aside>

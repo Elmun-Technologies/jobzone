@@ -57,7 +57,7 @@ class InviteFriendsPage extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(AppSpacing.lg),
                             decoration: BoxDecoration(
-                              color: colors.gold.withValues(alpha: 0.18),
+                              color: colors.surfaceVariant,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(

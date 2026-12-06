@@ -56,7 +56,7 @@ export default async function ShareJobPage({
       </Link>
 
       <div className="mb-4 flex items-center gap-3">
-        <span className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl">
+        <span className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl">
           <Megaphone className="size-5" />
         </span>
         <div className="min-w-0">
@@ -80,7 +80,7 @@ export default async function ShareJobPage({
           action={
             <Link
               href="/employer/jobs"
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
             >
               {t("myJobs")}
             </Link>

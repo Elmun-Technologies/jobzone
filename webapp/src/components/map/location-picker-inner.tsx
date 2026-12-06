@@ -24,8 +24,8 @@ const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
 const pickIcon = L.divIcon({
   className: "",
   html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;
-    transform:translate(-50%,-50%);background:#C7FB00;border:3px solid #0A0A0A;
-    box-shadow:0 0 0 4px rgba(199,251,0,.25)"></span>`,
+    transform:translate(-50%,-50%);background:#0A0A0A;border:3px solid #FFFFFF;
+    box-shadow:0 1px 4px rgba(0,0,0,.35)"></span>`,
   iconSize: [0, 0],
   iconAnchor: [0, 0],
 });

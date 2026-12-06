@@ -116,7 +116,7 @@ export function NotificationRow({
         <span
           className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
             isUnread
-              ? "bg-primary/15 text-primary-ink"
+              ? "bg-foreground/10 text-foreground"
               : "bg-muted text-muted-foreground"
           }`}
         >

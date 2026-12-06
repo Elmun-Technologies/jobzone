@@ -89,7 +89,7 @@ class GettingStartedCard extends StatelessWidget {
               value: done / items.length,
               minHeight: 6,
               backgroundColor: colors.chipBackground,
-              color: colors.accent,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -113,8 +113,10 @@ class GettingStartedCard extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
+                        // Done steps go quiet (a grey tick); only the next
+                        // step is filled, in ink.
                         color: isDone
-                            ? colors.accent
+                            ? colors.chipBackground
                             : i == nextIndex
                             ? JzColors.brandInk
                             : colors.chipBackground,
@@ -123,7 +125,7 @@ class GettingStartedCard extends StatelessWidget {
                           ? Icon(
                               Icons.check_rounded,
                               size: 16,
-                              color: colors.onGold,
+                              color: colors.textPrimary,
                             )
                           : Text(
                               '${i + 1}',

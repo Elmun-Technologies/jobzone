@@ -154,7 +154,7 @@ export default async function RegionLandingPage({
           {t("intro", { region: name })}
         </p>
         {snapshot.total > 0 ? (
-          <p className="text-muted-foreground mt-2 font-mono text-sm">
+          <p className="text-muted-foreground mt-2 text-sm tabular-nums">
             {tl("resultsCount", { count: groupNumber(snapshot.total) })}
           </p>
         ) : null}
@@ -172,7 +172,7 @@ export default async function RegionLandingPage({
                 <li key={c.slug}>
                   <Link
                     href={`/ish/${c.slug}/${slugify(name)}`}
-                    className="border-border bg-card hover:border-primary/40 flex h-full flex-col gap-2 rounded-xl border p-4 transition-all hover:shadow-sm"
+                    className="border-border bg-card hover:border-foreground/25 flex h-full flex-col gap-2 rounded-xl border p-4 transition-all hover:shadow-sm"
                   >
                     <span className="text-2xl leading-none">
                       {categoryEmoji({ slug: c.slug, name: c.name })}
@@ -218,7 +218,7 @@ export default async function RegionLandingPage({
               <li key={r}>
                 <Link
                   href={`/hudud/${slugify(r)}`}
-                  className="border-border bg-card hover:border-primary/40 inline-block rounded-full border px-3 py-1.5 text-sm transition-colors"
+                  className="border-border bg-card hover:border-foreground/25 inline-block rounded-full border px-3 py-1.5 text-sm transition-colors"
                 >
                   {r}
                 </Link>

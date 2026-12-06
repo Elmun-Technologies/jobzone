@@ -49,7 +49,7 @@ export function ShareCreative({
   }
 
   const download =
-    "border-border text-foreground hover:border-primary/40 hover:bg-muted flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors";
+    "border-border text-foreground hover:border-foreground/25 hover:bg-muted flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors";
 
   return (
     <div className="border-border bg-card mt-4 rounded-xl border p-5">
@@ -74,7 +74,7 @@ export function ShareCreative({
       <button
         type="button"
         onClick={onShare}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 mt-3 flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
+        className="bg-ink text-ink-foreground hover:bg-ink/85 mt-3 flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
       >
         <Share2 className="size-4" />
         {t("share")}

@@ -140,7 +140,7 @@ export function LanguageSheet() {
                     "flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors disabled:opacity-60",
                     on
                       ? "border-primary bg-accent"
-                      : "border-border bg-card hover:border-primary/40",
+                      : "border-border bg-card hover:border-foreground/25",
                   )}
                 >
                   <span aria-hidden className="text-xl leading-none">

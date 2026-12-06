@@ -93,7 +93,7 @@ export default async function JobMatchesPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                   )}

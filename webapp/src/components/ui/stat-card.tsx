@@ -35,7 +35,7 @@ export function StatCard({
     return (
       <Link
         href={href}
-        className="border-border bg-card hover:border-primary/40 block h-full rounded-xl border p-3.5 transition-colors sm:p-5"
+        className="border-border bg-card hover:border-foreground/25 block h-full rounded-xl border p-3.5 transition-colors sm:p-5"
       >
         {content}
       </Link>

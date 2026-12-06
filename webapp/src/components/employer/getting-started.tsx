@@ -41,7 +41,7 @@ export async function GettingStarted({
       </div>
       <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full">
         <div
-          className="bg-primary h-full rounded-full"
+          className="bg-ink h-full rounded-full"
           style={{ width: `${(done / items.length) * 100}%` }}
         />
       </div>
@@ -54,7 +54,7 @@ export async function GettingStarted({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                   item.done
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-muted text-foreground"
                     : isNext
                       ? "bg-ink text-ink-foreground"
                       : "bg-muted text-muted-foreground",
