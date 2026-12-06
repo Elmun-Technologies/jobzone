@@ -25,4 +25,5 @@ abstract final class CacheKeys {
   static const String homePoint = 'pref_home_point';
   static const String interestSignals = 'pref_interest_signals';
   static const String feedVisits = 'pref_feed_visits';
+  static const String feedSeen = 'pref_feed_seen';
 }

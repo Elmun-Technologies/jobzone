@@ -774,7 +774,9 @@
     "whereBot": "Telegram bot orqali",
     "whereBotBody": "Ariza holati va mos ishlar haqida xabar",
     "whereMap": "Xaritada",
-    "whereMapBody": "Uyimga yaqin ishlar"
+    "whereMapBody": "Uyimga yaqin ishlar",
+    "forYouTitle": "Siz uchun",
+    "forYouLead": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa bo'yicha."
   },
   "homeFaq": {
     "heading": "Ko'p beriladigan savollar",

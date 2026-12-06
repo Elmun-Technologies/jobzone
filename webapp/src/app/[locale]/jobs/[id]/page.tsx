@@ -7,6 +7,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageEvent } from "@/components/analytics/page-event";
 import { EmployerOnly } from "@/components/auth/employer-only";
 import { CommuteStrip } from "@/components/commute/commute-strip";
+import { InterestView } from "@/components/jobs/interest-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
@@ -272,6 +273,7 @@ export default async function JobDetailsPage({
 
           {/* How far from home, and the route there — client-side, since the
               home point lives in the browser. */}
+          <InterestView jobId={id} category={job.categoryName} />
           {job.lat != null && job.lng != null ? (
             <div className="mt-4">
               <CommuteStrip lat={job.lat} lng={job.lng} />
@@ -415,10 +417,12 @@ export default async function JobDetailsPage({
               jobId={id}
               needsForm={needsForm}
               className="mt-4 h-12 w-full text-base"
+              category={job.categoryName}
             />
             <BookmarkButton
               jobId={id}
               initial={false}
+              category={job.categoryName}
               className="mt-2 w-full justify-center"
             />
             {job.contactPhone ? (
@@ -467,7 +471,12 @@ export default async function JobDetailsPage({
         {/* The button renders full-width by default; boxed here so the
             salary keeps its half of the bar. */}
         <div className="shrink-0">
-          <ApplyCta jobId={id} needsForm={needsForm} className="h-11 px-5" />
+          <ApplyCta
+            jobId={id}
+            needsForm={needsForm}
+            className="h-11 px-5"
+            category={job.categoryName}
+          />
         </div>
       </div>
     </Container>

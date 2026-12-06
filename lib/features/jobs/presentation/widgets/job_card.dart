@@ -9,6 +9,8 @@ import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../commute/application/home_point_controller.dart';
 import '../../../commute/presentation/commute_badge.dart';
+import '../../../feed/application/for_you_providers.dart';
+import '../../../feed/domain/for_you.dart';
 import '../../application/bookmarks_controller.dart';
 import '../../application/dismissed_controller.dart';
 import '../../domain/job.dart';
@@ -131,7 +133,12 @@ class JobCard extends ConsumerWidget {
             // the record is the point, not the link.
             onTap: closed
                 ? null
-                : () => context.push(Routes.jobDetails(job.id)),
+                : () {
+                    ref
+                        .read(interestsProvider.notifier)
+                        .record(job.categoryName, ForYou.view);
+                    context.push(Routes.jobDetails(job.id));
+                  },
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
@@ -156,6 +163,11 @@ class JobCard extends ConsumerWidget {
                           );
                           if (!bookmarked) {
                             final ok = await notifier.toggle(job.id);
+                            if (ok) {
+                              ref
+                                  .read(interestsProvider.notifier)
+                                  .record(job.categoryName, ForYou.save);
+                            }
                             if (!ok && context.mounted) {
                               showErrorSnack(context, l.errUnknown);
                             }
@@ -187,6 +199,13 @@ class JobCard extends ConsumerWidget {
                           final ok = await ref
                               .read(dismissedControllerProvider.notifier)
                               .toggle(job.id);
+                          // Archiving says "not this trade" — unless it is
+                          // the un-archive tap.
+                          if (ok && !dismissed) {
+                            ref
+                                .read(interestsProvider.notifier)
+                                .record(job.categoryName, ForYou.dismiss);
+                          }
                           if (!ok && context.mounted) {
                             showErrorSnack(context, l.errUnknown);
                           }

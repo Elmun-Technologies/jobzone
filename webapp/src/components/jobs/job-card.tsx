@@ -179,6 +179,7 @@ export function JobCard({
               jobId={job.id}
               initialSaved={saved}
               initialDismissed={archived}
+              category={job.categoryName}
             />
           </div>
 
@@ -249,6 +250,7 @@ export function JobCard({
               <QuickApplyButton
                 jobId={job.id}
                 needsForm={needsForm}
+                category={job.categoryName}
                 className="h-9 px-4 text-sm"
               />
             </div>

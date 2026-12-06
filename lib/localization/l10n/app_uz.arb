@@ -1085,5 +1085,7 @@
   "radiusAny": "Farqi yo'q",
   "radiusWithin": "{km} km gacha",
   "radiusNeedsHome": "Masofa bo'yicha qidirish uchun uyingizni belgilang.",
-  "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar."
+  "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar.",
+  "forYouTitle": "Siz uchun",
+  "forYouSubtitle": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa bo'yicha."
 }

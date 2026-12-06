@@ -7,6 +7,8 @@ import { useState, useTransition } from "react";
 
 import { quickApply } from "@/lib/actions/apply";
 import { track } from "@/lib/analytics/track";
+import { FOR_YOU } from "@/lib/for-you";
+import { recordInterest } from "@/lib/interests";
 import { playSuccess } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +27,11 @@ export function QuickApplyButton({
   jobId,
   needsForm = false,
   className,
+  category,
 }: {
   jobId: string;
+  /** The job's trade — an application is the strongest "Siz uchun" signal. */
+  category?: string | null;
   /** The job has required screening / wants a cover letter — go straight to
    * the form rather than attempting a one-tap apply. */
   needsForm?: boolean;
@@ -78,6 +83,7 @@ export function QuickApplyButton({
           duplicate: res.duplicate === true,
         });
         setApplied(res.duplicate ? "duplicate" : "sent");
+        if (res.ok && !res.duplicate) recordInterest(category, FOR_YOU.apply);
         // Only for a real send. A duplicate means they had already applied —
         // congratulating them again for one tap would be a lie about what
         // just happened.

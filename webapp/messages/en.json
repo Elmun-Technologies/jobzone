@@ -774,7 +774,9 @@
     "whereBot": "Through the Telegram bot",
     "whereBotBody": "Updates on applications and matching jobs",
     "whereMap": "On the map",
-    "whereMapBody": "Jobs near my home"
+    "whereMapBody": "Jobs near my home",
+    "forYouTitle": "For you",
+    "forYouLead": "Changes every visit: by your interests, freshness and distance from home."
   },
   "homeFaq": {
     "heading": "Frequently asked questions",

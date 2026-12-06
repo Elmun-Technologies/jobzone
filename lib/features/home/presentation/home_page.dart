@@ -8,6 +8,7 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/utils/uz_geo.dart';
 import '../../../shared/widgets/jz_map/jz_map.dart';
+import '../../feed/application/for_you_providers.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/category_label.dart';
@@ -23,13 +24,15 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final suggested = ref.watch(suggestedJobsProvider);
+    final forYou = ref.watch(forYouJobsProvider);
     final recent = ref.watch(recentJobsProvider);
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(suggestedJobsProvider);
+          // A pull is a new visit: a fresh draw of "For you".
+          ref.read(feedSeedProvider.notifier).next();
+          ref.invalidate(forYouPoolProvider);
           ref.invalidate(recentJobsProvider);
           ref.invalidate(recommendedJobsProvider);
           await ref.read(recentJobsProvider.future);
@@ -70,13 +73,22 @@ class HomePage extends ConsumerWidget {
                   const _TelegramBanner(),
                   const SizedBox(height: AppSpacing.xl),
                   const _RecommendedForYou(),
+                  // "Siz uchun": ranked by interest, distance and freshness,
+                  // reshuffled every visit (feed/domain/for_you.dart).
                   SectionHeader(
-                    title: l.suggestedJobs,
+                    title: l.forYouTitle,
                     actionLabel: l.seeAll,
                     onAction: () => context.push(Routes.suggestedJobs),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    l.forYouSubtitle,
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.md),
-                  suggested.when(
+                  forYou.when(
                     loading: () => SizedBox(
                       height: 220,
                       child: Shimmer(
@@ -94,7 +106,7 @@ class HomePage extends ConsumerWidget {
                       height: 220,
                       child: _ErrorBox(
                         message: l.errUnknown,
-                        onRetry: () => ref.invalidate(suggestedJobsProvider),
+                        onRetry: () => ref.invalidate(forYouPoolProvider),
                       ),
                     ),
                     data: (jobs) => jobs.isEmpty
@@ -102,7 +114,15 @@ class HomePage extends ConsumerWidget {
                             height: 220,
                             child: _EmptyBox(message: l.noJobsTitle),
                           )
-                        : JobCardCarousel(jobs: jobs),
+                        // Keyed by the draw, so a new visit's order fades in
+                        // rather than snapping.
+                        : AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 320),
+                            child: JobCardCarousel(
+                              key: ValueKey(jobs.map((j) => j.id).join()),
+                              jobs: jobs,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   SectionHeader(

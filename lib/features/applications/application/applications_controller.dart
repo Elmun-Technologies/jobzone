@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feed/application/for_you_providers.dart';
+import '../../feed/domain/for_you.dart';
 import '../../jobs/domain/job.dart';
 import '../data/applications_repository.dart';
 import '../domain/application.dart';
@@ -24,6 +26,8 @@ class ApplicationsController extends AsyncNotifier<List<Application>> {
           answers: answers,
           resumeId: resumeId,
         );
+    // The strongest "more like this" signal for the personal feed.
+    ref.read(interestsProvider.notifier).record(job.categoryName, ForYou.apply);
     // A refresh failure must not turn a successful write into a reported
     // failure. The provider retains its error state for the list to surface.
     ref.invalidateSelf();

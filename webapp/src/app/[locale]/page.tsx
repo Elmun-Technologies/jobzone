@@ -3,13 +3,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AppsSection } from "@/components/home/apps-section";
 import { CategoryCards } from "@/components/home/category-cards";
 import { EmployerPanel } from "@/components/home/employer-panel";
+import { ForYouGrid } from "@/components/home/for-you-grid";
 import { HomeHero } from "@/components/home/home-hero";
 import { WhereSection } from "@/components/home/where-section";
 import { Panel, SectionHeading } from "@/components/home/section-heading";
 import { WhySection } from "@/components/home/why-section";
 import { LandingMap } from "@/components/landing/landing-map";
 import { pickLandingMapJobs } from "@/components/landing/landing-map-shared";
-import { JobCard } from "@/components/jobs/job-card";
 import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
@@ -68,8 +68,8 @@ export default async function HomePage({
   }));
 
   const [feed, ratings, categories, total, today, cities] = await Promise.all([
-    // One read feeds the hero's newest three, the fresh-jobs grid and the
-    // map's pins (the landing map wants a salaried set of up to eight).
+    // One read feeds the hero's newest three, the "Siz uchun" pool (ranked
+    // per visitor in the browser) and the map's pins (the landing map wants a salaried set of up to eight).
     getPublicJobs({ limit: 24 }),
     // Live company ratings for the pins' hover cards.
     getCompanyRatings(),
@@ -122,12 +122,13 @@ export default async function HomePage({
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               index={recentIndex}
-              eyebrow={t("recentJobs")}
+              eyebrow={t("forYouTitle")}
               title={
                 total > 0
                   ? t("jobCount", { count: groupNumber(total) })
-                  : t("recentJobs")
+                  : t("forYouTitle")
               }
+              lead={t("forYouLead")}
               action={
                 <Link
                   href="/jobs"
@@ -141,13 +142,7 @@ export default async function HomePage({
               }
             />
           </div>
-          <ul className="mx-auto mt-8 grid w-full max-w-7xl grid-cols-1 gap-2 sm:gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {recent.map((job) => (
-              <li key={job.id}>
-                <JobCard job={job} />
-              </li>
-            ))}
-          </ul>
+          <ForYouGrid jobs={feed} />
         </section>
       ) : null}
 

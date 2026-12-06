@@ -23,9 +23,11 @@ export function ApplyCta({
   jobId,
   needsForm,
   className,
+  category,
 }: {
   jobId: string;
   needsForm: boolean;
+  category?: string | null;
   className?: string;
 }) {
   const t = useTranslations("jobs");
@@ -76,6 +78,7 @@ export function ApplyCta({
       jobId={jobId}
       needsForm={needsForm}
       className={className}
+      category={category}
     />
   );
 }
