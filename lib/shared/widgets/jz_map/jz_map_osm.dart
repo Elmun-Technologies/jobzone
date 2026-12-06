@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'cluster_grid.dart';
 import 'jz_map_types.dart';
+import 'marker_bitmaps.dart' show JzPinStyle;
 
 /// No-op init matching the mobile implementation's `initJzMap()` (which does
 /// the real Yandex SDK init); the OSM map needs no setup or API key.
@@ -12,7 +13,7 @@ Future<void> initJzMap() async {}
 
 /// OpenStreetMap (flutter_map) implementation — the web map (where the native
 /// Yandex SDK has no support). Keyless. Supports grid clustering, job-title
-/// tag markers and a "me" dot, matching the Yandex implementation.
+/// salary-pill markers and a "me" dot, matching the Yandex implementation.
 class JzMapView extends StatefulWidget {
   const JzMapView({
     super.key,
@@ -100,6 +101,14 @@ class _JzMapViewState extends State<JzMapView> {
 
 /// A single (non-clustered) job/applicant marker.
 Marker _markerFor(JzMapMarker m) {
+  if (m.kind == JzMarkerKind.home) {
+    return Marker(
+      point: m.point,
+      width: 36,
+      height: 36,
+      child: const _HomeBadge(),
+    );
+  }
   final job = m.kind == JzMarkerKind.job;
   final hasLogo = job && (m.imageUrl?.isNotEmpty ?? false);
   final rich = job && (hasLogo || m.label != null);
@@ -107,7 +116,7 @@ Marker _markerFor(JzMapMarker m) {
     point: m.point,
     // Wide enough for a truncated job title.
     width: rich ? 168 : 44,
-    height: hasLogo ? 70 : (rich ? 40 : 44),
+    height: hasLogo ? 78 : (rich ? 40 : 44),
     alignment: rich ? Alignment.center : Alignment.topCenter,
     child: _MarkerChild(marker: m),
   );
@@ -124,8 +133,11 @@ class _ClusterLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
+    // Home never folds into a count; it is drawn on its own.
     final projected = <(JzMapMarker, Offset)>[
-      for (final m in markers) (m, camera.latLngToScreenOffset(m.point)),
+      for (final m in markers)
+        if (m.kind != JzMarkerKind.home)
+          (m, camera.latLngToScreenOffset(m.point)),
     ];
     final groups = clusterByGrid(projected, 64);
 
@@ -140,19 +152,50 @@ class _ClusterLayer extends StatelessWidget {
           lng += m.point.longitude;
         }
         final center = LatLng(lat / g.length, lng / g.length);
+        // Jobs at one address never come apart by zooming: there a tap
+        // opens the leader (its card), elsewhere it zooms in.
+        final samePlace =
+            g.every((m) => m.point == g.first.point) || camera.zoom >= 17;
+        void zoomIn() => controller.move(center, camera.zoom + 2);
+        // The fold speaks with its best-paid pin's pill and "+N" (as on the
+        // web and the Yandex map); unlabelled pins keep a count disc.
+        final lead = foldLeader(g);
         out.add(
-          Marker(
-            point: center,
-            width: 46,
-            height: 46,
-            child: _ClusterBubble(
-              count: g.length,
-              onTap: () => controller.move(center, camera.zoom + 2),
-            ),
-          ),
+          lead.label == null
+              ? Marker(
+                  point: center,
+                  width: 46,
+                  height: 46,
+                  child: _ClusterBubble(count: g.length, onTap: zoomIn),
+                )
+              : Marker(
+                  point: center,
+                  width: 168,
+                  height: 40,
+                  child: GestureDetector(
+                    onTap: samePlace ? (lead.onTap ?? zoomIn) : zoomIn,
+                    child: Center(
+                      child: _LabelTag(
+                        label: lead.label!,
+                        selected: lead.selected,
+                        tier: lead.tier,
+                        more: g.length - 1,
+                      ),
+                    ),
+                  ),
+                ),
         );
       }
     }
+    for (final m in markers) {
+      if (m.kind == JzMarkerKind.home) out.add(_markerFor(m));
+    }
+    // The selected pin is drawn last, so it sits above its neighbours.
+    final selected = out.indexWhere((mk) {
+      final c = mk.child;
+      return c is _MarkerChild && c.marker.selected;
+    });
+    if (selected >= 0) out.add(out.removeAt(selected));
     return MarkerLayer(markers: out);
   }
 }
@@ -169,9 +212,19 @@ class _MarkerChild extends StatelessWidget {
       final content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (hasLogo) _LogoAvatar(url: marker.imageUrl!, tier: marker.tier),
+          if (hasLogo)
+            _LogoAvatar(
+              url: marker.imageUrl!,
+              tier: marker.tier,
+              selected: marker.selected,
+            ),
           if (hasLogo && marker.label != null) const SizedBox(height: 3),
-          if (marker.label != null) _LabelTag(label: marker.label!),
+          if (marker.label != null)
+            _LabelTag(
+              label: marker.label!,
+              selected: marker.selected,
+              tier: marker.tier,
+            ),
         ],
       );
       return marker.onTap == null
@@ -182,51 +235,140 @@ class _MarkerChild extends StatelessWidget {
   }
 }
 
-/// The job-title tag — Yolla volt on ink, matching the mobile Yandex markers.
+/// The salary pill — white with ink figures, ink when selected, premium an
+/// ink pill with a volt dot ([JzPinStyle], the same look as the Yandex
+/// bitmaps and the web).
 class _LabelTag extends StatelessWidget {
-  const _LabelTag({required this.label});
+  const _LabelTag({
+    required this.label,
+    this.selected = false,
+    this.tier = JzMarkerTier.none,
+    this.more = 0,
+  });
   final String label;
+  final bool selected;
+  final JzMarkerTier tier;
+
+  /// Pins folded under this one, shown as "+N".
+  final int more;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    final s = JzPinStyle.of(selected: selected, tier: tier);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: JzPinStyle.height,
+      padding: const EdgeInsets.symmetric(horizontal: JzPinStyle.padH),
       decoration: BoxDecoration(
-        color: const Color(0xFFC7FB00),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF0A0A0A), width: 1.5),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        color: s.background,
+        borderRadius: BorderRadius.circular(JzPinStyle.height / 2),
+        border: Border.all(color: s.border, width: s.borderWidth),
+        boxShadow: [
+          if (s.ring != null) BoxShadow(color: s.ring!, spreadRadius: 2.5),
+          const BoxShadow(
+            color: Color(0x2E0A0A0A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF0A0A0A),
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (s.dot) ...[
+            Container(
+              width: JzPinStyle.dotSize,
+              height: JzPinStyle.dotSize,
+              decoration: const BoxDecoration(
+                color: JzPinStyle.volt,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: s.foreground,
+                fontWeight: FontWeight.w700,
+                fontSize: JzPinStyle.fontSize,
+                height: 1.1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          if (more > 0) ...[
+            const SizedBox(width: 6),
+            Container(
+              height: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: s.moreBackground,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Text(
+                '+$more',
+                style: TextStyle(
+                  color: s.foreground,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                  height: 1,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
+/// The seeker's home point: an ink disc with a white house.
+class _HomeBadge extends StatelessWidget {
+  const _HomeBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: JzPinStyle.ink,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E0A0A0A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: const Icon(Icons.home_rounded, color: Colors.white, size: 18),
+    );
+  }
+}
+
 class _LogoAvatar extends StatelessWidget {
-  const _LogoAvatar({required this.url, this.tier = JzMarkerTier.none});
+  const _LogoAvatar({
+    required this.url,
+    this.tier = JzMarkerTier.none,
+    this.selected = false,
+  });
   final String url;
   final JzMarkerTier tier;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     const fallback = ColoredBox(
-      color: Color(0xFF0A0A0A),
+      color: JzPinStyle.ink,
       child: Icon(Icons.business_rounded, color: Colors.white, size: 20),
     );
-    const volt = Color(0xFFC7FB00);
-    final tiered = tier != JzMarkerTier.none;
+    final strong = selected || tier == JzMarkerTier.premium;
     return Container(
       width: 40,
       height: 40,
@@ -234,26 +376,16 @@ class _LogoAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         color: Colors.white,
         border: Border.all(
-          color: tiered ? volt : Colors.white,
-          width: tiered ? 2.5 : 2,
+          color: strong ? JzPinStyle.ink : Colors.white,
+          width: 2.5,
         ),
-        boxShadow: tiered
-            ? [
-                BoxShadow(
-                  color: volt.withValues(
-                    alpha: tier == JzMarkerTier.premium ? 0.9 : 0.7,
-                  ),
-                  blurRadius: 10,
-                  spreadRadius: 1,
-                ),
-              ]
-            : const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
-                ),
-              ],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E0A0A0A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: ClipOval(
         child: CachedNetworkImage(
@@ -279,14 +411,14 @@ class _ClusterBubble extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          // Ink cluster bubble — matches the mobile map + brand.
-          color: const Color(0xFF0A0A0A),
+          // A quiet white disc with an ink count, like the pills.
+          color: Colors.white,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
+          border: Border.all(color: JzPinStyle.hairline),
           boxShadow: const [
             BoxShadow(
-              color: Colors.black26,
-              blurRadius: 4,
+              color: Color(0x2E0A0A0A),
+              blurRadius: 10,
               offset: Offset(0, 2),
             ),
           ],
@@ -294,9 +426,10 @@ class _ClusterBubble extends StatelessWidget {
         child: Text(
           '$count',
           style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
+            color: JzPinStyle.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
       ),

@@ -151,7 +151,8 @@ class MapJobCard extends ConsumerWidget {
 class JobTypeTabs extends ConsumerWidget {
   const JobTypeTabs({super.key, this.floating = false});
 
-  /// Over the map: solid pills with a shadow so they read above the tiles.
+  /// Over the map: one white bar with the tabs inside it (the active one
+  /// in ink), so it reads above the tiles without a row of loose pills.
   final bool floating;
 
   static const _types = [
@@ -177,26 +178,50 @@ class JobTypeTabs extends ConsumerWidget {
       (null, l.categoryAll),
       for (final t in _types) (t.wire, jobTypeLabel(context, t.wire) ?? t.wire),
     ];
-    return SizedBox(
-      height: MediaQuery.textScalerOf(context).scale(40),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        itemCount: tabs.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (context, i) {
-          final (wire, label) = tabs[i];
-          final active = wire == null
-              ? chosen.isEmpty
-              : chosen.length == 1 && chosen.contains(wire);
-          return _TypePill(
-            label: label,
-            active: active,
-            floating: floating,
-            onTap: () => pick(wire),
-          );
-        },
+    final list = ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: floating
+          ? const EdgeInsets.all(4)
+          : const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      itemCount: tabs.length,
+      separatorBuilder: (_, _) => SizedBox(width: floating ? 2 : AppSpacing.sm),
+      itemBuilder: (context, i) {
+        final (wire, label) = tabs[i];
+        final active = wire == null
+            ? chosen.isEmpty
+            : chosen.length == 1 && chosen.contains(wire);
+        return _TypePill(
+          label: label,
+          active: active,
+          floating: floating,
+          onTap: () => pick(wire),
+        );
+      },
+    );
+    if (!floating) {
+      return SizedBox(
+        height: MediaQuery.textScalerOf(context).scale(40),
+        child: list,
+      );
+    }
+    // Over the map: one quiet white bar holding the tabs (the active one in
+    // ink), not a row of separate floating pills.
+    final colors = context.colors;
+    return Container(
+      height: MediaQuery.textScalerOf(context).scale(36) + 8,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
+      child: list,
     );
   }
 }
@@ -225,20 +250,15 @@ class _TypePill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: active ? colors.textPrimary : colors.surface,
+          color: active
+              ? colors.textPrimary
+              : floating
+              ? Colors.transparent
+              : colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(
-            color: active ? colors.textPrimary : colors.border,
-          ),
-          boxShadow: floating
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.10),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+          border: floating
+              ? null
+              : Border.all(color: active ? colors.textPrimary : colors.border),
         ),
         child: Material(
           color: Colors.transparent,
@@ -251,7 +271,7 @@ class _TypePill extends StatelessWidget {
                 child: Text(
                   label,
                   style: context.text.labelLarge?.copyWith(
-                    color: fg,
+                    color: floating && !active ? colors.textSecondary : fg,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
