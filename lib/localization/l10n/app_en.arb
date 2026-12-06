@@ -1271,5 +1271,6 @@
   "radiusNeedsHome": "Set your home to search by distance.",
   "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
   "forYouTitle": "For you",
-  "forYouSubtitle": "Changes every visit: by your interests, freshness and distance from home."
+  "forYouSubtitle": "Changes every visit: by your interests, freshness and distance from home.",
+  "emptyBrowseJobs": "Browse jobs"
 }

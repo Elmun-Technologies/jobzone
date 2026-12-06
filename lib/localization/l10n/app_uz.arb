@@ -1088,5 +1088,6 @@
   "radiusNeedsHome": "Masofa bo'yicha qidirish uchun uyingizni belgilang.",
   "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar.",
   "forYouTitle": "Siz uchun",
-  "forYouSubtitle": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa bo'yicha."
+  "forYouSubtitle": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa bo'yicha.",
+  "emptyBrowseJobs": "Ishlarni ko'rish"
 }
