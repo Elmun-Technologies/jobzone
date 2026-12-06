@@ -244,15 +244,23 @@ class _ChannelTile extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
               children: [
+                // Every channel is titled "Yollla — …", so a first letter
+                // would make them all look alike; the kind says more.
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: colors.accent,
-                  child: Text(
-                    channel.title.characters.first.toUpperCase(),
-                    style: context.text.titleSmall?.copyWith(
-                      color: colors.onGold,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  backgroundColor: channel.kind == TelegramChannelKind.main
+                      ? colors.accent
+                      : colors.surface,
+                  child: Icon(
+                    switch (channel.kind) {
+                      TelegramChannelKind.main => Icons.campaign_rounded,
+                      TelegramChannelKind.region => Icons.place_outlined,
+                      _ => Icons.work_outline_rounded,
+                    },
+                    size: 20,
+                    color: channel.kind == TelegramChannelKind.main
+                        ? colors.onGold
+                        : colors.textPrimary,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
