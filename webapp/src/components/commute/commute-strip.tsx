@@ -60,7 +60,7 @@ export function CommuteStrip({
         target="_blank"
         rel="noopener noreferrer"
         title={t("routeHint")}
-        className="bg-ink text-ink-foreground inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
+        className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
       >
         <Bus className="size-4" aria-hidden />
         {t("routeCta")}

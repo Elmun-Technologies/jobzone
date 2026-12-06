@@ -74,7 +74,7 @@ export default async function MyApplicationsPage({
 
   return (
     <Container className="max-w-2xl py-12">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">{t("title")}</h1>
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
 
       {justApplied ? (
         <div className="border-primary/40 bg-accent text-accent-foreground success-pop mb-6 flex items-center gap-2 rounded-xl border p-4 text-sm font-medium">

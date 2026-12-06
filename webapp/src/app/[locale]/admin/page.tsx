@@ -73,7 +73,7 @@ export default async function AdminDashboardPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-foreground text-2xl font-bold">
+          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {adminStrings.panelTitle}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">

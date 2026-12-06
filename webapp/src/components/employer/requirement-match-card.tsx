@@ -58,7 +58,7 @@ export async function RequirementMatchCard({
                 className={cn(
                   "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
                   row.met
-                    ? "bg-ink text-ink-foreground"
+                    ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                     : "bg-muted text-muted-foreground",
                 )}
               >

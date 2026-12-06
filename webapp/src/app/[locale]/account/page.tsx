@@ -203,7 +203,9 @@ export default async function AccountPage({
         <PageEvent name="signup_complete" props={{ role: role ?? null }} />
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-light tracking-[-0.045em]">
+          {t("title")}
+        </h1>
         <span className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-semibold">
           {isEmployer ? tn("employer") : tn("seeker")}
         </span>
@@ -228,7 +230,7 @@ export default async function AccountPage({
                 className="size-12 shrink-0 rounded-lg object-cover"
               />
             ) : (
-              <div className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+              <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
                 {company.name.charAt(0).toUpperCase()}
               </div>
             )}
@@ -272,7 +274,7 @@ export default async function AccountPage({
       {!isEmployer ? (
         <div className="border-border bg-card mt-6 rounded-2xl border p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+            <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
               {seekerName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -328,7 +330,7 @@ export default async function AccountPage({
             aria-valuemax={100}
           >
             <div
-              className="bg-ink h-full rounded-full transition-all"
+              className="bg-ink dark:bg-primary h-full rounded-full transition-all"
               style={{ width: `${readiness.pct}%` }}
             />
           </div>
@@ -386,18 +388,18 @@ export default async function AccountPage({
             <Link
               href={href}
               className={cn(
-                "flex h-full items-center gap-3 rounded-2xl border p-4 transition-colors min-[400px]:flex-col min-[400px]:items-start min-[400px]:p-5",
+                "group flex h-full items-center gap-3 rounded-2xl border p-4 transition-colors min-[400px]:flex-col min-[400px]:items-start min-[400px]:p-5",
                 featured
-                  ? "border-foreground/20 bg-card hover:border-foreground/40"
-                  : "border-border bg-card hover:border-foreground/25",
+                  ? "border-foreground/20 bg-card hover:border-foreground/40 dark:hover:bg-muted"
+                  : "border-border bg-card hover:border-foreground/25 dark:hover:bg-muted",
               )}
             >
               <span
                 className={cn(
                   "flex size-10 items-center justify-center rounded-xl",
                   featured
-                    ? "bg-ink text-ink-foreground"
-                    : "bg-muted text-foreground",
+                    ? "bg-ink text-ink-foreground dark:bg-primary dark:text-primary-foreground"
+                    : "bg-muted text-foreground dark:group-hover:bg-primary dark:group-hover:text-primary-foreground transition-colors",
                 )}
               >
                 <Icon className="size-5" />

@@ -45,7 +45,7 @@ export default async function BookmarksPage({
 
   return (
     <Container className="max-w-2xl py-12">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">{t("title")}</h1>
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
       {jobs.length === 0 ? (
         <EmptyState
           icon={<Bookmark />}

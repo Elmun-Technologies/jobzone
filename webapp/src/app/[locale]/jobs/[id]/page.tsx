@@ -16,6 +16,7 @@ import { PhoneLink } from "@/components/jobs/phone-link";
 import { RichText } from "@/components/jobs/rich-text";
 import { ShareCreative } from "@/components/jobs/share-creative";
 import { ReportButton } from "@/components/reports/report-button";
+import { tradePhoto } from "@/lib/categories-meta";
 import { getCompanyById } from "@/lib/data/companies";
 import { getPublicJobById } from "@/lib/data/jobs";
 import {
@@ -131,6 +132,7 @@ export default async function JobDetailsPage({
   // amount rather than throwing on a missing key.
   const perKey = `per.${job.salaryPeriod}`;
   const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
+  const photo = tradePhoto(job.categoryName);
   const loc = locationText(job);
 
   // The job "at a glance": what it is, where, how much experience, which
@@ -233,8 +235,28 @@ export default async function JobDetailsPage({
 
       <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
         {/* Main column — one white panel on the canvas. */}
-        <div className="bg-card rounded-[2rem] p-6 sm:p-10 lg:col-span-2">
-          <div className="flex gap-4">
+        <div
+          className={`bg-card relative isolate overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:col-span-2 ${
+            photo ? "pt-40 sm:pt-52" : ""
+          }`}
+        >
+          {/* The trade, in a photo: a band across the top of the panel,
+              graded into the card where the title begins (the app's job
+              page does the same). */}
+          {photo ? (
+            <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-56 sm:h-72">
+              <Image
+                src={photo}
+                alt=""
+                fill
+                priority
+                sizes="(min-width: 1024px) 66vw, 100vw"
+                className="object-cover object-[center_35%]"
+              />
+              <div className="from-card via-card/60 absolute inset-0 bg-gradient-to-t to-black/10" />
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             {job.companyLogoUrl ? (
               <Image
                 src={job.companyLogoUrl}
@@ -249,12 +271,12 @@ export default async function JobDetailsPage({
                 className="size-16 shrink-0 rounded-2xl object-cover"
               />
             ) : (
-              <div className="bg-muted text-foreground flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold">
+              <div className="bg-muted text-foreground ring-card flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-4">
                 {job.companyName.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-foreground text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em]">
+              <h1 className="text-foreground text-[clamp(2rem,4vw,3.25rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance">
                 {job.title}
               </h1>
               <Link

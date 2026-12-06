@@ -83,7 +83,7 @@ export function PromoteCreative({
         <button
           type="button"
           onClick={onShare}
-          className="bg-ink text-ink-foreground hover:bg-ink/85 flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
+          className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background hover:bg-ink/85 dark:hover:bg-foreground/85 flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
         >
           <Share2 className="size-4" />
           {t("share")}

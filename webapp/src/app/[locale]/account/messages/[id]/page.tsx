@@ -40,7 +40,7 @@ export default async function ConversationPage({
 
   return (
     <Container className="max-w-2xl py-6">
-      <h1 className="text-foreground mb-4 text-xl font-bold">
+      <h1 className="text-foreground mb-4 text-[clamp(1.5rem,3vw,2rem)] leading-[1.08] font-light tracking-[-0.045em]">
         {convo.otherName}
       </h1>
       <ChatThread

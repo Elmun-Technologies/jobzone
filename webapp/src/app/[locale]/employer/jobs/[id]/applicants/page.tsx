@@ -55,7 +55,7 @@ export default async function JobApplicantsPage({
   return (
     <Container className="max-w-3xl py-10">
       <p className="text-muted-foreground text-sm">{t("applicants")}</p>
-      <h1 className="text-foreground mb-2 text-2xl font-bold">{job.title}</h1>
+      <h1 className="text-foreground mb-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{job.title}</h1>
       {applicants.length > 0 ? (
         <p className="text-muted-foreground mb-4 text-sm">
           {t("applicantsCount", { count: applicants.length })}
@@ -119,7 +119,7 @@ export default async function JobApplicantsPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {a.name.charAt(0).toUpperCase()}
                     </div>
                   )}

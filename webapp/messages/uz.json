@@ -111,7 +111,13 @@
       "employer": "Ish beruvchi"
     },
     "continueWithEmail": "Email va parol bilan davom etish",
-    "otherMethods": "Boshqa usullar"
+    "otherMethods": "Boshqa usullar",
+    "shellTitle": "Ish yaqinroq,",
+    "shellAccent": "maosh ochiq.",
+    "shellBody": "Bitta akkaunt — saqlangan ishlar, arizalar va rezyume saytda ham, ilovada ham.",
+    "shellPoint1": "Maosh har bir e'londa ko'rsatiladi",
+    "shellPoint2": "Ariza bir bosishda",
+    "shellPoint3": "Ro'yxatdan o'tish bepul"
   },
   "account": {
     "title": "Hisob",

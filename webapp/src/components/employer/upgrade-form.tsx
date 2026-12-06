@@ -73,7 +73,7 @@ export function UpgradeForm({
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border",
                     selected
-                      ? "border-ink bg-ink text-ink-foreground"
+                      ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                       : "border-border",
                   )}
                 >

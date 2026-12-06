@@ -113,7 +113,7 @@ export default async function AdminOrdersPage({
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{adminStrings.nav.orders}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{adminStrings.nav.orders}</h1>
         <SearchInput defaultValue={q} />
       </div>
       {pickParam(sp.notice) === "err" ? <ActionNote error={adminStrings.actionFailed} /> : null}

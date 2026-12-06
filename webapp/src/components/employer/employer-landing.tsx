@@ -72,7 +72,7 @@ export async function EmployerLanding() {
     <>
       <Container className="py-10 sm:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-foreground text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-foreground text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance">
             {t("heroLead")}{" "}
             <span className="bg-primary text-primary-foreground rounded-lg box-decoration-clone px-2 py-0.5">
               {t("heroAccent")}

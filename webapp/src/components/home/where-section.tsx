@@ -101,13 +101,19 @@ export async function WhereSection({ index }: { index: string }) {
             })}
           </ul>
         </div>
+        {/* A courier on the road — the people these channels reach — graded
+            into the card so it reads as part of the panel, not a sticker. */}
         <div className="bg-muted relative hidden min-h-96 overflow-hidden rounded-[1.5rem] lg:block">
           <Image
-            src="/images/people/seamstress.webp"
+            src="/images/hero/courier-ride.webp"
             alt=""
             fill
             sizes="(min-width: 1024px) 35vw, 0px"
-            className="object-contain object-bottom"
+            className="object-cover object-[35%_center]"
+          />
+          <div
+            aria-hidden
+            className="from-card/70 absolute inset-0 bg-gradient-to-t via-transparent to-transparent"
           />
         </div>
       </div>

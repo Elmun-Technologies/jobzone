@@ -432,7 +432,7 @@ function ChannelGrid({
         const inner = (
           <>
             <div className="flex items-start justify-between gap-3">
-              <span className="bg-ink text-ink-accent flex size-11 shrink-0 items-center justify-center rounded-full">
+              <span className="bg-ink text-ink-accent dark:bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
                 <Send className="size-5" />
               </span>
               {c.url ? (

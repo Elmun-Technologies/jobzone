@@ -508,7 +508,7 @@ export function ResumeWizard({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-foreground text-center text-2xl font-bold sm:text-3xl">
+      <h1 className="text-foreground text-center text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("title")}
       </h1>
       <p className="text-muted-foreground mt-2 text-center text-sm">
@@ -523,7 +523,7 @@ export function ResumeWizard({
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors",
                 i <= step
-                  ? "bg-ink text-ink-foreground"
+                  ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                   : "bg-muted text-muted-foreground",
               )}
             >
@@ -533,7 +533,7 @@ export function ResumeWizard({
               <div
                 className={cn(
                   "mx-2 h-0.5 flex-1 transition-colors",
-                  i < step ? "bg-ink" : "bg-muted",
+                  i < step ? "bg-ink dark:bg-primary" : "bg-muted",
                 )}
               />
             )}
@@ -711,7 +711,7 @@ export function ResumeWizard({
                     className={cn(
                       "rounded-xl border px-3 py-2 text-sm font-medium transition-all",
                       draft.experienceLevel === code
-                        ? "border-ink bg-ink text-ink-foreground font-semibold"
+                        ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background font-semibold"
                         : "border-border bg-card text-muted-foreground hover:bg-muted",
                     )}
                   >

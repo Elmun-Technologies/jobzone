@@ -45,7 +45,7 @@ export function SectionHeading({
         </p>
         <h2
           className={cn(
-            "mt-3 text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance",
+            "mt-3 text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance",
             onInk ? "text-ink-foreground" : "text-foreground",
           )}
         >

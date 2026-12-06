@@ -147,7 +147,7 @@ export default async function RegionLandingPage({
           <span className="text-foreground">{name}</span>
         </nav>
 
-        <h1 className="text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
           {t("title", { region: name })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-pretty">

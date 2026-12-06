@@ -89,14 +89,14 @@ export default async function PromoteJobPage({
         <div className="bg-primary/15 absolute -top-10 -right-10 size-36 rounded-full blur-2xl" />
         <div className="relative">
           <div className="mb-3 flex items-center gap-2">
-            <span className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-2xl">
+            <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-2xl">
               <Megaphone className="size-5" />
             </span>
             <span className="text-muted-foreground truncate text-sm font-medium">
               {t("forJob", { title: job.title })}
             </span>
           </div>
-          <h1 className="text-foreground text-2xl font-bold sm:text-3xl">
+          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {t("heroTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 max-w-lg text-sm sm:text-base">

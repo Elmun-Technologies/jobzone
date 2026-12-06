@@ -84,7 +84,7 @@ export function JobPinCard({
             }`}
           />
         ) : (
-          <div className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-lg font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-lg font-bold">
             {job.companyName.charAt(0).toUpperCase()}
           </div>
         )}
@@ -109,7 +109,7 @@ export function JobPinCard({
           </div>
         </div>
         {salary ? (
-          <span className="bg-ink text-ink-foreground shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
+          <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
             {salary}
           </span>
         ) : null}

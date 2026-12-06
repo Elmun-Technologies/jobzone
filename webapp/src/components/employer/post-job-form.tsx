@@ -230,7 +230,7 @@ function ChipRadio({
             defaultChecked={defaultValue === o.value}
             className="peer sr-only"
           />
-          <span className="border-border peer-checked:border-ink peer-checked:bg-ink peer-checked:text-ink-foreground hover:border-foreground/25 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
+          <span className="border-border peer-checked:border-ink peer-checked:bg-ink peer-checked:text-ink-foreground dark:peer-checked:border-foreground dark:peer-checked:bg-foreground dark:peer-checked:text-background hover:border-foreground/25 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
             {o.label}
           </span>
         </label>
@@ -680,7 +680,7 @@ export function PostJobForm({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
                   i <= step
-                    ? "bg-ink text-ink-foreground"
+                    ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                     : "bg-muted text-muted-foreground",
                 )}
               >
@@ -699,7 +699,7 @@ export function PostJobForm({
               <span
                 className={cn(
                   "mx-2 h-px flex-1 transition-colors",
-                  i < step ? "bg-ink" : "bg-border",
+                  i < step ? "bg-ink dark:bg-primary" : "bg-border",
                 )}
               />
             ) : null}
@@ -760,7 +760,7 @@ export function PostJobForm({
                   type="button"
                   onClick={() => fillWithAi()}
                   disabled={aiPending}
-                  className="bg-ink text-ink-foreground inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   <Sparkles
                     className={cn("size-4", aiPending && "animate-spin")}
@@ -1137,7 +1137,7 @@ export function PostJobForm({
           <button
             type="button"
             onClick={goNext}
-            className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
           >
             {tp("next")} →
           </button>
@@ -1145,7 +1145,7 @@ export function PostJobForm({
           <button
             type="submit"
             disabled={pending}
-            className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {t("saveChanges")}
           </button>
@@ -1165,7 +1165,7 @@ export function PostJobForm({
               name="status"
               value="open"
               disabled={pending}
-              className="bg-ink text-ink-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {willCharge ? tp("publishAndPay") : t("publishJob")}
             </button>

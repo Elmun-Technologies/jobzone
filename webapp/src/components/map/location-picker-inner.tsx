@@ -14,6 +14,7 @@ import {
 } from "react-leaflet";
 
 import { useUserLocation } from "@/lib/geo";
+import { useDocumentDark } from "@/lib/use-document-dark";
 import { cityLatLng } from "@/lib/uz-geo";
 
 import { YandexLocationPicker } from "./yandex-location-picker";
@@ -85,6 +86,7 @@ export default function LocationPickerInner({
   locale: string;
 }) {
   const t = useTranslations("employer.post");
+  const dark = useDocumentDark();
   const [yandexFailed, setYandexFailed] = useState(false);
   const { loc, status, request } = useUserLocation();
   const useYandex = !!YANDEX_KEY && !yandexFailed;
@@ -130,8 +132,17 @@ export default function LocationPickerInner({
             className="h-full w-full"
           >
             <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              key={dark ? "dark" : "light"}
+              url={
+                dark
+                  ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                  : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              }
+              attribution={
+                dark
+                  ? "&copy; OpenStreetMap &copy; CARTO"
+                  : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              }
             />
             <ClickCapture onPick={pick} />
             <RecenterWhileUnset to={center} active={!pin} />

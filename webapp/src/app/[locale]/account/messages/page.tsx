@@ -42,7 +42,7 @@ export default async function MessagesPage({
 
   return (
     <Container className="max-w-2xl py-12">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">{t("title")}</h1>
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
 
       {conversations.length === 0 ? (
         <EmptyState
@@ -76,7 +76,7 @@ export default async function MessagesPage({
                     className="size-11 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                  <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                     {c.otherName.charAt(0).toUpperCase()}
                   </div>
                 )}

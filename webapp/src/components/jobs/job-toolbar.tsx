@@ -69,7 +69,7 @@ export function JobToolbar() {
         ) : null}
         <button
           type="submit"
-          className="bg-ink text-ink-foreground hover:bg-ink/85 shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
+          className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background hover:bg-ink/85 dark:hover:bg-foreground/85 shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
         >
           {t("search")}
         </button>

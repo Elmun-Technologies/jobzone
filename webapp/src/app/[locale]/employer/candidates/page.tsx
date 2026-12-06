@@ -48,7 +48,7 @@ export default async function CandidatesPage({
   return (
     <Container className="max-w-3xl py-10">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
         <Link
           href="/employer/jobs"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}

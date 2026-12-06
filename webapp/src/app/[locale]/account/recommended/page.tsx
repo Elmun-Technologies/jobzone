@@ -80,7 +80,7 @@ export default async function RecommendedJobsPage({
         </div>
       ) : null}
 
-      <h1 className="text-foreground flex items-center gap-2 text-2xl font-bold">
+      <h1 className="text-foreground flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         <Sparkles className="text-primary-ink size-6" />
         {t("title")}
       </h1>

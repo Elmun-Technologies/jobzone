@@ -96,7 +96,7 @@ export function ReportButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="bg-ink text-ink-foreground rounded-md px-4 py-2 text-sm font-semibold"
+                    className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-md px-4 py-2 text-sm font-semibold"
                   >
                     {t("close")}
                   </button>

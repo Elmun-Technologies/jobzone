@@ -45,7 +45,7 @@ export default async function EmployerOnboardingPage({
 
   return (
     <Container className="max-w-xl py-12">
-      <h1 className="text-foreground mb-1 text-2xl font-bold">
+      <h1 className="text-foreground mb-1 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("onboardingTitle")}
       </h1>
       <p className="text-muted-foreground mb-6 text-sm">

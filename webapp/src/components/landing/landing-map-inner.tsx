@@ -7,6 +7,8 @@ import { Minus, Navigation, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
 
+import { useDocumentDark } from "@/lib/use-document-dark";
+
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
 import { salaryPill } from "@/lib/format";
@@ -60,6 +62,7 @@ export default function LandingMapInner({
   ratings?: Record<string, PinRating>;
 }) {
   const router = useRouter();
+  const dark = useDocumentDark();
   const [yandexFailed, setYandexFailed] = useState(false);
   // The Leaflet instance, so the +/- buttons can actually drive it. Yandex
   // owns its own controls, so this stays null on that engine.
@@ -154,10 +157,15 @@ export default function LandingMapInner({
             className="h-full w-full"
             // Light neutral while tiles load — the same quiet base as the
             // /explore map, so the white pills never sit on a black hole.
-            style={{ background: "#EEEFEC" }}
+            style={{ background: dark ? "#1c1c1f" : "#EEEFEC" }}
           >
             <TileLayer
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              key={dark ? "dark" : "light"}
+              url={
+                dark
+                  ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                  : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              }
               attribution="&copy; OpenStreetMap &copy; CARTO"
             />
             {groups.map(({ lead, also }) => (
@@ -198,7 +206,7 @@ export default function LandingMapInner({
             aria-hidden
             className="absolute top-1/2 left-1/2 block size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2F6BFF] shadow-[0_0_0_5px_rgba(47,107,255,.22)] ring-[3px] ring-white"
           />
-          <span className="absolute top-1/2 left-1/2 mt-4 -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5">
+          <span className="absolute top-1/2 left-1/2 mt-4 -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5 dark:bg-card dark:text-foreground dark:ring-white/10">
             {labels.youAreHere}
           </span>
         </div>
@@ -236,14 +244,14 @@ export default function LandingMapInner({
         {/* Bottom-right: "near me" primary — jumps to the live map. */}
         <Link
           href="/explore#near"
-          className="absolute right-3 bottom-3 z-[600] inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg backdrop-blur transition-colors hover:bg-white sm:right-4 sm:bottom-4"
+          className="absolute right-3 bottom-3 z-[600] inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg backdrop-blur transition-colors hover:bg-white dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 sm:right-4 sm:bottom-4"
         >
           <Navigation className="size-4" aria-hidden />
           {labels.nearMeCta}
         </Link>
       </div>
 
-      <div className="border-border text-muted-foreground border-t bg-white px-4 py-2.5 text-center text-xs">
+      <div className="border-border text-muted-foreground border-t bg-white px-4 py-2.5 dark:bg-card text-center text-xs">
         {labels.pinHint}
       </div>
     </div>
@@ -260,7 +268,7 @@ function ChipLink({
   return (
     <Link
       href={href}
-      className="pointer-events-auto rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5 transition-colors hover:bg-neutral-50"
+      className="pointer-events-auto rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5 transition-colors hover:bg-neutral-50 dark:bg-card dark:text-foreground dark:ring-white/10 dark:hover:bg-muted"
     >
       {children}
     </Link>
@@ -281,7 +289,7 @@ function ZoomBadge({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="flex size-9 items-center justify-center rounded-xl bg-white text-neutral-800 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white"
+      className="flex size-9 items-center justify-center rounded-xl bg-white text-neutral-800 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white dark:bg-card dark:text-foreground dark:ring-white/10 dark:hover:bg-muted"
     >
       {children}
     </button>

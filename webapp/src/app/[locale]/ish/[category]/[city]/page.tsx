@@ -188,7 +188,7 @@ export default async function CategoryCityLandingPage({
           <span className="text-foreground font-medium">{cityName}</span>
         </nav>
 
-        <h1 className="text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
           {t("titleCategoryCity", { city: cityName, category: cat.name })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">

@@ -133,7 +133,7 @@ export function NotificationPrefsForm({
         <button
           type="submit"
           disabled={pending}
-          className="bg-ink text-ink-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {pending ? t("notifSaving") : t("notifSave")}
         </button>

@@ -175,7 +175,7 @@ export function ChatThread({
             className={cn(
               "max-w-[75%] rounded-2xl px-3 py-2 text-sm",
               m.senderId === currentUserId
-                ? "bg-ink text-ink-foreground ml-auto"
+                ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background ml-auto"
                 : "bg-muted text-foreground",
             )}
           >

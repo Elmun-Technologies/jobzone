@@ -96,7 +96,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
           <SlidersHorizontal className="size-4" />
           {t("filters")}
           {activeCount > 0 ? (
-            <span className="bg-ink text-ink-foreground rounded-full px-1.5 text-xs font-bold">
+            <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-full px-1.5 text-xs font-bold">
               {activeCount}
             </span>
           ) : null}
@@ -214,7 +214,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
                       className={cn(
                         "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors",
                         on
-                          ? "border-ink bg-ink text-ink-foreground"
+                          ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                           : "border-foreground/25 bg-card",
                       )}
                     >
@@ -366,7 +366,7 @@ function chipCls(on: boolean): string {
   return cn(
     "rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
     on
-      ? "border-ink bg-ink text-ink-foreground"
+      ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
       : "border-border bg-card text-foreground hover:border-foreground/40",
   );
 }

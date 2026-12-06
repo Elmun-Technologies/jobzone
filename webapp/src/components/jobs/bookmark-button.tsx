@@ -81,7 +81,7 @@ export function BookmarkButton({
       aria-label={shown ? t("saved") : t("save")}
       className={cn(
         "border-border hover:bg-muted inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60",
-        shown ? "border-ink bg-ink text-ink-foreground" : "text-foreground",
+        shown ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background" : "text-foreground",
         className,
       )}
     >

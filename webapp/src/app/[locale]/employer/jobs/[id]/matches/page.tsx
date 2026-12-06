@@ -62,7 +62,7 @@ export default async function JobMatchesPage({
       >
         ← {t("backToApplicants")}
       </Link>
-      <h1 className="text-foreground mt-4 flex items-center gap-2 text-2xl font-bold">
+      <h1 className="text-foreground mt-4 flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         <Sparkles className="text-primary-ink size-6" />
         {t("recommendedCandidates")}
       </h1>
@@ -97,7 +97,7 @@ export default async function JobMatchesPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-ink text-ink-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                   )}

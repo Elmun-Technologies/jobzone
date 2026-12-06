@@ -41,7 +41,7 @@ export async function GettingStarted({
       </div>
       <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full">
         <div
-          className="bg-ink h-full rounded-full"
+          className="bg-ink dark:bg-primary h-full rounded-full"
           style={{ width: `${(done / items.length) * 100}%` }}
         />
       </div>
@@ -56,7 +56,7 @@ export async function GettingStarted({
                   item.done
                     ? "bg-muted text-foreground"
                     : isNext
-                      ? "bg-ink text-ink-foreground"
+                      ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                       : "bg-muted text-muted-foreground",
                 )}
               >

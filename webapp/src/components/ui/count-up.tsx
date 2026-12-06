@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { groupNumber } from "@/lib/format";
+
+/**
+ * A live figure that counts up from zero the first time it scrolls into
+ * view. The server renders the final value (so crawlers, no-JS visitors and
+ * reduced-motion users see the real number at once); the browser only
+ * animates when motion is allowed.
+ */
+export function CountUp({
+  value,
+  durationMs = 1100,
+  className,
+}: {
+  value: number;
+  durationMs?: number;
+  className?: string;
+}) {
+  const [shown, setShown] = useState(value);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || value <= 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / durationMs);
+          const eased = 1 - Math.pow(1 - p, 3);
+          setShown(Math.round(value * eased));
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        setShown(0);
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [value, durationMs]);
+
+  return (
+    <span ref={ref} className={className} style={{ fontVariantNumeric: "tabular-nums" }}>
+      {groupNumber(shown)}
+    </span>
+  );
+}

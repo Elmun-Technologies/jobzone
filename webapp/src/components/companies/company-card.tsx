@@ -30,7 +30,7 @@ export function CompanyCard({ company }: { company: CompanyWithJobs }) {
             className="size-12 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}

@@ -21,7 +21,7 @@ function StoreButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="bg-ink text-ink-foreground hover:bg-ink/85 inline-flex h-14 items-center gap-3 rounded-2xl pr-5 pl-4 transition-colors"
+      className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background hover:bg-ink/85 dark:hover:bg-foreground/85 inline-flex h-14 items-center gap-3 rounded-2xl pr-5 pl-4 transition-colors"
     >
       {icon}
       <span className="flex flex-col leading-tight">
@@ -130,7 +130,7 @@ export async function AppsSection({ index }: { index: string }) {
                   rel="noopener noreferrer"
                   className="group bg-muted text-foreground hover:bg-border/70 flex items-center gap-4 rounded-3xl p-4 transition-colors sm:p-5"
                 >
-                  <span className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl">
+                  <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-2xl">
                     <Icon className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">

@@ -50,7 +50,7 @@ export default async function EditJobPage({
 
   return (
     <Container className="py-10">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("editJob")}
       </h1>
       <PostJobForm

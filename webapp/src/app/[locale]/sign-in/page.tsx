@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AuthShell } from "@/components/auth/auth-shell";
+
 import { AuthMethods } from "@/components/auth/auth-methods";
-import { Container } from "@/components/ui/container";
 import { Link } from "@/i18n/navigation";
 
 export async function generateMetadata({
@@ -44,8 +45,8 @@ export default async function SignInPage({
     : "/sign-up";
 
   return (
-    <Container className="flex max-w-md flex-col py-16">
-      <h1 className="text-foreground mb-1 text-2xl font-bold">{t("signIn")}</h1>
+    <AuthShell>
+      <h1 className="text-foreground mb-2 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-light tracking-[-0.04em]">{t("signIn")}</h1>
       <p className="text-muted-foreground mb-6 text-sm">
         {t("signInSubtitle")}
       </p>
@@ -73,6 +74,6 @@ export default async function SignInPage({
           {t("createAccount")}
         </Link>
       </p>
-    </Container>
+    </AuthShell>
   );
 }

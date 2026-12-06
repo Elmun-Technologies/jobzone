@@ -18,6 +18,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
+import { useDocumentDark } from "@/lib/use-document-dark";
+
 import { HomePointButton } from "@/components/commute/home-point-button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { COMMUTE_RADII_KM, kmTo } from "@/lib/commute";
@@ -176,7 +178,11 @@ export default function JobsMapInner({
   const [salaryOn, setSalaryOn] = useState(false);
   const [schedule22, setSchedule22] = useState(false);
   const [yandexFailed, setYandexFailed] = useState(false);
-  const [mapDark, setMapDark] = useState(false);
+  // Night tiles by default in the dark theme; the map's own sun/moon
+  // button still flips them either way.
+  const docDark = useDocumentDark();
+  const [mapDarkOverride, setMapDark] = useState<boolean | null>(null);
+  const mapDark = mapDarkOverride ?? docDark;
   const useYandex = !!YANDEX_KEY && !yandexFailed;
   const hasRatings = ratings != null && Object.keys(ratings).length > 0;
 
@@ -713,7 +719,7 @@ export default function JobsMapInner({
             >
               <SlidersHorizontal className="size-[18px]" aria-hidden />
               {sheetCount > 0 ? (
-                <span className="bg-ink text-ink-foreground absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
+                <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
                   {sheetCount}
                 </span>
               ) : null}
@@ -754,7 +760,7 @@ export default function JobsMapInner({
           {!useYandex ? (
             <button
               type="button"
-              onClick={() => setMapDark((v) => !v)}
+              onClick={() => setMapDark(!mapDark)}
               aria-label={t("map.mapTheme")}
               className={cn(ctrlBtn, "rounded-xl")}
             >

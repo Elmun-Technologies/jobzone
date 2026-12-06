@@ -141,7 +141,7 @@ export function ScreeningEditor({
                   className={cn(
                     "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                     q.type === ty
-                      ? "border-ink bg-ink text-ink-foreground"
+                      ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                       : "border-border bg-background text-muted-foreground hover:border-foreground/25",
                   )}
                 >

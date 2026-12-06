@@ -132,11 +132,22 @@ export default async function JobsPage({
       ) : null}
       {/* Title, count and the search first — on every width. Phones used to
           get the filter card above the page title. */}
-      <div className="bg-card rounded-[2rem] p-5 sm:p-8">
-        <h1 className="text-foreground text-[clamp(1.75rem,3.6vw,2.75rem)] leading-tight font-medium tracking-[-0.035em]">
+      <div className="bg-card relative isolate overflow-hidden rounded-[2rem] p-5 sm:p-8">
+        {/* The panel's one light source: a faint volt glow off the corner. */}
+        <span
+          aria-hidden
+          className="bg-primary/15 absolute -top-32 -right-24 -z-10 size-96 rounded-full blur-3xl"
+        />
+        <h1 className="text-foreground text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-light tracking-[-0.045em]">
           {title}
         </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <p className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm">
+          {count > 0 ? (
+            <span className="relative flex size-2">
+              <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+              <span className="bg-primary relative inline-flex size-2 rounded-full" />
+            </span>
+          ) : null}
           {t("resultsCount", { count: groupNumber(count) })}
         </p>
         <div className="mt-5">

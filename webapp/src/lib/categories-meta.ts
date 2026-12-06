@@ -138,7 +138,17 @@ const PHOTO_RULES: { match: string[]; photo: string }[] = [
  */
 export function categoryImage(category: JobCategory): string | null {
   if (category.bannerUrl) return category.bannerUrl;
-  const haystack = `${category.slug} ${category.name}`.toLowerCase();
+  return tradePhoto(`${category.slug} ${category.name}`);
+}
+
+/**
+ * The stock trade photo for free text naming a category (a job's
+ * category name, say) — the same rules as the category cards, and the
+ * twin of the app's `categoryPhoto` (lib/features/jobs/presentation).
+ */
+export function tradePhoto(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const haystack = text.toLowerCase();
   for (const rule of PHOTO_RULES) {
     if (rule.match.some((kw) => haystack.includes(kw)))
       return `/images/jobs/${rule.photo}.webp`;

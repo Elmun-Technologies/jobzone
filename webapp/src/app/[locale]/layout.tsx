@@ -33,8 +33,8 @@ export function generateStaticParams() {
 // so mobile browsers tint the address bar to match the app.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ededea" },
-    { media: "(prefers-color-scheme: dark)", color: "#181817" },
+    { media: "(prefers-color-scheme: light)", color: "#111113" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
   ],
 };
 
@@ -103,12 +103,15 @@ export async function generateMetadata({
 // The language switch is a document load precisely so this script gets to run
 // again and the choice survives it (lib/locale-nav.ts).
 //
+// With no saved choice the site opens dark — the shared app/web look; light
+// stays one tap away in the header toggle.
+//
 // It reads the cookie FIRST and localStorage second, and it never bails early:
 // an earlier version returned as soon as it saw a cookie, on the assumption
 // that the server had already rendered the class — with the server out of that
 // business, that early return meant every returning dark-mode visitor got a
 // white page until they toggled again.
-const THEME_SCRIPT = `(function(){try{var d=document.documentElement;var m=/(?:^|; )${THEME_COOKIE}=(dark|light)/.exec(document.cookie);var t=m?m[1]:localStorage.getItem('theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.classList.toggle('dark',t==='dark');try{localStorage.setItem('theme',t);}catch(e){}document.cookie=t==='dark'?'${themeCookieString("dark")}':'${themeCookieString("light")}';}catch(e){}})();`;
+const THEME_SCRIPT = `(function(){try{var d=document.documentElement;var m=/(?:^|; )${THEME_COOKIE}=(dark|light)/.exec(document.cookie);var t=m?m[1]:localStorage.getItem('theme');if(t!=='dark'&&t!=='light'){t='dark';}d.classList.toggle('dark',t==='dark');try{localStorage.setItem('theme',t);}catch(e){}document.cookie=t==='dark'?'${themeCookieString("dark")}':'${themeCookieString("light")}';}catch(e){}})();`;
 
 export default async function LocaleLayout({
   children,

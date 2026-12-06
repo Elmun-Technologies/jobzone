@@ -111,7 +111,13 @@
       "employer": "Employer"
     },
     "continueWithEmail": "Continue with email and password",
-    "otherMethods": "Other methods"
+    "otherMethods": "Other methods",
+    "shellTitle": "Work closer,",
+    "shellAccent": "pay up front.",
+    "shellBody": "One account — saved jobs, applications and your résumé on the web and in the app.",
+    "shellPoint1": "Every vacancy shows the pay",
+    "shellPoint2": "Apply in one tap",
+    "shellPoint3": "Free to join"
   },
   "account": {
     "title": "Account",

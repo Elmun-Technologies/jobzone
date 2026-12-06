@@ -91,7 +91,7 @@ export default async function ApplicantPage({
           ← {t("backToApplicants")}
         </Link>
         <div>
-          <h1 className="text-foreground text-3xl font-bold">
+          <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em]">
             {application.name}
           </h1>
           {metadata ? (

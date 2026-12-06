@@ -59,7 +59,7 @@ export function HomePointDialog({
       }}
     >
       <div className="bg-background border-border rise-in max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border p-5 shadow-2xl sm:rounded-3xl sm:p-6">
-        <div className="bg-ink text-ink-foreground flex size-11 items-center justify-center rounded-2xl">
+        <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 items-center justify-center rounded-2xl">
           <Home className="size-5" aria-hidden />
         </div>
         <h2
@@ -108,7 +108,7 @@ export function HomePointDialog({
             type="button"
             disabled={!draft || busy}
             onClick={save}
-            className="bg-ink text-ink-foreground min-h-11 rounded-full px-6 text-sm font-semibold disabled:opacity-50"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background min-h-11 rounded-full px-6 text-sm font-semibold disabled:opacity-50"
           >
             {t("save")}
           </button>

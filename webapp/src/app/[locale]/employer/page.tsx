@@ -91,11 +91,11 @@ export default async function EmployerHomePage({
             className="size-10 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}
-        <h1 className="text-foreground flex items-center gap-1.5 text-2xl font-bold">
+        <h1 className="text-foreground flex items-center gap-2 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.05] font-light tracking-[-0.045em]">
           {company.name}
           {company.isVerified ? (
             <BadgeCheck className="text-primary-ink size-5 shrink-0" />
@@ -128,7 +128,7 @@ export default async function EmployerHomePage({
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/employer/jobs/new"
-          className={cn(buttonVariants({ variant: "ink", size: "md" }))}
+          className={cn(buttonVariants({ variant: "primary", size: "md" }))}
         >
           {t("postJob")}
         </Link>
@@ -148,7 +148,7 @@ export default async function EmployerHomePage({
 
       <div className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 className="text-foreground text-lg font-bold">
+          <h2 className="text-foreground text-2xl font-light tracking-[-0.03em]">
             {t("recentJobs")}
           </h2>
           {jobs.length > recentJobs.length ? (
@@ -177,7 +177,7 @@ export default async function EmployerHomePage({
                 <li key={job.id}>
                   <Link
                     href={`/employer/jobs/${job.id}/applicants`}
-                    className="border-border bg-card hover:border-foreground/25 flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+                    className="border-border bg-card hover:border-foreground/25 dark:hover:bg-muted flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-foreground truncate font-semibold">
