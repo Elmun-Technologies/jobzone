@@ -307,6 +307,18 @@ class _MapTab extends StatelessWidget {
             ),
           ),
         ),
+        // How many vacancies the map holds right now — a live count with a
+        // pulsing volt dot, so the map reads as alive before a pin is tapped.
+        if (carousel.isNotEmpty)
+          Positioned(
+            left: AppSpacing.lg,
+            right: 72,
+            bottom: mapJobCardHeight(context) + AppSpacing.lg + AppSpacing.md,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _CountPill(count: carousel.length),
+            ),
+          ),
         Positioned(
           right: AppSpacing.lg,
           // Just above the carousel, which grows with the text size.
@@ -829,5 +841,60 @@ Future<void> _showRadiusSheet(
         ),
       );
     },
+  );
+}
+
+/// "12 ta vakansiya" on a floating capsule, with a pulsing volt dot.
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          JzPulse(child: _Dot(color: colors.accent)),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              context.l10n.filterShowCount(count),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 8,
+    height: 8,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
   );
 }
