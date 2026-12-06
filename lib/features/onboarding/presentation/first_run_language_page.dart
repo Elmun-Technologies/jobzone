@@ -74,14 +74,19 @@ class _FirstRunLanguagePageState extends ConsumerState<FirstRunLanguagePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: AppSpacing.lg),
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+              // A small ink tile, left-aligned with the title: inside this
+              // stretch column a bare Container became a full-width volt bar.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: colors.textPrimary,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(Icons.translate_rounded, color: colors.surface),
                 ),
-                child: Icon(Icons.translate_rounded, color: colors.onGold),
               ),
               const SizedBox(height: AppSpacing.lg),
               HighlightText(
@@ -138,7 +143,7 @@ class _LanguageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Material(
-      color: selected ? colors.accent.withValues(alpha: 0.12) : colors.surface,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,

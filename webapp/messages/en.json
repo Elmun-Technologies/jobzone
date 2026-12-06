@@ -187,7 +187,8 @@
     "message": "Message",
     "messagePlaceholder": "Type a message…",
     "send": "Send",
-    "startFailed": "Couldn't start the conversation. Please try again."
+    "startFailed": "Couldn't start the conversation. Please try again.",
+    "emptyHint": "When an employer reviews your application and writes to you, the conversation opens here."
   },
   "profile": {
     "title": "Edit profile",
@@ -301,7 +302,8 @@
     "title": "Saved jobs",
     "empty": "You haven't saved any jobs yet",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "emptyHint": "Tap the bookmark on a job you like — you'll find it here later and can apply."
   },
   "archived": {
     "title": "Archived jobs",
@@ -603,7 +605,8 @@
       "payMet": "Expects {want} — within your offer ({offer})",
       "payOver": "Expects {want} — above your offer ({offer})",
       "note": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met."
-    }
+    },
+    "noJobsHint": "As soon as you post a vacancy, job seekers see it on the site and in the app."
   },
   "wallet": {
     "title": "Wallet",
@@ -965,7 +968,8 @@
     },
     "verifiedOnly": "Verified companies",
     "salaryShownOnly": "Salary stated",
-    "category": "Field"
+    "category": "Field",
+    "resultsZeroHint": "Try removing some filters or searching with other words."
   },
   "company": {
     "about": "About",

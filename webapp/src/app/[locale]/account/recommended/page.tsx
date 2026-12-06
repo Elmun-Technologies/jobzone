@@ -88,6 +88,7 @@ export default async function RecommendedJobsPage({
 
       {jobs.length === 0 ? (
         <EmptyState
+          icon={<Sparkles />}
           title={t("empty")}
           description={t("emptyHint")}
           action={

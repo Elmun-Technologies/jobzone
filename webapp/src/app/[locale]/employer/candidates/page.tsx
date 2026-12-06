@@ -1,4 +1,4 @@
-import { Briefcase } from "lucide-react";
+import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -59,7 +59,7 @@ export default async function CandidatesPage({
 
       {candidates.length === 0 ? (
         <EmptyState
-          icon={<Briefcase className="size-6" />}
+          icon={<Users />}
           title={t("empty")}
           description={t("emptyHint")}
         />

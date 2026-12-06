@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -72,7 +72,11 @@ export default async function JobMatchesPage({
 
       {candidates.length === 0 ? (
         <div className="mt-8">
-          <EmptyState title={t("noMatches")} description={t("noMatchesHint")} />
+          <EmptyState
+            icon={<Users />}
+            title={t("noMatches")}
+            description={t("noMatchesHint")}
+          />
         </div>
       ) : (
         <ul className="mt-8 space-y-4">

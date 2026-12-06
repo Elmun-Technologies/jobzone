@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -162,7 +162,11 @@ export default async function EmployerHomePage({
         </div>
         {recentJobs.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title={t("noJobs")} />
+            <EmptyState
+              icon={<Briefcase />}
+              title={t("noJobs")}
+              description={t("noJobsHint")}
+            />
           </div>
         ) : (
           <ul className="mt-3 space-y-2">

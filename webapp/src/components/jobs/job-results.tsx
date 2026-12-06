@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
@@ -49,7 +50,14 @@ export function JobResults({
     });
   }
 
-  if (jobs.length === 0) return <EmptyState title={t("resultsZero")} />;
+  if (jobs.length === 0)
+    return (
+      <EmptyState
+        icon={<SearchX />}
+        title={t("resultsZero")}
+        description={t("resultsZeroHint")}
+      />
+    );
 
   const hasMore = !done && jobs.length < total;
 

@@ -100,25 +100,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// A soft volt disc used as a decorative backdrop accent.
-class _Disc extends StatelessWidget {
-  const _Disc({required this.size, required this.alpha});
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: context.colors.gold.withValues(alpha: alpha),
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-}
-
 // ── Scene 1 — browse job cards ───────────────────────────────────────────────
 
 class _JobsScene extends StatelessWidget {
@@ -131,12 +112,6 @@ class _JobsScene extends StatelessWidget {
       photoIndex: 0,
       child: Stack(
         children: [
-          Positioned(top: -26, right: -20, child: _Disc(size: 120, alpha: 0.5)),
-          Positioned(
-            bottom: -30,
-            left: -24,
-            child: _Disc(size: 110, alpha: 0.3),
-          ),
           // The mock cards are an illustration: on a short screen the panel
           // crops them at its rounded edge instead of overflowing.
           SingleChildScrollView(
@@ -173,7 +148,7 @@ class _JobsScene extends StatelessWidget {
                   dy: 26,
                   child: _MiniJobCard(
                     initial: 'H',
-                    accent: context.colors.gold,
+                    accent: context.colors.surfaceVariant,
                     title: l.jobTitleDriver,
                     subtitle: 'Express · ${l.citySamarkand}',
                     pay: '6 000 000',
@@ -266,7 +241,9 @@ class _MiniJobCard extends StatelessWidget {
             child: Text(
               initial,
               style: context.text.titleMedium?.copyWith(
-                color: accent == colors.gold ? colors.onGold : colors.onPrimary,
+                color: accent == colors.primary
+                    ? colors.onPrimary
+                    : colors.textPrimary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -293,22 +270,13 @@ class _MiniJobCard extends StatelessWidget {
                     color: colors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.gold,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    "$pay so'm",
-                    style: context.text.labelSmall?.copyWith(
-                      color: colors.onGold,
-                      fontWeight: FontWeight.w800,
-                    ),
+                const SizedBox(height: 6),
+                // The pay as plain figures, like the real job card.
+                Text(
+                  "$pay so'm",
+                  style: context.text.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -459,39 +427,28 @@ class _Pin extends StatelessWidget {
     return JzFadeSlideIn(
       delay: const Duration(milliseconds: 140),
       scaleFrom: 0.7,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: colors.gold,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.14),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+      // The same quiet pill the real map draws: white, hairline, ink text.
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: colors.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.10),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            child: Text(
-              label,
-              style: context.text.labelMedium?.copyWith(
-                color: colors.onGold,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+          ],
+        ),
+        child: Text(
+          label,
+          style: context.text.labelMedium?.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w700,
           ),
-          Transform.translate(
-            offset: const Offset(0, -2),
-            child: Icon(
-              Icons.arrow_drop_down_rounded,
-              color: colors.gold,
-              size: 22,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -509,7 +466,6 @@ class _ChatScene extends StatelessWidget {
       photoIndex: 2,
       child: Stack(
         children: [
-          Positioned(top: -24, left: -18, child: _Disc(size: 110, alpha: 0.4)),
           Padding(
             padding: const EdgeInsets.all(22),
             child: Column(

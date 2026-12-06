@@ -126,18 +126,8 @@ class _WelcomeArt extends StatelessWidget {
       bottom: false,
       child: Stack(
         children: [
-          // Depth blobs — brand-tinted, not flat grey, for a warmer backdrop.
+          // Two soft neutral shapes for depth — no colour tints.
           Positioned(top: -50, right: -60, child: _Blob(220, blob)),
-          Positioned(
-            top: 80,
-            left: -70,
-            child: _Blob(190, colors.primary.withValues(alpha: 0.14)),
-          ),
-          Positioned(
-            bottom: -10,
-            right: -50,
-            child: _Blob(170, colors.gold.withValues(alpha: 0.16)),
-          ),
           Positioned(bottom: 70, left: -44, child: _Blob(120, blob)),
 
           // Central brand mark — a gentle focal point so the hero reads as
@@ -153,27 +143,30 @@ class _WelcomeArt extends StatelessWidget {
           ),
 
           // Blue-collar, localized tags scattered around the mark, each drifting
-          // in on its own beat. Colours rotate through the brand palette.
+          // in on its own beat. White hairline pills, one in ink — the same
+          // quiet pair the map and the job lists use.
           _FloatingTag(
             l.welcomeTagChef,
             const Alignment(-0.62, -0.68),
-            bg: colors.primary,
-            fg: colors.onPrimary,
+            bg: colors.textPrimary,
+            fg: colors.surface,
             delayMs: 120,
           ),
           _FloatingTag(
             l.welcomeTagDriver,
             const Alignment(0.66, -0.5),
-            bg: colors.gold,
-            fg: colors.onGold,
+            bg: colors.surface,
+            fg: colors.textPrimary,
+            border: true,
             delayMs: 200,
             scale: 1.06,
           ),
           _FloatingTag(
             l.welcomeTagCourier,
             const Alignment(0.74, 0.04),
-            bg: colors.textPrimary,
-            fg: Colors.white,
+            bg: colors.surface,
+            fg: colors.textPrimary,
+            border: true,
             delayMs: 280,
             scale: 0.9,
           ),
@@ -189,15 +182,17 @@ class _WelcomeArt extends StatelessWidget {
           _FloatingTag(
             l.welcomeTagSeller,
             const Alignment(-0.5, 0.64),
-            bg: colors.gold,
-            fg: colors.onGold,
+            bg: colors.surface,
+            fg: colors.textPrimary,
+            border: true,
             delayMs: 440,
           ),
           _FloatingTag(
             l.welcomeTagBuilder,
             const Alignment(0.5, 0.62),
-            bg: colors.primary,
-            fg: colors.onPrimary,
+            bg: colors.surface,
+            fg: colors.textPrimary,
+            border: true,
             delayMs: 520,
             scale: 1.02,
           ),

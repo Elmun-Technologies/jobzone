@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Search } from "lucide-react";
+import { BellRing, Search } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -59,7 +59,11 @@ export default async function SavedSearchesPage({
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
 
       {items.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} description={t("emptyBody")} />
+        <EmptyState
+          icon={<BellRing />}
+          title={t("emptyTitle")}
+          description={t("emptyBody")}
+        />
       ) : (
         <ul className="border-border divide-border bg-card divide-y rounded-2xl border">
           {items.map((s) => {

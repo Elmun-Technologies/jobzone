@@ -41,32 +41,56 @@ function StateMessage({
   title,
   description,
   action,
+  framed = false,
 }: {
   icon?: React.ReactNode;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  framed?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-      {icon ? <div className="text-muted-foreground">{icon}</div> : null}
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 text-center",
+        framed
+          ? "border-border bg-card rounded-2xl border px-6 py-12"
+          : "py-16",
+      )}
+    >
+      {icon ? (
+        <div className="bg-muted text-foreground mb-1 flex size-12 items-center justify-center rounded-2xl [&_svg]:size-5">
+          {icon}
+        </div>
+      ) : null}
       <p className="text-foreground text-base font-semibold">{title}</p>
       {description ? (
-        <p className="text-muted-foreground max-w-sm text-sm">{description}</p>
+        <p className="text-muted-foreground max-w-sm text-sm text-pretty">
+          {description}
+        </p>
       ) : null}
-      {action}
+      {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
 }
 
-/** Empty-list placeholder, with an optional call-to-action. */
-export function EmptyState(props: {
+/**
+ * Empty-list placeholder, with an optional icon and call-to-action. On the
+ * grey page background it sits in a white card ("framed", the default) so
+ * it reads as a deliberate state, not a gap; pass `framed={false}` inside
+ * a panel that is already white.
+ */
+export function EmptyState({
+  framed = true,
+  ...props
+}: {
   icon?: React.ReactNode;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  framed?: boolean;
 }) {
-  return <StateMessage {...props} />;
+  return <StateMessage framed={framed} {...props} />;
 }
 
 /** Error placeholder with an optional retry action. */

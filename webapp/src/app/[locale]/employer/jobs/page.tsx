@@ -1,3 +1,4 @@
+import { Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -136,7 +137,11 @@ export default async function MyJobsPage({
       </div>
 
       {jobs.length === 0 ? (
-        <EmptyState title={t("noJobs")} />
+        <EmptyState
+          icon={<Briefcase />}
+          title={t("noJobs")}
+          description={t("noJobsHint")}
+        />
       ) : (
         <ul className="space-y-3">
           {jobs.map((job) => {

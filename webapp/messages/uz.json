@@ -187,7 +187,8 @@
     "message": "Xabar yozish",
     "messagePlaceholder": "Xabar yozing…",
     "send": "Yuborish",
-    "startFailed": "Suhbatni boshlab bo'lmadi. Qaytadan urinib ko'ring."
+    "startFailed": "Suhbatni boshlab bo'lmadi. Qaytadan urinib ko'ring.",
+    "emptyHint": "Ish beruvchi arizangizni ko'rib, sizga yozsa — suhbat shu yerda ochiladi."
   },
   "profile": {
     "title": "Profilni tahrirlash",
@@ -301,7 +302,8 @@
     "title": "Saqlangan ishlar",
     "empty": "Hali ish saqlamadingiz",
     "save": "Saqlash",
-    "saved": "Saqlangan"
+    "saved": "Saqlangan",
+    "emptyHint": "Yoqqan vakansiyadagi belgini bosing — keyin shu yerdan topasiz va ariza berasiz."
   },
   "archived": {
     "title": "Arxivlangan ishlar",
@@ -603,7 +605,8 @@
       "payMet": "Kutgani {want} — taklifingiz ({offer}) doirasida",
       "payOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
       "note": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
-    }
+    },
+    "noJobsHint": "E'lonni joylashingiz bilan u saytda va ilovada ish izlovchilarga darhol ko'rinadi."
   },
   "wallet": {
     "title": "Hamyon",
@@ -965,7 +968,8 @@
     },
     "verifiedOnly": "Tekshirilgan kompaniyalar",
     "salaryShownOnly": "Maoshi ko'rsatilgan",
-    "category": "Soha"
+    "category": "Soha",
+    "resultsZeroHint": "Filtrlarni kamaytirib yoki boshqa so'z bilan qidirib ko'ring."
   },
   "company": {
     "about": "Kompaniya haqida",

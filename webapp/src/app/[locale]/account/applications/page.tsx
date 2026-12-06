@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -88,6 +88,7 @@ export default async function MyApplicationsPage({
 
       {apps.length === 0 ? (
         <EmptyState
+          icon={<FileText />}
           title={t("empty")}
           description={t("emptyHint")}
           action={

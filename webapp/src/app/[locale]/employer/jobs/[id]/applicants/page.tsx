@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -78,6 +78,7 @@ export default async function JobApplicantsPage({
 
       {applicants.length === 0 ? (
         <EmptyState
+          icon={<Users />}
           title={t("noApplicants")}
           description={t("noApplicantsHint")}
           action={

@@ -1,3 +1,4 @@
+import { Archive } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -54,7 +55,11 @@ export default async function ArchivedJobsPage({
       <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
       {jobs.length === 0 ? (
-        <EmptyState title={t("empty")} description={t("emptyHint")} />
+        <EmptyState
+          icon={<Archive />}
+          title={t("empty")}
+          description={t("emptyHint")}
+        />
       ) : (
         <ul className="space-y-3">
           {jobs.map((job) => (

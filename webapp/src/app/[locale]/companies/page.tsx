@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Building2, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -70,7 +70,7 @@ export default async function CompaniesPage({
 
       <div className="mt-6">
         {companies.length === 0 ? (
-          <EmptyState title={t("none")} />
+          <EmptyState icon={<Building2 />} title={t("none")} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {companies.map((c) => (

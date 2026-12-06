@@ -1,12 +1,15 @@
+import { MessageSquare } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getMyConversations } from "@/lib/data/chat";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -34,6 +37,7 @@ export default async function MessagesPage({
   if (!user) redirect(`/${locale}/sign-in?next=/${locale}/account/messages`);
 
   const t = await getTranslations("chat");
+  const ta = await getTranslations("applications");
   const conversations = await getMyConversations();
 
   return (
@@ -41,7 +45,19 @@ export default async function MessagesPage({
       <h1 className="text-foreground mb-6 text-2xl font-bold">{t("title")}</h1>
 
       {conversations.length === 0 ? (
-        <EmptyState title={t("empty")} />
+        <EmptyState
+          icon={<MessageSquare />}
+          title={t("empty")}
+          description={t("emptyHint")}
+          action={
+            <Link
+              href="/jobs"
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
+            >
+              {ta("browseJobs")}
+            </Link>
+          }
+        />
       ) : (
         <ul className="divide-border border-border divide-y rounded-xl border">
           {conversations.map((c) => (

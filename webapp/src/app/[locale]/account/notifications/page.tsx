@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -66,7 +67,11 @@ export default async function NotificationsPage({
 
       <div className="mt-6">
         {items.length === 0 ? (
-          <EmptyState title={t("emptyTitle")} description={t("emptyBody")} />
+          <EmptyState
+            icon={<Bell />}
+            title={t("emptyTitle")}
+            description={t("emptyBody")}
+          />
         ) : (
           <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-2xl border">
             {items.map((n) => {
