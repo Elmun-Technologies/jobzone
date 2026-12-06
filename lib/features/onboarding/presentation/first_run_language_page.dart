@@ -258,7 +258,9 @@ class _Stripes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Stretch: a ColoredBox with no child is zero-wide in a plain Column.
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [for (final c in colors) Expanded(child: ColoredBox(color: c))],
     );
   }
