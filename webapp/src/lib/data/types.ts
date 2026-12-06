@@ -138,8 +138,12 @@ export interface JobQuery {
   verified?: boolean;
   /** Only vacancies that state a salary. */
   salaryShown?: boolean;
-  /** Result ordering: "recent" (default) | "salary". */
+  /** Result ordering: "recent" (default) | "salary" | "nearest". */
   sort?: string;
+  /** The seeker's home point (coarse), for radius and "nearest". */
+  near?: { lat: number; lng: number };
+  /** Only jobs within this many km of [near]. */
+  radiusKm?: number;
   limit?: number;
   offset?: number;
 }

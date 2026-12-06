@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { HomePointButton } from "@/components/commute/home-point-button";
+import { COMMUTE_RADII_KM, coarse, encodePoint } from "@/lib/commute";
+import { useHomePoint } from "@/lib/home-point";
 import { cn } from "@/lib/utils";
 
 const JOB_TYPES = [
@@ -46,10 +49,13 @@ const OWNED = [
   "salaryMin",
   "currency",
   "postedWithin",
+  "r",
 ];
 
 export function JobFilters({ cities }: { cities: string[] }) {
   const t = useTranslations("jobs");
+  const tm = useTranslations("commute");
+  const { urlPoint } = useHomePoint();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -114,6 +120,67 @@ export function JobFilters({ cities }: { cities: string[] }) {
       </div>
 
       <div className={cn("mt-5 space-y-6", open ? "block" : "hidden lg:block")}>
+        {/* Distance from home leads the panel: the commute is the question
+            this product answers first. The URL carries the coarse point. */}
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-foreground text-sm font-medium">
+              {tm("radiusTitle")}
+            </p>
+            <HomePointButton
+              className="min-h-9 px-3 text-xs"
+              // A moved home re-centres an active radius / nearest search.
+              onSaved={(p) => {
+                if (params.get("near"))
+                  update({ near: encodePoint(coarse(p)) });
+              }}
+            />
+          </div>
+          {urlPoint ? (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={!params.get("r")}
+                  onClick={() => update({ r: "" })}
+                  className={chipCls(!params.get("r"))}
+                >
+                  {tm("radiusAny")}
+                </button>
+                {COMMUTE_RADII_KM.map((km) => {
+                  const on = params.get("r") === String(km);
+                  return (
+                    <button
+                      key={km}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        update(
+                          on
+                            ? { r: "" }
+                            : { r: String(km), near: encodePoint(urlPoint) },
+                        )
+                      }
+                      className={chipCls(on)}
+                    >
+                      {tm("radiusWithin", { km })}
+                    </button>
+                  );
+                })}
+              </div>
+              {params.get("r") ? (
+                <p className="text-muted-foreground mt-2 text-xs">
+                  {tm("radiusPinnedOnly")}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-muted-foreground text-xs">
+              {tm("radiusNeedsHome")}
+            </p>
+          )}
+        </div>
+
         <ChipGroup
           label={t("schedule")}
           active={params.get("schedule")}

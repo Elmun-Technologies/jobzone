@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
 import { openCities } from "./feed-aggregates";
@@ -10,6 +11,8 @@ import { hasSupabase } from "./supabase-env";
 import type { Job, JobQuery } from "./types";
 
 const COLUMNS = "*";
+/** Rows a radius / nearest read takes before the exact cut. */
+const DISTANCE_POOL = 200;
 const DAY_MS = 86_400_000;
 
 /**
@@ -63,6 +66,7 @@ interface JobFilterable {
   or(filter: string): JobFilterable;
   eq(column: string, value: unknown): JobFilterable;
   gte(column: string, value: unknown): JobFilterable;
+  lte(column: string, value: unknown): JobFilterable;
 }
 
 function applyJobFilters<T>(req: T, query: JobQuery): T {
@@ -102,6 +106,16 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
   if (query.verified) r = r.eq("company_is_verified", true);
   if (query.salaryShown)
     r = r.or("salary_min.not.is.null,salary_max.not.is.null");
+  // Radius / nearest: a lat/lng box around the seeker's (coarse) home — also
+  // drops pinless postings, whose distance would be a guess. The exact cut
+  // and the distance order happen after the read (applyCommute).
+  const box = commuteBox(query);
+  if (box)
+    r = r
+      .gte("lat", box.minLat)
+      .lte("lat", box.maxLat)
+      .gte("lng", box.minLng)
+      .lte("lng", box.maxLng);
   return r as T;
 }
 
@@ -134,6 +148,17 @@ export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
     if (dismissed.length > 0)
       req = req.not("id", "in", `(${dismissed.join(",")})`);
 
+    // A distance-shaped read pages in memory: the box bounds the pool, the
+    // exact radius and the distance order are applied, then the page cut.
+    if (commuteBox(query)) {
+      const { data, error } = await req.range(0, DISTANCE_POOL - 1);
+      if (error) throw error;
+      return applyCommute((data ?? []).map(toJob), query).slice(
+        offset,
+        offset + limit,
+      );
+    }
+
     req = req.range(offset, offset + limit - 1);
 
     const { data, error } = await req;
@@ -162,6 +187,26 @@ export async function getJobCount(query: JobQuery = {}): Promise<number> {
     const dismissed = await dismissedJobIds(supabase);
     if (dismissed.length > 0)
       req = req.not("id", "in", `(${dismissed.join(",")})`);
+
+    // The box over-counts its corners: a radius count reads only the
+    // candidates' coordinates and measures exactly, matching the list.
+    if (query.near && query.radiusKm) {
+      let rows = supabase
+        .from("job_feed")
+        .select("id, lat, lng")
+        .eq("status", "open");
+      rows = applyJobFilters(rows, query);
+      if (dismissed.length > 0)
+        rows = rows.not("id", "in", `(${dismissed.join(",")})`);
+      const { data, error } = await rows.limit(DISTANCE_POOL);
+      if (error) throw error;
+      const near = query.near;
+      const r = query.radiusKm;
+      return (data ?? []).filter(
+        (j: { lat: number | null; lng: number | null }) =>
+          (kmTo(near, j.lat, j.lng) ?? Infinity) <= r,
+      ).length;
+    }
 
     const { count, error } = await req;
     if (error) throw error;

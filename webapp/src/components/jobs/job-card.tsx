@@ -4,6 +4,7 @@ import { BadgeCheck, Clock, MapPin } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
+import { CommuteBadge } from "@/components/commute/commute-badge";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
 import {
@@ -181,10 +182,16 @@ export function JobCard({
             />
           </div>
 
-          {loc ? (
-            <div className="text-muted-foreground mt-1 flex items-center gap-1 text-sm">
-              <MapPin className="size-3.5 shrink-0" />
-              <span className="truncate">{loc}</span>
+          {/* Where, and how far from home — the commute decides the job. */}
+          {loc || (job.lat != null && job.lng != null) ? (
+            <div className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+              {loc ? (
+                <>
+                  <MapPin className="size-3.5 shrink-0" />
+                  <span className="min-w-0 truncate">{loc}</span>
+                </>
+              ) : null}
+              <CommuteBadge lat={job.lat} lng={job.lng} />
             </div>
           ) : null}
 

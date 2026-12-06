@@ -6,6 +6,7 @@ import { JobFilters } from "@/components/jobs/job-filters";
 import { JobResults } from "@/components/jobs/job-results";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
 import { Container } from "@/components/ui/container";
+import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
 import { getCities, getJobCount, getOpenJobs } from "@/lib/data/jobs";
 import type { JobQuery } from "@/lib/data/types";
@@ -86,6 +87,9 @@ export default async function JobsPage({
     verified: flag(sp.verified),
     salaryShown: flag(sp.salaryShown),
     sort: pick(sp.sort),
+    // ?near=41.31,69.28&r=5 — the seeker's coarse home point, put in the URL
+    // by the radius chips / "nearest" sort (never their exact point).
+    ...sanitizeCommute({ near: pick(sp.near), radiusKm: pick(sp.r) }),
     limit: PAGE_SIZE,
   };
 

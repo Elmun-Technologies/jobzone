@@ -1325,5 +1325,32 @@
     "ctaTitle": "Your vacancy on the site, in the app and on Telegram. Free.",
     "ctaBody": "Post the vacancy once and it goes to the matching channels automatically.",
     "ctaButton": "Post a vacancy — free"
+  },
+  "commute": {
+    "title": "Where do you live?",
+    "body": "We'll show how far every job is from your home — pick one nearby and you won't be late.",
+    "privacy": "The exact point stays in this browser. If you're signed in, your profile gets a point rounded to ~500 m, seen only by the owner of a job you applied to.",
+    "useGps": "I'm at home now",
+    "locating": "Locating…",
+    "gpsDenied": "Couldn't get your location. Pick it on the map.",
+    "orPick": "Or tap the map: your home or the nearest stop.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove home point",
+    "chipSet": "Home",
+    "chipUnset": "Set your home",
+    "fromHome": "{distance} from home",
+    "bandNear": "Close",
+    "bandMedium": "Medium",
+    "bandFar": "Far",
+    "straightLine": "In a straight line",
+    "routeCta": "Route from home",
+    "routeHint": "Opens in Yandex Maps by public transport",
+    "radiusTitle": "Distance from home",
+    "radiusAny": "Any",
+    "radiusWithin": "within {km} km",
+    "radiusNeedsHome": "Set your home to search by distance.",
+    "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
+    "sortNearest": "Nearest"
   }
 }

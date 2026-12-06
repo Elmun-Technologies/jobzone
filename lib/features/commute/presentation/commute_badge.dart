@@ -9,18 +9,19 @@ import 'home_point_sheet.dart';
 
 /// A distance written for the reader's language: `3,2 km` (uz), `3,2 км`
 /// (ru), `3.2 km` (en); metres under 1 km; whole km from 10 km up, where a
-/// decimal is false precision for a straight-line estimate.
+/// decimal is false precision for a straight-line estimate. A no-break space
+/// keeps "4,1 km" on one line.
 String commuteDistanceText(BuildContext context, double km) {
   final lang = Localizations.localeOf(context).languageCode;
   final ru = lang == 'ru';
   if (km < 1) {
     final m = (km * 1000 / 50).round() * 50;
-    return '${m < 50 ? 50 : m} ${ru ? 'м' : 'm'}';
+    return '${m < 50 ? 50 : m}\u00A0${ru ? 'м' : 'm'}';
   }
   final unit = ru ? 'км' : 'km';
-  if (km >= 10) return '${km.round()} $unit';
+  if (km >= 10) return '${km.round()}\u00A0$unit';
   final fixed = km.toStringAsFixed(1);
-  return '${lang == 'en' ? fixed : fixed.replaceAll('.', ',')} $unit';
+  return '${lang == 'en' ? fixed : fixed.replaceAll('.', ',')}\u00A0$unit';
 }
 
 /// Colour per commute band: volt-green for close, amber for a normal city

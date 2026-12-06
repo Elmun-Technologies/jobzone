@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { AnimatedSearchInput } from "@/components/ui/animated-search-input";
+import { encodePoint } from "@/lib/commute";
+import { useHomePoint } from "@/lib/home-point";
 import { cn } from "@/lib/utils";
 
 import { SaveSearchButton } from "./save-search-button";
@@ -13,6 +15,8 @@ import { SaveSearchButton } from "./save-search-button";
 export function JobToolbar() {
   const t = useTranslations("jobs");
   const tc = useTranslations("common");
+  const tm = useTranslations("commute");
+  const { urlPoint } = useHomePoint();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -75,12 +79,22 @@ export function JobToolbar() {
         <SaveSearchButton />
         <select
           value={params.get("sort") ?? ""}
-          onChange={(e) => update({ sort: e.target.value })}
+          onChange={(e) => {
+            const sort = e.target.value;
+            // "Nearest" carries the coarse home point in the URL (the
+            // server ranks by it); other sorts leave a radius's point alone.
+            if (sort === "nearest" && urlPoint)
+              update({ sort, near: encodePoint(urlPoint) });
+            else update({ sort });
+          }}
           aria-label={t("sort")}
           className="border-border bg-card text-foreground focus-visible:ring-ring h-11 rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
         >
           <option value="">{t("sortNewest")}</option>
           <option value="salary">{t("sortSalary")}</option>
+          {urlPoint || params.get("sort") === "nearest" ? (
+            <option value="nearest">{tm("sortNearest")}</option>
+          ) : null}
         </select>
 
         <div className="border-border flex items-center rounded-full border p-0.5">

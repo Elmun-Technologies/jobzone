@@ -1325,5 +1325,32 @@
     "ctaTitle": "Eʼloningiz saytda, ilovada va Telegramʼda. Bepul.",
     "ctaBody": "Vakansiyani bir marta joylang — u avtomatik ravishda mos kanallarga chiqadi.",
     "ctaButton": "Vakansiya joylash — bepul"
+  },
+  "commute": {
+    "title": "Uyingiz qayerda?",
+    "body": "Har bir vakansiyada ish uyingizdan qancha uzoqligini ko'rsatamiz — yaqin ishni tanlasangiz, kechikmaysiz.",
+    "privacy": "Aniq nuqta faqat shu brauzerda qoladi. Kirgan bo'lsangiz, profilingizga ~500 m aniqlikdagi nuqta yoziladi; uni faqat siz ariza bergan vakansiya egasi ko'radi.",
+    "useGps": "Hozir uydaman",
+    "locating": "Aniqlanmoqda…",
+    "gpsDenied": "Joylashuvni olib bo'lmadi. Xaritadan belgilang.",
+    "orPick": "Yoki xaritani bosing: uyingiz yoki eng yaqin bekat.",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "remove": "Uy nuqtasini o'chirish",
+    "chipSet": "Uyim",
+    "chipUnset": "Uyni belgilang",
+    "fromHome": "Uyingizdan {distance}",
+    "bandNear": "Yaqin",
+    "bandMedium": "O'rtacha",
+    "bandFar": "Uzoq",
+    "straightLine": "To'g'ri chiziq bo'yicha",
+    "routeCta": "Yo'lni ko'rish",
+    "routeHint": "Yandex Xaritalarda jamoat transporti bilan ochiladi",
+    "radiusTitle": "Uyimdan masofa",
+    "radiusAny": "Farqi yo'q",
+    "radiusWithin": "{km} km gacha",
+    "radiusNeedsHome": "Masofa bo'yicha qidirish uchun uyingizni belgilang.",
+    "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar.",
+    "sortNearest": "Eng yaqin"
   }
 }
