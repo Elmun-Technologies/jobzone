@@ -1059,5 +1059,7 @@
   "matchPay": "Maosh",
   "matchPayMet": "Kutgani {want} — taklifingiz ({offer}) doirasida",
   "matchPayOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
-  "matchNote": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
+  "matchNote": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi.",
+  "homeTgTitle": "Ishlar Telegramʼda ham",
+  "homeTgBody": "Sohangiz yoki viloyatingiz kanaliga obuna boʻling — yangi vakansiyalar oʻzi keladi."
 }

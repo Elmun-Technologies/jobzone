@@ -67,6 +67,8 @@ class HomePage extends ConsumerWidget {
                   const JobCollectionsRow(),
                   const SizedBox(height: AppSpacing.xl),
                   const _BrowseByCategory(),
+                  const _TelegramBanner(),
+                  const SizedBox(height: AppSpacing.xl),
                   const _RecommendedForYou(),
                   SectionHeader(
                     title: l.suggestedJobs,
@@ -270,6 +272,65 @@ class _HomeHeader extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The other front door: the Telegram channel network, one tap from Home.
+class _TelegramBanner extends StatelessWidget {
+  const _TelegramBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = context.colors;
+    return Material(
+      color: JzColors.brandInk,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: () => context.push(Routes.telegramChannels),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(Icons.send_rounded, color: colors.onGold),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.homeTgTitle,
+                      style: context.text.titleSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l.homeTgBody,
+                      style: context.text.bodySmall?.copyWith(
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            ],
+          ),
+        ),
       ),
     );
   }
