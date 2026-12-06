@@ -790,12 +790,12 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     minimumSize: const Size(0, 44),
                   ),
                   child: _loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 18,
                           width: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.colors.onPrimary,
                           ),
                         )
                       : Text(l.matchCta),

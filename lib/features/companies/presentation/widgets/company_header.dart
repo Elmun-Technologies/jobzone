@@ -152,7 +152,7 @@ class _LogoCircle extends StatelessWidget {
           ? Text(
               letter,
               style: context.text.headlineMedium?.copyWith(
-                color: Colors.white,
+                color: context.colors.onPrimary,
                 fontWeight: FontWeight.w800,
               ),
             )

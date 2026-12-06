@@ -87,7 +87,7 @@ class WorkerCard extends StatelessWidget {
                             child: Text(
                               letter,
                               style: context.text.titleLarge?.copyWith(
-                                color: Colors.white,
+                                color: context.colors.onPrimary,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),

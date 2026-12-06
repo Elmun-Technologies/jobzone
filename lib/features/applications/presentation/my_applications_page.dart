@@ -222,7 +222,7 @@ class _ApplicationCard extends StatelessWidget {
                     child: Text(
                       letter,
                       style: context.text.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: context.colors.onPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

@@ -65,7 +65,7 @@ class ManageGalleryPage extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => _add(context, ref),
               backgroundColor: context.colors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: context.colors.onPrimary,
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: Text(l.addPhotoCta),
             )

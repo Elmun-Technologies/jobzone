@@ -96,7 +96,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.employerPostJob),
         backgroundColor: colors.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: context.colors.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: Text(l.postJobCta),
       ),
@@ -225,7 +225,7 @@ class _FilterChip extends StatelessWidget {
         child: Text(
           label,
           style: context.text.labelMedium?.copyWith(
-            color: selected ? Colors.white : colors.textSecondary,
+            color: selected ? context.colors.onPrimary : colors.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),

@@ -443,7 +443,7 @@ class _EntryTile extends StatelessWidget {
           child: Text(
             logoText!.substring(0, 1).toUpperCase(),
             style: context.text.titleMedium?.copyWith(
-              color: Colors.white,
+              color: context.colors.onPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),

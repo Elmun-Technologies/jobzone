@@ -1,16 +1,17 @@
-# Onboarding photos
+# First-run photography
 
-Drop three photographs here and the onboarding slides pick them up
-automatically (see `_slidePhotos` in
-`lib/features/onboarding/presentation/widgets/onboarding_art.dart`):
+Full-bleed photos behind the first-run screens. All four are **Adobe Stock**
+files licensed for this project (standard licence), cropped to a 3:5
+portrait and lightly graded (−12 % saturation, −8 % brightness) so paper
+type reads over them. Keep this table as the licence record.
 
-| File | Slide | What it should show |
+| File | Screen | Adobe Stock ID |
 |---|---|---|
-| `onboarding_jobs.webp` | 1 | Someone browsing work on a phone |
-| `onboarding_map.webp`  | 2 | A workplace or street scene in Uzbekistan |
-| `onboarding_chat.webp` | 3 | A hiring conversation / handshake |
+| `onboarding_jobs.webp` | Onboarding 1 — trades, matching jobs | 395396400 |
+| `onboarding_map.webp`  | Onboarding 2 — jobs near home        | 378356379 |
+| `onboarding_chat.webp` | Onboarding 3 — talk to the employer  | 486003209 |
+| `welcome_hero.webp`    | Welcome                              | 332688827 |
 
-Requirements: WebP or JPEG, ~1080px wide, **licensed for commercial use**
-(own photography, or a source whose licence permits it — keep the licence
-record with the file). Until a file exists the slide falls back to the drawn
-scene, so a missing photo is invisible rather than broken.
+The screens grade each photo into the canvas in code (`PhotoBackdrop` in
+`lib/features/onboarding/presentation/widgets/photo_backdrop.dart`); if a file
+fails to decode the canvas colour shows instead of a broken-image glyph.

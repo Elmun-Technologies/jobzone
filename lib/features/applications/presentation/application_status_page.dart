@@ -171,7 +171,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
                           child: Text(
                             letter,
                             style: context.text.headlineMedium?.copyWith(
-                              color: Colors.white,
+                              color: context.colors.onPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

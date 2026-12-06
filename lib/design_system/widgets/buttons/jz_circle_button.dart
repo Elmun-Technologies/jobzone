@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
-/// Circular icon button used across the Figma design (back arrows, onboarding
-/// nav, etc.). Outlined by default; [filled] paints it in the brand colour.
+/// Circular icon button (back, close, share, filters). A charcoal disc by
+/// default; [filled] paints it in the primary (paper) colour.
 class JzCircleButton extends StatelessWidget {
   const JzCircleButton({
     super.key,
@@ -23,11 +23,15 @@ class JzCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Dark: a raised charcoal disc with a faint rim (the control layer);
+    // light: white with a hairline.
+    final idle = dark ? colors.surfaceVariant : colors.surface;
     return Semantics(
       button: true,
       label: semanticLabel,
       child: Material(
-        color: filled ? colors.primary : colors.surface,
+        color: filled ? colors.primary : idle,
         shape: CircleBorder(
           side: filled ? BorderSide.none : BorderSide(color: colors.border),
         ),

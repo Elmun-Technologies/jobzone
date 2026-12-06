@@ -100,7 +100,7 @@ class _WriteReviewPageState extends ConsumerState<WriteReviewPage> {
                           child: Text(
                             letter,
                             style: context.text.headlineSmall?.copyWith(
-                              color: Colors.white,
+                              color: context.colors.onPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 
 /// Persistent bottom-navigation scaffold for the employer ("Yolla Business")
@@ -23,33 +24,33 @@ class EmployerShell extends StatelessWidget {
     final l = context.l10n;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: JzNavBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _onTap,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined),
-            selectedIcon: const Icon(Icons.dashboard_rounded),
+        onSelected: _onTap,
+        items: [
+          JzNavItem(
+            icon: Icons.dashboard_outlined,
+            selectedIcon: Icons.dashboard_rounded,
             label: l.navDashboard,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.work_outline_rounded),
-            selectedIcon: const Icon(Icons.work_rounded),
+          JzNavItem(
+            icon: Icons.work_outline_rounded,
+            selectedIcon: Icons.work_rounded,
             label: l.navMyJobsTab,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.people_outline_rounded),
-            selectedIcon: const Icon(Icons.people_rounded),
+          JzNavItem(
+            icon: Icons.people_outline_rounded,
+            selectedIcon: Icons.people_rounded,
             label: l.navApplicants,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: const Icon(Icons.chat_bubble_rounded),
+          JzNavItem(
+            icon: Icons.chat_bubble_outline_rounded,
+            selectedIcon: Icons.chat_bubble_rounded,
             label: l.navChat,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.business_outlined),
-            selectedIcon: const Icon(Icons.business_rounded),
+          JzNavItem(
+            icon: Icons.business_outlined,
+            selectedIcon: Icons.business_rounded,
             label: l.navCompany,
           ),
         ],

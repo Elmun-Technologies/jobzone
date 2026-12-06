@@ -12,6 +12,7 @@ import '../../feed/application/for_you_providers.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/category_label.dart';
+import '../../jobs/presentation/category_photo.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../profile/data/profile_repository.dart';
@@ -43,22 +44,17 @@ class HomePage extends ConsumerWidget {
             // Staggered entrance: header → map → sections. One-shot (Home
             // lives in the shell's IndexedStack, so it plays once per launch).
             const JzFadeSlideIn(dy: 10, child: _HomeHeader()),
-            JzFadeSlideIn(
-              delay: const Duration(milliseconds: 90),
-              child: const Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: _HomeMapPreview(),
-              ),
+            const SizedBox(height: AppSpacing.xl),
+            // Trades as photo cards: the fastest way in for someone who
+            // thinks "I'm a driver", not "I'll type a query".
+            const JzFadeSlideIn(
+              delay: Duration(milliseconds: 80),
+              child: _BrowseByCategory(),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.xl,
+                0,
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
@@ -69,8 +65,7 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   const JobCollectionsRow(),
                   const SizedBox(height: AppSpacing.xl),
-                  const _BrowseByCategory(),
-                  const _TelegramBanner(),
+                  const _HomeMapPreview(),
                   const SizedBox(height: AppSpacing.xl),
                   const _RecommendedForYou(),
                   // "Siz uchun": ranked by interest, distance and freshness,
@@ -125,6 +120,8 @@ class HomePage extends ConsumerWidget {
                           ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
+                  const _TelegramBanner(),
+                  const SizedBox(height: AppSpacing.xl),
                   SectionHeader(
                     title: l.recentJobs,
                     actionLabel: l.seeAll,
@@ -157,6 +154,11 @@ class HomePage extends ConsumerWidget {
 class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
+  static String _group(int n) => n.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ' ',
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
@@ -166,138 +168,244 @@ class _HomeHeader extends ConsumerWidget {
     final location = (profile?.locationText.isNotEmpty ?? false)
         ? profile!.locationText
         : l.homeLocationDefault;
+    final cats = ref.watch(categoryCountsProvider).value;
+    final total = cats?.fold<int>(0, (sum, c) => sum + c.count);
     final topPad = MediaQuery.of(context).padding.top;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        topPad + AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.xl,
-      ),
-      decoration: const BoxDecoration(
-        color: JzColors.brandInk,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Column(
-        children: [
-          Row(
+    return Stack(
+      children: [
+        // The canvas's one light source: a soft volt glow behind the figure.
+        Positioned(
+          top: -160,
+          right: -140,
+          width: 360,
+          height: 360,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    colors.accent.withValues(alpha: 0.14),
+                    colors.accent.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            topPad + AppSpacing.md,
+            AppSpacing.lg,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: l.locationLabel,
-                  child: InkWell(
-                    onTap: () =>
-                        context.push('${Routes.permLocationManual}?pick=1'),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l.locationLabel,
-                          style: context.text.bodySmall?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 40,
+                      height: 40,
+                      errorBuilder: (context, _, _) => Container(
+                        width: 40,
+                        height: 40,
+                        color: context.colors.accent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      label: l.locationLabel,
+                      child: InkWell(
+                        onTap: () =>
+                            context.push('${Routes.permLocationManual}?pick=1'),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.location_on_rounded,
-                              color: colors.gold,
-                              size: 18,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Flexible(
-                              child: Text(
-                                location,
-                                style: context.text.titleSmall?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              l.locationLabel,
+                              style: context.text.labelSmall?.copyWith(
+                                color: colors.textSecondary,
                               ),
                             ),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: Colors.white70,
-                              size: 18,
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    location,
+                                    style: context.text.titleSmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: colors.textSecondary,
+                                  size: 18,
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-              _IconSquare(
-                color: Colors.white,
-                icon: Icons.notifications_none_rounded,
-                iconColor: JzColors.brandInk,
-                showDot: unread > 0,
-                semanticLabel: unread > 0
-                    ? '${l.notifications} ($unread)'
-                    : l.notifications,
-                onTap: () => context.push(Routes.notifications),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: l.search,
-                  child: GestureDetector(
-                    onTap: () => context.push(Routes.search),
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      JzCircleButton(
+                        icon: Icons.notifications_none_rounded,
+                        semanticLabel: unread > 0
+                            ? '${l.notifications} ($unread)'
+                            : l.notifications,
+                        onTap: () => context.push(Routes.notifications),
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search_rounded,
-                            color: JzColors.light.textSecondary,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            l.search,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: JzColors.light.textSecondary,
+                      if (unread > 0)
+                        Positioned(
+                          right: 0,
+                          top: -2,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 20),
+                            height: 20,
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: colors.danger,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: colors.background,
+                                width: 2,
+                              ),
+                            ),
+                            child: Text(
+                              unread > 99 ? '99+' : '$unread',
+                              style: context.text.labelSmall?.copyWith(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              // The live figure: how many vacancies are open right now.
+              Row(
+                children: [
+                  JzPulse(
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      l.homeOpenNow,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.md),
-              _IconSquare(
-                color: Colors.white,
-                icon: Icons.tune_rounded,
-                iconColor: JzColors.brandInk,
-                semanticLabel: l.filterTitle,
-                onTap: () => context.push(Routes.filter),
+              const SizedBox(height: AppSpacing.xs),
+              SizedBox(
+                height: 56,
+                child: total == null
+                    ? const SizedBox.shrink()
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: total.toDouble()),
+                        duration: const Duration(milliseconds: 1100),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, v, _) => Text(
+                          _group(v.round()),
+                          style: context.text.displayLarge?.copyWith(
+                            fontSize: 52,
+                            height: 1.05,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      label: l.search,
+                      child: Material(
+                        color: colors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          onTap: () => context.push(Routes.search),
+                          child: SizedBox(
+                            height: 56,
+                            child: Row(
+                              children: [
+                                const SizedBox(width: AppSpacing.lg),
+                                Icon(
+                                  Icons.search_rounded,
+                                  color: colors.textPrimary,
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    l.search,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.text.bodyLarge?.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  JzCircleButton(
+                    icon: Icons.tune_rounded,
+                    size: 56,
+                    semanticLabel: l.filterTitle,
+                    onTap: () => context.push(Routes.filter),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// The other front door: the Telegram channel network, one tap from Home.
+/// The other front door: the Telegram channel network, one tap from Home —
+/// a lifted card with a volt glow in the corner and the plane in a disc.
 class _TelegramBanner extends StatelessWidget {
   const _TelegramBanner();
 
@@ -306,109 +414,67 @@ class _TelegramBanner extends StatelessWidget {
     final l = context.l10n;
     final colors = context.colors;
     return Material(
-      color: JzColors.brandInk,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => context.push(Routes.telegramChannels),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(Icons.send_rounded, color: colors.onGold),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.homeTgTitle,
-                      style: context.text.titleSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.homeTgBody,
-                      style: context.text.bodySmall?.copyWith(
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _IconSquare extends StatelessWidget {
-  const _IconSquare({
-    required this.color,
-    required this.icon,
-    required this.iconColor,
-    required this.onTap,
-    this.showDot = false,
-    this.semanticLabel,
-  });
-
-  final Color color;
-  final IconData icon;
-  final Color iconColor;
-  final VoidCallback onTap;
-  final bool showDot;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        onTap: onTap,
         child: Stack(
-          clipBehavior: Clip.none,
           children: [
-            Container(
-              height: 52,
-              width: 52,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Icon(icon, color: iconColor),
-            ),
-            if (showDot)
-              Positioned(
-                right: 10,
-                top: 10,
-                // A soft pulse pulls the eye to unread notifications.
-                child: JzPulse(
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: context.colors.danger,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: color, width: 1.5),
-                    ),
+            Positioned(
+              right: -60,
+              top: -60,
+              width: 200,
+              height: 200,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [
+                      colors.accent.withValues(alpha: 0.22),
+                      colors.accent.withValues(alpha: 0),
+                    ],
                   ),
                 ),
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.homeTgTitle, style: context.text.headlineSmall),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          l.homeTgBody,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.send_rounded,
+                      color: colors.onGold,
+                      size: 26,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -458,20 +524,13 @@ class _HomeMapPreview extends ConsumerWidget {
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: colors.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
           ),
           child: GestureDetector(
             onTap: () => context.go(Routes.explore),
             child: SizedBox(
-              height: 200,
+              height: 220,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -496,12 +555,12 @@ class _HomeMapPreview extends ConsumerWidget {
                         vertical: AppSpacing.sm,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.surface,
+                        color: colors.accent,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.15),
-                            blurRadius: 8,
+                            color: Colors.black.withValues(alpha: 0.3),
+                            blurRadius: 12,
                           ),
                         ],
                       ),
@@ -509,15 +568,16 @@ class _HomeMapPreview extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.map_rounded,
+                            Icons.near_me_rounded,
                             size: 16,
-                            color: colors.primary,
+                            color: colors.onGold,
                           ),
                           const SizedBox(width: AppSpacing.xs),
                           Text(
                             l.openFullMap,
-                            style: context.text.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                            style: context.text.labelLarge?.copyWith(
+                              color: colors.onGold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -614,8 +674,9 @@ class _RecommendedForYou extends ConsumerWidget {
   }
 }
 
-/// Profi.ru-style "browse by category" strip: cards showing the open-vacancy
-/// count per category; tapping opens that category's results. Hidden until the
+/// "Browse by trade": tall photo cards, one per category with open
+/// vacancies, its name and live count over the graded bottom of a real photo
+/// of that work. Tapping opens the category's results. Hidden until the
 /// counts load and when there are none.
 class _BrowseByCategory extends ConsumerWidget {
   const _BrowseByCategory();
@@ -625,20 +686,24 @@ class _BrowseByCategory extends ConsumerWidget {
     final l = context.l10n;
     final cats = ref.watch(categoryCountsProvider).value ?? const [];
     if (cats.isEmpty) return const SizedBox.shrink();
-    final top = cats.take(8).toList();
+    final top = cats.take(10).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: l.browseByCategory),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: SectionHeader(title: l.browseByCategory),
+        ),
         const SizedBox(height: AppSpacing.md),
         SizedBox(
-          height: 116,
+          height: 200,
           child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             scrollDirection: Axis.horizontal,
             itemCount: top.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
             itemBuilder: (_, i) =>
-                _CategoryCountCard(name: top[i].name, count: top[i].count),
+                _CategoryPhotoCard(name: top[i].name, count: top[i].count),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -647,64 +712,91 @@ class _BrowseByCategory extends ConsumerWidget {
   }
 }
 
-class _CategoryCountCard extends StatelessWidget {
-  const _CategoryCountCard({required this.name, required this.count});
+class _CategoryPhotoCard extends StatelessWidget {
+  const _CategoryPhotoCard({required this.name, required this.count});
   final String name;
   final int count;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
+    final photo = categoryPhoto(name);
+    return SizedBox(
       width: 150,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
-      ),
       child: Material(
-        color: Colors.transparent,
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push(Routes.categoryResults(name)),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Type only: the trade's name, then how many vacancies are
-                // open in it — no emoji tile.
-                Text(
-                  localizedCategory(context.l10n, name: name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photo != null) ...[
+                Image.asset(
+                  photo,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.3, 1],
+                      colors: [Color(0x00000000), Color(0xE6000000)],
+                    ),
                   ),
                 ),
-                Row(
+              ],
+              Positioned(
+                top: AppSpacing.sm,
+                right: AppSpacing.sm,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_outward_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: AppSpacing.md,
+                right: AppSpacing.md,
+                bottom: AppSpacing.md,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        context.l10n.vacancyCount(count),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodySmall?.copyWith(
-                          color: colors.textSecondary,
-                        ),
+                    Text(
+                      localizedCategory(context.l10n, name: name),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleMedium?.copyWith(
+                        color: photo != null ? Colors.white : null,
+                        height: 1.2,
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_outward_rounded,
-                      size: 16,
-                      color: colors.textSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.vacancyCount(count),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: photo != null
+                            ? Colors.white70
+                            : colors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -734,17 +826,14 @@ class _CategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? colors.primary : colors.surface,
+            color: selected ? colors.primary : colors.surfaceVariant,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
-            ),
           ),
           child: Text(
             label,
             style: context.text.labelLarge?.copyWith(
               color: selected ? colors.onPrimary : colors.textPrimary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

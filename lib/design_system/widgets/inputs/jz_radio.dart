@@ -12,25 +12,29 @@ class JzRadio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      width: 22,
-      height: 22,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Selected: a filled disc with a centre dot — volt on dark, ink on
+    // light. Idle: an open grey ring.
+    final fill = dark ? colors.accent : colors.primary;
+    final dot = dark ? colors.onGold : colors.onPrimary;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 24,
+      height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        color: selected ? fill : Colors.transparent,
         border: Border.all(
-          color: selected ? colors.primary : colors.border,
-          width: 2,
+          color: selected ? fill : colors.textSecondary.withValues(alpha: 0.6),
+          width: 1.5,
         ),
       ),
       child: selected
           ? Container(
-              width: 11,
-              height: 11,
-              decoration: BoxDecoration(
-                color: colors.primary,
-                shape: BoxShape.circle,
-              ),
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             )
           : null,
     );

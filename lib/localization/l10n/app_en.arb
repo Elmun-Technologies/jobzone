@@ -1229,6 +1229,7 @@
     }
   },
   "matchNote": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met.",
+  "homeOpenNow": "Open vacancies",
   "homeTgTitle": "Jobs on Telegram too",
   "homeTgBody": "Subscribe to your trade's or region's channel and new vacancies come to you.",
   "homePointTitle": "Where do you live?",

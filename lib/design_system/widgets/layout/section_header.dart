@@ -25,7 +25,11 @@ class SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: context.text.titleLarge,
+            style: context.text.titleLarge?.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
