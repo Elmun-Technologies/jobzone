@@ -470,7 +470,14 @@
       "aiOverwriteTitle": "This will replace what you wrote",
       "aiOverwriteBody": "The AI rewrites the description, responsibilities, requirements and benefits from scratch. What you have typed there will not be kept.",
       "aiOverwriteConfirm": "Yes, rewrite",
-      "aiOverwriteCancel": "No, keep mine"
+      "aiOverwriteCancel": "No, keep mine",
+      "whyLabel": "Why we ask",
+      "stepCounter": "Step {n} of {total}",
+      "whyBasic": "A precise title and trade put the vacancy in the right section and in the trade's Telegram channel. Listing requirements lets candidates who don't fit filter themselves out.",
+      "whySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
+      "whyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
+      "whyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
+      "whyContacts": "Choose how a candidate reaches you. Applications through Yollla land in your Candidates section."
     },
     "jobPromoted": "Promotion enabled! Your vacancy will be highlighted.",
     "viewResume": "View résumé",

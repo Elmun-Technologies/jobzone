@@ -1,6 +1,6 @@
 "use client";
 
-import { Check as CheckIcon, Sparkles } from "lucide-react";
+import { Check as CheckIcon, Info, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -146,12 +146,16 @@ function draftFromFormData(data: FormData): JobDraft {
 function Section({
   title,
   subtitle,
+  why,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** "Why we ask": what this block changes for the vacancy, in one line. */
+  why?: string;
   children: React.ReactNode;
 }) {
+  const tp = useTranslations("employer.post");
   return (
     <section className="border-border bg-card rounded-2xl border p-5">
       <h2 className="text-foreground text-lg font-bold">{title}</h2>
@@ -160,6 +164,17 @@ function Section({
       ) : (
         <div className="mb-4" />
       )}
+      {why ? (
+        <div className="bg-muted mb-4 flex gap-3 rounded-xl p-3 text-sm">
+          <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+          <p className="text-pretty">
+            <span className="text-foreground font-semibold">
+              {tp("whyLabel")}
+            </span>{" "}
+            <span className="text-muted-foreground">{why}</span>
+          </p>
+        </div>
+      ) : null}
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -639,7 +654,12 @@ export function PostJobForm({
       ) : null}
       {editJob ? <input type="hidden" name="jobId" value={editJob.id} /> : null}
 
-      {/* Stepper */}
+      {/* Stepper — labels show from sm up; on a phone the counter names the
+          step so the employer always knows where they are and what is left. */}
+      <p className="text-muted-foreground mb-2 text-sm sm:hidden">
+        {tp("stepCounter", { n: step + 1, total: steps.length })} ·{" "}
+        <span className="text-foreground font-medium">{steps[step]}</span>
+      </p>
       <ol className="mb-6 flex items-center">
         {steps.map((label, i) => (
           <li
@@ -681,7 +701,11 @@ export function PostJobForm({
       {/* Step content — all mounted, inactive ones hidden so FormData survives. */}
       <div ref={stepAreaRef} className="wizfade space-y-6">
         <div className={cn(step !== 0 && "hidden")}>
-          <Section title={tp("sectionBasic")} subtitle={tp("sectionBasicSub")}>
+          <Section
+            title={tp("sectionBasic")}
+            subtitle={tp("sectionBasicSub")}
+            why={tp("whyBasic")}
+          >
             <Labeled label={t("jobTitle")} required>
               <SuggestInput
                 name="title"
@@ -834,7 +858,7 @@ export function PostJobForm({
         </div>
 
         <div className={cn("space-y-6", step !== 1 && "hidden")}>
-          <Section title={tp("sectionSalary")}>
+          <Section title={tp("sectionSalary")} why={tp("whySalary")}>
             <div className="grid gap-4 sm:grid-cols-3">
               <Labeled label={t("salaryMin")}>
                 <input
@@ -903,6 +927,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionEmployment")}
             subtitle={tp("sectionEmploymentSub")}
+            why={tp("whyEmployment")}
           >
             <Labeled label={tj("jobType")}>
               <ChipRadio
@@ -956,6 +981,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionLocation")}
             subtitle={tp("sectionLocationSub")}
+            why={tp("whyLocation")}
           >
             {/* City + address are React-controlled so the map can fill them
                 (reverse-geocode on pick) and read them (forward-geocode on
@@ -1005,6 +1031,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionContacts")}
             subtitle={tp("sectionContactsSub")}
+            why={tp("whyContacts")}
           >
             <Labeled label={tp("contactPhone")}>
               <input

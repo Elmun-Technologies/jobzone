@@ -470,7 +470,14 @@
       "aiOverwriteTitle": "Yozganlaringiz almashtiriladi",
       "aiOverwriteBody": "AI tavsif, majburiyatlar, talablar va sharoitlar maydonlarini butunlay qayta yozadi. Hozir yozib qo'yganlaringiz saqlanmaydi.",
       "aiOverwriteConfirm": "Ha, qayta yozilsin",
-      "aiOverwriteCancel": "Yo'q, qolsin"
+      "aiOverwriteCancel": "Yo'q, qolsin",
+      "whyLabel": "Nega soʻraymiz?",
+      "stepCounter": "{n}-qadam, jami {total} ta",
+      "whyBasic": "Aniq lavozim va soha eʼlonni oʻz boʻlimiga va Telegramʼdagi soha kanaliga olib boradi. Talablarni yozsangiz, mos kelmaydigan nomzodlar oldindan oʻzi ajraladi.",
+      "whySalary": "Maosh — izlovchi birinchi qaraydigan narsa. Maoshi yozilgan eʼlon maosh boʻyicha filtrlarda ham chiqadi.",
+      "whyEmployment": "Izlovchilar jadval va bandlik turi boʻyicha saralaydi. Aniq jadval (masalan, 6/1, 08:00–20:00) suhbatdagi savollarni kamaytiradi.",
+      "whyLocation": "Manzil boʻyicha eʼlon xaritada va viloyatingiz Telegram kanalida chiqadi, izlovchi esa ish qancha uzoqligini koʻradi.",
+      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yollla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi."
     },
     "jobPromoted": "Reklama yoqildi! Vakansiyangiz ajratib ko'rsatiladi.",
     "viewResume": "Rezyumeni ko'rish",
