@@ -75,13 +75,22 @@ class WelcomePage extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       GestureDetector(
+                        // Padded to a thumb-sized target: the bare word was ~20px
+                        // tall.
+                        behavior: HitTestBehavior.opaque,
                         onTap: () => context.push(Routes.signIn),
-                        child: Text(
-                          l.signIn,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                            decoration: TextDecoration.underline,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: Text(
+                            l.signIn,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
                         ),
                       ),

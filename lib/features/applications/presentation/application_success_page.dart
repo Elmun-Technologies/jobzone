@@ -14,7 +14,7 @@ class ApplicationSuccessPage extends StatelessWidget {
     final colors = context.colors;
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: JzFillViewport(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             children: [
