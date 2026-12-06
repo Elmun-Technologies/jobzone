@@ -105,6 +105,14 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   distance sort + applicants map (official Yandex SDK on device, OSM on web),
   company/people/gallery admin, monetization (promote sheet, Hamyon wallet with
   gateway top-up, pay-per-vacancy tiers).
+- **Responsive guard:** `test/responsive/layout_sweep_test.dart` boots the
+  app and walks ~70 routes at 320×568 / 390×844 / 820×1180, text ×1.0 and
+  ×1.3 (+ ru at 320/×1.3); any RenderFlex overflow fails with the route.
+  Add new screens to its list. The theme's buttons are full-width
+  (`Size.fromHeight`) — inside a `Row` give them `minimumSize`. Short fixed
+  screens with a `Spacer` use `JzFillViewport`; salaries that may wrap go
+  through `keepFiguresTogether` (`core/utils/figures.dart`, web twin in
+  `webapp/src/lib/format.ts`).
 - **l10n:** `lib/localization/l10n/app_{en,ru,uz}.arb` → `flutter gen-l10n`.
   `test/localization/arb_parity_test.dart` enforces identical keys across the
   three files, **ignoring `@`-metadata** — so placeholder metadata lives in the
