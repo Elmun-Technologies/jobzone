@@ -13,9 +13,10 @@ class ThemeModeController extends Notifier<ThemeMode> {
     return switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
       // Default to DARK, not system: the app's look is the QClay-style dark
       // canvas (ink background, charcoal layers, paper pill buttons, volt
-      // accent). Light stays available from Settings.
+      // accent). Light and system stay available from Settings > Appearance.
       _ => ThemeMode.dark,
     };
   }

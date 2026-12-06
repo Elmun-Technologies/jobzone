@@ -66,6 +66,9 @@ class _JzMapViewState extends State<JzMapView> {
         initialCenter: widget.initialCenter,
         initialZoom: widget.initialZoom,
         minZoom: 3,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1C1C1F)
+            : const Color(0xFFE8E8E4),
         maxZoom: 18,
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
@@ -78,6 +81,11 @@ class _JzMapViewState extends State<JzMapView> {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'io.jobzone.jobzone',
+          // Night tiles in the dark theme (the same OSM tiles, inverted and
+          // re-tinted), matching the Yandex map's night mode on device.
+          tileBuilder: Theme.of(context).brightness == Brightness.dark
+              ? darkModeTileBuilder
+              : null,
         ),
         if (widget.cluster)
           _ClusterLayer(markers: widget.markers, controller: _map)

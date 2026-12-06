@@ -30,21 +30,41 @@ class SettingsPage extends ConsumerWidget {
                   AppSpacing.lg,
                 ),
                 children: [
-                  _Tile(
-                    icon: Icons.notifications_none_rounded,
-                    label: l.notificationSettings,
-                    onTap: () =>
-                        context.push(Routes.accountNotificationSettings),
+                  JzGroup(
+                    children: [
+                      JzGroupTile(
+                        icon: Icons.notifications_none_rounded,
+                        label: l.notificationSettings,
+                        onTap: () =>
+                            context.push(Routes.accountNotificationSettings),
+                      ),
+                      JzGroupTile(
+                        icon: Icons.contrast_rounded,
+                        label: l.appearance,
+                        value: switch (ref.watch(themeModeControllerProvider)) {
+                          ThemeMode.dark => l.themeDark,
+                          ThemeMode.light => l.themeLight,
+                          ThemeMode.system => l.themeSystem,
+                        },
+                        onTap: () => _pickTheme(context, ref),
+                      ),
+                    ],
                   ),
-                  _Tile(
-                    icon: Icons.lock_outline_rounded,
-                    label: l.passwordManager,
-                    onTap: () => context.push(Routes.accountPassword),
-                  ),
-                  _Tile(
-                    icon: Icons.delete_outline_rounded,
-                    label: l.deleteAccount,
-                    onTap: () => _confirmDelete(context, ref),
+                  const SizedBox(height: AppSpacing.md),
+                  JzGroup(
+                    children: [
+                      JzGroupTile(
+                        icon: Icons.lock_outline_rounded,
+                        label: l.passwordManager,
+                        onTap: () => context.push(Routes.accountPassword),
+                      ),
+                      JzGroupTile(
+                        icon: Icons.delete_outline_rounded,
+                        label: l.deleteAccount,
+                        danger: true,
+                        onTap: () => _confirmDelete(context, ref),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -53,6 +73,61 @@ class SettingsPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {
+    final l = context.l10n;
+    final current = ref.read(themeModeControllerProvider);
+    final picked = await showModalBottomSheet<ThemeMode>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xs,
+                  0,
+                  0,
+                  AppSpacing.md,
+                ),
+                child: Text(l.appearance, style: c.text.headlineSmall),
+              ),
+              JzGroup(
+                children: [
+                  for (final (mode, label, icon) in [
+                    (ThemeMode.dark, l.themeDark, Icons.dark_mode_outlined),
+                    (ThemeMode.light, l.themeLight, Icons.light_mode_outlined),
+                    (
+                      ThemeMode.system,
+                      l.themeSystem,
+                      Icons.phone_iphone_rounded,
+                    ),
+                  ])
+                    JzGroupTile(
+                      icon: icon,
+                      label: label,
+                      trailing: JzRadio(selected: mode == current),
+                      onTap: () => Navigator.pop(c, mode),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) {
+      await ref.read(themeModeControllerProvider.notifier).setThemeMode(picked);
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
@@ -148,33 +223,6 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
           child: Text(l.deleteAccount),
         ),
       ],
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, color: colors.primary),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(child: Text(label, style: context.text.bodyLarge)),
-            Icon(Icons.chevron_right_rounded, color: colors.primary),
-          ],
-        ),
-      ),
     );
   }
 }

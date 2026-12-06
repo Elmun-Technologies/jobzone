@@ -22,6 +22,7 @@ import '../application/jobs_providers.dart';
 import '../domain/job.dart';
 import 'category_label.dart';
 import 'util/job_labels.dart';
+import 'category_photo.dart';
 import 'widgets/job_card.dart' show JobCompanyLogo;
 
 class JobDetailsPage extends ConsumerWidget {
@@ -60,7 +61,7 @@ class _JobDetail extends ConsumerWidget {
     // so the pinned tab bar never slides under the clock.
     final topPad = MediaQuery.of(context).padding.top;
     return ColoredBox(
-      color: context.colors.surfaceVariant,
+      color: context.colors.background,
       child: Padding(
         padding: EdgeInsets.only(top: topPad),
         child: MediaQuery.removePadding(
@@ -163,10 +164,12 @@ class _Header extends ConsumerWidget {
     final bookmarked =
         ref.watch(bookmarksControllerProvider).value?.contains(job.id) ?? false;
     final topPad = MediaQuery.of(context).padding.top;
+    final photo = job.categoryName == null
+        ? null
+        : categoryPhoto(job.categoryName!);
 
-    return Container(
+    final header = Container(
       width: double.infinity,
-      color: colors.surfaceVariant,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
         topPad + AppSpacing.md,
@@ -224,7 +227,9 @@ class _Header extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
+          // With a photo of the trade behind, the title drops onto its graded
+          // bottom edge.
+          SizedBox(height: photo == null ? AppSpacing.lg : 112),
           // Who and what, left-aligned like a document: logo, title,
           // company, place.
           Row(
@@ -242,9 +247,8 @@ class _Header extends ConsumerWidget {
                   children: [
                     Text(
                       job.title,
-                      style: context.text.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
+                      style: context.text.headlineMedium?.copyWith(
+                        height: 1.12,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -309,6 +313,43 @@ class _Header extends ConsumerWidget {
           ],
         ],
       ),
+    );
+    if (photo == null) return header;
+    final bg = colors.background;
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: topPad + 230,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                photo,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.3, 1],
+                    colors: [
+                      bg.withValues(alpha: 0.45),
+                      bg.withValues(alpha: 0.1),
+                      bg,
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        header,
+      ],
     );
   }
 }
