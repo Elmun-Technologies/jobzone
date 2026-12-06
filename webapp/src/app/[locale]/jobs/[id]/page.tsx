@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin } from "lucide-react";
+import { BadgeCheck, Check, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -133,21 +133,25 @@ export default async function JobDetailsPage({
   const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
   const loc = locationText(job);
 
-  // Employment "at a glance" chips (neutral) — most are already on the Job.
-  // t.has guards against any legacy enum value the CHECK constraints wouldn't
-  // normally allow, so a stray value degrades to "hidden" not a thrown key.
+  // The job "at a glance": what it is, where, how much experience, which
+  // schedule — label over value, a quiet grid. t.has guards against a legacy
+  // enum value, so a stray one degrades to "hidden", not a thrown key.
   const label = (ns: string, v: string | null) =>
     v && t.has(`${ns}.${v}`) ? t(`${ns}.${v}`) : null;
-  const metaChips = [
-    job.categoryName,
-    label("type", job.jobType),
-    label("model", job.workingModel),
-    label("exp", job.experienceLevel),
-    job.schedulePattern &&
-      (schedulePatternLabel(job.schedulePattern) ?? t("scheduleCustom")),
-  ].filter(Boolean) as string[];
-  // Positive accessibility/shift flags — highlighted (volt-tinted).
-  const flagChips = [
+  const glance = [
+    { label: t("category"), value: job.categoryName },
+    { label: t("jobType"), value: label("type", job.jobType) },
+    { label: t("workingModel"), value: label("model", job.workingModel) },
+    { label: t("experience"), value: label("exp", job.experienceLevel) },
+    {
+      label: t("schedule"),
+      value:
+        job.schedulePattern &&
+        (schedulePatternLabel(job.schedulePattern) ?? t("scheduleCustom")),
+    },
+  ].filter((g): g is { label: string; value: string } => Boolean(g.value));
+  // Shift and accessibility facts: plain ticks under the grid.
+  const flags = [
     job.nightShift && t("nightShift"),
     job.womenFriendly && t("womenFriendly"),
     job.disabilityFriendly && t("disabilityFriendly"),
@@ -271,6 +275,18 @@ export default async function JobDetailsPage({
             </div>
           </div>
 
+          {/* The pay, under the title on phones (the sidebar holds it on a
+              wide screen). */}
+          <p
+            className={`mt-5 lg:hidden ${
+              salary
+                ? "text-foreground text-2xl font-extrabold tracking-tight tabular-nums"
+                : "text-muted-foreground font-semibold"
+            }`}
+          >
+            {salary ? keepFiguresTogether(salary) : t("negotiable")}
+          </p>
+
           {/* How far from home, and the route there — client-side, since the
               home point lives in the browser. */}
           <InterestView jobId={id} category={job.categoryName} />
@@ -280,25 +296,27 @@ export default async function JobDetailsPage({
             </div>
           ) : null}
 
-          {metaChips.length || flagChips.length ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {metaChips.map((c) => (
-                <span
-                  key={c}
-                  className="bg-muted text-foreground rounded-full px-3 py-1 text-sm font-medium"
-                >
-                  {c}
-                </span>
+          {glance.length ? (
+            <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {glance.map((g) => (
+                <div key={g.label} className="bg-muted rounded-2xl px-4 py-3">
+                  <dt className="text-muted-foreground text-xs">{g.label}</dt>
+                  <dd className="text-foreground mt-0.5 font-semibold">
+                    {g.value}
+                  </dd>
+                </div>
               ))}
-              {flagChips.map((c) => (
-                <span
-                  key={c}
-                  className="bg-primary text-primary-foreground rounded-full px-3 py-1 text-sm font-medium"
-                >
-                  {c}
-                </span>
+            </dl>
+          ) : null}
+          {flags.length ? (
+            <ul className="text-foreground mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              {flags.map((f) => (
+                <li key={f} className="inline-flex items-center gap-1.5">
+                  <Check className="size-4 shrink-0" aria-hidden />
+                  {f}
+                </li>
               ))}
-            </div>
+            </ul>
           ) : null}
 
           <Section title={t("aboutRole")} body={job.description} />
@@ -409,21 +427,25 @@ export default async function JobDetailsPage({
         {/* Sidebar */}
         <aside className="lg:col-span-1">
           <div className="bg-card sticky top-24 rounded-[2rem] p-6">
-            <p className="text-muted-foreground text-sm">{t("salary")}</p>
-            <p className="text-foreground mt-1 text-2xl font-bold tracking-tight">
-              {salary ?? t("negotiable")}
-            </p>
-            <ApplyCta
-              jobId={id}
-              needsForm={needsForm}
-              className="mt-4 h-12 w-full text-base"
-              category={job.categoryName}
-            />
+            {/* Pay and apply: phones have both already, in the header and
+                the bar pinned above the tab bar. */}
+            <div className="hidden lg:block">
+              <p className="text-muted-foreground text-sm">{t("salary")}</p>
+              <p className="text-foreground mt-1 text-2xl font-bold tracking-tight tabular-nums">
+                {salary ? keepFiguresTogether(salary) : t("negotiable")}
+              </p>
+              <ApplyCta
+                jobId={id}
+                needsForm={needsForm}
+                className="mt-4 mb-2 h-12 w-full text-base"
+                category={job.categoryName}
+              />
+            </div>
             <BookmarkButton
               jobId={id}
               initial={false}
               category={job.categoryName}
-              className="mt-2 w-full justify-center"
+              className="w-full justify-center"
             />
             {job.contactPhone ? (
               <PhoneLink

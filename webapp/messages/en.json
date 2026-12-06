@@ -964,7 +964,8 @@
       "year": "per year"
     },
     "verifiedOnly": "Verified companies",
-    "salaryShownOnly": "Salary stated"
+    "salaryShownOnly": "Salary stated",
+    "category": "Field"
   },
   "company": {
     "about": "About",

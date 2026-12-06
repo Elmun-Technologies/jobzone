@@ -964,7 +964,8 @@
       "year": "в год"
     },
     "verifiedOnly": "Проверенные компании",
-    "salaryShownOnly": "С указанной зарплатой"
+    "salaryShownOnly": "С указанной зарплатой",
+    "category": "Сфера"
   },
   "company": {
     "about": "О компании",

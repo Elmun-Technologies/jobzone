@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -23,6 +22,7 @@ import '../application/jobs_providers.dart';
 import '../domain/job.dart';
 import 'category_label.dart';
 import 'util/job_labels.dart';
+import 'widgets/job_card.dart' show JobCompanyLogo;
 
 class JobDetailsPage extends ConsumerWidget {
   const JobDetailsPage({super.key, required this.jobId});
@@ -163,9 +163,6 @@ class _Header extends ConsumerWidget {
     final bookmarked =
         ref.watch(bookmarksControllerProvider).value?.contains(job.id) ?? false;
     final topPad = MediaQuery.of(context).padding.top;
-    final letter = job.companyName.isEmpty
-        ? '?'
-        : job.companyName.substring(0, 1).toUpperCase();
 
     return Container(
       width: double.infinity,
@@ -227,75 +224,84 @@ class _Header extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Builder(
-            builder: (context) {
-              final fallback = Center(
-                child: Text(
-                  letter,
-                  style: context.text.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              );
-              final url = job.companyLogoUrl;
-              return Container(
-                height: 72,
-                width: 72,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.surface, width: 3),
-                ),
-                child: (url == null || url.isEmpty)
-                    ? fallback
-                    : CachedNetworkImage(
-                        imageUrl: url,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, _, _) => fallback,
+          const SizedBox(height: AppSpacing.lg),
+          // Who and what, left-aligned like a document: logo, title,
+          // company, place.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              JobCompanyLogo(
+                name: job.companyName,
+                url: job.companyLogoUrl,
+                size: 56,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      job.title,
+                      style: context.text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                       ),
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            job.title,
-            textAlign: TextAlign.center,
-            style: context.text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            job.companyName,
-            style: context.text.bodyMedium?.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          if (job.locationText.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.location_on_rounded,
-                  size: 16,
-                  color: colors.primary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    job.locationText,
-                    textAlign: TextAlign.center,
-                    style: context.text.bodySmall?.copyWith(
-                      color: colors.textSecondary,
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            job.companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (job.companyVerified) ...[
+                          const SizedBox(width: 4),
+                          const JzTrustBadge(kind: JzTrustKind.employer),
+                        ],
+                      ],
+                    ),
+                    if (job.locationText.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.location_on_outlined,
+                              size: 15,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              job.locationText,
+                              style: context.text.bodySmall?.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          // The pay: the page's one big figure, whole, never cut.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _HeaderSalary(job: job),
+          ),
           // How far, and how to get there — the commute is the decision.
           if (job.lat != null && job.lng != null) ...[
             const SizedBox(height: AppSpacing.md),
@@ -307,6 +313,54 @@ class _Header extends ConsumerWidget {
   }
 }
 
+/// The pay in the header: large, with the period as a lighter suffix.
+class _HeaderSalary extends StatelessWidget {
+  const _HeaderSalary({required this.job});
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l = context.l10n;
+    final salary = job.salaryText;
+    if (salary == null || salary.isEmpty) {
+      return Text(
+        l.mapSalaryNegotiable,
+        style: context.text.titleMedium?.copyWith(
+          color: colors.textSecondary,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+    }
+    final period = salaryPeriodLabel(context, job.salaryPeriod);
+    return Text.rich(
+      TextSpan(
+        text: keepFiguresTogether(salary),
+        style: context.text.headlineSmall?.copyWith(
+          color: colors.textPrimary,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        children: [
+          if (period != null)
+            TextSpan(
+              text: ' $period',
+              style: context.text.bodyMedium?.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The job at a glance: label over value in quiet white cells, two to a
+/// row, then the shift and accessibility facts as plain ticks. The same
+/// facts the web page shows, in the same order.
 class _InfoGrid extends StatelessWidget {
   const _InfoGrid({required this.job});
   final Job job;
@@ -314,143 +368,116 @@ class _InfoGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final salary = job.salaryText == null
-        ? '—'
-        : keepFiguresTogether(
-            '${job.salaryText}${salaryPeriodLabel(context, job.salaryPeriod) != null ? ' ${salaryPeriodLabel(context, job.salaryPeriod)}' : ''}',
-          );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Column(
-        children: [
-          // The info rows cascade in — a quick, scannable reveal of the
-          // decision-making facts (salary, type, model, level).
-          JzFadeSlideIn(
-            dy: 12,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.payments_outlined,
-                    label: l.salaryLabel,
-                    value: salary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.work_outline_rounded,
-                    label: l.fieldJobType,
-                    value: jobTypeLabel(context, job.jobType) ?? '—',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          JzFadeSlideIn(
-            delay: const Duration(milliseconds: 90),
-            dy: 12,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.laptop_mac_rounded,
-                    label: l.fieldWorkingModel,
-                    value: workingModelLabel(context, job.workingModel) ?? '—',
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.bar_chart_rounded,
-                    label: l.fieldLevel,
-                    value: experienceLabel(context, job.experienceLevel) ?? '—',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (job.payoutFrequency != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.event_repeat_outlined,
-                    label: l.payoutFreqLabel,
-                    value:
-                        payoutFrequencyLabel(context, job.payoutFrequency) ??
-                        '—',
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                const Expanded(child: SizedBox()),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final cells = <(String, String)>[
+      if (job.categoryName != null)
+        (l.jobCategory, localizedCategory(l, name: job.categoryName)),
+      if (jobTypeLabel(context, job.jobType) case final v?) (l.fieldJobType, v),
+      if (workingModelLabel(context, job.workingModel) case final v?)
+        (l.fieldWorkingModel, v),
+      if (experienceLabel(context, job.experienceLevel) case final v?)
+        (l.fieldLevel, v),
+      if (schedulePatternLabel(context, job.schedulePattern) case final v?)
+        (l.fieldSchedulePattern, v),
+      if (payoutFrequencyLabel(context, job.payoutFrequency) case final v?)
+        (l.payoutFreqLabel, v),
+    ];
+    final ticks = [
+      if (job.nightShift) l.fieldNightShift,
+      if (job.womenFriendly) l.fieldWomenFriendly,
+      if (job.disabilityFriendly) l.fieldDisabilityFriendly,
+    ];
+    Widget cell((String, String) c) => Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: colors.primary, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: context.text.labelSmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // Two lines: a salary range cut to "6 000 000 - 8 0…" on a
-                // narrow phone hid the one figure the card is for.
-                Text(
-                  value,
-                  style: context.text.titleSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          Text(
+            c.$1,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelSmall?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            c.$2,
+            style: context.text.titleSmall?.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: JzFadeSlideIn(
+        dy: 12,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < cells.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: cell(cells[i])),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: i + 1 < cells.length
+                          ? cell(cells[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (ticks.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final t in ticks)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: colors.textPrimary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            t,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -471,26 +498,6 @@ class _AboutTab extends StatelessWidget {
           _MatchCard(job: job),
           const SizedBox(height: AppSpacing.lg),
         ],
-        if (job.womenFriendly || job.disabilityFriendly)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                if (job.womenFriendly)
-                  _MarkerChip(
-                    icon: Icons.diversity_1_rounded,
-                    label: l.fieldWomenFriendly,
-                  ),
-                if (job.disabilityFriendly)
-                  _MarkerChip(
-                    icon: Icons.accessible_rounded,
-                    label: l.fieldDisabilityFriendly,
-                  ),
-              ],
-            ),
-          ),
         if (job.showPhoneOnListing && (job.contactPhone?.isNotEmpty ?? false))
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -551,11 +558,6 @@ class _AboutTab extends StatelessWidget {
           title: l.jobSummary,
           child: Column(
             children: [
-              if (job.categoryName != null)
-                _SummaryRow(
-                  label: l.jobCategory,
-                  value: localizedCategory(l, name: job.categoryName),
-                ),
               if (job.salaryText != null)
                 _SummaryRow(
                   label: l.payBasisLabel,
@@ -563,11 +565,6 @@ class _AboutTab extends StatelessWidget {
                 ),
               if (job.addressText != null && job.addressText!.isNotEmpty)
                 _SummaryRow(label: l.fieldWorkAddress, value: job.addressText!),
-              if (schedulePatternLabel(context, job.schedulePattern) != null)
-                _SummaryRow(
-                  label: l.fieldSchedulePattern,
-                  value: schedulePatternLabel(context, job.schedulePattern)!,
-                ),
               if (formalizationLabel(context, job.formalization) != null)
                 _SummaryRow(
                   label: l.fieldFormalization,
@@ -578,8 +575,6 @@ class _AboutTab extends StatelessWidget {
                   label: l.fieldHoursPerDay,
                   value: '${job.hoursPerDay}',
                 ),
-              if (job.nightShift)
-                _SummaryRow(label: l.fieldNightShift, value: l.yes),
               if (job.postedAt != null)
                 _SummaryRow(
                   label: l.jobPostedOn,
@@ -1044,43 +1039,6 @@ class _SkillChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(label, style: context.text.labelMedium),
-    );
-  }
-}
-
-/// Inclusive marker pill (women-friendly / disability-friendly).
-class _MarkerChip extends StatelessWidget {
-  const _MarkerChip({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: colors.primary),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: context.text.labelMedium?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

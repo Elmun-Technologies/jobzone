@@ -964,7 +964,8 @@
       "year": "yiliga"
     },
     "verifiedOnly": "Tekshirilgan kompaniyalar",
-    "salaryShownOnly": "Maoshi ko'rsatilgan"
+    "salaryShownOnly": "Maoshi ko'rsatilgan",
+    "category": "Soha"
   },
   "company": {
     "about": "Kompaniya haqida",

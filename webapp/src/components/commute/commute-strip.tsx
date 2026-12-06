@@ -44,7 +44,7 @@ export function CommuteStrip({
   );
   return (
     <div className="border-border bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="flex min-w-[13rem] flex-1 items-center gap-2.5">
         <span className={cn("size-2.5 shrink-0 rounded-full", DOT[band])} />
         <div className="min-w-0">
           <p className="text-foreground font-bold">
