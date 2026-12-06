@@ -508,7 +508,14 @@
       "whySalary": "Maosh — izlovchi birinchi qaraydigan narsa. Maoshi yozilgan eʼlon maosh boʻyicha filtrlarda ham chiqadi.",
       "whyEmployment": "Izlovchilar jadval va bandlik turi boʻyicha saralaydi. Aniq jadval (masalan, 6/1, 08:00–20:00) suhbatdagi savollarni kamaytiradi.",
       "whyLocation": "Manzil boʻyicha eʼlon xaritada va viloyatingiz Telegram kanalida chiqadi, izlovchi esa ish qancha uzoqligini koʻradi.",
-      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yollla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi."
+      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yollla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi.",
+      "reachTitle": "Eʼlon qayerda chiqadi",
+      "reachApp": "Saytda va ilovada — oʻz sohasida va xaritada",
+      "reachMain": "Telegram: asosiy kanal",
+      "reachTrade": "Telegram: soha kanali",
+      "reachRegion": "Telegram: viloyat kanali",
+      "reachHint": "Kanal ulangan boʻlsa, bot eʼlonni oʻzi yuboradi.",
+      "reachChannels": "Kanallar roʻyxati"
     },
     "jobPromoted": "Reklama yoqildi! Vakansiyangiz ajratib ko'rsatiladi.",
     "viewResume": "Rezyumeni ko'rish",
@@ -575,6 +582,19 @@
         "title": "Birinchi vakansiyani joylang",
         "why": "Bepul. Eʼlon saytda, ilovada va Telegram kanallarida chiqadi."
       }
+    },
+    "match": {
+      "title": "Talablar boʻyicha moslik",
+      "score": "{met} / {total}",
+      "skills": "Koʻnikmalar",
+      "skillsDetail": "Talab qilingan {need} tadan {have} tasi bor",
+      "languages": "Tillar",
+      "languagesDetail": "Talab qilingan {need} tadan {have} tasini biladi",
+      "languagesMissing": "Yoʻq: {list}",
+      "pay": "Maosh",
+      "payMet": "Kutgani {want} — taklifingiz ({offer}) doirasida",
+      "payOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
+      "note": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
     }
   },
   "wallet": {

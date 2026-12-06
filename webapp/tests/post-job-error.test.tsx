@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   cleanup,
   fireEvent,
@@ -14,6 +15,20 @@ vi.mock("next-intl", () => ({
     Object.assign((key: string) => key, { has: () => true }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("@/lib/actions/employer", () => actions);
 vi.mock("@/lib/actions/ai-content", () => ({ generateJobContent: vi.fn() }));
 vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));

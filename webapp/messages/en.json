@@ -508,7 +508,14 @@
       "whySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
       "whyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
       "whyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
-      "whyContacts": "Choose how a candidate reaches you. Applications through Yollla land in your Candidates section."
+      "whyContacts": "Choose how a candidate reaches you. Applications through Yollla land in your Candidates section.",
+      "reachTitle": "Where the vacancy appears",
+      "reachApp": "On the site and in the app — under its trade and on the map",
+      "reachMain": "Telegram: the main channel",
+      "reachTrade": "Telegram: its trade's channel",
+      "reachRegion": "Telegram: its region's channel",
+      "reachHint": "Where a channel is connected, the bot posts the vacancy there by itself.",
+      "reachChannels": "See the channels"
     },
     "jobPromoted": "Promotion enabled! Your vacancy will be highlighted.",
     "viewResume": "View résumé",
@@ -575,6 +582,19 @@
         "title": "Post your first vacancy",
         "why": "Free. It appears on the site, in the app and in the Telegram channels."
       }
+    },
+    "match": {
+      "title": "Match with your requirements",
+      "score": "{met} / {total}",
+      "skills": "Skills",
+      "skillsDetail": "Has {have} of the {need} required",
+      "languages": "Languages",
+      "languagesDetail": "Speaks {have} of the {need} required",
+      "languagesMissing": "Missing: {list}",
+      "pay": "Pay",
+      "payMet": "Expects {want} — within your offer ({offer})",
+      "payOver": "Expects {want} — above your offer ({offer})",
+      "note": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met."
     }
   },
   "wallet": {

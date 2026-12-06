@@ -1167,5 +1167,65 @@
   "appStatusHelpOffer": "The employer offered you the job.",
   "appStatusHelpRejected": "Another candidate was chosen this time. You can apply to other vacancies.",
   "appStatusHelpHired": "You were hired. Congratulations!",
-  "appStatusHelpWithdrawn": "You withdrew this application yourself."
+  "appStatusHelpWithdrawn": "You withdrew this application yourself.",
+  "matchTitle": "Match with your requirements",
+  "matchScore": "{met} / {total}",
+  "@matchScore": {
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "matchSkills": "Skills",
+  "matchSkillsDetail": "Has {have} of the {need} required",
+  "@matchSkillsDetail": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "matchLanguages": "Languages",
+  "matchLanguagesDetail": "Speaks {have} of the {need} required",
+  "@matchLanguagesDetail": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "matchPay": "Pay",
+  "matchPayMet": "Expects {want} — within your offer ({offer})",
+  "@matchPayMet": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      },
+      "offer": {
+        "type": "String"
+      }
+    }
+  },
+  "matchPayOver": "Expects {want} — above your offer ({offer})",
+  "@matchPayOver": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      },
+      "offer": {
+        "type": "String"
+      }
+    }
+  },
+  "matchNote": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met."
 }

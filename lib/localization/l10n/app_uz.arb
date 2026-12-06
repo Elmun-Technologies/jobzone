@@ -1049,5 +1049,15 @@
   "appStatusHelpOffer": "Ish beruvchi sizga ish taklif qildi.",
   "appStatusHelpRejected": "Bu safar boshqa nomzod tanlandi. Boshqa vakansiyalarga ariza berishingiz mumkin.",
   "appStatusHelpHired": "Siz ishga olindingiz. Tabriklaymiz!",
-  "appStatusHelpWithdrawn": "Arizani oʻzingiz qaytarib oldingiz."
+  "appStatusHelpWithdrawn": "Arizani oʻzingiz qaytarib oldingiz.",
+  "matchTitle": "Talablar boʻyicha moslik",
+  "matchScore": "{met} / {total}",
+  "matchSkills": "Koʻnikmalar",
+  "matchSkillsDetail": "Talab qilingan {need} tadan {have} tasi bor",
+  "matchLanguages": "Tillar",
+  "matchLanguagesDetail": "Talab qilingan {need} tadan {have} tasini biladi",
+  "matchPay": "Maosh",
+  "matchPayMet": "Kutgani {want} — taklifingiz ({offer}) doirasida",
+  "matchPayOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
+  "matchNote": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
 }

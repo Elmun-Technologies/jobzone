@@ -1049,5 +1049,15 @@
   "appStatusHelpOffer": "Работодатель предложил вам работу.",
   "appStatusHelpRejected": "В этот раз выбрали другого кандидата. Вы можете откликнуться на другие вакансии.",
   "appStatusHelpHired": "Вас приняли на работу. Поздравляем!",
-  "appStatusHelpWithdrawn": "Вы сами отозвали этот отклик."
+  "appStatusHelpWithdrawn": "Вы сами отозвали этот отклик.",
+  "matchTitle": "Соответствие требованиям",
+  "matchScore": "{met} / {total}",
+  "matchSkills": "Навыки",
+  "matchSkillsDetail": "Есть {have} из {need} требуемых",
+  "matchLanguages": "Языки",
+  "matchLanguagesDetail": "Знает {have} из {need} требуемых",
+  "matchPay": "Зарплата",
+  "matchPayMet": "Ожидает {want} — в пределах вашего предложения ({offer})",
+  "matchPayOver": "Ожидает {want} — выше вашего предложения ({offer})",
+  "matchNote": "Требования из вакансии сравнены с данными резюме кандидата. То, чего нет в резюме, считается невыполненным."
 }

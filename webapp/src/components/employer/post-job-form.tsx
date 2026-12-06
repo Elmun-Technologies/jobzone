@@ -1,6 +1,14 @@
 "use client";
 
-import { Check as CheckIcon, Info, Sparkles } from "lucide-react";
+import {
+  Briefcase,
+  Check as CheckIcon,
+  Info,
+  MapPin,
+  Megaphone,
+  MonitorSmartphone,
+  Sparkles,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -21,6 +29,7 @@ import { LISTING_TIERS } from "@/lib/listing-tiers";
 import { suggestCategorySlug, suggestProfessions } from "@/lib/professions";
 import { cn } from "@/lib/utils";
 
+import { Link } from "@/i18n/navigation";
 import { LocationPicker } from "../map/location-picker";
 import { ScreeningEditor, type StashedQuestion } from "./screening-editor";
 
@@ -1088,6 +1097,7 @@ export function PostJobForm({
                 showLess: tp("previewShowLess"),
               }}
             />
+            <ReachPanel />
             {isEdit ? null : <PaymentPanel willCharge={willCharge} />}
           </>
         ) : null}
@@ -1360,6 +1370,44 @@ function JobPreview({
  * only while listing payment is switched on, for a 2nd+ vacancy — a heads-up that the next step is picking a tier and paying
  * with Payme/Click. No wallet: the charge is direct, per listing, on the pay
  * page reached right after Publish. */
+/**
+ * Where a published vacancy goes, said on the last step before Publish: the
+ * site/app feed and the three kinds of Telegram channel (0101). A channel
+ * exists only once the team connects it, which the hint says instead of
+ * promising one that may not be there.
+ */
+function ReachPanel() {
+  const tp = useTranslations("employer.post");
+  const rows = [
+    { Icon: MonitorSmartphone, key: "reachApp" },
+    { Icon: Megaphone, key: "reachMain" },
+    { Icon: Briefcase, key: "reachTrade" },
+    { Icon: MapPin, key: "reachRegion" },
+  ] as const;
+  return (
+    <div className="border-border bg-card mt-4 rounded-2xl border p-4 text-sm">
+      <p className="text-foreground font-semibold">{tp("reachTitle")}</p>
+      <ul className="mt-2 space-y-1.5">
+        {rows.map(({ Icon, key }) => (
+          <li key={key} className="text-foreground flex items-center gap-2">
+            <Icon className="size-4 shrink-0" />
+            {tp(key)}
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted-foreground mt-2">
+        {tp("reachHint")}{" "}
+        <Link
+          href="/telegram"
+          className="text-foreground font-medium underline"
+        >
+          {tp("reachChannels")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 function PaymentPanel({ willCharge }: { willCharge: boolean }) {
   const tp = useTranslations("employer.post");
 
