@@ -68,10 +68,9 @@ export async function HomeHero({
 
           <h1 className="text-foreground mt-6 text-[clamp(2.75rem,6.2vw,5.25rem)] leading-[1] font-semibold tracking-[-0.045em] text-balance">
             {t("heroTitle")}{" "}
-            {/* A marker stroke under the lower half of the words, not a filled
-                box: a full-height fill on a wrapped line overlaps the line
-                above it at this leading. */}
-            <span className="bg-[linear-gradient(transparent_58%,var(--primary)_58%,var(--primary)_92%,transparent_92%)] [box-decoration-break:clone]">
+            {/* The answer in a quieter grey, not a highlighter stroke: the
+                contrast of weight and tone carries it on its own. */}
+            <span className="text-muted-foreground">
               {t("heroTitleAccent")}
             </span>
           </h1>

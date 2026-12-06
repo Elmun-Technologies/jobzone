@@ -90,7 +90,7 @@ export async function AppsSection({ index }: { index: string }) {
 
   return (
     <section className="mt-2 px-2 sm:mt-3 sm:px-4">
-      <div className="bg-primary text-primary-foreground mx-auto grid w-full max-w-7xl items-center gap-10 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:p-14">
+      <div className="bg-card text-foreground mx-auto grid w-full max-w-7xl items-center gap-10 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:p-14">
         <div>
           <SectionHeading
             index={index}
@@ -128,7 +128,7 @@ export async function AppsSection({ index }: { index: string }) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group bg-card text-foreground flex items-center gap-4 rounded-3xl p-4 transition-transform hover:-translate-y-0.5 sm:p-5"
+                  className="group bg-muted text-foreground hover:bg-border/70 flex items-center gap-4 rounded-3xl p-4 transition-colors sm:p-5"
                 >
                   <span className="bg-ink text-ink-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl">
                     <Icon className="size-5" />

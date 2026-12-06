@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -195,22 +195,39 @@ export function JobFilters({ cities }: { cities: string[] }) {
           <p className="text-muted-foreground mb-2 text-sm font-medium">
             {t("conditions")}
           </p>
-          <div className="flex flex-wrap gap-2">
+          {/* Yes/no conditions read as a checklist, not another row of
+              pills: each one narrows the list on its own. */}
+          <ul className="-mx-2 flex flex-col">
             {FLAGS.map((f) => {
               const on = params.get(f.param) === "1";
               return (
-                <button
-                  key={f.param}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => update({ [f.param]: on ? "" : "1" })}
-                  className={chipCls(on)}
-                >
-                  {t(f.key)}
-                </button>
+                <li key={f.param}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => update({ [f.param]: on ? "" : "1" })}
+                    className="hover:bg-muted flex min-h-10 w-full items-center gap-3 rounded-xl px-2 text-left text-sm transition-colors"
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors",
+                        on
+                          ? "border-ink bg-ink text-ink-foreground"
+                          : "border-foreground/25 bg-card",
+                      )}
+                    >
+                      {on ? (
+                        <Check className="size-3.5" strokeWidth={3} />
+                      ) : null}
+                    </span>
+                    <span className={cn(on && "font-medium")}>{t(f.key)}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
 
         <ChipGroup

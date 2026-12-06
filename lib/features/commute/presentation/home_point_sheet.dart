@@ -107,10 +107,10 @@ class _HomePointSheetState extends ConsumerState<_HomePointSheet> {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colors.gold,
+                color: colors.textPrimary,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(Icons.home_rounded, color: colors.onGold),
+              child: Icon(Icons.home_rounded, color: colors.surface),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(

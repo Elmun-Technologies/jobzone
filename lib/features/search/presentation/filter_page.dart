@@ -382,6 +382,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
               child: Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton(
                       onPressed: () => setState(
                         () => _draft = SearchFilters(query: _draft.query),
@@ -391,6 +392,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
+                    flex: 3,
                     child: JzPrimaryButton(
                       label: _count == null
                           ? l.applyFilters

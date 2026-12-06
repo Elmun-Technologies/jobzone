@@ -283,9 +283,9 @@ class _HomeHeader extends ConsumerWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               _IconSquare(
-                color: colors.gold,
+                color: Colors.white,
                 icon: Icons.tune_rounded,
-                iconColor: colors.onGold,
+                iconColor: JzColors.brandInk,
                 semanticLabel: l.filterTitle,
                 onTap: () => context.push(Routes.filter),
               ),
@@ -637,11 +637,8 @@ class _BrowseByCategory extends ConsumerWidget {
             scrollDirection: Axis.horizontal,
             itemCount: top.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-            itemBuilder: (_, i) => _CategoryCountCard(
-              name: top[i].name,
-              count: top[i].count,
-              emoji: top[i].emoji,
-            ),
+            itemBuilder: (_, i) =>
+                _CategoryCountCard(name: top[i].name, count: top[i].count),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -651,14 +648,9 @@ class _BrowseByCategory extends ConsumerWidget {
 }
 
 class _CategoryCountCard extends StatelessWidget {
-  const _CategoryCountCard({
-    required this.name,
-    required this.count,
-    required this.emoji,
-  });
+  const _CategoryCountCard({required this.name, required this.count});
   final String name;
   final int count;
-  final String emoji;
 
   @override
   Widget build(BuildContext context) {
@@ -670,13 +662,6 @@ class _CategoryCountCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: colors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -688,34 +673,33 @@ class _CategoryCountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Emoji in a volt-tint tile — a small brand accent per category.
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.gold.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                // Type only: the trade's name, then how many vacancies are
+                // open in it — no emoji tile.
+                Text(
+                  localizedCategory(context.l10n, name: name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 20)),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Text(
-                      localizedCategory(context.l10n, name: name),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        context.l10n.vacancyCount(count),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ),
-                    Text(
-                      '$count',
-                      style: context.text.titleSmall?.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 16,
+                      color: colors.textSecondary,
                     ),
                   ],
                 ),

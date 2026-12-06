@@ -79,7 +79,7 @@ export async function WhereSection({ index }: { index: string }) {
                 </>
               );
               const cls =
-                "bg-muted hover:bg-primary/40 flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors sm:gap-4 sm:px-4";
+                "bg-muted hover:bg-border/70 flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors sm:gap-4 sm:px-4";
               return (
                 <li key={key}>
                   {external ? (
@@ -101,7 +101,7 @@ export async function WhereSection({ index }: { index: string }) {
             })}
           </ul>
         </div>
-        <div className="bg-primary relative hidden min-h-96 overflow-hidden rounded-[1.5rem] lg:block">
+        <div className="bg-muted relative hidden min-h-96 overflow-hidden rounded-[1.5rem] lg:block">
           <Image
             src="/images/people/seamstress.webp"
             alt=""

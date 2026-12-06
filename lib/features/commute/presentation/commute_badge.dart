@@ -133,7 +133,7 @@ class HomePointChip extends ConsumerWidget {
     final colors = context.colors;
     final set = ref.watch(homePointProvider) != null;
     return Material(
-      color: set ? colors.gold : colors.surface,
+      color: set ? colors.textPrimary : colors.surface,
       shape: StadiumBorder(
         side: set ? BorderSide.none : BorderSide(color: colors.border),
       ),
@@ -151,7 +151,7 @@ class HomePointChip extends ConsumerWidget {
                 Icon(
                   set ? Icons.home_rounded : Icons.add_home_outlined,
                   size: 18,
-                  color: set ? colors.onGold : colors.textPrimary,
+                  color: set ? colors.surface : colors.textPrimary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(
@@ -160,7 +160,7 @@ class HomePointChip extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.labelLarge?.copyWith(
-                      color: set ? colors.onGold : colors.textPrimary,
+                      color: set ? colors.surface : colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

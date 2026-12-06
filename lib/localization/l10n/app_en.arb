@@ -195,7 +195,7 @@
   "filterTitle": "Filter",
   "fieldLevel": "Level of Experience",
   "applyFilters": "Apply",
-  "reset": "Reset Filter",
+  "reset": "Reset",
   "postedWithinLabel": "Date posted",
   "postedAny": "Any time",
   "posted1d": "Last 24 hours",
@@ -679,11 +679,12 @@
   "salaryGross": "Before tax",
   "salaryNet": "Take-home",
   "driverLicenseLabel": "Driver's license",
-  "filterShowCount": "Show {count} jobs",
+  "filterShowCount": "{count, plural, =1{1 job} other{{count} jobs}}",
   "@filterShowCount": {
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },

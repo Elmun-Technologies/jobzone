@@ -40,29 +40,31 @@ class _CollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = collection.accent;
+    // One quiet tile for every collection: white, a hairline, an ink icon.
+    // Per-collection pastel tints read as a toy box next to the job cards.
+    final colors = context.colors;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 108,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.08),
+          color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: accent.withValues(alpha: 0.25)),
+          border: Border.all(color: colors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
+                color: colors.surfaceVariant,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: Icon(collection.icon, color: accent, size: 22),
+              child: Icon(collection.icon, color: colors.textPrimary, size: 20),
             ),
             const Spacer(),
             Text(

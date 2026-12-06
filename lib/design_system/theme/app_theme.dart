@@ -128,10 +128,10 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
-        // A soft volt pill glides under the selected tab (Material animates
-        // the indicator between destinations) — a constant, branded cue of
-        // where you are.
-        indicatorColor: c.gold.withValues(alpha: 0.22),
+        // A quiet neutral pill glides under the selected tab (Material
+        // animates it between destinations); the ink icon and bold label
+        // carry the "you are here" cue, volt stays for the one main action.
+        indicatorColor: c.surfaceVariant,
         elevation: 0,
         height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
