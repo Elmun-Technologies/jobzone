@@ -1,5 +1,18 @@
 import 'user_profile.dart';
 
+/// One of the [ProfileCompletion.total] things a complete profile has, in the
+/// order the checklist shows them.
+enum ProfileItem {
+  name,
+  about,
+  phone,
+  email,
+  location,
+  experience,
+  education,
+  skills,
+}
+
 /// Single source of truth for "how complete is this profile?"
 ///
 /// Profile hub and Your Profile used to compute two different fractions
@@ -20,17 +33,38 @@ abstract final class ProfileCompletion {
         hasSkills == null) {
       return 0;
     }
-    final flags = [
-      p?.fullName?.isNotEmpty ?? false,
-      p?.bio?.isNotEmpty ?? false,
-      p?.phone?.isNotEmpty ?? false,
-      p?.email?.isNotEmpty ?? false,
-      p?.locationText.isNotEmpty ?? false,
-      hasExperiences ?? p?.experiences.isNotEmpty ?? false,
-      hasEducations ?? p?.educations.isNotEmpty ?? false,
-      hasSkills ?? p?.skills.isNotEmpty ?? false,
+    return total -
+        missing(
+          p,
+          hasExperiences: hasExperiences,
+          hasEducations: hasEducations,
+          hasSkills: hasSkills,
+        ).length;
+  }
+
+  /// The items still empty, in [ProfileItem] order — what the checklist
+  /// lists under the progress bar.
+  static List<ProfileItem> missing(
+    UserProfile? p, {
+    bool? hasExperiences,
+    bool? hasEducations,
+    bool? hasSkills,
+  }) {
+    final done = {
+      ProfileItem.name: p?.fullName?.isNotEmpty ?? false,
+      ProfileItem.about: p?.bio?.isNotEmpty ?? false,
+      ProfileItem.phone: p?.phone?.isNotEmpty ?? false,
+      ProfileItem.email: p?.email?.isNotEmpty ?? false,
+      ProfileItem.location: p?.locationText.isNotEmpty ?? false,
+      ProfileItem.experience:
+          hasExperiences ?? p?.experiences.isNotEmpty ?? false,
+      ProfileItem.education: hasEducations ?? p?.educations.isNotEmpty ?? false,
+      ProfileItem.skills: hasSkills ?? p?.skills.isNotEmpty ?? false,
+    };
+    return [
+      for (final item in ProfileItem.values)
+        if (done[item] != true) item,
     ];
-    return flags.where((b) => b).length;
   }
 
   static double ratio(UserProfile? p) => filled(p) / total;

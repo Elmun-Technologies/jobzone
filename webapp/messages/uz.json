@@ -632,7 +632,7 @@
     "emptyHint": "Mos ishlarni toping va bir zumda ariza bering.",
     "browseJobs": "Ishlarni ko'rish",
     "positionClosed": "Vakansiya yopilgan",
-    "appliedBanner": "Ariza muvaffaqiyatli yuborildi! Ish beruvchi tez orada javob beradi.",
+    "appliedBanner": "Ariza yuborildi. Ish beruvchi koʻrib chiqqach, holati shu yerda yangilanadi.",
     "status": {
       "submitted": "Yuborilgan",
       "viewed": "Ko'rilgan",
@@ -650,7 +650,18 @@
     "withdrawnToast": "Ariza qaytarib olindi",
     "withdrawFinalStatus": "Ariza allaqachon yakuniy holatga o‘tgan. Yangilangan holatni tekshiring.",
     "statusWithdrawnConflict": "Nomzod arizani qaytarib olgan; uning holatini endi o‘zgartirib bo‘lmaydi.",
-    "withdrawFailed": "Qaytarib olib bo'lmadi. Keyinroq urinib ko'ring."
+    "withdrawFailed": "Qaytarib olib bo'lmadi. Keyinroq urinib ko'ring.",
+    "statusLegendTitle": "Holatlar nimani bildiradi?",
+    "statusHelp": {
+      "submitted": "Ariza ish beruvchiga yetib bordi, hali ochilmagan.",
+      "viewed": "Ish beruvchi arizangizni ochib koʻrdi.",
+      "shortlisted": "Siz tanlanganlar roʻyxatidasiz — ish beruvchi siz bilan bogʻlanishi mumkin.",
+      "interview": "Ish beruvchi sizni suhbatga chaqirdi. Tafsilotlar xabarlar va bildirishnomalarda.",
+      "offer": "Ish beruvchi sizga ish taklif qildi.",
+      "rejected": "Bu safar boshqa nomzod tanlandi. Boshqa vakansiyalarga ariza berishingiz mumkin.",
+      "hired": "Siz ishga olindingiz. Tabriklaymiz!",
+      "withdrawn": "Arizani oʻzingiz qaytarib oldingiz."
+    }
   },
   "recommended": {
     "title": "Sizga mos ishlar",

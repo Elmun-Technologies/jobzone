@@ -157,6 +157,32 @@ export default async function MyApplicationsPage({
           })}
         </ul>
       )}
+
+      {/* What each status means, in the order an application moves —
+          collapsed, since it is a reference rather than a step. */}
+      {apps.length > 0 ? (
+        <details className="border-border bg-card mt-6 rounded-2xl border p-4">
+          <summary className="text-foreground cursor-pointer text-sm font-semibold select-none">
+            {t("statusLegendTitle")}
+          </summary>
+          <ul className="mt-3 space-y-3">
+            {Object.keys(STATUS_CLASS).map((s) => (
+              <li key={s} className="flex items-start gap-3 text-sm">
+                <span className="w-32 shrink-0">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[s]}`}
+                  >
+                    {t(`status.${s}`)}
+                  </span>
+                </span>
+                <span className="text-muted-foreground text-pretty">
+                  {t(`statusHelp.${s}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </Container>
   );
 }
