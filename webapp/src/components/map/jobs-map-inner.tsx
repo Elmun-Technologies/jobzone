@@ -16,9 +16,12 @@ import {
   useMapEvents,
 } from "react-leaflet";
 
+import { HomePointButton } from "@/components/commute/home-point-button";
 import { useRouter } from "@/i18n/navigation";
+import { COMMUTE_RADII_KM, kmTo } from "@/lib/commute";
 import type { Job } from "@/lib/data/types";
 import { salaryPill } from "@/lib/format";
+import { useHomePoint } from "@/lib/home-point";
 import { haversineMeters, useUserLocation, type LatLng } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { jobLatLng } from "@/lib/uz-geo";
@@ -53,7 +56,36 @@ const JOB_TYPES = [
 // A *JavaScript API* key switches the engine to Yandex; empty → OSM/Leaflet.
 const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
 
-type Located = Job & { lat: number; lng: number; distance: number | null };
+type Located = Job & {
+  lat: number;
+  lng: number;
+  distance: number | null;
+  /** Km from the seeker's home point — only for an exact address, never for
+   * a city-centre stand-in (that would be a made-up distance). */
+  homeKm: number | null;
+};
+
+/** Zoom that frames a radius around home. */
+function zoomForRadius(km: number | null): number {
+  if (km == null) return 13;
+  if (km <= 2) return 14;
+  if (km <= 5) return 13;
+  if (km <= 10) return 12;
+  return 11;
+}
+
+const homeIcon = L.divIcon({
+  className: "",
+  html: `<span style="display:flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:9999px;transform:translate(-50%,-50%);
+    background:#0A0A0A;border:3px solid #C7FB00;box-shadow:0 2px 8px rgba(0,0,0,.35)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7FB00"
+      stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
+    </svg></span>`,
+  iconSize: [0, 0],
+  iconAnchor: [0, 0],
+});
 
 const meIcon = L.divIcon({
   className: "",
@@ -99,6 +131,9 @@ export default function JobsMapInner({
   const locale = useLocale();
   const t = useTranslations("explore");
   const tj = useTranslations("jobs");
+  const tc = useTranslations("commute");
+  const { point: home } = useHomePoint();
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const router = useRouter();
   // Hover preview card + click-through, via DOM delegation over the pins'
   // data-job-id — engine-agnostic (works for Yandex and Leaflet alike).
@@ -139,9 +174,10 @@ export default function JobsMapInner({
           lat: pos.lat,
           lng: pos.lng,
           distance: loc ? haversineMeters(loc, pos) : null,
+          homeKm: kmTo(home, j.lat, j.lng),
         };
       }),
-    [jobs, loc],
+    [jobs, loc, home],
   );
 
   // Facet options derived from the jobs actually on the map.
@@ -176,6 +212,13 @@ export default function JobsMapInner({
         if (nearMe && (j.distance == null || j.distance > NEAR_RADIUS_M)) {
           return false;
         }
+        if (
+          radiusKm != null &&
+          home &&
+          (j.homeKm == null || j.homeKm > radiusKm)
+        ) {
+          return false;
+        }
         if (category && j.categoryName !== category) return false;
         if (company && j.companyId !== company) return false;
         if (topRated && (ratings?.[j.companyId]?.avg ?? 0) < TOP_RATED_MIN) {
@@ -199,8 +242,19 @@ export default function JobsMapInner({
       schedule22,
       jobType,
       ratings,
+      radiusKm,
+      home,
     ],
   );
+
+  // Where the camera goes: the GPS point while "near me" is on, else home
+  // (framed to the chosen radius), else the GPS point once it resolves.
+  const focus = useMemo(() => {
+    if (nearMe && loc) return { to: loc, zoom: 13 };
+    if (home) return { to: home, zoom: zoomForRadius(radiusKm) };
+    if (loc) return { to: loc, zoom: 13 };
+    return null;
+  }, [nearMe, loc, home, radiusKm]);
 
   function toggleNearMe() {
     if (!nearMe && !loc) request();
@@ -218,6 +272,9 @@ export default function JobsMapInner({
         <YandexMap
           jobs={shown}
           loc={loc}
+          home={home}
+          homeLabel={tc("chipSet")}
+          focus={focus}
           locale={locale}
           youAreHere={t("map.youAreHere")}
           negotiable={tj("negotiable")}
@@ -230,8 +287,10 @@ export default function JobsMapInner({
         />
       ) : (
         <MapContainer
-          center={loc ? [loc.lat, loc.lng] : TASHKENT}
-          zoom={loc ? 13 : 11}
+          center={
+            loc ? [loc.lat, loc.lng] : home ? [home.lat, home.lng] : TASHKENT
+          }
+          zoom={loc || home ? 13 : 11}
           scrollWheelZoom={fullBleed}
           zoomControl={false}
           className="h-full w-full"
@@ -254,13 +313,20 @@ export default function JobsMapInner({
           <ZoomControl position="bottomright" />
           <ZoomWatcher onZoom={setZoom} />
 
+          {focus ? <Recenter to={focus.to} zoom={focus.zoom} /> : null}
           {loc ? (
-            <>
-              <Recenter to={loc} zoom={13} />
-              <Marker position={[loc.lat, loc.lng]} icon={meIcon}>
-                <Popup>{t("map.youAreHere")}</Popup>
-              </Marker>
-            </>
+            <Marker position={[loc.lat, loc.lng]} icon={meIcon}>
+              <Popup>{t("map.youAreHere")}</Popup>
+            </Marker>
+          ) : null}
+          {home ? (
+            <Marker
+              position={[home.lat, home.lng]}
+              icon={homeIcon}
+              zIndexOffset={1000}
+            >
+              <Popup>{tc("chipSet")}</Popup>
+            </Marker>
           ) : null}
 
           {shown.map((j) => (
@@ -343,6 +409,19 @@ export default function JobsMapInner({
           ))}
         </div>
         <div className="pointer-events-auto mt-2 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+          {/* Home first: distance from home is the question this map
+              answers. With a home set, the radius chips follow it. */}
+          <HomePointButton className="min-h-9 shadow-sm" />
+          {home
+            ? COMMUTE_RADII_KM.map((km) => (
+                <Chip
+                  key={km}
+                  active={radiusKm === km}
+                  onClick={() => setRadiusKm((v) => (v === km ? null : km))}
+                  label={tc("radiusWithin", { km })}
+                />
+              ))
+            : null}
           <Chip
             active={nearMe}
             onClick={toggleNearMe}
@@ -403,9 +482,9 @@ export default function JobsMapInner({
       </div>
 
       {/* Live result count (top-right pill). */}
-      {/* Below the search bar + chip row now that the search bar spans full
-          width (it used to sit beside the chip row at the same top-3 level). */}
-      <div className="absolute top-28 right-3 z-[1001]">
+      {/* Below the search bar and both chip rows, so it never sits on a
+          chip. */}
+      <div className="absolute top-44 right-3 z-[1001]">
         <span className="bg-foreground text-background rounded-full px-3 py-1.5 text-sm font-semibold shadow-md">
           {t("map.results", { count: shown.length })}
         </span>
@@ -479,7 +558,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-3 py-1.5 text-sm font-medium shadow-sm transition-colors",
+        "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow-sm transition-colors",
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background text-foreground hover:border-primary/40",

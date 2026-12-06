@@ -216,7 +216,7 @@ class JobCard extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      _Logo(
+                      JobCompanyLogo(
                         name: job.companyName,
                         url: job.companyLogoUrl,
                         glow: job.tierGlowLogo,
@@ -492,10 +492,19 @@ class _IconToggle extends StatelessWidget {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({required this.name, this.url, this.glow = false});
+/// The company's logo, or its initial on a stable colour when there is none.
+/// Shared by [JobCard] and the compact map card.
+class JobCompanyLogo extends StatelessWidget {
+  const JobCompanyLogo({
+    super.key,
+    required this.name,
+    this.url,
+    this.glow = false,
+    this.size = 52,
+  });
   final String name;
   final String? url;
+  final double size;
 
   /// Brand/Premium listings light the logo up with a volt ring + glow.
   final bool glow;
@@ -527,8 +536,8 @@ class _Logo extends StatelessWidget {
     final logo = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
-        height: 52,
-        width: 52,
+        height: size,
+        width: size,
         child: (url == null || url!.isEmpty)
             ? fallback
             : CachedNetworkImage(

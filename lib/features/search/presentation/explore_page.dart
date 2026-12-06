@@ -16,6 +16,7 @@ import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
 import '../application/search_controller.dart';
+import 'map_job_card.dart';
 
 /// Map-style Explore screen. Jobs are plotted from each job's lat/lng as
 /// clustered salary markers; a search + filter bar and a Map/List toggle sit on
@@ -37,39 +38,44 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   int _tab = 0; // 0 = map, 1 = list
   LatLng? _myLocation;
 
-  /// Tapping a map pin opens the job's card in a bottom sheet — the seeker
-  /// stays on the map (like the reference apps) instead of jumping straight to
-  /// the detail page. Tapping the card itself still opens full details.
-  void _showJobPreview(Job job) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: context.colors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              JobCard(job: job),
-            ],
-          ),
-        ),
-      ),
+  /// The carousel under the map. A pin tap scrolls it to that job's card;
+  /// swiping it brings the map to the card's pin — the two stay in step.
+  final _pages = PageController(viewportFraction: 0.86);
+  String? _selectedId;
+
+  /// True while the carousel moves on our own account (a pin tap, new
+  /// results), when the map must stay where the seeker put it.
+  bool _programmatic = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// A pin was tapped: its card slides in under the map, highlighted.
+  void _focusJob(List<Job> jobs, Job job) {
+    final i = jobs.indexWhere((j) => j.id == job.id);
+    if (i < 0) return;
+    setState(() => _selectedId = job.id);
+    if (!_pages.hasClients) return;
+    _programmatic = true;
+    _pages
+        .animateToPage(
+          i,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() => _programmatic = false);
+  }
+
+  /// The carousel settled on [job]: centre the map on its pin.
+  void _onCardShown(Job job) {
+    if (_programmatic || _selectedId == job.id) return;
+    setState(() => _selectedId = job.id);
+    _map.moveTo(
+      jobLatLng(lat: job.lat, lng: job.lng, city: job.city, id: job.id),
+      zoom: 14,
     );
   }
 
@@ -117,6 +123,18 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final home = ref.watch(homePointProvider);
     // A newly set home brings the map to it — the seeker just told us where
     // the search starts.
+    // New results start the carousel from their first card.
+    ref.listen(searchControllerProvider, (prev, next) {
+      final before = prev?.value?.map((j) => j.id).join(',');
+      final after = next.value?.map((j) => j.id).join(',');
+      if (before == after) return;
+      _selectedId = null;
+      if (_pages.hasClients && _pages.page != 0) {
+        _programmatic = true;
+        _pages.jumpToPage(0);
+        _programmatic = false;
+      }
+    });
     ref.listen(homePointProvider, (prev, next) {
       if (next != null && prev != next) {
         _map.moveTo(LatLng(next.lat, next.lng), zoom: 13);
@@ -193,16 +211,20 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                               : job.tierGlowLogo
                               ? JzMarkerTier.brand
                               : JzMarkerTier.none,
-                          onTap: () => _showJobPreview(job),
+                          onTap: () => _focusJob(jobs, job),
                         ),
                     ],
                     carousel: jobs,
+                    pages: _pages,
+                    selectedId: _selectedId,
+                    onCardShown: _onCardShown,
                     onMyLocation: _goToMyLocation,
                     status: results,
                     onRetry: () =>
                         ref.read(searchControllerProvider.notifier).retry(),
                   ),
                   _ListTab(
+                    tabs: const JobTypeTabs(),
                     results: results,
                     onRefresh: () =>
                         ref.read(searchControllerProvider.notifier).retry(),
@@ -224,6 +246,9 @@ class _MapTab extends StatelessWidget {
     required this.myLocation,
     required this.markers,
     required this.carousel,
+    required this.pages,
+    required this.selectedId,
+    required this.onCardShown,
     required this.onMyLocation,
     required this.status,
     required this.onRetry,
@@ -234,6 +259,9 @@ class _MapTab extends StatelessWidget {
   final LatLng? myLocation;
   final List<JzMapMarker> markers;
   final List<Job> carousel;
+  final PageController pages;
+  final String? selectedId;
+  final ValueChanged<Job> onCardShown;
   final VoidCallback onMyLocation;
 
   /// The search async state, so the map surfaces data loading/errors instead of
@@ -257,16 +285,23 @@ class _MapTab extends StatelessWidget {
         ),
         // Data-loading chip (map tiles have their own placeholder; this covers
         // the job fetch): only while loading and nothing is plotted yet.
+        // The work-type tabs float over the top of the map.
+        const Positioned(
+          top: AppSpacing.sm,
+          left: 0,
+          right: 0,
+          child: JobTypeTabs(floating: true),
+        ),
         if (status.isLoading && markers.isEmpty)
           const Positioned(
-            top: AppSpacing.md,
+            top: AppSpacing.xxl + AppSpacing.lg,
             left: 0,
             right: 0,
             child: Center(child: _MapStatusChip.loading()),
           ),
         if (status.hasError)
           Positioned(
-            top: AppSpacing.md,
+            top: AppSpacing.xxl + AppSpacing.lg,
             left: AppSpacing.lg,
             right: AppSpacing.lg,
             child: _MapStatusChip.error(onRetry: onRetry),
@@ -274,10 +309,7 @@ class _MapTab extends StatelessWidget {
         Positioned(
           right: AppSpacing.lg,
           // Just above the carousel, which grows with the text size.
-          bottom:
-              MediaQuery.textScalerOf(context).scale(330) +
-              AppSpacing.lg +
-              AppSpacing.sm,
+          bottom: mapJobCardHeight(context) + AppSpacing.lg + AppSpacing.sm,
           child: _NearMeButton(onTap: onMyLocation),
         ),
         Positioned(
@@ -285,29 +317,27 @@ class _MapTab extends StatelessWidget {
           right: 0,
           bottom: AppSpacing.lg,
           child: SizedBox(
-            // Tall enough for the fullest card — TOP badge + a two-line meta
-            // wrap + the salary/apply row + an applicants-count line. 244 and
-            // then 280 still clipped it into "BOTTOM OVERFLOWED" stripes on a
-            // narrow phone; and it grows with the user's text size.
-            // +30 since cards may lead their meta line with the distance
-            // from home, which can push the meta to one more line.
-            height: MediaQuery.textScalerOf(context).scale(330),
+            // Compact cards — who, how much, how far — so the map stays the
+            // screen on a small phone; the full card is one tap away.
+            height: mapJobCardHeight(context),
             child: carousel.isEmpty
                 ? const SizedBox.shrink()
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    itemCount: carousel.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: AppSpacing.md),
-                    itemBuilder: (_, i) => JzFadeSlideIn(
-                      dy: 12,
-                      duration: const Duration(milliseconds: 280),
-                      child: SizedBox(
-                        width: MediaQuery.sizeOf(context).width * 0.82,
-                        child: JobCard(job: carousel[i]),
+                : JzFadeSlideIn(
+                    dy: 16,
+                    duration: const Duration(milliseconds: 320),
+                    child: PageView.builder(
+                      controller: pages,
+                      padEnds: false,
+                      itemCount: carousel.length,
+                      onPageChanged: (i) => onCardShown(carousel[i]),
+                      // Every card settles on the same left margin, with
+                      // the next one peeking in on the right.
+                      itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.lg),
+                        child: MapJobCard(
+                          job: carousel[i],
+                          selected: carousel[i].id == selectedId,
+                        ),
                       ),
                     ),
                   ),
@@ -319,7 +349,13 @@ class _MapTab extends StatelessWidget {
 }
 
 class _ListTab extends StatelessWidget {
-  const _ListTab({required this.results, required this.onRefresh});
+  const _ListTab({
+    required this.tabs,
+    required this.results,
+    required this.onRefresh,
+  });
+
+  final Widget tabs;
 
   final AsyncValue<List<Job>> results;
   final Future<void> Function() onRefresh;
@@ -327,7 +363,7 @@ class _ListTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return results.when(
+    final body = results.when(
       loading: () => const JobListSkeleton(),
       error: (_, _) => JzErrorState(
         title: l.errorTitle,
@@ -354,6 +390,13 @@ class _ListTab extends StatelessWidget {
                 itemBuilder: (_, i) => JobCard(job: jobs[i]),
               ),
             ),
+    );
+    return Column(
+      children: [
+        tabs,
+        const SizedBox(height: AppSpacing.sm),
+        Expanded(child: body),
+      ],
     );
   }
 }

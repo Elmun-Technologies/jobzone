@@ -34,6 +34,9 @@ type Located = Job & { lat: number; lng: number };
 export function YandexMap({
   jobs,
   loc,
+  home = null,
+  homeLabel = "",
+  focus = null,
   locale,
   youAreHere,
   negotiable,
@@ -44,6 +47,11 @@ export function YandexMap({
 }: {
   jobs: Located[];
   loc: LatLng | null;
+  /** The seeker's home point, drawn as a house pin. */
+  home?: LatLng | null;
+  homeLabel?: string;
+  /** Where the camera should be (home framed to a radius, or the GPS point). */
+  focus?: { to: LatLng; zoom: number } | null;
   locale: string;
   youAreHere: string;
   /** Pill text for a job without a stated salary. */
@@ -81,8 +89,8 @@ export function YandexMap({
           map.current = new ymaps.Map(
             el.current,
             {
-              center: loc ? [loc.lat, loc.lng] : TASHKENT,
-              zoom: loc ? 13 : 11,
+              center: focus ? [focus.to.lat, focus.to.lng] : TASHKENT,
+              zoom: focus ? focus.zoom : 11,
               // No default zoom/geo controls — clean immersive map (our own
               // filter bar sits top-left; scroll/pinch to zoom).
               controls: [],
@@ -92,12 +100,12 @@ export function YandexMap({
           if (!wheelZoom) map.current.behaviors.disable("scrollZoom");
           // Zoom +/- buttons so the map is controllable without the wheel
           // (essential on the embedded landing map, where wheel-zoom is off to
-          // avoid trapping page scroll). Placed top-right, below the count pill.
+          // avoid trapping page scroll). Placed top-right, below the count pill (top-44).
           map.current.controls.add("zoomControl", {
-            position: { right: 12, top: 152 },
+            position: { right: 12, top: 216 },
           });
-        } else if (loc) {
-          map.current.setCenter([loc.lat, loc.lng], 13);
+        } else if (focus) {
+          map.current.setCenter([focus.to.lat, focus.to.lng], focus.zoom);
         }
 
         // The mockup's volt price tag: the SALARY is the pin (details live in
@@ -164,6 +172,15 @@ export function YandexMap({
             ),
           );
         }
+        if (home) {
+          map.current.geoObjects.add(
+            new ymaps.Placemark(
+              [home.lat, home.lng],
+              { hintContent: homeLabel },
+              { preset: "islands#blackHomeCircleIcon", zIndex: 1000 },
+            ),
+          );
+        }
       })
       .catch((e) => {
         console.error("Yandex map failed, falling back to OSM", e);
@@ -172,7 +189,17 @@ export function YandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, loc, lang, negotiable, youAreHere, wheelZoom]);
+  }, [
+    jobs,
+    loc,
+    home,
+    homeLabel,
+    focus,
+    lang,
+    negotiable,
+    youAreHere,
+    wheelZoom,
+  ]);
 
   useEffect(() => {
     return () => {
