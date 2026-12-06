@@ -35,10 +35,10 @@ export async function SiteFooter() {
     .slice(0, FOOTER_CATEGORIES);
   const regions = regionNames();
 
-  // py-2 on phones: a 28px-tall link in a dense list is easy to miss with a
-  // thumb; desktop keeps the compact rhythm.
+  // py-2 below lg (phones and tablets): a 28px-tall link in a dense list is
+  // easy to miss with a thumb; desktop keeps the compact rhythm.
   const linkClass =
-    "hover:text-primary-ink block py-2 transition-colors sm:py-1";
+    "hover:text-primary-ink block py-2 transition-colors lg:py-1";
 
   return (
     <footer className="text-muted-foreground mt-12 px-2 pb-3 text-sm sm:px-4">
@@ -131,7 +131,7 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <CookieSettingsButton className="hover:text-primary-ink block cursor-pointer py-2 text-left transition-colors sm:py-1" />
+                <CookieSettingsButton className="hover:text-primary-ink block cursor-pointer py-2 text-left transition-colors lg:py-1" />
               </li>
             </ul>
           </nav>

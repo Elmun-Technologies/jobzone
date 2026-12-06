@@ -20,10 +20,12 @@ export function StatCard({
 }) {
   const content = (
     <>
-      <p className="text-foreground font-mono text-2xl font-bold tabular-nums sm:text-3xl">
+      <p className="text-foreground text-xl font-bold tracking-tight tabular-nums min-[400px]:text-2xl sm:text-3xl">
         {groupNumber(value)}
       </p>
-      <p className="text-muted-foreground mt-1 text-sm">{label}</p>
+      <p className="text-muted-foreground mt-1 text-xs leading-snug sm:text-sm">
+        {label}
+      </p>
       {hint ? (
         <p className="text-muted-foreground mt-0.5 text-xs">{hint}</p>
       ) : null}
@@ -33,13 +35,15 @@ export function StatCard({
     return (
       <Link
         href={href}
-        className="border-border bg-card hover:border-primary/40 block rounded-xl border p-5 transition-colors"
+        className="border-border bg-card hover:border-primary/40 block h-full rounded-xl border p-3.5 transition-colors sm:p-5"
       >
         {content}
       </Link>
     );
   }
   return (
-    <div className="border-border bg-card rounded-xl border p-5">{content}</div>
+    <div className="border-border bg-card h-full rounded-xl border p-3.5 sm:p-5">
+      {content}
+    </div>
   );
 }

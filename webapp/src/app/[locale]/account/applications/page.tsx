@@ -162,7 +162,7 @@ export default async function MyApplicationsPage({
           collapsed, since it is a reference rather than a step. */}
       {apps.length > 0 ? (
         <details className="border-border bg-card mt-6 rounded-2xl border p-4">
-          <summary className="text-foreground cursor-pointer text-sm font-semibold select-none">
+          <summary className="text-foreground -my-2.5 cursor-pointer py-2.5 text-sm font-semibold select-none">
             {t("statusLegendTitle")}
           </summary>
           <ul className="mt-3 space-y-3">

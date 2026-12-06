@@ -378,13 +378,15 @@ export default async function AccountPage({
         </div>
       ) : null}
 
-      <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {/* Phones get a list of rows (two columns of tiles left
+          "Bildirishnomalar" wider than its tile at 320px); tiles from 400px. */}
+      <ul className="mt-8 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 min-[400px]:gap-3 sm:grid-cols-3">
         {items.map(({ href, label, icon: Icon, featured }) => (
           <li key={href}>
             <Link
               href={href}
               className={cn(
-                "flex h-full flex-col gap-3 rounded-2xl border p-5 transition-colors",
+                "flex h-full items-center gap-3 rounded-2xl border p-4 transition-colors min-[400px]:flex-col min-[400px]:items-start min-[400px]:p-5",
                 featured
                   ? "border-primary bg-accent"
                   : "border-border bg-card hover:border-primary/40",
@@ -400,7 +402,7 @@ export default async function AccountPage({
               >
                 <Icon className="size-5" />
               </span>
-              <span className="text-foreground leading-snug font-semibold">
+              <span className="text-foreground leading-snug font-semibold [overflow-wrap:break-word]">
                 {label}
               </span>
             </Link>

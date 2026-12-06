@@ -111,7 +111,7 @@ export default async function EmployerHomePage({
         }}
       />
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard
           label={t("statOpenJobs")}
           value={stats.openJobs}
