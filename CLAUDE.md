@@ -150,7 +150,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (85 migrations, 0001–0085): profiles/CV (experiences, educations,
+- **Schema domains** (100 migrations, 0001–0100): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -169,7 +169,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   alerts, welcome-mail triggers on `auth.users`) and the **payable wallet**
   (0085: `create_topup_order` + the shared `gateway_order` /
   `gateway_settle_order` every merchant callback settles through, so a Hamyon
-  top-up is charged on the same rails as a vacancy).
+  top-up is charged on the same rails as a vacancy). 0086–0099 are hardening
+  passes; **0100 made posting free**: the paid-listing rule in
+  `guard_job_publish()` / `publish_due_jobs()` now applies only while
+  `platform_settings['listing_payment'].required` is true (default false,
+  read via `listing_payment_required()`; both clients ask the same function).
+  The tier/wallet/gateway code is kept, dormant, behind that switch.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

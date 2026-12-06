@@ -53,7 +53,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
             firstPublishedAt: job.firstPublishedAt,
             currentStatus: job.status,
           ) &&
-          await repo.hasPublishedBefore();
+          await repo.listingPaymentDue();
       // This button says "publish", so it means now — the free branch below has
       // always taken a scheduled draft straight live. Drop a schedule the draft
       // still carries before charging for it, or 0076 would hold the paid

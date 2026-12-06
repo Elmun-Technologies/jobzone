@@ -12,7 +12,6 @@ import {
   Settings,
   Sparkles,
   UserCog,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -32,7 +31,6 @@ import { getCompanyRating } from "@/lib/data/companies";
 import { getEmployerStats, getMyCompany, getMyRole } from "@/lib/data/employer";
 import { getMyProfileDetails } from "@/lib/data/profile";
 import { getMyResume, type ResumeDraft } from "@/lib/data/resume";
-import { getWallet } from "@/lib/data/wallet";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +99,6 @@ export default async function AccountPage({
 
   const t = await getTranslations("account");
   const te = await getTranslations("employer");
-  const tw = await getTranslations("wallet");
   const tn = await getTranslations("nav");
   const tset = await getTranslations("settings");
   const tarch = await getTranslations("archived");
@@ -125,7 +122,6 @@ export default async function AccountPage({
           label: te("editCompany"),
           icon: Building2,
         },
-        { href: "/employer/wallet", label: tw("title"), icon: Wallet },
       ]
     : [
         {
@@ -168,13 +164,12 @@ export default async function AccountPage({
 
   const ts = await getTranslations("account.snapshot");
   const company = isEmployer ? await getMyCompany() : null;
-  const [stats, wallet, rating] = company
+  const [stats, rating] = company
     ? await Promise.all([
         getEmployerStats(company.id),
-        getWallet(company.id),
         getCompanyRating(company.id),
       ])
-    : [null, null, null];
+    : [null, null];
   const [profile, applications, bookmarkIds, resume] = !isEmployer
     ? await Promise.all([
         getMyProfileDetails(),
@@ -237,16 +232,11 @@ export default async function AccountPage({
               ) : null}
             </div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3">
             <StatCard label={ts("openJobs")} value={stats?.openJobs ?? 0} />
             <StatCard
               label={ts("applicants")}
               value={stats?.totalApplicants ?? 0}
-            />
-            <StatCard
-              label={tw("balance")}
-              value={wallet?.balanceUzs ?? 0}
-              href="/employer/wallet"
             />
           </div>
         </div>

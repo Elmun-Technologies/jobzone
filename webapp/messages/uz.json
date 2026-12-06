@@ -458,7 +458,7 @@
       "previewScreening": "{n} ta saralash savoli",
       "previewShowFull": "To‘liq ko‘rish",
       "previewShowLess": "Yig‘ish",
-      "paymentFree": "🎉 Birinchi vakansiyangiz — bepul!",
+      "paymentFree": "Joylash bepul. Eʼlon saytda, ilovada va Yollla Telegram kanallarida chiqadi.",
       "paymentDue": "Ushbu vakansiya uchun {price} Hamyondan yechiladi",
       "paymentBalance": "Joriy balans: {balance}",
       "paymentInsufficientTitle": "Hamyoningizda mablag' yetarli emas",
@@ -667,7 +667,7 @@
     "employerTitle": "Xodim kerakmi? E'lonni bugun joylang.",
     "employerBody": "Vakansiya bir necha daqiqada tayyor bo'ladi va saytda hamda mobil ilovada darhol ko'rinadi. Arizalar, nomzodlar va suhbatlar — bitta panelda.",
     "employerCta": "Vakansiya joylash",
-    "employerPricing": "Narxlar"
+    "employerHow": "Qanday ishlaydi"
   },
   "homeFaq": {
     "heading": "Ko'p beriladigan savollar",
@@ -684,7 +684,7 @@
     "q6": "Rezyume qanday yarataman?",
     "a6": "«Rezyume yaratish» tugmasi orqali qadam-baqadam forma to'ldirasiz: shaxsiy ma'lumot, tajriba, ta'lim, aloqa. AI yordamchi «O'zim haqimda» qismini avtomatik loyihalab beradi. Rezyume darhol saqlanadi va har bir arizada ish beruvchiga yuboriladi.",
     "q7": "Yollla ish izlovchilar uchun bepulmi?",
-    "a7": "Ha, ish izlovchilar uchun to'liq bepul: qidirish, ariza berish, obuna qilish, xabar yozish — hammasi bepul. Ish beruvchilar uchun birinchi vakansiya ham bepul; keyingi e'lonlar tanlangan tarifga qarab to'lanadi (Standart / Brend / Premium)."
+    "a7": "Ha. Ish izlovchilar uchun hammasi bepul: qidirish, ariza berish, obuna va xabar yozish. Ish beruvchilar uchun vakansiya joylash ham bepul."
   },
   "landingFaq": {
     "heading": "{category} bo'yicha savollar",
@@ -1094,7 +1094,6 @@
     "heroTail": "— kamroq behuda suhbat.",
     "heroSub": "Vakansiyani bir marta joylaysiz: u saytda ham, sohangiz va hududingiz uchun Telegram kanalida ham chiqadi. Rezyumelar bo'yicha mos nomzodlarni esa tizim o'zi topib beradi.",
     "postFree": "Vakansiya joylash — bepul",
-    "seePricing": "Narxlarni ko'rish",
     "statJobs": "ochiq vakansiya",
     "statCompanies": "xodim qidirayotgan kompaniya",
     "statRegions": "hudud",
@@ -1104,9 +1103,9 @@
     "m2Title": "Nomzodlar o'zi keladi",
     "m2Body": "Vakansiya joylanishi bilan tizim rezyumelar bazasidan mos nomzodlarni tanlab beradi: lavozim, tajriba va hudud bo'yicha. Yoqqanini bir bosishda taklif qilasiz.",
     "m2Cta": "Sinab ko'rish",
-    "m3Title": "Shoshilinch bo'lsa — tezlashtiring",
-    "m3Body": "TOP va ko'tarish xizmatlari e'lonni ro'yxatning boshiga chiqaradi. To'lov faqat siz tanlagan muddat uchun, hamyon orqali.",
-    "m3Cta": "Narxlar",
+    "m3Title": "Mos izlovchilar xabar oladi",
+    "m3Body": "Saqlangan qidiruvi eʼloningizga mos keladigan izlovchilarga bildirishnoma boradi — ilovada, Telegram’da yoki emailda.",
+    "m3Cta": "Vakansiya joylash",
     "channelsKicker": "Bizning Telegram kanallarimiz",
     "channelsTitle": "Vakansiyangiz kanal obunachilariga ham yetib boradi",
     "channelsBody": "E'lonlar soha va hudud bo'yicha ochilgan kanallarimizda chop etiladi — nomzodlar allaqachon o'sha yerda.",
@@ -1117,7 +1116,7 @@
   "employerFaq": {
     "heading": "Ish beruvchilar uchun savol-javob",
     "q1": "Vakansiya joylash rostdan bepulmi?",
-    "a1": "Ha. E'lonni joylash va nomzodlardan ariza olish bepul. Pullik xizmatlar faqat ixtiyoriy tezlashtirish — TOP va ko'tarish.",
+    "a1": "Ha. Vakansiya joylash va nomzodlardan ariza olish bepul — eʼlonlar soni cheklanmaydi. Har bir eʼlon Yollla Telegram kanallariga ham avtomatik yuboriladi.",
     "q2": "E'lonim qayerlarda ko'rinadi?",
     "a2": "Saytda (bosh sahifa, soha va hudud sahifalari, xarita va qidiruv), mobil ilovada, hamda sohangiz va hududingizga mos Telegram kanalimizda. Bularning hammasi avtomatik.",
     "q3": "Ro'yxatdan o'tmasdan e'lon yozsam bo'ladimi?",

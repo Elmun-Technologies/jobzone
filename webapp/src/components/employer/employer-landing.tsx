@@ -1,4 +1,4 @@
-import { ArrowUpRight, Send, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, BellRing, Send, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { FaqSection } from "@/components/seo/faq-section";
@@ -54,10 +54,10 @@ export async function EmployerLanding() {
     },
     {
       n: "03",
-      Icon: Sparkles,
+      Icon: BellRing,
       title: t("m3Title"),
       body: t("m3Body"),
-      href: "/pricing",
+      href: "/employer/jobs/new",
       cta: t("m3Cta"),
     },
   ];
@@ -88,12 +88,6 @@ export async function EmployerLanding() {
               className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
             >
               {t("postFree")}
-            </Link>
-            <Link
-              href="/pricing"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-            >
-              {t("seePricing")}
             </Link>
           </div>
         </div>

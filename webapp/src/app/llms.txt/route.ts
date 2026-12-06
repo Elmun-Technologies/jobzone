@@ -58,9 +58,6 @@ export async function GET(): Promise<Response> {
   lines.push(
   );
   lines.push(
-    `- [Pricing / Narxlar](${base}/uz/pricing): employer listing tiers (first vacancy free)`,
-  );
-  lines.push(
     `- [Post a vacancy / Vakansiya joylash](${base}/uz/employer/jobs/new): guest-first form (auth required only at publish)`,
   );
   lines.push("");

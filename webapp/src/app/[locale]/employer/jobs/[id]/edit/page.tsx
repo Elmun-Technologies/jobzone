@@ -11,6 +11,7 @@ import {
   getMyCompany,
 } from "@/lib/data/employer";
 import { requireEmployer } from "@/lib/auth/require-employer";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 
 export async function generateMetadata({
   params,
@@ -37,11 +38,12 @@ export default async function EditJobPage({
   const company = await getMyCompany();
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
-  const [t, categories, draft, stats] = await Promise.all([
+  const [t, categories, draft, stats, paymentRequired] = await Promise.all([
     getTranslations("employer"),
     getCategories(),
     getEmployerJobDraft(id),
     getEmployerStats(company.id),
+    isListingPaymentRequired(),
   ]);
   // getEmployerJobDraft already confirmed ownership; null → not theirs / gone.
   if (!draft) notFound();
@@ -55,7 +57,7 @@ export default async function EditJobPage({
         companyId={company.id}
         companyName={company.name}
         categories={categories}
-        hasPublishedBefore={stats.hasPublishedBefore}
+        paymentDue={paymentRequired && stats.hasPublishedBefore}
         editJob={{ id, draft }}
       />
     </Container>

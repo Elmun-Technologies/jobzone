@@ -108,8 +108,8 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className={linkClass}>
-                  {tn("pricing")}
+                <Link href="/employer" className={linkClass}>
+                  {tn("forEmployers")}
                 </Link>
               </li>
               <li>

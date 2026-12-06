@@ -458,7 +458,7 @@
       "previewScreening": "{n} screening question(s)",
       "previewShowFull": "Show full",
       "previewShowLess": "Show less",
-      "paymentFree": "🎉 Your first vacancy is free!",
+      "paymentFree": "Posting is free. The vacancy appears on the site, in the app and in the Yollla Telegram channels.",
       "paymentDue": "{price} will be charged from your Hamyon balance for this vacancy",
       "paymentBalance": "Current balance: {balance}",
       "paymentInsufficientTitle": "Not enough balance in Hamyon",
@@ -667,7 +667,7 @@
     "employerTitle": "Hiring? Post your vacancy today.",
     "employerBody": "A vacancy takes minutes and is visible on the website and the mobile app at once. Applications, candidates and chats in one panel.",
     "employerCta": "Post a vacancy",
-    "employerPricing": "Pricing"
+    "employerHow": "How it works"
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
@@ -684,7 +684,7 @@
     "q6": "How do I create a résumé?",
     "a6": "Use \"Create résumé\" — a step-by-step form covering personal details, experience, education, and contacts. An AI assistant can draft the \"About me\" section. The résumé is saved and attached to every application.",
     "q7": "Is Yollla free for job seekers?",
-    "a7": "Yes — search, applications, saved searches, and messaging are all free for seekers. Employers also get their first vacancy free; further listings pick a per-listing tier (Standard / Brand / Premium)."
+    "a7": "Yes. Everything is free for job seekers: search, applying, alerts and messaging. Posting a vacancy is free for employers too."
   },
   "landingFaq": {
     "heading": "About {category} jobs",
@@ -1094,7 +1094,6 @@
     "heroTail": "— fewer wasted interviews.",
     "heroSub": "Post once: the vacancy goes live on the site and in the Telegram channel for your trade and your region. Matching candidates from the résumé pool are surfaced for you automatically.",
     "postFree": "Post a vacancy — free",
-    "seePricing": "See pricing",
     "statJobs": "open vacancies",
     "statCompanies": "companies hiring",
     "statRegions": "regions",
@@ -1104,9 +1103,9 @@
     "m2Title": "Candidates come to you",
     "m2Body": "As soon as you publish, the platform picks matching people out of the résumé pool by title, experience and region. Invite the ones you like in one tap.",
     "m2Cta": "Try it",
-    "m3Title": "In a hurry? Move to the front",
-    "m3Body": "TOP and bump put your listing at the head of the list. You pay only for the period you choose, from your wallet.",
-    "m3Cta": "Pricing",
+    "m3Title": "Matching seekers get notified",
+    "m3Body": "Seekers whose saved search matches your vacancy get a notification — in the app, on Telegram or by email.",
+    "m3Cta": "Post a vacancy",
     "channelsKicker": "Our Telegram channels",
     "channelsTitle": "Your vacancy reaches channel subscribers too",
     "channelsBody": "Listings are published to our channels by trade and region — the candidates are already there.",
@@ -1117,7 +1116,7 @@
   "employerFaq": {
     "heading": "For employers — questions and answers",
     "q1": "Is posting really free?",
-    "a1": "Yes. Posting a vacancy and receiving applications costs nothing. The paid services are optional speed-ups only: TOP and bump.",
+    "a1": "Yes. Posting vacancies and receiving applications is free, with no limit on the number of listings. Every vacancy is also posted to the Yollla Telegram channels automatically.",
     "q2": "Where will my listing appear?",
     "a2": "On the site (home, trade and region pages, the map and search), in the mobile app, and in our Telegram channel matching your trade and region. All of it happens automatically.",
     "q3": "Can I write the listing without an account?",

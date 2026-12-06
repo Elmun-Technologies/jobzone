@@ -269,13 +269,14 @@ export function PostJobForm({
   companyId,
   companyName = null,
   categories,
-  hasPublishedBefore,
+  paymentDue,
   editJob = null,
 }: {
   companyId: string | null;
   companyName?: string | null;
   categories: JobCategory[];
-  hasPublishedBefore: boolean;
+  /** A paid listing tier is due on publish (0100 setting on + 2nd+ vacancy). */
+  paymentDue: boolean;
   /** Edit mode: the job's id + its current values to pre-fill; submits to
    * updateJob (free, keeps status) instead of createJob. */
   editJob?: { id: string; draft: JobDraft } | null;
@@ -439,11 +440,11 @@ export function PostJobForm({
     tp("stepPreview"),
   ];
   const last = steps.length - 1;
-  // Direct pay-per-listing: the first vacancy is free; the 2nd+ is charged, but
-  // the charge happens on the NEXT step (pick a tier → Payme/Click). So here we
-  // never block Publish on funds — clicking Publish just creates the draft and
-  // sends them to the pay page.
-  const willCharge = hasPublishedBefore;
+  // Posting is free unless the platform's listing-payment switch is on (0100);
+  // then a 2nd+ vacancy is charged on the NEXT step (pick a tier → Payme/Click),
+  // so Publish is never blocked here — it creates the draft and sends the
+  // employer to the pay page.
+  const willCharge = paymentDue;
 
   function buildPreview(): PreviewData {
     const fd = new FormData(formRef.current!);
@@ -1328,8 +1329,8 @@ function JobPreview({
   );
 }
 
-/** The "before Publish" note: the free-first-vacancy badge, or — for a paid
- * (2nd+) vacancy — a heads-up that the next step is picking a tier and paying
+/** The "before Publish" note: posting is free (and where it will appear), or —
+ * only while listing payment is switched on, for a 2nd+ vacancy — a heads-up that the next step is picking a tier and paying
  * with Payme/Click. No wallet: the charge is direct, per listing, on the pay
  * page reached right after Publish. */
 function PaymentPanel({ willCharge }: { willCharge: boolean }) {

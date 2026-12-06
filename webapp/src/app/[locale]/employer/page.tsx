@@ -65,7 +65,6 @@ export default async function EmployerHomePage({
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
   const t = await getTranslations("employer");
-  const tw = await getTranslations("wallet");
   // One query for everything on this page — getEmployerStats() would just
   // re-run the same getMyJobs() call internally to compute the same numbers.
   const jobs = await getMyJobs(company.id);
@@ -128,12 +127,6 @@ export default async function EmployerHomePage({
           className={cn(buttonVariants({ variant: "outline", size: "md" }))}
         >
           {t("myJobs")}
-        </Link>
-        <Link
-          href="/employer/wallet"
-          className={cn(buttonVariants({ variant: "outline", size: "md" }))}
-        >
-          {tw("title")}
         </Link>
         <Link
           href="/employer/company/edit"

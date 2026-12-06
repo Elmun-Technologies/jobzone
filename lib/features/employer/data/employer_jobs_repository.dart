@@ -317,6 +317,25 @@ class EmployerJobsRepository {
     return (rows as List).isNotEmpty;
   }
 
+  /// Whether publishing a vacancy now needs a paid listing tier: the
+  /// platform's `listing_payment` switch (0100) is on AND the company has
+  /// published before. Posting is free by default. A database that predates
+  /// 0100 has no `listing_payment_required` function and still enforces the
+  /// paid rule, so an RPC error answers "required" — the employer is then sent
+  /// to the checkout exactly as before instead of hitting `payment_required`.
+  Future<bool> listingPaymentDue() async {
+    if (!_live) return false;
+    final client = _ref.read(supabaseClientProvider);
+    bool required;
+    try {
+      required = await client.rpc('listing_payment_required') == true;
+    } catch (_) {
+      required = true;
+    }
+    if (!required) return false;
+    return hasPublishedBefore();
+  }
+
   /// Opens a pending pay-per-listing order for a draft vacancy and returns its
   /// id + the (server-derived) amount to charge. The tier PRICE is resolved by
   /// `create_listing_order` server-side — a tampered client can never under-pay.

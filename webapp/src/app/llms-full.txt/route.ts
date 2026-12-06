@@ -104,7 +104,7 @@ export async function GET(): Promise<Response> {
     `- Screening questions (short-text / yes-no / choice) are added by employers as needed; those postings route to the full apply form instead of the one-tap path.`,
   );
   out.push(
-    `- Employers can post the first vacancy free; further postings pick one of three per-listing visibility tiers (Standart, Brend, Premium) — see ${base}/uz/pricing.`,
+    `- Posting a vacancy is free. Every open vacancy is also reposted to the Yollla Telegram channel for its category and region.`,
   );
   out.push("");
 

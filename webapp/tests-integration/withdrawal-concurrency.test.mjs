@@ -212,6 +212,15 @@ after(async () => {
   await Promise.allSettled([a?.end(), b?.end(), observer.end(), admin.end()]);
 });
 
+async function setListingPayment(required) {
+  await admin.query(
+    `insert into public.platform_settings (key, value)
+     values ('listing_payment', jsonb_build_object('required', $1::boolean))
+     on conflict (key) do update set value = excluded.value`,
+    [required],
+  );
+}
+
 async function beginAuth(client, userId) {
   await client.query("begin");
   await client.query("set local role authenticated");
@@ -742,6 +751,10 @@ test("0095 serializes parallel free-first-vacancy publishes, wallet spends, and 
     [draft1, draft2, draft3, freshCompany, freshOwner],
   );
 
+  // The paid-listing rule only exists while it is switched on (0100 made
+  // posting free by default); this test exercises that paid path.
+  await setListingPayment(true);
+
   // 12a: Parallel free-first-vacancy race.
   await beginAuth(a, freshOwner);
   await beginAuth(b, freshOwner);
@@ -857,6 +870,68 @@ test("0095 serializes parallel free-first-vacancy publishes, wallet spends, and 
   assert.equal(finalCheck.rows[0].job_status, "open");
   assert.equal(finalCheck.rows[0].boost_kind, null);
   assert.equal(finalCheck.rows[0].order_status, "paid");
+
+  await setListingPayment(false);
+});
+
+test("0100 free listings: 2nd+ vacancy and a due scheduled draft go live without payment; switch restores the paywall", async () => {
+  const owner = "00000000-0000-0000-0000-000000001000";
+  const comp = "00000000-0000-0000-0000-000000001001";
+  const j1 = "00000000-0000-0000-0000-000000001002";
+  const j2 = "00000000-0000-0000-0000-000000001003";
+  const j3 = "00000000-0000-0000-0000-000000001004";
+  const j4 = "00000000-0000-0000-0000-000000001005";
+
+  // beforeEach's `truncate auth.users cascade` also empties platform_settings
+  // (updated_by → profiles), so this covers the no-row case: still free.
+  await admin.query(`delete from public.platform_settings where key = 'listing_payment'`);
+  const fallback = await admin.query(`select public.listing_payment_required() as req`);
+  assert.equal(fallback.rows[0].req, false);
+
+  await admin.query(
+    `insert into auth.users (id, email) values ($1, 'free-owner@test.local')`,
+    [owner],
+  );
+  await admin.query(
+    `insert into public.companies (id, owner_id, name, slug)
+     values ($1, $2, 'Free Ventures', 'free-ventures')`,
+    [comp, owner],
+  );
+  await admin.query(
+    `insert into public.jobs (id, company_id, posted_by, title, status, publish_at) values
+       ($1, $5, $6, 'Free 1', 'draft', null),
+       ($2, $5, $6, 'Free 2', 'draft', null),
+       ($3, $5, $6, 'Free 3 scheduled', 'draft', now() - interval '1 minute'),
+       ($4, $5, $6, 'Free 4', 'draft', null)`,
+    [j1, j2, j3, j4, comp, owner],
+  );
+
+  await beginAuth(a, owner);
+  await a.query(`update public.jobs set status = 'open' where id = $1`, [j1]);
+  await a.query(`update public.jobs set status = 'open' where id = $1`, [j2]);
+  await a.query("commit");
+
+  const published = await admin.query(`select public.publish_due_jobs() as n`);
+  assert.ok(published.rows[0].n >= 1);
+
+  const states = await admin.query(
+    `select id, status, first_published_at is not null as stamped
+       from public.jobs where id = any($1::uuid[]) order by title`,
+    [[j1, j2, j3]],
+  );
+  for (const row of states.rows) {
+    assert.equal(row.status, "open");
+    assert.equal(row.stamped, true);
+  }
+
+  await setListingPayment(true);
+  await beginAuth(a, owner);
+  await assert.rejects(
+    a.query(`update public.jobs set status = 'open' where id = $1`, [j4]),
+    /payment_required/,
+  );
+  await a.query("rollback");
+  await setListingPayment(false);
 });
 
 test("13. parallel complete_telegram_link token race + catch-all channel uniqueness + account deletion orphan-job closure", async () => {

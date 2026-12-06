@@ -34,10 +34,10 @@ export async function EmployerPanel({ index }: { index: string }) {
               <ArrowRight className="size-4" />
             </Link>
             <Link
-              href="/pricing"
+              href="/employer"
               className="text-ink-foreground inline-flex h-12 items-center rounded-full border border-white/25 px-8 font-semibold transition-colors hover:bg-white/10"
             >
-              {t("employerPricing")}
+              {t("employerHow")}
             </Link>
           </div>
         </div>

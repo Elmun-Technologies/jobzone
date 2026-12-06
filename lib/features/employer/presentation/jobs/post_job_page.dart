@@ -371,10 +371,11 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
     final effectiveStatus = status == 'open' && scheduled ? 'draft' : status;
     final publishAt = scheduled ? _publishAt : null;
     try {
-      // Direct pay-per-listing: the first published vacancy is free; a 2nd+
-      // one is created as a DRAFT and paid per listing (tier + Payme/Click) on
-      // the next screen, which publishes it. Offline has no charge path, so the
-      // demo always free-publishes.
+      // Posting is free (0100). Only while the platform's listing-payment
+      // switch is on does the paid rule apply: the first published vacancy is
+      // free; a 2nd+ one is created as a DRAFT and paid per listing (tier +
+      // Payme/Click) on the next screen, which publishes it. Offline has no
+      // charge path, so the demo always free-publishes.
       //
       // The gate keys off the employer's INTENT to enter the market (they hit
       // "E'lon qilish"), not off the row's effective status — see
@@ -399,7 +400,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
             firstPublishedAt: widget.job?.firstPublishedAt,
             currentStatus: widget.job?.status,
           ) &&
-          await repo.hasPublishedBefore();
+          await repo.listingPaymentDue();
       // While it is unpaid the row must stay a draft — including the edit
       // path, which would otherwise trip the guard.
       final createStatus = charged ? 'draft' : effectiveStatus;

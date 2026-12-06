@@ -33,11 +33,7 @@ beforeEach(() => {
 describe("job form failure", () => {
   it("preserves the submitted draft across repeated errors", async () => {
     const { container } = render(
-      <PostJobForm
-        companyId="company"
-        categories={[]}
-        hasPublishedBefore={false}
-      />,
+      <PostJobForm companyId="company" categories={[]} paymentDue={false} />,
     );
     const input = (name: string) =>
       container.querySelector(`[name="${name}"]`) as HTMLInputElement;

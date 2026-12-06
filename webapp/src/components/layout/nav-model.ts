@@ -29,7 +29,6 @@ export function navModel(
         { href: "/employer", labelKey: "dashboard" },
         { href: "/employer/jobs", labelKey: "vacancies" },
         { href: "/employer/company/edit", labelKey: "company" },
-        { href: "/pricing", labelKey: "pricing" },
         // The way back to the seeker side, which on desktop no longer has a
         // segmented toggle beside the logo (the drawer keeps RoleToggle).
         { href: "/", labelKey: "forSeekers" },
