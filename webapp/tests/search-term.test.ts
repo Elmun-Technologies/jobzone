@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { apostrophesAsWildcard, ilikeSearchTerm } from "@/lib/search-term";
+import { categoryEmoji, tradePhoto } from "@/lib/categories-meta";
+import {
+  apostrophesAsWildcard,
+  ilikeSearchTerm,
+  withoutApostrophes,
+} from "@/lib/search-term";
 
 describe("ilikeSearchTerm", () => {
   it("lets every apostrophe variant stand for the others", () => {
@@ -37,5 +42,18 @@ describe("ilikeSearchTerm", () => {
 describe("apostrophesAsWildcard", () => {
   it("rewrites apostrophes only, after an escape step", () => {
     expect(apostrophesAsWildcard("Oʻzbek\\_Savdo")).toBe("O_zbek\\_Savdo");
+  });
+});
+
+describe("withoutApostrophes", () => {
+  it("lets a category name find its trade whatever the apostrophe", () => {
+    expect(withoutApostrophes("Oʻqituvchi")).toBe("oqituvchi");
+    expect(categoryEmoji({ slug: "x", name: "Oʻqituvchilar" })).toBe(
+      categoryEmoji({ slug: "x", name: "O'qituvchilar" }),
+    );
+    expect(categoryEmoji({ slug: "x", name: "Maʼmuriy ishlar" })).not.toBe(
+      "💼",
+    );
+    expect(tradePhoto("Doʻkon")).toBe("/images/jobs/cashier.webp");
   });
 });

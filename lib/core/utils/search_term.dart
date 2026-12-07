@@ -27,3 +27,9 @@ String ilikeSearchTerm(String raw) {
       .replaceAll(_apostrophes, '_');
   return RegExp(r'[^_\s]').hasMatch(term) ? term : '';
 }
+
+/// Lower-cased, with every apostrophe variant dropped — for matching a name
+/// against keywords in code ("oʻqituvchi", "o'qituvchi" and "oqituvchi" are
+/// all "oqituvchi"). Twin of the web's `withoutApostrophes`.
+String withoutApostrophes(String text) =>
+    text.toLowerCase().replaceAll(_apostrophes, '');

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
+import '../../../core/utils/search_term.dart';
 
 /// A job category (mirrors a `job_categories` row).
 class JobCategory {
@@ -21,9 +22,11 @@ class JobCategory {
   /// offline seed's names: matching on the seed name alone gave every card
   /// on Home the same 🗂️ fallback.
   static String emojiFor(String text) {
-    final haystack = text.toLowerCase();
+    final haystack = withoutApostrophes(text);
     for (final (keywords, emoji) in _keywordEmojis) {
-      if (keywords.any(haystack.contains)) return emoji;
+      if (keywords.any((k) => haystack.contains(withoutApostrophes(k)))) {
+        return emoji;
+      }
     }
     return '💼';
   }

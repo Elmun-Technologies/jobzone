@@ -35,3 +35,12 @@ export function ilikeSearchTerm(raw: string): string {
 export function apostrophesAsWildcard(term: string): string {
   return term.replace(APOSTROPHES, "_");
 }
+
+/**
+ * Lower-cased, with every apostrophe variant dropped — for matching a name
+ * against keywords in code ("oʻqituvchi", "o'qituvchi" and "oqituvchi" are
+ * all "oqituvchi"). Twin of the app's `withoutApostrophes`.
+ */
+export function withoutApostrophes(text: string): string {
+  return text.toLowerCase().replace(APOSTROPHES, "");
+}

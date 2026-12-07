@@ -1,4 +1,5 @@
 import type { JobCategory } from "@/lib/data/types";
+import { withoutApostrophes } from "@/lib/search-term";
 
 // Maps a job category to a representative emoji for the landing-page grid.
 // Matching is keyword-based on the slug + name (lowercased), so it tolerates
@@ -72,9 +73,10 @@ const FALLBACK = "💼";
 export function categoryEmoji(
   category: Pick<JobCategory, "slug" | "name">,
 ): string {
-  const haystack = `${category.slug} ${category.name}`.toLowerCase();
+  const haystack = withoutApostrophes(`${category.slug} ${category.name}`);
   for (const rule of RULES) {
-    if (rule.match.some((kw) => haystack.includes(kw))) return rule.emoji;
+    if (rule.match.some((kw) => haystack.includes(withoutApostrophes(kw))))
+      return rule.emoji;
   }
   return FALLBACK;
 }
@@ -148,9 +150,9 @@ export function categoryImage(category: JobCategory): string | null {
  */
 export function tradePhoto(text: string | null | undefined): string | null {
   if (!text) return null;
-  const haystack = text.toLowerCase();
+  const haystack = withoutApostrophes(text);
   for (const rule of PHOTO_RULES) {
-    if (rule.match.some((kw) => haystack.includes(kw)))
+    if (rule.match.some((kw) => haystack.includes(withoutApostrophes(kw))))
       return `/images/jobs/${rule.photo}.webp`;
   }
   return null;
