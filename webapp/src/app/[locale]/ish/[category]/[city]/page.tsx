@@ -12,6 +12,11 @@ import {
   getCategoryBySlug,
 } from "@/lib/data/categories";
 import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
+import {
+  getRegionCategoryCount,
+  getRegionCategoryJobs,
+  regionBySlug,
+} from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
 import { latestPostedAt, uzsSalaryRange } from "@/lib/geo-stats";
@@ -56,12 +61,20 @@ export function generateStaticParams() {
   return [];
 }
 
-/** Resolve a city slug back to the canonical city string used in the jobs
- * table. Returns null when the slug matches nothing on the platform, so the
- * caller can 404 rather than showing an empty page. */
-async function resolveCity(slug: string): Promise<string | null> {
+/** The place a URL segment names. A viloyat first: every trade card on a
+ * region page links here with the region's slug, and its count covers the
+ * whole region (region, district or typed city), so this page must list the
+ * same set. Otherwise a city string used in the jobs table. Null when the
+ * slug matches nothing, so the caller can 404 rather than show an empty
+ * page. */
+async function resolvePlace(
+  slug: string,
+): Promise<{ name: string; region: boolean } | null> {
+  const region = regionBySlug(slug);
+  if (region) return { name: region, region: true };
   const cities = await getCities();
-  return cities.find((c) => slugify(c) === slug) ?? null;
+  const city = cities.find((c) => slugify(c) === slug);
+  return city ? { name: city, region: false } : null;
 }
 
 export async function generateMetadata({
@@ -71,8 +84,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, category, city } = await params;
   const cat = await getCategoryBySlug(category);
-  const cityName = await resolveCity(city);
-  if (!cat || !cityName) return { title: "404" };
+  const place = await resolvePlace(city);
+  if (!cat || !place) return { title: "404" };
+  const cityName = place.name;
   const t = await getTranslations({ locale, namespace: "landingPage" });
   const title = t("metaTitleCategoryCity", {
     city: cityName,
@@ -97,11 +111,12 @@ export default async function CategoryCityLandingPage({
 }) {
   const { locale, category, city } = await params;
   setRequestLocale(locale);
-  const [cat, cityName] = await Promise.all([
+  const [cat, place] = await Promise.all([
     getCategoryBySlug(category),
-    resolveCity(city),
+    resolvePlace(city),
   ]);
-  if (!cityName) notFound();
+  if (!place) notFound();
+  const cityName = place.name;
   if (!cat) {
     const historical = await getCategoryByHistoricalSlug(category);
     if (historical) {
@@ -123,12 +138,16 @@ export default async function CategoryCityLandingPage({
   const faqHeading = tfaq("heading", { category: cat.name });
 
   const [jobs, count, cities] = await Promise.all([
-    getPublicJobs({
-      category: cat.name,
-      city: cityName,
-      limit: LANDING_LIMIT,
-    }),
-    getPublicJobCount({ category: cat.name, city: cityName }),
+    place.region
+      ? getRegionCategoryJobs(cityName, cat.name, LANDING_LIMIT)
+      : getPublicJobs({
+          category: cat.name,
+          city: cityName,
+          limit: LANDING_LIMIT,
+        }),
+    place.region
+      ? getRegionCategoryCount(cityName, cat.name)
+      : getPublicJobCount({ category: cat.name, city: cityName }),
     getCities(),
   ]);
 
