@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 export default function AdminError({ reset }: { error: Error; reset: () => void }) {
   return (
     <ErrorState
+      headingLevel={1}
       title={adminStrings.loadError}
       description={adminStrings.loadErrorHint}
       action={

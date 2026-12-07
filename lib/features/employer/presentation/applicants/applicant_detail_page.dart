@@ -12,6 +12,7 @@ import '../../../../shared/widgets/snackbars.dart';
 import '../../../applications/data/application_operation_error.dart';
 import '../../../applications/domain/application.dart';
 import '../../../applications/presentation/util/status_label.dart';
+import '../../../applications/presentation/widgets/status_timeline.dart';
 import '../../../chat/data/chat_repository.dart';
 import '../../../chat/domain/chat_models.dart';
 import '../../../profile/data/cv_repository.dart';
@@ -75,6 +76,32 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
       ),
     );
     if (picked == null || picked == _applicant.status) return;
+    // Rejecting and hiring end the application — the candidate is told at
+    // once and can no longer withdraw — so a slip of the thumb in the sheet
+    // must not do it alone.
+    if (picked == ApplicationStatus.rejected ||
+        picked == ApplicationStatus.hired) {
+      if (!mounted) return;
+      final label = applicationStatusLabel(context, picked);
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.statusChangeConfirmTitle(label)),
+          content: Text(l.statusChangeConfirmBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: Text(l.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              child: Text(l.statusChangeConfirmCta),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     try {
       await ref
           .read(applicantsRepositoryProvider)
@@ -99,6 +126,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
     }
     ref.invalidate(allApplicantsProvider);
     ref.invalidate(jobApplicantsProvider(_applicant.jobId));
+    ref.invalidate(applicantHistoryProvider(_applicant.id));
     if (!mounted) return;
     setState(() {
       _applicant = _applicant.copyWith(
@@ -407,12 +435,14 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
                   const SizedBox(height: AppSpacing.xl),
                   Text(l.statusTimelineTitle, style: context.text.titleSmall),
                   const SizedBox(height: AppSpacing.md),
-                  for (final e in a.history.reversed)
-                    _TimelineRow(
-                      label: applicationStatusLabel(context, e.status),
-                      date: e.changedAt,
-                      color: applicationStatusColor(context, e.status),
-                    ),
+                  // The live history; the in-memory one (offline, or the
+                  // step just taken) while it loads or if the read fails.
+                  StatusTimeline(
+                    events: switch (ref.watch(applicantHistoryProvider(a.id))) {
+                      AsyncData(:final value) when value.isNotEmpty => value,
+                      _ => a.history,
+                    },
+                  ),
                 ],
               ),
             ),
@@ -505,49 +535,6 @@ class _AppliedFor extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({
-    required this.label,
-    required this.date,
-    required this.color,
-  });
-  final String label;
-  final DateTime date;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              label,
-              style: context.text.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Text(
-            '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-            style: context.text.bodySmall?.copyWith(
-              color: colors.textSecondary,
             ),
           ),
         ],

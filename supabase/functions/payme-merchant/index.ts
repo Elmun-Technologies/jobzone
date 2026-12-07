@@ -60,10 +60,7 @@ Deno.serve(async (req) => {
   }
   const { method, params = {}, id = null } = body;
 
-  const supa = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supa = serviceClient();
 
   try {
     switch (method) {
@@ -275,7 +272,17 @@ async function getStatement(supa: Supa, params: P, id: unknown) {
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() on it a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 type P = Record<string, unknown>;
 
 /** Resolve + validate the order named by `account.order_id`. `gateway_order`
@@ -286,7 +293,19 @@ type P = Record<string, unknown>;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function resolveOrder(supa: Supa, params: P) {
+// Spelled out: inferred, the union of literals gives the success branch an
+// `error?: undefined`, so `"error" in order` would not narrow `order.error`
+// to a number for rpcError().
+type OrderCheck =
+  | { error: number; message: ReturnType<typeof MSG> }
+  | {
+    orderId: string;
+    orderKind: "topup" | "promotion";
+    expectedUzs: number;
+    expectedTiyin: number;
+  };
+
+async function resolveOrder(supa: Supa, params: P): Promise<OrderCheck> {
   const account = (params.account ?? {}) as Record<string, unknown>;
   const orderId = String(account.order_id ?? "").trim();
   if (!UUID_RE.test(orderId)) {

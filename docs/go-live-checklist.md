@@ -7,12 +7,25 @@ replace testing real user flows, security policies, and mobile devices.
 
 Work top-to-bottom; each section notes how to verify it.
 
+**Check it all at once:** `scripts/smoke-test.sh` probes the live project
+from the outside with only the anon key — migrations the clients need
+(0099/0100), seeded categories, the email/Google/phone providers, every
+edge function (deployed? secret set? — a locked function answers 401, a
+missing secret 503, an undeployed one 404) and, with `WEB_URL`, the web app.
+It writes nothing. Run it after each step below; it prints what to do for
+every ❌.
+
+```bash
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=<anon key> \
+WEB_URL=https://<your domain> bash scripts/smoke-test.sh
+```
+
 ---
 
 ## 1. Database — apply migrations
 
 ```bash
-supabase db push        # applies all pending migrations (currently through 0097)
+supabase db push        # applies all pending migrations (currently through 0104)
 ```
 
 > ⚠️ **If you already ran `db push` before this checklist mentioned 0074:**
@@ -78,8 +91,12 @@ Most recent, most likely un-applied:
 | `0096_auth_telegram_ai_and_admin_hardening` | clamps `handle_new_user()` signup `role` + `uz` locale default + `phone_verified_at` sync, syncs `+phone` in `confirm_phone()`, closes orphaned `open`/`paused`/scheduled company jobs on employer account deletion (`trg_close_orphaned_company_jobs`), upgrades `start_telegram_link()` + adds atomic `complete_telegram_link()` and `telegram_channels_catchall_unique_idx`, unifies and slug-validates `admin_upsert_category` (dropping the duplicate 6-arg overload), blocks admin self-demotion/self-suspension, restores `send_sms_telegram` GUC fallback, and revokes `PUBLIC`/`anon` execute across admin RPCs |
 | `0097_devices_storage_invites_and_calls_hardening` | adds `try_parse_uuid()` so `storage.objects` RLS on `certificates` and `chat-attachments` never crashes (`22P02`) on `.emptyFolderPlaceholder` or non-UUID keys, adds `register_my_device()` / `unregister_my_device()` for atomic shared-phone FCM token handoff without cross-account push leaks, and hardens `invite_candidate()` against self-invites, closed/expired/blocked jobs, blocked companies, suspended/already-applied candidates, and concurrent double-taps (`pg_advisory_xact_lock`) |
 | `0098_auth_sync_phone_spoof_and_email_hardening` | adds `normalize_phone_digits()` and updates `guard_profile_verification()` so changing `profiles.phone` to a different unverified number clears `phone_verified_at` (while preserving formatting edits), adds `sync_auth_user_changes()` (`on_auth_user_updated_sync` on `auth.users`) so Telegram/SMS OTP `phone_confirmed_at` updates and confirmed `email_change` updates atomically sync into `public.profiles` (+ backfills existing confirmed-phone accounts), and hardens `mark_alert_notifications_emailed`, `dispatch_lifecycle_email`, and `admin_broadcast` |
+| `0099_feed_aggregates` | `feed_category_counts()`, `feed_marketplace_stats()`, `feed_city_counts()` — the live counts on both home pages, counted in Postgres instead of past PostgREST's 1000-row cap |
 | `0100_free_listings` | posting is free: `guard_job_publish()` / `publish_due_jobs()` apply the paid-listing rule only while `platform_settings['listing_payment'].required` is true (default false); adds `listing_payment_required()`, which both clients call |
 | `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` now posts a vacancy to main + trade + region |
+| `0102_application_owner_notify_and_lock` | the employer gets a `new_applicant` notification (Telegram / push / email, under the same `push_application` / `email_application` switches) the moment someone applies; the unused "applications update by job owner" policy is dropped, so an employer can no longer rewrite an application's applicant, job, cover letter or answers, and `guard_application_identity` keeps those fields fixed for the API roles |
+| `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
+| `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
 | `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
 | `0084_email_channel` | the email channel: per-category email switches + unsubscribe token, `email_deliveries` send log, `set_email_pref_by_token()`, alert payloads for the digest, `run_company_follow_alerts()`, welcome-mail triggers on `auth.users`, `admin_broadcast(… p_send_email)` |
@@ -87,6 +104,17 @@ Most recent, most likely un-applied:
 
 **Verify:** `select last_alerted_at from saved_searches limit 1;` resolves, and
 `select count(*) from job_feed;` returns only open, non-expired jobs.
+0101 landed when
+`select is_nullable from information_schema.columns where table_name = 'telegram_channels' and column_name = 'category_id';`
+returns `YES`; 0102 when
+`select count(*) from pg_trigger where tgname = 'trg_guard_application_identity';`
+returns `1`.
+
+The same migrations are exercised on every PR that touches
+`supabase/migrations/**`: `.github/workflows/db-tests.yml` applies 0001→latest
+to an empty Postgres and runs `supabase/tests/db/*.test.sql` (privileges,
+feed and posting, applications, chat and storage). Locally:
+`bash supabase/tests/db/run.sh`.
 
 ---
 
@@ -154,6 +182,10 @@ supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
   `send-sms-hook` function; copy the generated secret into `SEND_SMS_HOOK_SECRET`.
 - **Google** OAuth: client id/secret + redirect URLs for the web app and the
   mobile deep link (`io.jobzone.jobzone`).
+- **Apple** provider enabled (Services ID, key ID, team ID and the .p8 key
+  from the Apple Developer account), and the *Sign in with Apple*
+  capability on the iOS target. The app offers it next to Google; App Review
+  rejects a build whose Apple button fails.
 - **Email/password** enabled, with **Confirm email ON**
   (`supabase/config.toml` → `[auth.email] enable_confirmations = true`). The web
   sign-up handles both branches, and the confirmation is what triggers the
@@ -258,7 +290,9 @@ it.
 - **FCM (optional):** drop `android/app/google-services.json` and
   `ios/Runner/GoogleService-Info.plist` from the Firebase project, add the Gradle
   plugin lines and an APNs key — see `docs/phase-8-realtime-and-push.md`.
-- Build and submit to the stores. **Do not change** the app id
+- Build and submit to the stores with the texts, privacy answers and
+  screenshots in `docs/store/` (start at `docs/store/README.md`).
+  **Do not change** the app id
   `io.jobzone.jobzone` / Dart package name — the auth deep links depend on it.
 
 ---

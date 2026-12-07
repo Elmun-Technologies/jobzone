@@ -6,7 +6,7 @@ import { useActionState, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { payListing, type PayListingState } from "@/lib/actions/employer";
-import { groupNumber } from "@/lib/format";
+import { groupNumber, uzsLabel } from "@/lib/format";
 import { upgradeTiersFor, type ListingTierCode } from "@/lib/listing-tiers";
 import { cn } from "@/lib/utils";
 
@@ -131,7 +131,7 @@ export function UpgradeForm({
             className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
           >
             {t("payWith", {
-              provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} so'm)`,
+              provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} ${uzsLabel(locale)})`,
             })}
           </button>
         ) : null}

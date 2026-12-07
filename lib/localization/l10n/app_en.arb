@@ -498,6 +498,11 @@
   "codeCopied": "Code copied to clipboard",
   "addBookmark": "Save job",
   "removeBookmark": "Remove from saved",
+  "copyJobLink": "Copy link to this job",
+  "followCompany": "Follow company",
+  "unfollowCompany": "Unfollow company",
+  "newSavedSearch": "New saved search",
+  "chooseProfilePhoto": "Choose profile photo",
   "errorTitle": "Something went wrong",
   "retry": "Retry",
   "faq": "FAQ",
@@ -548,6 +553,9 @@
   "jobEditAction": "Edit",
   "jobDuplicateAction": "Use as template",
   "noJobsTitle": "No jobs yet",
+  "launchEmptyTitle": "Vacancies are on their way",
+  "launchEmptyBody": "Yollla has just launched — the first listings will appear here. Fill in your profile now and employers will find you.",
+  "launchEmptyCta": "Fill in my profile",
   "noJobsBody": "Post your first job to start receiving applicants.",
   "editJobTitle": "Edit Job",
   "fieldJobTitle": "Job title",
@@ -583,6 +591,16 @@
   "applicantSkillsLabel": "Skills",
   "applicantCoverLabel": "Cover letter",
   "appliedForLabel": "Applied for",
+  "statusChangeConfirmTitle": "Mark as “{status}”?",
+  "@statusChangeConfirmTitle": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangeConfirmBody": "The candidate is notified at once, and this ends the application.",
+  "statusChangeConfirmCta": "Confirm",
   "statusTimelineTitle": "Status timeline",
   "noCompanyTitle": "No company yet",
   "noCompanyBody": "Create your company to start posting jobs.",
@@ -596,7 +614,14 @@
   "personNameLabel": "Name",
   "personTitleLabel": "Title",
   "addPhotoCta": "Add photo",
-  "imageUrlLabel": "Image URL",
+  "logoLabel": "Company logo",
+  "logoChangeHint": "Change the company logo",
+  "logoUpdatedToast": "Logo updated",
+  "photoFromGallery": "Choose from gallery",
+  "photoFromCamera": "Take a photo",
+  "galleryPickPhoto": "Choose a photo",
+  "galleryChangePhoto": "Choose another photo",
+  "galleryPickHint": "Your workplace, team or work in progress — people trust what they can see.",
   "captionLabel": "Caption",
   "dashboardGreeting": "Welcome back",
   "recentApplicants": "Recent applicants",
@@ -961,6 +986,26 @@
   "@notifBodyApplicationUpdate": {
     "placeholders": {
       "status": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTitleNewApplicant": "New application",
+  "notifBodyNewApplicant": "{name} applied for “{title}”.",
+  "@notifBodyNewApplicant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBodyNewApplicantPlain": "A new application for “{title}”.",
+  "@notifBodyNewApplicantPlain": {
+    "placeholders": {
+      "title": {
         "type": "String"
       }
     }

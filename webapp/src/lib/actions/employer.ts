@@ -757,3 +757,52 @@ export async function promoteJob(
 
   redirect(`/${locale}/employer/jobs?promoted=1`);
 }
+
+/**
+ * Stores a logo the browser has just uploaded to `company-media/<company id>/`.
+ *
+ * The file goes straight from the browser to Storage (whose policy lets only
+ * the company's owner write under its id — migration 0103); this only writes
+ * the resulting public URL, and only a URL inside that same folder, so the
+ * logo can never point anywhere else.
+ */
+export async function saveCompanyLogo(
+  companyId: string,
+  url: string,
+): Promise<{ ok: boolean }> {
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+  if (
+    !base ||
+    typeof companyId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(companyId) ||
+    typeof url !== "string" ||
+    url.length > 512 ||
+    url.includes("..")
+  ) {
+    return { ok: false };
+  }
+  const prefix = `${base}/storage/v1/object/public/company-media/${companyId}/`;
+  if (!url.startsWith(prefix) || url.length <= prefix.length) {
+    return { ok: false };
+  }
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { ok: false };
+    const { data, error } = await supabase
+      .from("companies")
+      .update({ logo_url: url })
+      .eq("id", companyId)
+      .eq("owner_id", user.id)
+      .select("id");
+    if (error || !data?.length) return { ok: false };
+    revalidateTag("companies", "max");
+    revalidateTag("jobs", "max");
+    return { ok: true };
+  } catch (e) {
+    console.error("saveCompanyLogo failed:", e);
+    return { ok: false };
+  }
+}

@@ -28,7 +28,9 @@ class StarRatingInput extends StatelessWidget {
             onPressed: () => onChanged(i),
             iconSize: size,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            constraints: const BoxConstraints(),
+            // 48 dp tall so each star is a comfortable thumb target.
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+            isSelected: i <= rating,
             icon: Icon(
               i <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
               color: i <= rating ? colors.warning : colors.textSecondary,
@@ -53,10 +55,14 @@ class StarRatingDisplay extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 1; i <= 5; i++)
+          // Rounded to the nearest half so 4.5 shows four and a half stars,
+          // matching the number printed beside it.
           Icon(
-            i <= rating.round()
-                ? Icons.star_rounded
-                : Icons.star_outline_rounded,
+            switch ((rating * 2).round() / 2 - (i - 1)) {
+              >= 1 => Icons.star_rounded,
+              >= 0.5 => Icons.star_half_rounded,
+              _ => Icons.star_outline_rounded,
+            },
             size: size,
             color: colors.warning,
           ),

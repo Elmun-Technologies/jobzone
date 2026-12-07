@@ -27,6 +27,9 @@ class AuthHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: JzCircleButton(
               icon: Icons.arrow_back_rounded,
+              semanticLabel: MaterialLocalizations.of(
+                context,
+              ).backButtonTooltip,
               onTap: () => Navigator.of(context).maybePop(),
             ),
           ),

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, salaryText } from "@/lib/format";
+import {
+  formatDate,
+  salaryPill,
+  salaryRangeUzsText,
+  salaryText,
+} from "@/lib/format";
 
 import { makeJob } from "./fixtures";
 
@@ -36,5 +41,30 @@ describe("formatDate", () => {
 
   it("returns empty string for null", () => {
     expect(formatDate(null)).toBe("");
+  });
+});
+
+describe("money in the reader's language", () => {
+  const job = { ...base, salaryMin: 4200000, salaryMax: 6000000 };
+
+  it("names the som per locale", () => {
+    expect(salaryText(job, null, "uz")).toBe("4 200 000 - 6 000 000 so'm");
+    expect(salaryText(job, null, "ru")).toBe("4 200 000 - 6 000 000 сум");
+    expect(salaryText(job, null, "en")).toBe("4 200 000 - 6 000 000 UZS");
+  });
+
+  it("abbreviates millions per locale, with the locale's decimal mark", () => {
+    const pill = { ...base, salaryMin: 4200000 };
+    expect(salaryPill(pill, "uz")).toBe("4,2 mln");
+    expect(salaryPill(pill, "ru")).toBe("4,2 млн");
+    expect(salaryPill(pill, "en")).toBe("4.2 mln");
+    expect(salaryRangeUzsText(3_500_000, 5_700_000, "ru")).toBe(
+      "3,5 – 5,7 млн сум",
+    );
+  });
+
+  it("keeps a dollar amount as it is in every locale", () => {
+    const usd = { ...base, salaryMin: 1500, currency: "USD" };
+    expect(salaryText(usd, null, "ru")).toBe("$1 500+");
   });
 });

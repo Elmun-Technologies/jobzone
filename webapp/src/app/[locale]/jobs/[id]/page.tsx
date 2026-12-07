@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, MapPin } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Check, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -74,7 +74,7 @@ export async function generateMetadata({
   const loc = locationText(job);
   const tj = await getTranslations({ locale, namespace: "jobs" });
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null);
+  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null, locale);
   // "Kassir — Toshkent | 4 000 000 so'm | Yolla" — the exact query shape
   // seekers type into Google. City goes right after the job title so the
   // "toshkentda kassir" tail matches; salary joins when we have it. Yolla
@@ -107,13 +107,15 @@ export async function generateMetadata({
   };
 }
 
-function Section({ title, body }: { title: string; body: string | null }) {
-  if (!body) return null;
+/** A posting block's head, in the home page's numbered style ("01."). */
+function BlockHeading({ index, title }: { index: string; title: string }) {
   return (
-    <section className="mt-6">
-      <h2 className="text-foreground mb-2 text-lg font-semibold">{title}</h2>
-      <RichText text={body} />
-    </section>
+    <h2 className="text-foreground mb-4 text-[clamp(1.5rem,2.4vw,2rem)] leading-tight font-light tracking-[-0.04em]">
+      <span className="text-muted-foreground mr-2 align-top text-sm font-medium tracking-normal">
+        {index}
+      </span>
+      {title}
+    </h2>
   );
 }
 
@@ -131,17 +133,17 @@ export default async function JobDetailsPage({
   // `per.*` covers the known periods only; anything else degrades to a bare
   // amount rather than throwing on a missing key.
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
+  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null, locale);
   const photo = tradePhoto(job.categoryName);
   const loc = locationText(job);
 
-  // The job "at a glance": what it is, where, how much experience, which
-  // schedule — label over value, a quiet grid. t.has guards against a legacy
-  // enum value, so a stray one degrades to "hidden", not a thrown key.
+  // The job "at a glance" — label and value on one glass chip in the hero
+  // (the category is the hero's eyebrow, so it is not repeated here). t.has
+  // guards against a legacy enum value, so a stray one degrades to "hidden",
+  // not a thrown key.
   const label = (ns: string, v: string | null) =>
     v && t.has(`${ns}.${v}`) ? t(`${ns}.${v}`) : null;
   const glance = [
-    { label: t("category"), value: job.categoryName },
     { label: t("jobType"), value: label("type", job.jobType) },
     { label: t("workingModel"), value: label("model", job.workingModel) },
     { label: t("experience"), value: label("exp", job.experienceLevel) },
@@ -212,8 +214,28 @@ export default async function JobDetailsPage({
   const base = siteUrl();
   const localePath = `${base}/${locale}`;
 
+  // Section numbers follow what is actually rendered ("01. Ish haqida"), the
+  // way the home page counts its blocks, so a missing block leaves no gap.
+  let n = 0;
+  const next = () => `${String(++n).padStart(2, "0")}.`;
+  const sections = [
+    { title: t("aboutRole"), body: job.description },
+    { title: t("responsibilities"), body: job.responsibilities },
+    { title: t("requirements"), body: job.requirements },
+    { title: t("benefits"), body: job.benefits },
+  ]
+    .filter((x): x is { title: string; body: string } => Boolean(x.body))
+    .map((x) => ({ ...x, index: next() }));
+  const skillsIndex = job.skills.length > 0 ? next() : "";
+  const factsIndex = facts.length > 0 ? next() : "";
+  const companyMeta = company
+    ? [company.industry, company.size, company.headquarters]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
   return (
-    <Container className="px-2 pt-2 pb-24 sm:px-4 sm:pt-3 lg:px-4 lg:pb-3">
+    <>
       <JsonLd data={jobPostingJsonLd(job)} />
       <JsonLd
         data={breadcrumbJsonLd([
@@ -232,297 +254,372 @@ export default async function JobDetailsPage({
           salary_max: job.salaryMax ?? null,
         }}
       />
+      {/* How far from home is asked in the browser (the home point lives
+          there); this only counts the view toward "Siz uchun". */}
+      <InterestView jobId={id} category={job.categoryName} />
 
-      <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
-        {/* Main column — one white panel on the canvas. */}
-        <div
-          className={`bg-card relative isolate overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:col-span-2 ${
-            photo ? "pt-40 sm:pt-52" : ""
-          }`}
-        >
-          {/* The trade, in a photo: a band across the top of the panel,
-              graded into the card where the title begins (the app's job
-              page does the same). */}
+      {/* The first screen, in the home hero's language: the trade in a
+          full-bleed photo, graded into ink where the type sits; the role in
+          big light type; the facts as glass chips; the pay and the one action
+          the page exists for in a glass card beside it. */}
+      <section className="px-2 pt-2 sm:px-4 sm:pt-3">
+        <div className="dark bg-ink text-foreground relative isolate mx-auto w-full max-w-[96rem] overflow-hidden rounded-[2rem] sm:rounded-[2.5rem]">
           {photo ? (
-            <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-56 sm:h-72">
-              <Image
-                src={photo}
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 1024px) 66vw, 100vw"
-                className="object-cover object-[center_35%]"
-              />
-              <div className="from-card via-card/60 absolute inset-0 bg-gradient-to-t to-black/10" />
-            </div>
+            <Image
+              src={photo}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="-z-20 object-cover object-[center_35%]"
+            />
           ) : null}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            {job.companyLogoUrl ? (
-              <Image
-                src={job.companyLogoUrl}
-                alt={job.companyName}
-                width={64}
-                height={64}
-                // Above-the-fold on the detail page — priority hints
-                // the browser to fetch it in the first batch. Fixed 64px
-                // slot; one srcset entry is enough.
-                priority
-                sizes="64px"
-                className="size-16 shrink-0 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="bg-muted text-foreground ring-card flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-4">
-                {job.companyName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0">
-              <h1 className="text-foreground text-[clamp(2rem,4vw,3.25rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance">
-                {job.title}
-              </h1>
-              <Link
-                href={`/companies/${job.companyId}`}
-                className="text-muted-foreground hover:text-primary-ink mt-1 inline-flex items-center gap-1"
-              >
-                {job.companyName}
-                {job.companyVerified ? (
-                  <BadgeCheck className="text-primary-ink size-4" />
-                ) : null}
-              </Link>
-              {loc ? (
-                <div className="text-muted-foreground mt-1 flex items-center gap-1 text-sm">
-                  <MapPin className="size-3.5" />
-                  {loc}
-                </div>
-              ) : null}
-            </div>
-          </div>
+          <div
+            aria-hidden
+            className="from-background via-background/85 lg:via-background/75 absolute inset-0 -z-10 bg-gradient-to-t to-black/20 lg:bg-gradient-to-r lg:to-black/10"
+          />
+          <div
+            aria-hidden
+            className="from-background absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t to-transparent"
+          />
 
-          {/* The pay, under the title on phones (the sidebar holds it on a
-              wide screen). */}
-          <p
-            className={`mt-5 lg:hidden ${
-              salary
-                ? "text-foreground text-2xl font-extrabold tracking-tight tabular-nums"
-                : "text-muted-foreground font-semibold"
+          <div
+            className={`grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.45fr_1fr] lg:items-end lg:p-14 ${
+              photo ? "pt-44 sm:pt-56 lg:pt-48" : "pt-10 sm:pt-14"
             }`}
           >
-            {salary ? keepFiguresTogether(salary) : t("negotiable")}
-          </p>
+            <div className="flex min-w-0 flex-col justify-end">
+              <span className="text-foreground/85 inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-sm font-medium backdrop-blur">
+                <span className="relative flex size-2 shrink-0">
+                  <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+                  <span className="bg-primary relative inline-flex size-2 rounded-full" />
+                </span>
+                <span className="truncate">
+                  {job.categoryName ?? t("heroOpen")}
+                </span>
+              </span>
 
-          {/* How far from home, and the route there — client-side, since the
-              home point lives in the browser. */}
-          <InterestView jobId={id} category={job.categoryName} />
-          {job.lat != null && job.lng != null ? (
-            <div className="mt-4">
-              <CommuteStrip lat={job.lat} lng={job.lng} />
-            </div>
-          ) : null}
+              <h1 className="text-foreground mt-6 text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.98] font-light tracking-[-0.05em] text-balance break-words">
+                {job.title}
+              </h1>
 
-          {glance.length ? (
-            <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {glance.map((g) => (
-                <div key={g.label} className="bg-muted rounded-2xl px-4 py-3">
-                  <dt className="text-muted-foreground text-xs">{g.label}</dt>
-                  <dd className="text-foreground mt-0.5 font-semibold">
-                    {g.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {flags.length ? (
-            <ul className="text-foreground mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-              {flags.map((f) => (
-                <li key={f} className="inline-flex items-center gap-1.5">
-                  <Check className="size-4 shrink-0" aria-hidden />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <Section title={t("aboutRole")} body={job.description} />
-          <Section title={t("responsibilities")} body={job.responsibilities} />
-          <Section title={t("requirements")} body={job.requirements} />
-          <Section title={t("benefits")} body={job.benefits} />
-
-          {job.skills.length > 0 ? (
-            <section className="mt-6">
-              <h2 className="text-foreground mb-2 text-lg font-semibold">
-                {t("skills")}
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {job.skills.map((s) => (
-                  <span
-                    key={s}
-                    className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-sm"
-                  >
-                    {s}
+              <div className="mt-5 flex min-w-0 items-center gap-3">
+                {job.companyLogoUrl ? (
+                  <Image
+                    src={job.companyLogoUrl}
+                    alt=""
+                    width={48}
+                    height={48}
+                    priority
+                    sizes="48px"
+                    className="size-12 shrink-0 rounded-2xl object-cover"
+                  />
+                ) : (
+                  <span className="text-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-black/40 text-lg font-semibold backdrop-blur">
+                    {job.companyName.charAt(0).toUpperCase()}
                   </span>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {facts.length > 0 ? (
-            <section className="mt-6">
-              <h2 className="text-foreground mb-2 text-lg font-semibold">
-                {t("conditions")}
-              </h2>
-              <dl className="bg-muted divide-border divide-y rounded-2xl">
-                {facts.map((f) => (
-                  <div
-                    key={f.label}
-                    className="flex items-start justify-between gap-4 px-4 py-3"
+                )}
+                <div className="min-w-0">
+                  <Link
+                    href={`/companies/${job.companyId}`}
+                    className="text-foreground hover:text-primary-ink inline-flex max-w-full items-center gap-1.5 font-semibold"
                   >
-                    <dt className="text-muted-foreground text-sm">{f.label}</dt>
-                    <dd className="text-foreground text-right text-sm font-medium">
-                      {f.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-
-          {/* About the company — the job header only names the company; this
-              gives the seeker its story + a path to its other openings, so
-              they can judge the employer before applying. */}
-          {company && (company.about || company.industry || company.size) ? (
-            <section className="mt-8">
-              <h2 className="text-foreground mb-2 text-lg font-semibold">
-                {t("aboutCompany")}
-              </h2>
-              <div className="bg-muted rounded-3xl p-5">
-                <div className="flex items-center gap-3">
-                  {company.logoUrl ? (
-                    <Image
-                      src={company.logoUrl}
-                      alt={company.name}
-                      width={48}
-                      height={48}
-                      sizes="48px"
-                      className="size-12 shrink-0 rounded-lg object-cover"
-                    />
-                  ) : (
-                    <div className="bg-card text-foreground flex size-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
-                      {company.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <Link
-                      href={`/companies/${company.id}`}
-                      className="text-foreground hover:text-primary-ink flex items-center gap-1 font-semibold"
-                    >
-                      {company.name}
-                      {company.isVerified ? (
-                        <BadgeCheck className="text-primary-ink size-4" />
-                      ) : null}
-                    </Link>
-                    {[company.industry, company.size, company.headquarters]
-                      .filter(Boolean)
-                      .join(" · ") ? (
-                      <p className="text-muted-foreground text-xs">
-                        {[company.industry, company.size, company.headquarters]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
+                    <span className="truncate">{job.companyName}</span>
+                    {job.companyVerified ? (
+                      <BadgeCheck className="text-primary-ink size-4 shrink-0" />
                     ) : null}
-                  </div>
+                  </Link>
+                  {loc ? (
+                    <p className="text-foreground/65 flex items-center gap-1 text-sm">
+                      <MapPin className="size-3.5 shrink-0" />
+                      <span className="truncate">{loc}</span>
+                    </p>
+                  ) : null}
                 </div>
-                {company.about ? (
-                  <p className="text-muted-foreground mt-3 line-clamp-4 text-sm leading-relaxed">
-                    {company.about}
-                  </p>
-                ) : null}
-                <Link
-                  href={`/companies/${company.id}`}
-                  className="text-primary-ink mt-3 inline-flex text-sm font-semibold hover:underline"
-                >
-                  {t("viewCompany")}
-                </Link>
               </div>
-            </section>
-          ) : null}
-        </div>
 
-        {/* Sidebar */}
-        <aside className="lg:col-span-1">
-          <div className="bg-card sticky top-24 rounded-[2rem] p-6">
-            {/* Pay and apply: phones have both already, in the header and
-                the bar pinned above the tab bar. */}
-            <div className="hidden lg:block">
-              <p className="text-muted-foreground text-sm">{t("salary")}</p>
-              <p className="text-foreground mt-1 text-2xl font-bold tracking-tight tabular-nums">
+              {glance.length + flags.length > 0 ? (
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {glance.map((g) => (
+                    <li
+                      key={g.label}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 text-sm backdrop-blur"
+                    >
+                      <span className="text-foreground/55">{g.label}</span>
+                      <span className="text-foreground font-medium">
+                        {g.value}
+                      </span>
+                    </li>
+                  ))}
+                  {flags.map((f) => (
+                    <li
+                      key={f}
+                      className="text-foreground inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 text-sm font-medium backdrop-blur"
+                    >
+                      <Check className="text-primary-ink size-4" aria-hidden />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {/* Phones: the pay as the big light figure the home page uses
+                  for its stats (the glass card holds it on a wide screen). */}
+              <div className="mt-8 lg:hidden">
+                <p className="text-foreground/60 text-sm">{t("salary")}</p>
+                <p
+                  className={
+                    salary
+                      ? "text-foreground mt-1 text-[clamp(1.75rem,8vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums"
+                      : "text-foreground mt-1 text-2xl font-light"
+                  }
+                >
+                  {salary ? keepFiguresTogether(salary) : t("negotiable")}
+                </p>
+              </div>
+            </div>
+
+            {/* Wide screens: pay and actions in a glass card over the photo. */}
+            <div className="hidden min-w-0 rounded-[1.75rem] border border-white/10 bg-black/45 p-6 backdrop-blur-xl lg:block">
+              <p className="text-foreground/60 text-sm">{t("salary")}</p>
+              <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums">
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
               <ApplyCta
                 jobId={id}
                 needsForm={needsForm}
-                className="mt-4 mb-2 h-12 w-full text-base"
+                className="mt-5 mb-2 h-12 w-full text-base"
                 category={job.categoryName}
               />
-            </div>
-            <BookmarkButton
-              jobId={id}
-              initial={false}
-              category={job.categoryName}
-              className="w-full justify-center"
-            />
-            {job.contactPhone ? (
-              <PhoneLink
-                phone={job.contactPhone}
-                jobId={job.id}
-                companyId={job.companyId}
+              <BookmarkButton
+                jobId={id}
+                initial={false}
+                category={job.categoryName}
+                className="w-full justify-center"
               />
+              {job.contactPhone ? (
+                <PhoneLink
+                  phone={job.contactPhone}
+                  jobId={job.id}
+                  companyId={job.companyId}
+                />
+              ) : null}
+              <dl className="mt-5 flex gap-8 border-t border-white/10 pt-4">
+                {job.postedAt ? (
+                  <div className="flex flex-col-reverse">
+                    <dt className="text-foreground/55 mt-0.5 text-xs">
+                      {t("postedOn")}
+                    </dt>
+                    <dd className="text-foreground text-lg font-light tabular-nums">
+                      {formatDate(job.postedAt)}
+                    </dd>
+                  </div>
+                ) : null}
+                {job.applicantsCount > 0 ? (
+                  <div className="flex flex-col-reverse">
+                    <dt className="text-foreground/55 mt-0.5 text-xs">
+                      {t("applicantsStat")}
+                    </dt>
+                    <dd className="text-foreground text-lg font-light tabular-nums">
+                      {job.applicantsCount}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Container className="px-2 pt-2 pb-24 sm:px-4 sm:pt-3 lg:px-4 lg:pb-3">
+        <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
+          {/* The posting itself — one panel, numbered blocks in light type. */}
+          <div className="bg-card min-w-0 rounded-[2rem] p-6 sm:p-10 lg:col-span-2 lg:p-12">
+            {job.lat != null && job.lng != null ? (
+              <div className="mb-8">
+                <CommuteStrip lat={job.lat} lng={job.lng} />
+              </div>
             ) : null}
-            {job.postedAt ? (
-              <p className="text-muted-foreground mt-3 text-center text-xs">
-                {t("postedOn")} {formatDate(job.postedAt)}
+
+            {sections.map((sec) => (
+              <section key={sec.index} className="mt-10 first:mt-0">
+                <BlockHeading index={sec.index} title={sec.title} />
+                <RichText text={sec.body} />
+              </section>
+            ))}
+
+            {job.skills.length > 0 ? (
+              <section className="mt-10 first:mt-0">
+                <BlockHeading index={skillsIndex} title={t("skills")} />
+                <div className="flex flex-wrap gap-2">
+                  {job.skills.map((s) => (
+                    <span
+                      key={s}
+                      className="bg-muted text-foreground rounded-full px-4 py-1.5 text-sm"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {facts.length > 0 ? (
+              <section className="mt-10 first:mt-0">
+                <BlockHeading index={factsIndex} title={t("conditions")} />
+                <dl className="bg-muted divide-border divide-y rounded-3xl">
+                  {facts.map((f) => (
+                    <div
+                      key={f.label}
+                      className="flex items-start justify-between gap-4 px-5 py-4"
+                    >
+                      <dt className="text-muted-foreground text-sm">
+                        {f.label}
+                      </dt>
+                      <dd className="text-foreground text-right text-sm font-medium">
+                        {f.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+
+            {/* Wide screens: after a long posting the hero's button is a
+                long way up — close on the same action. Phones have the bar
+                pinned above the tab bar. */}
+            <div className="bg-muted mt-12 hidden items-center justify-between gap-6 rounded-3xl p-6 lg:flex">
+              <div className="min-w-0">
+                <p className="text-foreground text-2xl font-light tracking-[-0.03em]">
+                  {t("closerTitle")}
+                </p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {salary ? keepFiguresTogether(salary) : t("negotiable")}
+                </p>
+              </div>
+              <div className="w-56 shrink-0">
+                <ApplyCta
+                  jobId={id}
+                  needsForm={needsForm}
+                  className="h-12 w-full text-base"
+                  category={job.categoryName}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Who is hiring, and the quieter tools. */}
+          <aside className="flex min-w-0 flex-col gap-2 sm:gap-3 lg:col-span-1">
+            <div className="bg-card rounded-[2rem] p-6 lg:sticky lg:top-24">
+              <p className="text-muted-foreground text-sm">
+                {t("aboutCompany")}
               </p>
-            ) : null}
-          </div>
+              <div className="mt-4 flex items-center gap-3">
+                {company?.logoUrl ? (
+                  <Image
+                    src={company.logoUrl}
+                    alt=""
+                    width={56}
+                    height={56}
+                    sizes="56px"
+                    className="size-14 shrink-0 rounded-2xl object-cover"
+                  />
+                ) : (
+                  <span className="bg-muted text-foreground flex size-14 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold">
+                    {job.companyName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-foreground flex items-center gap-1 text-xl leading-tight font-light tracking-[-0.03em]">
+                    <span className="truncate">{job.companyName}</span>
+                    {job.companyVerified ? (
+                      <BadgeCheck className="text-primary-ink size-4 shrink-0" />
+                    ) : null}
+                  </p>
+                  {companyMeta ? (
+                    <p className="text-muted-foreground truncate text-xs">
+                      {companyMeta}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              {company?.about ? (
+                <p className="text-muted-foreground mt-4 line-clamp-5 text-sm leading-relaxed">
+                  {company.about}
+                </p>
+              ) : null}
+              <Link
+                href={`/companies/${job.companyId}`}
+                className="bg-muted text-foreground hover:bg-primary hover:text-primary-foreground mt-5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors"
+              >
+                {t("viewCompany")}
+                <ArrowUpRight className="size-4" />
+              </Link>
+              {/* Phones: saving and the phone number live here — the hero
+                  keeps only the pay, and the bar below holds "apply". */}
+              <div className="mt-3 lg:hidden">
+                <BookmarkButton
+                  jobId={id}
+                  initial={false}
+                  category={job.categoryName}
+                  className="w-full justify-center"
+                />
+                {job.contactPhone ? (
+                  <PhoneLink
+                    phone={job.contactPhone}
+                    jobId={job.id}
+                    companyId={job.companyId}
+                  />
+                ) : null}
+                {job.postedAt ? (
+                  <p className="text-muted-foreground mt-3 text-center text-xs">
+                    {t("postedOn")} {formatDate(job.postedAt)}
+                  </p>
+                ) : null}
+              </div>
+            </div>
 
-          {/* Ready-made Instagram Story/Post images + link: an employer tool,
-              so a company can advertise a vacancy without paying a designer.
-              Guests and job seekers have no use for it. */}
-          <EmployerOnly>
-            <ShareCreative
-              basePath={`/${locale}/jobs/${id}`}
-              shareUrl={`${siteUrl()}/${locale}/jobs/${id}`}
-              title={job.title}
+            {/* Ready-made Instagram Story/Post images + link: an employer
+                tool, so a company can advertise a vacancy without paying a
+                designer. Guests and job seekers have no use for it. */}
+            <EmployerOnly>
+              <ShareCreative
+                basePath={`/${locale}/jobs/${id}`}
+                shareUrl={`${siteUrl()}/${locale}/jobs/${id}`}
+                title={job.title}
+              />
+            </EmployerOnly>
+
+            <div className="flex justify-center py-2">
+              <ReportButton targetType="job" targetId={id} />
+            </div>
+          </aside>
+        </div>
+
+        {/* Phones: salary + apply pinned above the tab bar. On a long posting
+            the button sat below the whole description, so the one action the
+            page exists for was a long scroll away. */}
+        <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="text-muted-foreground text-xs">{t("salary")}</p>
+            {/* Two lines at most, broken between the ends of a range:
+                "6 000 000 - 8 0…" hid the number the bar is there to show. */}
+            <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
+              {salary ? keepFiguresTogether(salary) : t("negotiable")}
+            </p>
+          </div>
+          {/* The button renders full-width by default; boxed here so the
+              salary keeps its half of the bar. */}
+          <div className="shrink-0">
+            <ApplyCta
+              jobId={id}
+              needsForm={needsForm}
+              className="h-11 px-5"
+              category={job.categoryName}
             />
-          </EmployerOnly>
-
-          <div className="mt-4 flex justify-center">
-            <ReportButton targetType="job" targetId={id} />
           </div>
-        </aside>
-      </div>
-
-      {/* Phones: salary + apply pinned above the tab bar. On a long posting
-          the sidebar's button sat below the whole description, so the one
-          action the page exists for was a long scroll away. */}
-      <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
-        <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-xs">{t("salary")}</p>
-          {/* Two lines at most, broken between the ends of a range:
-              "6 000 000 - 8 0…" hid the number the bar is there to show. */}
-          <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
-            {salary ? keepFiguresTogether(salary) : t("negotiable")}
-          </p>
         </div>
-        {/* The button renders full-width by default; boxed here so the
-            salary keeps its half of the bar. */}
-        <div className="shrink-0">
-          <ApplyCta
-            jobId={id}
-            needsForm={needsForm}
-            className="h-11 px-5"
-            category={job.categoryName}
-          />
-        </div>
-      </div>
-    </Container>
+      </Container>
+    </>
   );
 }

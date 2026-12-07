@@ -18,8 +18,11 @@ export function YollaLogo({
       <svg
         viewBox="0 0 44 48"
         className="size-7 shrink-0"
-        role="img"
-        aria-label="Yollla"
+        // With the wordmark beside it the mark is decoration: the visible
+        // "yollla" names the link, so the name matches what is on screen.
+        {...(withWordmark
+          ? { "aria-hidden": true }
+          : { role: "img", "aria-label": "Yollla" })}
       >
         <path
           className="fill-[#0a0a0a] dark:fill-[#c7fb00]"

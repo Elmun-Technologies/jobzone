@@ -9,6 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import {
   inviteParts,
   isJobClosed,
+  newApplicantBody,
   notificationHref,
   notificationStatus,
   notificationTitleKey,
@@ -67,17 +68,20 @@ export function NotificationListener({ userId }: { userId: string }) {
           const status = notificationStatus(kind, data);
           const closed = isJobClosed(data);
           const invite = inviteParts(kind, data);
+          const applicant = newApplicantBody(kind, data);
           toast({
             title: titleKey ? t(titleKey) : String(row.title ?? t("title")),
             description: closed
               ? t("bodyJobClosed", { title: String(row.body ?? "") })
               : invite
                 ? t("bodyJobInvite", invite)
-                : status
-                  ? t("bodyApplicationUpdate", { status: ts(status) })
-                  : typeof row.body === "string"
-                    ? row.body
-                    : null,
+                : applicant
+                  ? t(applicant.key, applicant.values)
+                  : status
+                    ? t("bodyApplicationUpdate", { status: ts(status) })
+                    : typeof row.body === "string"
+                      ? row.body
+                      : null,
             href: path ? `/${locale}${path}` : null,
             actionLabel: t("toastAction"),
           });

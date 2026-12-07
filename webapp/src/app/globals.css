@@ -50,7 +50,9 @@
      volt-on-ink already clears ~14.6:1, so this equals --primary there. */
   --primary-ink: #4a5c00;
 
-  --destructive: #ef4444;
+  /* 4.9:1 on the page, 5.7:1 under white text — #ef4444 was 3.2:1, too
+     faint for the form errors it carries. */
+  --destructive: #c81e1e;
   --destructive-foreground: #ffffff;
 
   /* Admin charts: single-series monochrome (ink on light, volt on dark) —
@@ -259,6 +261,18 @@ body {
 }
 .leaflet-container a.leaflet-popup-close-button:hover {
   color: var(--foreground);
+}
+
+/* The tile credit: Leaflet's default (light blue on a translucent grey over
+   the tiles) misses 4.5:1. A solid themed chip keeps it legible on both.
+   One class deeper than leaflet.css, which loads after this file. */
+.leaflet-container .leaflet-bottom .leaflet-control-attribution {
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.leaflet-container .leaflet-bottom .leaflet-control-attribution a {
+  color: var(--foreground);
+  text-decoration: underline;
 }
 
 /* Map job pins (Leaflet divIcons + Yandex template layouts): a gentle lift on

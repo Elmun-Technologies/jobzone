@@ -31,7 +31,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-3">
       <div className="border-border/70 bg-card/90 mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 rounded-full border pr-2 pl-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur sm:h-16 sm:gap-4 sm:pr-3 sm:pl-6">
-        <Link href="/" aria-label="Yollla" className="shrink-0">
+        <Link href="/" className="shrink-0">
           <YollaLogo />
         </Link>
 

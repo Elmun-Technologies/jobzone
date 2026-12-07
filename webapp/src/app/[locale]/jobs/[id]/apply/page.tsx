@@ -51,7 +51,7 @@ export default async function ApplyPage({
 
   const tj = await getTranslations("jobs");
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null);
+  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null, locale);
   const location = locationText(job);
   const schedule = schedulePatternLabel(job.schedulePattern);
   const chips = [
@@ -64,7 +64,9 @@ export default async function ApplyPage({
   return (
     <Container className="max-w-2xl py-8">
       <p className="text-muted-foreground text-sm">{t("applyTo")}</p>
-      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{job.title}</h1>
+      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+        {job.title}
+      </h1>
       <p className="text-muted-foreground">{job.companyName}</p>
 
       {/* Job at a glance — so the apply page carries the offer, not a bare form. */}

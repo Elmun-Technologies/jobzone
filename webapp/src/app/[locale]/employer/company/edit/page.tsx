@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompanyForm } from "@/components/employer/company-form";
+import { CompanyLogoUpload } from "@/components/employer/company-logo-upload";
 import { Container } from "@/components/ui/container";
 import { updateCompany } from "@/lib/actions/employer";
 import { getMyCompany } from "@/lib/data/employer";
@@ -42,6 +43,11 @@ export default async function EditCompanyPage({
       <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("editCompany")}
       </h1>
+      <CompanyLogoUpload
+        companyId={company.id}
+        name={company.name}
+        current={company.logoUrl || null}
+      />
       <CompanyForm
         action={updateCompany}
         submitLabel={t("saveChanges")}

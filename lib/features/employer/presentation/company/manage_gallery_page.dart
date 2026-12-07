@@ -1,13 +1,14 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/utils/validators.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../companies/domain/company.dart';
 import '../../data/company_admin_repository.dart';
+import 'widgets/company_logo_picker.dart';
 
 /// Manage the company gallery: a grid of images with add / remove.
 class ManageGalleryPage extends ConsumerWidget {
@@ -158,20 +159,14 @@ class _GalleryTile extends StatelessWidget {
           Positioned(
             top: AppSpacing.xs,
             right: AppSpacing.xs,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.black54,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: Colors.white,
-                ),
+            child: IconButton(
+              tooltip: context.l10n.remove,
+              onPressed: onRemove,
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                foregroundColor: Colors.white,
               ),
+              icon: const Icon(Icons.close_rounded, size: 20),
             ),
           ),
         ],
@@ -188,28 +183,29 @@ class _AddGallerySheet extends ConsumerStatefulWidget {
 }
 
 class _AddGallerySheetState extends ConsumerState<_AddGallerySheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _url = TextEditingController();
   final _caption = TextEditingController();
+  Uint8List? _photo;
   bool _saving = false;
 
   @override
   void dispose() {
-    _url.dispose();
     _caption.dispose();
     super.dispose();
   }
 
+  Future<void> _pick() async {
+    final bytes = await pickCompanyPhoto(context, maxWidth: 1600);
+    if (bytes != null && mounted) setState(() => _photo = bytes);
+  }
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final photo = _photo;
+    if (photo == null) return _pick();
     setState(() => _saving = true);
     try {
       await ref
           .read(companyAdminRepositoryProvider)
-          .addGalleryItem(
-            mediaUrl: _url.text.trim(),
-            caption: _caption.text.trim(),
-          );
+          .addGalleryPhoto(bytes: photo, caption: _caption.text.trim());
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       // Without this, a failed write left the button spinning forever.
@@ -222,6 +218,8 @@ class _AddGallerySheetState extends ConsumerState<_AddGallerySheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final colors = context.colors;
+    final photo = _photo;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -229,31 +227,76 @@ class _AddGallerySheetState extends ConsumerState<_AddGallerySheet> {
         AppSpacing.lg,
         MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
       ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l.addPhotoCta,
-              style: context.text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.addPhotoCta,
+            style: context.text.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            button: true,
+            label: photo == null ? l.galleryPickPhoto : l.galleryChangePhoto,
+            child: InkWell(
+              onTap: _saving ? null : _pick,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: AspectRatio(
+                aspectRatio: 16 / 10,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: photo != null
+                      ? Image.memory(photo, fit: BoxFit.cover)
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceVariant,
+                            border: Border.all(color: colors.border),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.add_a_photo_outlined,
+                                size: 36,
+                                color: colors.textSecondary,
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.lg,
+                                ),
+                                child: Text(
+                                  l.galleryPickHint,
+                                  textAlign: TextAlign.center,
+                                  style: context.text.bodySmall?.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            JzTextField(
-              label: l.imageUrlLabel,
-              controller: _url,
-              keyboardType: TextInputType.url,
-              validator: (v) => Validators.isNotBlank(v) ? null : l.valRequired,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            JzTextField(label: l.captionLabel, controller: _caption),
-            const SizedBox(height: AppSpacing.lg),
-            JzPrimaryButton(label: l.add, loading: _saving, onPressed: _save),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          JzTextField(
+            label: l.captionLabel,
+            controller: _caption,
+            inputFormatters: [LengthLimitingTextInputFormatter(120)],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          JzPrimaryButton(
+            label: photo == null ? l.galleryPickPhoto : l.add,
+            loading: _saving,
+            onPressed: _save,
+          ),
+        ],
       ),
     );
   }

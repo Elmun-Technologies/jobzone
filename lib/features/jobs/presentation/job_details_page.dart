@@ -182,6 +182,9 @@ class _Header extends ConsumerWidget {
             children: [
               JzCircleButton(
                 icon: Icons.arrow_back_rounded,
+                semanticLabel: MaterialLocalizations.of(
+                  context,
+                ).backButtonTooltip,
                 onTap: () => Navigator.of(context).maybePop(),
               ),
               const Spacer(),
@@ -189,6 +192,7 @@ class _Header extends ConsumerWidget {
                 icon: bookmarked
                     ? Icons.bookmark_rounded
                     : Icons.bookmark_border_rounded,
+                semanticLabel: bookmarked ? l.removeBookmark : l.addBookmark,
                 onTap: () async {
                   final ok = await ref
                       .read(bookmarksControllerProvider.notifier)
@@ -201,6 +205,7 @@ class _Header extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               JzCircleButton(
                 icon: Icons.share_outlined,
+                semanticLabel: l.copyJobLink,
                 // Copy the job's public web URL to the clipboard. `share_plus`
                 // would open the OS share sheet but adds ~200KB to the AAB for
                 // one feature; the copy-and-toast pattern is the standard
@@ -219,6 +224,7 @@ class _Header extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               JzCircleButton(
                 icon: Icons.flag_outlined,
+                semanticLabel: l.reportTitle,
                 onTap: () => showReportContentDialog(
                   context,
                   targetType: 'job',

@@ -180,8 +180,10 @@ class JobTypeTabs extends ConsumerWidget {
     ];
     final list = ListView.separated(
       scrollDirection: Axis.horizontal,
+      // No vertical padding: each tab fills the bar's height, so the whole
+      // 48dp band is its tap target while the drawn pill stays slim.
       padding: floating
-          ? const EdgeInsets.all(4)
+          ? const EdgeInsets.symmetric(horizontal: 4)
           : const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       itemCount: tabs.length,
       separatorBuilder: (_, _) => SizedBox(width: floating ? 2 : AppSpacing.sm),
@@ -200,7 +202,7 @@ class JobTypeTabs extends ConsumerWidget {
     );
     if (!floating) {
       return SizedBox(
-        height: MediaQuery.textScalerOf(context).scale(40),
+        height: MediaQuery.textScalerOf(context).scale(40) + 8,
         child: list,
       );
     }
@@ -208,7 +210,7 @@ class JobTypeTabs extends ConsumerWidget {
     // ink), not a row of separate floating pills.
     final colors = context.colors;
     return Container(
-      height: MediaQuery.textScalerOf(context).scale(36) + 8,
+      height: MediaQuery.textScalerOf(context).scale(36) + 12,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.surface,
@@ -243,36 +245,53 @@ class _TypePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final fg = active ? colors.surface : colors.textPrimary;
+    // The drawn pill is inset from the bar; the band around it still takes
+    // the tap (and is what a screen reader reports), so the target is the
+    // full 48dp height.
     return Semantics(
       button: true,
       selected: active,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: active
-              ? colors.textPrimary
-              : floating
-              ? Colors.transparent
-              : colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: floating
-              ? null
-              : Border.all(color: active ? colors.textPrimary : colors.border),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Center(
-                child: Text(
-                  label,
-                  style: context.text.labelLarge?.copyWith(
-                    color: floating && !active ? colors.textSecondary : fg,
-                    fontWeight: FontWeight.w700,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: floating ? 6 : 4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: active
+                  ? colors.textPrimary
+                  : floating
+                  ? Colors.transparent
+                  : colors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: floating
+                  ? null
+                  : Border.all(
+                      color: active ? colors.textPrimary : colors.border,
+                    ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: context.text.labelLarge?.copyWith(
+                        color: floating && !active ? colors.textSecondary : fg,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -122,7 +122,7 @@ export function AnimatedSearchInput({
               className="border-border bg-card fixed z-[100] overflow-hidden rounded-2xl border py-1.5 shadow-xl"
             >
               {suggestions.map((s) => (
-                <li key={s}>
+                <li key={s} role="presentation">
                   <button
                     type="button"
                     role="option"

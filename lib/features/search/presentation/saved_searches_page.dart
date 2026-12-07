@@ -42,6 +42,7 @@ class SavedSearchesPage extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCreate(context),
+        tooltip: l.newSavedSearch,
         child: const Icon(Icons.add_rounded),
       ),
       body: SafeArea(

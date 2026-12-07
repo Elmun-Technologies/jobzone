@@ -8,6 +8,7 @@ import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../companies/domain/company.dart';
 import '../../data/company_admin_repository.dart';
+import 'widgets/company_logo_picker.dart';
 
 /// Edit the employer's company profile.
 class EditCompanyPage extends ConsumerStatefulWidget {
@@ -91,6 +92,10 @@ class _EditCompanyPageState extends ConsumerState<EditCompanyPage> {
                     AppSpacing.lg,
                   ),
                   children: [
+                    // Saved on its own the moment a photo is picked, so it
+                    // never waits on (or is lost with) the form below.
+                    CompanyLogoPicker(company: widget.company),
+                    const SizedBox(height: AppSpacing.xl),
                     JzTextField(
                       label: l.companyNameLabel,
                       controller: _name,

@@ -191,7 +191,7 @@ export default async function CategoryLandingPage({
                 {
                   label: t("factSalaryRange"),
                   value: range
-                    ? salaryRangeUzsText(range.low, range.high)
+                    ? salaryRangeUzsText(range.low, range.high, locale)
                     : t("factSalaryNa"),
                 },
                 {

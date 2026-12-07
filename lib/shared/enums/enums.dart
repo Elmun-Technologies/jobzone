@@ -104,6 +104,9 @@ enum SeekingStatus {
 
 enum NotificationType {
   applicationUpdate('application_update'),
+
+  /// An employer's "someone applied to your vacancy" (0102).
+  newApplicant('new_applicant'),
   message('message'),
   jobMatch('job_match'),
   review('review'),

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/features/notifications/domain/notification.dart';
 import 'package:jobzone/features/notifications/presentation/notification_display.dart';
 import 'package:jobzone/shared/enums/enums.dart';
@@ -100,6 +101,62 @@ void main() {
       );
       expect(
         notificationDestination(_n(NotificationType.jobMatch, {'job_id': ''})),
+        isNull,
+      );
+    });
+  });
+
+  // 0102: the job's owner hears about every new application.
+  group('newApplicant', () {
+    final data = {
+      'application_id': 'a1',
+      'job_id': 'j1',
+      'job_title': 'Omborchi',
+      'applicant_name': 'Aziz Karimov',
+    };
+
+    test('is parsed from the wire and its title is localized', () {
+      expect(
+        NotificationType.fromWire('new_applicant'),
+        NotificationType.newApplicant,
+      );
+      expect(
+        usesStoredTitle(NotificationType.newApplicant, 'Yangi ariza'),
+        isFalse,
+      );
+    });
+
+    test('opens the applicant, else the vacancy, else all applicants', () {
+      expect(
+        notificationDestination(_n(NotificationType.newApplicant, data)),
+        Routes.employerApplicant('a1'),
+      );
+      expect(
+        notificationDestination(
+          _n(NotificationType.newApplicant, {'job_id': 'j1'}),
+        ),
+        Routes.employerJobApplicants('j1'),
+      );
+      expect(
+        notificationDestination(_n(NotificationType.newApplicant, {})),
+        Routes.employerApplicants,
+      );
+    });
+
+    test('carries the parts to rebuild the sentence', () {
+      final parts = newApplicantParts(_n(NotificationType.newApplicant, data));
+      expect(parts?.name, 'Aziz Karimov');
+      expect(parts?.title, 'Omborchi');
+      final anonymous = newApplicantParts(
+        _n(NotificationType.newApplicant, {...data, 'applicant_name': null}),
+      );
+      expect(anonymous?.name, isNull);
+      expect(
+        newApplicantParts(_n(NotificationType.newApplicant, {'job_id': 'j1'})),
+        isNull,
+      );
+      expect(
+        newApplicantParts(_n(NotificationType.applicationUpdate, data)),
         isNull,
       );
     });

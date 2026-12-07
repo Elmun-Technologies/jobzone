@@ -35,7 +35,11 @@ export function HeaderNav() {
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:justify-between">
-      <nav className="hidden min-w-0 items-center gap-1 lg:flex">
+      {/* The wide-screen twin of the phone tab bar: the same name. */}
+      <nav
+        aria-label={t("tabBar")}
+        className="hidden min-w-0 items-center gap-1 lg:flex"
+      >
         {links.map((l) => {
           const active = isNavItemActive(pathname, l.href);
           return (

@@ -1,0 +1,52 @@
+name: Edge function tests
+
+# The edge functions only reach production through `supabase functions
+# deploy`, so this is where a broken signature check or secret gate shows up
+# first. Two runners:
+#   - supabase/tests/functions/*.test.ts on Node (type stripping; setup.mjs
+#     stands in for Deno.env and stubs remote imports): webhook and payment
+#     signatures, the secret gates, notification copy, channel routing.
+#   - the Deno tests that live next to a function (*_test.ts).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/tests/functions/**"
+      - ".github/workflows/edge-functions-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/tests/functions/**"
+      - ".github/workflows/edge-functions-tests.yml"
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash supabase/tests/functions/run.sh
+
+  deno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # The functions that guard a secret or move money. Supabase deploys
+      # without type-checking, so this is the only place a type error in
+      # them shows up.
+      - name: Type-check the webhook and payment functions
+        run: >-
+          deno check
+          supabase/functions/_shared/auth.ts
+          supabase/functions/send-sms-hook/index.ts
+          supabase/functions/click-merchant/index.ts
+          supabase/functions/payme-merchant/index.ts
+          supabase/functions/rahmat-merchant/index.ts
+          supabase/functions/rahmat-invoice/index.ts
+      - run: deno test supabase/functions/

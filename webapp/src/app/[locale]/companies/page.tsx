@@ -6,6 +6,7 @@ import { CompanyCard } from "@/components/companies/company-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { Link } from "@/i18n/navigation";
 import { getCompanies } from "@/lib/data/companies";
 import { localeAlternates } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -61,16 +62,35 @@ export default async function CompaniesPage({
         />
         <button
           type="submit"
+          aria-label={tj("search")}
           className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
-          <Search className="size-4 sm:hidden" />
+          <Search aria-hidden className="size-4 sm:hidden" />
           <span className="hidden sm:inline">{tj("search")}</span>
         </button>
       </form>
 
       <div className="mt-6">
         {companies.length === 0 ? (
-          <EmptyState icon={<Building2 />} title={t("none")} />
+          q ? (
+            <EmptyState icon={<Building2 />} title={t("none")} />
+          ) : (
+            // An empty directory at launch: companies appear here with their
+            // first vacancy, so the one useful step is to post it.
+            <EmptyState
+              icon={<Building2 />}
+              title={t("emptyTitle")}
+              description={t("emptyBody")}
+              action={
+                <Link
+                  href="/employer/jobs/new"
+                  className={cn(buttonVariants({ variant: "primary" }))}
+                >
+                  {t("emptyCta")}
+                </Link>
+              }
+            />
+          )
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {companies.map((c) => (

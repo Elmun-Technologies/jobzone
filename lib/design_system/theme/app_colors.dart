@@ -88,7 +88,9 @@ class JzColors extends ThemeExtension<JzColors> {
     surfaceVariant: Color(0xFF2A2A2E),
     border: Color(0xFF2E2E33),
     textPrimary: _paper,
-    textSecondary: Color(0xFF8E8E93),
+    // 4.98:1 on surfaceVariant, the lightest layer it sits on (#8E8E93 was
+    // 4.38:1 — under WCAG AA for the input prefixes and tab labels there).
+    textSecondary: Color(0xFF98989E),
     success: Color(0xFF4ADE80),
     warning: Color(0xFFFBBF24),
     danger: Color(0xFFF87171),

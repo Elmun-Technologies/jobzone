@@ -91,23 +91,25 @@ class ApplicantSortBar extends StatelessWidget {
             InkWell(
               onTap: onMap,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.map_outlined, size: 18, color: colors.primary),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      l.mapView,
-                      style: context.text.labelLarge?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+              child: JzTapTarget(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.map_outlined, size: 18, color: colors.primary),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        l.mapView,
+                        style: context.text.labelLarge?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

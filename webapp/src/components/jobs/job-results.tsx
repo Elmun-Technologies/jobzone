@@ -1,10 +1,11 @@
 "use client";
 
-import { SearchX } from "lucide-react";
+import { Sparkles, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/states";
 import { loadMoreJobs } from "@/lib/actions/jobs";
 import type { Job, JobQuery } from "@/lib/data/types";
@@ -24,6 +25,7 @@ export function JobResults({
   total,
   pageSize,
   view,
+  filtered,
 }: {
   initial: Job[];
   savedIds: string[];
@@ -31,6 +33,9 @@ export function JobResults({
   total: number;
   pageSize: number;
   view: "list" | "grid";
+  /** Whether any search or filter is set: zero results then mean "loosen the
+   * filters", not "there is nothing here yet". */
+  filtered: boolean;
 }) {
   const t = useTranslations("jobs");
   const tc = useTranslations("common");
@@ -49,6 +54,34 @@ export function JobResults({
       });
     });
   }
+
+  // Nothing at all yet (launch week, an empty market): say so plainly and
+  // offer what a visitor can already do, instead of blaming filters they
+  // never set.
+  if (jobs.length === 0 && !filtered)
+    return (
+      <EmptyState
+        icon={<Sparkles />}
+        title={t("marketEmptyTitle")}
+        description={t("marketEmptyBody")}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link
+              href="/resumes/new"
+              className={cn(buttonVariants({ variant: "primary" }))}
+            >
+              {t("marketEmptyResume")}
+            </Link>
+            <Link
+              href="/employer/jobs/new"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              {t("marketEmptyPost")}
+            </Link>
+          </div>
+        }
+      />
+    );
 
   if (jobs.length === 0)
     return (

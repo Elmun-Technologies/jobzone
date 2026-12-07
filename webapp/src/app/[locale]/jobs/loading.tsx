@@ -23,7 +23,7 @@ export default function Loading() {
             </div>
           </div>
         </aside>
-        <main className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="mb-4">
             <Skeleton className="h-7 w-40 sm:h-8" />
             <Skeleton className="mt-1.5 h-4 w-24" />
@@ -50,7 +50,7 @@ export default function Loading() {
               </li>
             ))}
           </ul>
-        </main>
+        </div>
       </div>
     </Container>
   );

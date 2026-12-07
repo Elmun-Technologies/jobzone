@@ -18,6 +18,11 @@ class SearchPage extends ConsumerStatefulWidget {
 }
 
 class _SearchPageState extends ConsumerState<SearchPage> {
+  static bool _unfiltered(WidgetRef ref) {
+    final f = ref.read(searchControllerProvider.notifier).filters;
+    return f.query.trim().isEmpty && f.activeCount == 0;
+  }
+
   late final TextEditingController _controller;
   Timer? _debounce;
   String _query = '';
@@ -67,6 +72,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 children: [
                   JzCircleButton(
                     icon: Icons.arrow_back_rounded,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -197,11 +205,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         onRetry: () => ref.read(searchControllerProvider.notifier).retry(),
       ),
       data: (jobs) => jobs.isEmpty
-          ? JzEmptyState(
-              icon: Icons.search_off_rounded,
-              title: l.noResultsTitle,
-              message: l.noResultsBody,
-            )
+          // With nothing typed and no filter set, zero means the market is
+          // empty (launch) — "change your filters" would blame the seeker.
+          ? (_unfiltered(ref)
+                ? JzEmptyState(
+                    icon: Icons.auto_awesome_rounded,
+                    title: l.launchEmptyTitle,
+                    message: l.launchEmptyBody,
+                  )
+                : JzEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: l.noResultsTitle,
+                    message: l.noResultsBody,
+                  ))
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,

@@ -63,6 +63,7 @@ class _SeeAllJobsPageState extends ConsumerState<SeeAllJobsPage> {
                 actions: [
                   JzCircleButton(
                     icon: Icons.search_rounded,
+                    semanticLabel: l.search,
                     onTap: () => context.push(Routes.search),
                   ),
                 ],

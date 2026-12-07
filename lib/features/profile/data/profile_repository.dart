@@ -21,7 +21,10 @@ String? _yearRange(Object? start, Object? end, bool current) {
   }
 
   final s = year(start);
-  final e = current ? 'Present' : year(end);
+  // An ongoing entry is an open range ("2021 –"): no English word baked into
+  // the data layer — screens that want "Present" add it in their locale.
+  if (current) return s == null ? null : '$s –';
+  final e = year(end);
   if (s == null && e == null) return null;
   return [s, e].where((x) => x != null).join(' – ');
 }
@@ -42,7 +45,8 @@ class ProfileRepository {
     final skills = await cv.skills();
     String? years(DateTime? s, DateTime? e, bool current) {
       final start = s?.year.toString();
-      final end = current ? 'Present' : e?.year.toString();
+      if (current) return start == null ? null : '$start –';
+      final end = e?.year.toString();
       if (start == null && end == null) return null;
       return [start, end].where((x) => x != null).join(' – ');
     }

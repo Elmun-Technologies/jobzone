@@ -472,15 +472,18 @@ class CvRepository {
     }
     final uid = _requireUid();
     final client = _ref.read(supabaseClientProvider);
-    final ids = <String>[];
-    for (final name in cleaned) {
-      final row = await client
-          .from('skills')
-          .upsert({'name': name}, onConflict: 'name')
-          .select('id')
-          .single();
-      ids.add(row['id'] as String);
-    }
+    // The catalog is shared and closed to direct writes: ensure_skills (0104)
+    // reuses an existing skill whatever its case and adds the missing ones.
+    final rows = cleaned.isEmpty
+        ? const <dynamic>[]
+        : await client.rpc(
+                'ensure_skills',
+                params: {'p_names': cleaned.toList()},
+              )
+              as List<dynamic>;
+    final ids = <String>[
+      for (final r in rows) (r as Map<String, dynamic>)['id'] as String,
+    ];
     if (ids.isEmpty) {
       await client.from('profile_skills').delete().eq('profile_id', uid);
       return;

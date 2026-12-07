@@ -133,7 +133,11 @@ export async function sendFcmToUser(
 
   // FCM v1 `data` must be a string→string map.
   const stringData: Record<string, string> = {};
-  for (const [k, v] of Object.entries(data)) stringData[k] = String(v);
+  // A missing value is left out rather than sent as the string "null".
+  for (const [k, v] of Object.entries(data)) {
+    if (v === null || v === undefined) continue;
+    stringData[k] = typeof v === "object" ? JSON.stringify(v) : String(v);
+  }
 
   const url =
     `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;

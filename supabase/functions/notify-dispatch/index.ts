@@ -41,6 +41,7 @@ import {
 const PUSH_COL: Record<string, string> = {
   message: "push_messages",
   application_update: "push_application",
+  new_applicant: "push_application",
   job_match: "push_job_match",
   review: "push_reviews",
 };
@@ -56,6 +57,8 @@ function emailKindFor(
       return "message";
     case "application_update":
       return "application_update";
+    case "new_applicant":
+      return "new_applicant";
     case "job_match":
       // Saved-search / followed-company alerts are owned by the digest mailer
       // in `saved-search-alerts` — one grouped email per run beats one email
@@ -77,6 +80,7 @@ function emailKindFor(
 const EMAIL_PREF_COL: Record<NotificationEmailKind, keyof Recipient["prefs"]> = {
   message: "email_messages",
   application_update: "email_application",
+  new_applicant: "email_application",
   invite: "email_job_match",
   review: "email_reviews",
   marketing: "email_marketing",
@@ -85,10 +89,16 @@ const EMAIL_PREF_COL: Record<NotificationEmailKind, keyof Recipient["prefs"]> = 
 const EMAIL_SCOPE: Record<NotificationEmailKind, string> = {
   message: "messages",
   application_update: "application",
+  new_applicant: "application",
   invite: "job_match",
   review: "reviews",
   marketing: "marketing",
 };
+
+/** Escapes the characters legacy Telegram Markdown treats as markup. */
+function tgEscape(v: string): string {
+  return v.replace(/([_*`\[])/g, "\\$1");
+}
 
 /** Absolute deep link for an email CTA — mirrors the web client's
  *  notificationHref(), which is what the in-app rows link to. */
@@ -113,6 +123,12 @@ function deepLink(
       : `${base}/account/messages`;
   }
   if (type === "application_update") return `${base}/account/applications`;
+  if (type === "new_applicant") {
+    const id = str("job_id");
+    return id
+      ? `${base}/employer/jobs/${encodeURIComponent(id)}/applicants`
+      : `${base}/employer`;
+  }
   return base;
 }
 
@@ -212,9 +228,12 @@ Deno.serve(async (req) => {
       .eq("profile_id", recipientId)
       .maybeSingle();
     if (link?.telegram_chat_id) {
+      // Names, job titles and chat text are user-written: a stray `_` or `*`
+      // would break Telegram's Markdown parse and the message would be
+      // refused outright, so the user parts are escaped.
       const message = text.body
-        ? `*${text.title}*\n${text.body}`
-        : `*${text.title}*`;
+        ? `*${tgEscape(text.title)}*\n${tgEscape(text.body)}`
+        : `*${tgEscape(text.title)}*`;
       const r = await fetch(
         `https://api.telegram.org/bot${botToken}/sendMessage`,
         {

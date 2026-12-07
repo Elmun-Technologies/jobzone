@@ -104,18 +104,20 @@ class WelcomePage extends StatelessWidget {
                           // Padded to a thumb-sized target.
                           behavior: HitTestBehavior.opaque,
                           onTap: () => context.push(Routes.signIn),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.md,
-                              horizontal: AppSpacing.sm,
-                            ),
-                            child: Text(
-                              l.signIn,
-                              style: context.text.bodyMedium?.copyWith(
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                                decoration: TextDecoration.underline,
-                                decorationColor: colors.textSecondary,
+                          child: JzTapTarget(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.md,
+                                horizontal: AppSpacing.sm,
+                              ),
+                              child: Text(
+                                l.signIn,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: colors.textSecondary,
+                                ),
                               ),
                             ),
                           ),

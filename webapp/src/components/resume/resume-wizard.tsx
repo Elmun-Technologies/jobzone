@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { SuggestInput } from "@/components/ui/suggest-input";
@@ -202,12 +202,17 @@ function YearSelect({
 }) {
   const maxYear = new Date().getFullYear() + futureYears;
   const years = Array.from({ length: 60 + futureYears }, (_, i) => maxYear - i);
+  const id = useId();
   return (
     <div className={className}>
-      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+      <label
+        htmlFor={id}
+        className="text-muted-foreground mb-1 block text-xs font-medium"
+      >
         {label}
       </label>
       <select
+        id={id}
         value={value ?? ""}
         onChange={(e) =>
           onChange(e.target.value ? Number(e.target.value) : null)
@@ -237,6 +242,8 @@ export function ResumeWizard({
 }) {
   const t = useTranslations("resume");
   const tc = useTranslations("common");
+  // Ties each visible label to its field (screen readers, click-to-focus).
+  const uid = useId();
   const router = useRouter();
   const locale = useLocale();
 
@@ -545,10 +552,14 @@ export function ResumeWizard({
         {step === 0 && (
           <div className="rise-in space-y-6">
             <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
+              <label
+                htmlFor={`${uid}-name`}
+                className="text-foreground mb-1.5 block text-sm font-semibold"
+              >
                 {t("fullName")}
               </label>
               <input
+                id={`${uid}-name`}
                 type="text"
                 value={draft.fullName}
                 onChange={(e) => set("fullName", e.target.value)}
@@ -560,13 +571,17 @@ export function ResumeWizard({
             </div>
 
             <div className="space-y-2">
-              <label className="text-foreground block text-sm font-semibold">
+              <label
+                htmlFor={`${uid}-pos-0`}
+                className="text-foreground block text-sm font-semibold"
+              >
                 {t("position")}
               </label>
               {draft.positions.map((pos, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <div className="flex-1">
                     <SuggestInput
+                      id={`${uid}-pos-${idx}`}
                       value={pos}
                       onValueChange={(v) => setPositionAt(idx, v)}
                       placeholder={t("positionHint")}
@@ -607,7 +622,10 @@ export function ResumeWizard({
 
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="text-foreground text-sm font-semibold">
+                <label
+                  htmlFor={`${uid}-summary`}
+                  className="text-foreground text-sm font-semibold"
+                >
                   {t("summaryLabel")}
                 </label>
                 <button
@@ -630,6 +648,7 @@ export function ResumeWizard({
                 </button>
               </div>
               <textarea
+                id={`${uid}-summary`}
                 value={draft.summary}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -654,10 +673,14 @@ export function ResumeWizard({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-foreground mb-1.5 block text-sm font-semibold">
+                <label
+                  htmlFor={`${uid}-region`}
+                  className="text-foreground mb-1.5 block text-sm font-semibold"
+                >
                   {t("region")}
                 </label>
                 <select
+                  id={`${uid}-region`}
                   value={draft.region || ""}
                   onChange={(e) => {
                     const nextRegion = e.target.value || null;
@@ -674,10 +697,14 @@ export function ResumeWizard({
                 </select>
               </div>
               <div>
-                <label className="text-foreground mb-1.5 block text-sm font-semibold">
+                <label
+                  htmlFor={`${uid}-district`}
+                  className="text-foreground mb-1.5 block text-sm font-semibold"
+                >
                   {t("district")}
                 </label>
                 <select
+                  id={`${uid}-district`}
                   value={draft.city || ""}
                   onChange={(e) => set("city", e.target.value || null)}
                   disabled={!draft.region}
@@ -698,16 +725,20 @@ export function ResumeWizard({
 
         {step === 1 && (
           <div className="rise-in space-y-8">
-            <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
+            <div role="group" aria-labelledby={`${uid}-explevel`}>
+              <p
+                id={`${uid}-explevel`}
+                className="text-foreground mb-1.5 block text-sm font-semibold"
+              >
                 {t("experience")}
-              </label>
+              </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {EXP_LEVELS.map((code) => (
                   <button
                     key={code}
                     type="button"
                     onClick={() => set("experienceLevel", code)}
+                    aria-pressed={draft.experienceLevel === code}
                     className={cn(
                       "rounded-xl border px-3 py-2 text-sm font-medium transition-all",
                       draft.experienceLevel === code
@@ -722,11 +753,15 @@ export function ResumeWizard({
             </div>
 
             <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
+              <label
+                htmlFor={`${uid}-salary`}
+                className="text-foreground mb-1.5 block text-sm font-semibold"
+              >
                 {t("expectedSalary")}
               </label>
               <div className="flex gap-2">
                 <input
+                  id={`${uid}-salary`}
                   type="number"
                   min={0}
                   inputMode="numeric"
@@ -736,6 +771,7 @@ export function ResumeWizard({
                   className={cn(inputClass, "flex-1")}
                 />
                 <select
+                  aria-label={t("currency")}
                   value={draft.currency === "USD" ? "USD" : "UZS"}
                   onChange={(e) =>
                     set("currency", e.target.value === "USD" ? "USD" : "UZS")
@@ -783,10 +819,14 @@ export function ResumeWizard({
                   </button>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-exp-title-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("jobPosition")}
                       </label>
                       <SuggestInput
+                        id={`${uid}-exp-title-${i}`}
                         value={exp.title}
                         onValueChange={(v) => setExp(i, "title", v)}
                         suggest={suggestProfessions}
@@ -794,10 +834,14 @@ export function ResumeWizard({
                       />
                     </div>
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-exp-company-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("company")}
                       </label>
                       <input
+                        id={`${uid}-exp-company-${i}`}
                         type="text"
                         value={exp.companyName}
                         onChange={(e) =>
@@ -881,10 +925,14 @@ export function ResumeWizard({
                   </button>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-edu-school-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("school")}
                       </label>
                       <input
+                        id={`${uid}-edu-school-${i}`}
                         type="text"
                         value={edu.institution}
                         onChange={(e) =>
@@ -894,10 +942,14 @@ export function ResumeWizard({
                       />
                     </div>
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-edu-degree-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("degree")}
                       </label>
                       <input
+                        id={`${uid}-edu-degree-${i}`}
                         type="text"
                         value={edu.degree}
                         onChange={(e) => setEdu(i, "degree", e.target.value)}
@@ -905,10 +957,14 @@ export function ResumeWizard({
                       />
                     </div>
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-edu-field-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("field")}
                       </label>
                       <input
+                        id={`${uid}-edu-field-${i}`}
                         type="text"
                         value={edu.field}
                         onChange={(e) => setEdu(i, "field", e.target.value)}
@@ -979,10 +1035,14 @@ export function ResumeWizard({
                   </button>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-cert-name-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("certName")}
                       </label>
                       <input
+                        id={`${uid}-cert-name-${i}`}
                         type="text"
                         value={cert.name}
                         onChange={(e) => setCert(i, "name", e.target.value)}
@@ -990,10 +1050,14 @@ export function ResumeWizard({
                       />
                     </div>
                     <div>
-                      <label className="text-muted-foreground mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor={`${uid}-cert-org-${i}`}
+                        className="text-muted-foreground mb-1 block text-xs font-medium"
+                      >
                         {t("issuer")}
                       </label>
                       <input
+                        id={`${uid}-cert-org-${i}`}
                         type="text"
                         value={cert.organization}
                         onChange={(e) =>
@@ -1035,6 +1099,7 @@ export function ResumeWizard({
                       {t(`lang.${code}`)}
                     </span>
                     <select
+                      aria-label={t(`lang.${code}`)}
                       value={draft.languages[code] ?? "none"}
                       onChange={(e) => setLang(code, e.target.value)}
                       className="bg-accent text-foreground rounded-lg border-none px-2 py-1 text-xs outline-none"
@@ -1056,6 +1121,7 @@ export function ResumeWizard({
                       {code}
                     </span>
                     <select
+                      aria-label={code}
                       value={draft.languages[code] ?? "none"}
                       onChange={(e) => setLang(code, e.target.value)}
                       className="bg-accent text-foreground rounded-lg border-none px-2 py-1 text-xs outline-none"
@@ -1072,6 +1138,7 @@ export function ResumeWizard({
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label={t("addLanguageHint")}
                   value={customLang}
                   onChange={(e) => setCustomLang(e.target.value)}
                   onKeyDown={(e) => {
@@ -1100,10 +1167,14 @@ export function ResumeWizard({
         {step === 3 && (
           <div className="rise-in space-y-6">
             <div>
-              <label className="text-foreground mb-1.5 block text-sm font-semibold">
+              <label
+                htmlFor={`${uid}-phone`}
+                className="text-foreground mb-1.5 block text-sm font-semibold"
+              >
                 {t("phone")}
               </label>
               <UzPhoneInput
+                id={`${uid}-phone`}
                 key={stashVersion}
                 value={draft.phone}
                 onChange={(v) => set("phone", v)}

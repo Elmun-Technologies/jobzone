@@ -18,7 +18,7 @@
 // the signature is the gate).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { crypto } from "jsr:@std/crypto";
+import { clickSignValid } from "./sign.ts";
 
 // Click SHOP-API error codes.
 const OK = 0;
@@ -63,19 +63,25 @@ Deno.serve(async (req) => {
   }
 
   // Verify the MD5 signature (Complete folds in merchant_prepare_id).
-  const base =
-    action === "1"
-      ? clickTransId + serviceId + secret + merchantTransId + merchantPrepareId + amount + action + signTime
-      : clickTransId + serviceId + secret + merchantTransId + amount + action + signTime;
-  const expectedSign = await md5Hex(base);
-  if (!timingSafeEqualStr(expectedSign, signString)) {
+  // (sign.ts — pure and unit-tested in supabase/tests/functions.)
+  const signed = clickSignValid(
+    {
+      clickTransId,
+      serviceId,
+      secret,
+      merchantTransId,
+      merchantPrepareId,
+      amount,
+      action,
+      signTime,
+    },
+    signString,
+  );
+  if (!signed) {
     return json({ ...echo, error: ERR.SIGN, error_note: "Sign check failed" });
   }
 
-  const supa = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supa = serviceClient();
 
   try {
     if (action === "0") return await prepare(supa, { clickTransId, merchantTransId, amount, echo });
@@ -179,7 +185,17 @@ async function complete(
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() below a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 type Echo = { click_trans_id: string; merchant_trans_id: string };
 
 const UUID_RE =
@@ -217,21 +233,6 @@ async function getTxn(supa: Supa, clickTransId: string) {
     .eq("provider_txn_id", clickTransId)
     .maybeSingle();
   return data as { id: string; order_id: string; amount_uzs: number; state: number } | null;
-}
-
-async function md5Hex(s: string): Promise<string> {
-  const buf = await crypto.subtle.digest("MD5", new TextEncoder().encode(s));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function timingSafeEqualStr(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ab.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
-  return diff === 0;
 }
 
 function json(body: unknown) {

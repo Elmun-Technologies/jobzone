@@ -1,0 +1,46 @@
+name: Database tests
+
+# Applies every migration in supabase/migrations/ to an empty Postgres, then
+# runs supabase/tests/db/*.test.sql (RLS, privilege guards, the feed contract,
+# the application pipeline). Migrations otherwise reach a database only through
+# `supabase db push`, so this is the one place a broken migration or a policy
+# regression shows up before go-live.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/seed.sql"
+      - "supabase/tests/db/**"
+      - ".github/workflows/db-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/seed.sql"
+      - "supabase/tests/db/**"
+      - ".github/workflows/db-tests.yml"
+
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: yolla_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the psql client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Migrations + tests
+        run: bash supabase/tests/db/run.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yolla_test

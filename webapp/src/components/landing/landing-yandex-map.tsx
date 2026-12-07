@@ -102,7 +102,7 @@ export function LandingYandexMap({
           const pm = new ymaps.Placemark(
             [pos.lat, pos.lng],
             {
-              pill: salaryPill(job) ?? negotiable,
+              pill: salaryPill(job, locale) ?? negotiable,
               jobId: job.id,
               pinClass: pinClass(tier),
             },
@@ -140,7 +140,7 @@ export function LandingYandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, lang, negotiable]);
+  }, [jobs, lang, locale, negotiable]);
 
   useEffect(() => {
     return () => {

@@ -293,7 +293,6 @@ class _MessageItem extends StatelessWidget {
 
     final Widget bubble = switch (message.type) {
       'image' => _ImageBubble(url: message.attachmentUrl, maxWidth: maxW),
-      'voice' || 'audio' => _VoiceBubble(mine: mine),
       _ => _TextBubble(text: message.content ?? '', mine: mine, maxWidth: maxW),
     };
 
@@ -414,69 +413,6 @@ class _ImageBubble extends StatelessWidget {
   }
 }
 
-class _VoiceBubble extends StatelessWidget {
-  const _VoiceBubble({required this.mine});
-  final bool mine;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final fg = mine ? colors.onPrimary : colors.textPrimary;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: mine ? colors.primary : colors.surface,
-        borderRadius: _bubbleRadius(mine),
-        border: mine ? null : Border.all(color: colors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.play_circle_fill_rounded, color: fg, size: 30),
-          const SizedBox(width: AppSpacing.sm),
-          ..._waveform(fg),
-          const SizedBox(width: AppSpacing.sm),
-          Text('0:13', style: context.text.labelSmall?.copyWith(color: fg)),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _waveform(Color color) {
-    const heights = <double>[
-      8,
-      16,
-      22,
-      12,
-      26,
-      18,
-      10,
-      20,
-      14,
-      24,
-      9,
-      17,
-      22,
-      12,
-    ];
-    return [
-      for (final h in heights)
-        Container(
-          width: 2.5,
-          height: h,
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-    ];
-  }
-}
-
 BorderRadius _bubbleRadius(bool mine) => BorderRadius.only(
   topLeft: const Radius.circular(AppRadius.lg),
   topRight: const Radius.circular(AppRadius.lg),
@@ -494,10 +430,9 @@ class _Composer extends StatelessWidget {
     final l = context.l10n;
     // Attach (image/file) and voice-note send aren't wired yet — the
     // "+" and mic buttons used to show a "coming soon" toast, which is a
-    // dead-end. Both are hidden for launch. Received image / voice / audio
-    // messages still render (message bubbles handle those types), so an
-    // employer/seeker on another client can send media in — we just can't
-    // send them back until the composer gets its send-image + record paths.
+    // dead-end. Both are hidden for launch. A received image still renders.
+    // There is no voice bubble: `messages.type` has no voice/audio value
+    // (0004), and the old one drew a waveform with a made-up "0:13".
     return SafeArea(
       top: false,
       child: Padding(

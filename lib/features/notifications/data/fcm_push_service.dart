@@ -116,6 +116,15 @@ class FcmPushService implements PushService {
         return isEmployer
             ? Routes.employerApplicant(aid)
             : Routes.applicationStatus(aid);
+      case 'new_applicant':
+        // Straight to the person who applied; the vacancy's list if the
+        // payload is missing the application.
+        final aid = data['application_id'] as String?;
+        if (aid != null && aid.isNotEmpty) return Routes.employerApplicant(aid);
+        final jid = data['job_id'] as String?;
+        return jid != null && jid.isNotEmpty
+            ? Routes.employerJobApplicants(jid)
+            : Routes.employerApplicants;
       case 'job_match':
         final jid = data['job_id'] as String?;
         return jid != null && jid.isNotEmpty ? Routes.jobDetails(jid) : null;

@@ -712,7 +712,7 @@ class _HomeRadiusChip extends ConsumerWidget {
         : l.radiusWithin('$radiusKm');
     final on = hasHome && radiusKm != null;
     return Container(
-      height: MediaQuery.textScalerOf(context).scale(36) + 8,
+      height: MediaQuery.textScalerOf(context).scale(36) + 12,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         boxShadow: [

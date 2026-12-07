@@ -24,63 +24,20 @@
 // re-verify field names against the live docs before relying on this in
 // production, and adjust if Telegram's response shape differs.
 
-import { timingSafeEqual } from "../_shared/auth.ts";
+import { verifyStandardWebhook } from "../_shared/standard-webhooks.ts";
 
 interface HookPayload {
   user?: { phone?: string };
   sms?: { otp?: string };
 }
 
-function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
-  const bin = atob(b64);
-  const out = new Uint8Array(new ArrayBuffer(bin.length));
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
 /** Verifies the Standard-Webhooks HMAC signature Supabase attaches to the call. */
-async function verifySignature(req: Request, rawBody: string): Promise<boolean> {
-  const secret = Deno.env.get("SEND_SMS_HOOK_SECRET");
-  if (!secret) return false;
-
-  const id = req.headers.get("webhook-id");
-  const timestamp = req.headers.get("webhook-timestamp");
-  const sigHeader = req.headers.get("webhook-signature");
-  if (!id || !timestamp || !sigHeader) return false;
-
-  // Reject stale/future timestamps to close the replay window (Standard-Webhooks
-  // recommends a tolerance check; OTP messages are time-sensitive anyway).
-  const ts = Number.parseInt(timestamp, 10);
-  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) {
-    return false;
-  }
-
-  const secretB64 = secret.replace(/^v1,?\s*whsec_/, "");
-  const key = await crypto.subtle.importKey(
-    "raw",
-    base64ToBytes(secretB64),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
+function verifySignature(req: Request, rawBody: string): Promise<boolean> {
+  return verifyStandardWebhook(
+    req.headers,
+    rawBody,
+    Deno.env.get("SEND_SMS_HOOK_SECRET"),
   );
-  const signedContent = `${id}.${timestamp}.${rawBody}`;
-  const sigBytes = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(signedContent),
-  );
-  const expected = bytesToBase64(new Uint8Array(sigBytes));
-
-  // The header can carry multiple "v1,<base64>" entries space-separated.
-  return sigHeader
-    .split(" ")
-    .some((part) => timingSafeEqual(part.split(",")[1] ?? "", expected));
 }
 
 function hookError(httpCode: number, message: string) {

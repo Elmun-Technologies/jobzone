@@ -6,6 +6,7 @@ import {
   FileText,
   MessageCircle,
   Star,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,6 +22,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   job_match: Briefcase,
   message: MessageCircle,
   application_update: FileText,
+  new_applicant: UserPlus,
   review: Star,
   system: Bell,
 };

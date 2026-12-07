@@ -1,3 +1,5 @@
+import '../../../core/utils/money.dart';
+
 /// A purchasable promotion product (mirrors `promotion_products`).
 class PromotionProduct {
   const PromotionProduct({
@@ -69,13 +71,6 @@ class PromotionOrder {
   );
 }
 
-/// Formats a UZS amount as "15 000 so'm" (space-grouped thousands).
-String formatUzs(num amount) {
-  final s = amount.round().toString();
-  final buf = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(' ');
-    buf.write(s[i]);
-  }
-  return "${buf.toString()} so'm";
-}
+/// Formats a UZS amount as "15 000 so'm" / "15 000 сум" / "15 000 UZS"
+/// (space-grouped thousands, the som named in the in-app language).
+String formatUzs(num amount) => '${groupDigits(amount)} ${uzsLabel()}';

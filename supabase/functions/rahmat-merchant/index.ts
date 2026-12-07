@@ -33,7 +33,14 @@ import { corsHeaders, json } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/auth.ts";
 import { rahmatSign, type CallbackScheme } from "./sign.ts";
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient(url: string, serviceKey: string) {
+  return createClient(url, serviceKey);
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() on it a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -84,7 +91,7 @@ async function handleCallback(req: Request, env: Env): Promise<Response> {
     return json({ ok: false, error: "bad_signature" }, 401);
   }
 
-  const supa = createClient(env.supabaseUrl, env.supabaseServiceKey);
+  const supa = serviceClient(env.supabaseUrl, env.supabaseServiceKey);
   const order = await resolveOrder(supa, invoiceId);
   if ("error" in order) return json({ ok: false, error: order.error }, 400);
   if (Math.round(order.expectedUzs * 100) !== Number(amount)) {

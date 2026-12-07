@@ -172,17 +172,19 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                   // tall.
                   behavior: HitTestBehavior.opaque,
                   onTap: _forgotPassword,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                      horizontal: AppSpacing.xs,
-                    ),
-                    child: Text(
-                      l.forgotPassword,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
+                  child: JzTapTarget(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
+                        horizontal: AppSpacing.xs,
+                      ),
+                      child: Text(
+                        l.forgotPassword,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ),
@@ -218,13 +220,16 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => context.push(Routes.createAccount),
-                    child: Text(
-                      l.signUp,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
+                    child: JzTapTarget(
+                      child: Text(
+                        l.signUp,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ),

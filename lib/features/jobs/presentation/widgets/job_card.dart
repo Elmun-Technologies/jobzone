@@ -57,11 +57,15 @@ class JobCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(
-          name,
-          style: context.text.labelSmall?.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w700,
+        Flexible(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelSmall?.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -202,7 +206,6 @@ class JobCard extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.xs),
                       _IconToggle(
                         active: bookmarked,
                         activeIcon: Icons.bookmark_rounded,
@@ -239,7 +242,6 @@ class JobCard extends ConsumerWidget {
                           }
                         },
                       ),
-                      const SizedBox(width: AppSpacing.xs),
                       _IconToggle(
                         active: dismissed,
                         activeIcon: Icons.archive_rounded,
@@ -536,7 +538,7 @@ class _RenderDotWrap extends RenderWrap {
   }
 }
 
-/// A small, animated toggle icon (bookmark / archive) with a comfortable tap
+/// A small, animated toggle icon (bookmark / archive) on a 48×48 tap
 /// target. The icon pops with a scale when its state flips.
 class _IconToggle extends StatelessWidget {
   const _IconToggle({
@@ -565,19 +567,23 @@ class _IconToggle extends StatelessWidget {
       label: semanticLabel,
       child: InkResponse(
         onTap: onTap,
-        radius: 22,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            switchInCurve: Curves.easeOutBack,
-            transitionBuilder: (child, anim) =>
-                ScaleTransition(scale: anim, child: child),
-            child: Icon(
-              active ? activeIcon : inactiveIcon,
-              key: ValueKey(active),
-              size: size,
-              color: active ? activeColor : colors.textSecondary,
+        radius: 24,
+        // 48×48 whatever the icon size: the platforms' minimum target, and
+        // the two toggles sit edge to edge so their bands don't overlap.
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              switchInCurve: Curves.easeOutBack,
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
+              child: Icon(
+                active ? activeIcon : inactiveIcon,
+                key: ValueKey(active),
+                size: size,
+                color: active ? activeColor : colors.textSecondary,
+              ),
             ),
           ),
         ),

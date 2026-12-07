@@ -7,12 +7,18 @@
  */
 
 export type NotificationKind =
-  "job_match" | "message" | "application_update" | "review" | "system";
+  | "job_match"
+  | "message"
+  | "application_update"
+  | "new_applicant"
+  | "review"
+  | "system";
 
 const KINDS: readonly NotificationKind[] = [
   "job_match",
   "message",
   "application_update",
+  "new_applicant",
   "review",
   "system",
 ];
@@ -54,6 +60,9 @@ export function notificationTitleKey(
       return isJobClosed(data) ? "typeJobClosed" : "typeApplicationUpdate";
     case "message":
       return "typeMessage";
+    case "new_applicant":
+      // 0102 stores an Uzbek title; the employer reads it in their language.
+      return "typeNewApplicant";
     case "job_match":
       // An invitation is an employer addressing this person directly, not the
       // saved-search alert job_match otherwise means — and 0050 wrote its
@@ -94,6 +103,29 @@ export function inviteParts(
     title
     ? { company, title }
     : null;
+}
+
+/**
+ * The body of a `new_applicant` row (0102) as a message key and its values —
+ * the trigger stores an Uzbek sentence, plus the applicant's name and the
+ * vacancy's title in `data` so the sentence can be rebuilt here. Null keeps
+ * the stored body (a row without a title to name).
+ */
+export function newApplicantBody(
+  kind: NotificationKind,
+  data: Record<string, unknown>,
+):
+  | { key: "bodyNewApplicant"; values: { name: string; title: string } }
+  | { key: "bodyNewApplicantPlain"; values: { title: string } }
+  | null {
+  if (kind !== "new_applicant") return null;
+  const title = typeof data.job_title === "string" ? data.job_title.trim() : "";
+  if (!title) return null;
+  const name =
+    typeof data.applicant_name === "string" ? data.applicant_name.trim() : "";
+  return name
+    ? { key: "bodyNewApplicant", values: { name, title } }
+    : { key: "bodyNewApplicantPlain", values: { title } };
 }
 
 /** Statuses `applications.status.*` has a label for (mirrors the DB enum). */
@@ -148,6 +180,10 @@ export function notificationHref(
     }
     case "application_update":
       return "/account/applications";
+    case "new_applicant": {
+      const id = str("job_id");
+      return id ? `/employer/jobs/${id}/applicants` : "/employer";
+    }
     default:
       return null;
   }

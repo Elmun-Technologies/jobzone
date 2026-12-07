@@ -150,7 +150,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 - **Admin panel (`/admin`, web-only):** dashboard (aggregate stats RPC), jobs /
   companies / reviews moderation, users, orders, finance (top-ups, promotion
   orders, pricing), category CMS, broadcast (one notification to an audience),
-  audit log, platform settings + site-wide banner. Gated by `is_admin()`
+  audit log, platform settings + site-wide banner, and **vacancy invite
+  links** (`/admin/invite`, `src/lib/job-invite.ts`): the team fills in a
+  vacancy for an employer it talked to (one, or many rows pasted from a
+  sheet) and sends a link that opens the post form pre-filled at the
+  preview; the employer signs in and publishes under their own company.
+  The link carries no privilege — it only fills form fields. Gated by `is_admin()`
   (JWT `app_metadata.role='admin'`); every write goes through an admin definer
   RPC that calls `admin_audit()`. Cross-owner reads need a server-only
   `SUPABASE_SERVICE_ROLE_KEY` (`hasAdminSupabase()`); without it the panel runs
@@ -159,7 +164,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (101 migrations, 0001–0101): profiles/CV (experiences, educations,
+- **Schema domains** (104 migrations, 0001–0104): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -188,6 +193,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   no region is the main channel, region-only is a region channel; a vacancy
   is posted to main + trade + region (`_shared/channel-routing.ts`). The
   public list is the web `/telegram` page.
+  **0102** notifies a job's owner on every new application (`new_applicant`,
+  rendered per locale by `_shared/notification-text.ts`, web
+  `lib/notifications.ts`, mobile `notification_display.dart`) and drops the
+  employer UPDATE policy on `applications` (status only ever moves through
+  history inserts). **0103** fixes the `company-media` storage write policy,
+  which never matched (a bare `name` bound to `companies.name`). **0104**
+  closes the shared `skills` catalog to direct writes: skills are saved
+  through `ensure_skills(names)` (case-insensitive reuse; the old client
+  upsert failed for everyone but a skill's first author).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -249,9 +263,20 @@ dart format --set-exit-if-changed $(git ls-files '*.dart')
 cd webapp && pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
-- Migrations are **not** applied in CI — they reach the DB via the user's
-  `supabase db push` (Supabase Preview check is informational). SQL therefore
-  ships on careful review; say so in the PR.
+**Database** (`db-tests.yml`, path-scoped to `supabase/migrations/**`,
+`seed.sql`, `supabase/tests/db/**`):
+```bash
+bash supabase/tests/db/run.sh     # needs Postgres 15+ server binaries locally
+```
+It applies every migration to an empty Postgres (with `bootstrap.sql`
+standing in for Supabase's auth/storage/pg_net/API roles), loads `seed.sql`,
+then runs each `supabase/tests/db/*.test.sql` in a rolled-back transaction
+(helpers in `helpers.sql`: `tests.user/login/anon/superuser/fails/count/
+employer/job`). Add a test with every security-relevant migration.
+
+- Migrations reach the real DB only via the user's `supabase db push`
+  (Supabase Preview check is informational); `db-tests.yml` is the gate that
+  they apply from zero and keep RLS/guards intact. Say so in the PR.
 - `web-deploy.yml` publishes the **Flutter web build** to GitHub Pages;
   the Next.js webapp deploys via **Vercel** (root directory `webapp/`,
   `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` envs).
@@ -305,7 +330,7 @@ Yandex public-transport route links, and the personal rotating
 **"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
-**Go-live is ops, not code** (user's side): `supabase db push` (→0084),
+**Go-live is ops, not code** (user's side): `supabase db push` (→0104), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

@@ -11,6 +11,7 @@ import { getNotifications } from "@/lib/data/notifications";
 import {
   inviteParts,
   isJobClosed,
+  newApplicantBody,
   notificationHref,
   notificationStatus,
   notificationTitleKey,
@@ -57,7 +58,9 @@ export default async function NotificationsPage({
     <Container className="max-w-2xl py-10">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
+          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+            {t("title")}
+          </h1>
           <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
         </div>
         {unread > 0 ? (
@@ -85,6 +88,7 @@ export default async function NotificationsPage({
               // 0079 carries the company and role, so the invitation reads in
               // the seeker's language rather than the one 0050 wrote it in.
               const invite = inviteParts(n.kind, n.data);
+              const applicant = newApplicantBody(n.kind, n.data);
               return (
                 <NotificationRow
                   key={n.id}
@@ -96,9 +100,11 @@ export default async function NotificationsPage({
                       ? t("bodyJobClosed", { title: n.body ?? "" })
                       : invite
                         ? t("bodyJobInvite", invite)
-                        : status
-                          ? t("bodyApplicationUpdate", { status: ts(status) })
-                          : n.body
+                        : applicant
+                          ? t(applicant.key, applicant.values)
+                          : status
+                            ? t("bodyApplicationUpdate", { status: ts(status) })
+                            : n.body
                   }
                   meta={
                     n.createdAt

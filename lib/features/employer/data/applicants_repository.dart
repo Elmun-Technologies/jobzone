@@ -329,6 +329,15 @@ final allApplicantsProvider = FutureProvider<List<Applicant>>(
   (ref) => ref.read(applicantsRepositoryProvider).allApplicants(),
 );
 
+/// One application's status history, oldest first — the applicant page's
+/// timeline. (`Applicant.history` is filled only offline; the live rows come
+/// from `application_status_history`, which the job's owner may read.)
+final applicantHistoryProvider = FutureProvider.autoDispose
+    .family<List<StatusEvent>, String>(
+      (ref, applicationId) =>
+          ref.read(applicantsRepositoryProvider).statusHistory(applicationId),
+    );
+
 /// Applicants for a single job.
 final jobApplicantsProvider = FutureProvider.family<List<Applicant>, String>(
   (ref, jobId) =>

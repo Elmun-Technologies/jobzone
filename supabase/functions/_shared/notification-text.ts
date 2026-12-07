@@ -32,6 +32,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     jobClosedBodyPlain:
       "Siz ariza topshirgan vakansiya endi ariza qabul qilmayapti.",
     messageTitle: "Yangi xabar",
+    newApplicantTitle: "Yangi ariza",
+    newApplicantBody: "{name} «{title}» vakansiyasiga ariza topshirdi.",
+    newApplicantBodyPlain: "«{title}» vakansiyasiga yangi ariza keldi.",
+    candidate: "Nomzod",
     inviteTitle: "Ish taklifi",
     inviteBody: '{company} sizni "{title}" lavozimiga taklif qilmoqda.',
     inviteBodyPlain: "Ish beruvchi sizni ishga taklif qilmoqda.",
@@ -52,6 +56,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     jobClosedBodyPlain:
       "Вакансия, на которую вы откликнулись, больше не принимает отклики.",
     messageTitle: "Новое сообщение",
+    newApplicantTitle: "Новый отклик",
+    newApplicantBody: "{name} откликнулся на вакансию «{title}».",
+    newApplicantBodyPlain: "Новый отклик на вакансию «{title}».",
+    candidate: "Кандидат",
     inviteTitle: "Приглашение на работу",
     inviteBody: '{company} приглашает вас на должность «{title}».',
     inviteBodyPlain: "Работодатель приглашает вас на работу.",
@@ -72,6 +80,10 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     jobClosedBodyPlain:
       "A vacancy you applied to is no longer accepting applications.",
     messageTitle: "New message",
+    newApplicantTitle: "New application",
+    newApplicantBody: "{name} applied for “{title}”.",
+    newApplicantBodyPlain: "A new application for “{title}”.",
+    candidate: "Candidate",
     inviteTitle: "Job invitation",
     inviteBody: '{company} is inviting you to apply for "{title}".',
     inviteBodyPlain: "An employer is inviting you to apply.",
@@ -148,6 +160,23 @@ export function localizedNotificationText(
       body: STATUSES.has(status)
         ? fill(s.applicationBody, { status: s[status] })
         : storedBody,
+    };
+  }
+
+  if (type === "new_applicant") {
+    // 0102: the trigger stores an Uzbek sentence; the parts it was built from
+    // travel in `data`, so every channel can say it in the reader's language.
+    const name =
+      typeof data.applicant_name === "string" ? data.applicant_name.trim() : "";
+    const title =
+      typeof data.job_title === "string" ? data.job_title.trim() : "";
+    return {
+      title: s.newApplicantTitle,
+      body: !title
+        ? storedBody
+        : name
+        ? fill(s.newApplicantBody, { name, title })
+        : fill(s.newApplicantBodyPlain, { title }),
     };
   }
 

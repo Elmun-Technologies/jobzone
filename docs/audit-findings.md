@@ -1,5 +1,20 @@
 # Jobzone - Multi-Agent Audit Findings
 
+> **Status (re-checked 2026-12-07 against `main` after #359):** every P0 and
+> every security-tagged P1 is closed in code —
+> PII/coords lockdown, contact_info owner-only, status-integrity policies and
+> participant self-insert removal (0027); `companies(owner_id)` unique (0028)
+> plus an idempotent `createCompany`; `job_feed` redacts `contact_phone`
+> (0060); review RLS (0061/0094); catalog-priced orders (0063/0085/0095);
+> every edge function fails closed (`_shared/auth.ts`: 503 without
+> `EDGE_SHARED_SECRET`, constant-time compare; Telegram webhook secret).
+> The app P1s spot-checked (password reset, employer chat, apply flow, terms
+> consent, notification deep links, UZS salary filter, chat scroll) are fixed.
+> Two still open on re-check were fixed then: the company page's invented
+> "09:00 - 18:00" working hours and map box (removed — companies carry no
+> hours or coordinates) and the review photo picker that uploaded nothing
+> (removed). P2/P3 were not re-walked item by item.
+
 Exhaustive audit: 233 verified findings. Severity: P0 x10, P1 x61, P2 x121, P3 x41.
 
 ---

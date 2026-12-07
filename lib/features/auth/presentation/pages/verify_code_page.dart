@@ -119,6 +119,17 @@ class _VerifyCodePageState extends ConsumerState<VerifyCodePage> {
                       messenger
                         ..hideCurrentSnackBar()
                         ..showSnackBar(SnackBar(content: Text(message)));
+                    } else if (context.mounted) {
+                      // A failed resend (rate limit, network) used to say
+                      // nothing, so the person waited for a code that was
+                      // never coming.
+                      showErrorSnack(
+                        context,
+                        authFailureMessage(
+                          context,
+                          ref.read(authControllerProvider).error!,
+                        ),
+                      );
                     }
                   },
                   child: Text(

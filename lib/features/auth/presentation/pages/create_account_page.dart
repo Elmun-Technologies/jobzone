@@ -130,9 +130,8 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
+                  Semantics(
+                    label: '${l.agreeWithTerms} ${l.termsAndConditions}',
                     child: Checkbox(
                       value: _agree,
                       activeColor: colors.primary,
@@ -142,7 +141,6 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                       onChanged: (v) => setState(() => _agree = v ?? false),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -158,17 +156,19 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                           // tall.
                           behavior: HitTestBehavior.opaque,
                           onTap: _openTerms,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.sm,
-                              horizontal: AppSpacing.xs,
-                            ),
-                            child: Text(
-                              l.termsAndConditions,
-                              style: context.text.bodyMedium?.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w700,
-                                decoration: TextDecoration.underline,
+                          child: JzTapTarget(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.sm,
+                                horizontal: AppSpacing.xs,
+                              ),
+                              child: Text(
+                                l.termsAndConditions,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                ),
                               ),
                             ),
                           ),

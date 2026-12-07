@@ -77,7 +77,7 @@
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Yollla uses your location to show jobs near you.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Yollla needs access to your photos to set a profile picture and to attach images to your company reviews.</string>
+		<string>Yollla needs access to your photos to set a profile picture.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<!--

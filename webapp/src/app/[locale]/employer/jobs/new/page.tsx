@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/container";
 import { getCategories } from "@/lib/data/categories";
 import { getEmployerStats, getMyCompany } from "@/lib/data/employer";
 import { isListingPaymentRequired } from "@/lib/data/settings";
+import { decodeJobInvite, INVITE_PARAM } from "@/lib/job-invite";
 
 export async function generateMetadata({
   params,
@@ -29,11 +30,19 @@ export const dynamic = "force-dynamic";
 // PostJobForm and createJob.
 export default async function PostJobPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A vacancy invite link (admin → "Vakansiya havolasi") carries a
+  // pre-filled draft; decodeJobInvite drops anything it cannot vouch for.
+  const draftParam = (await searchParams)[INVITE_PARAM];
+  const invite = decodeJobInvite(
+    typeof draftParam === "string" ? draftParam : null,
+  );
 
   const company = await getMyCompany();
   const t = await getTranslations("employer");
@@ -61,6 +70,7 @@ export default async function PostJobPage({
         companyName={company?.name ?? null}
         categories={categories}
         paymentDue={paymentRequired && stats.hasPublishedBefore}
+        invite={invite}
       />
     </Container>
   );
