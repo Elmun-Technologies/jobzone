@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -53,16 +54,31 @@ export async function CategoryCards({
               >
                 {photo ? (
                   <>
-                    {/* A CMS banner can live on any https host, so a plain
-                        lazy <img> rather than next/image's allowlist. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    {photo.startsWith("/") ? (
+                      // Our own photos: resized to the card (a phone gets
+                      // a ~200px-wide file, not the 1200px original).
+                      <Image
+                        src={photo}
+                        alt=""
+                        fill
+                        sizes="(min-width: 768px) 25vw, 50vw"
+                        className="-z-20 object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <>
+                        {/* A CMS banner can live on any https host, so a
+                            plain lazy <img> rather than next/image's
+                            allowlist. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </>
+                    )}
                     <span
                       aria-hidden
                       className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/10 to-black/0"

@@ -302,7 +302,8 @@
     "regionAny": "Farqi yo'q",
     "district": "Tuman / shahar",
     "districtAny": "Farqi yo'q",
-    "workHistoryNudge": "Ish tajribasi ko'rsatilgan rezyumelar tezroq javob oladi."
+    "workHistoryNudge": "Ish tajribasi ko'rsatilgan rezyumelar tezroq javob oladi.",
+    "currency": "Valyuta"
   },
   "bookmarks": {
     "title": "Saqlangan ishlar",

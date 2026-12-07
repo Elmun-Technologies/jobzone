@@ -302,7 +302,8 @@
     "regionAny": "Any region",
     "district": "District / city",
     "districtAny": "Any district",
-    "workHistoryNudge": "Resumes with work history get replies faster."
+    "workHistoryNudge": "Resumes with work history get replies faster.",
+    "currency": "Currency"
   },
   "bookmarks": {
     "title": "Saved jobs",

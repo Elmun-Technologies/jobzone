@@ -35,12 +35,12 @@ export function CompanyCard({ company }: { company: CompanyWithJobs }) {
           </div>
         )}
         <div className="min-w-0">
-          <h3 className="text-foreground flex items-center gap-1 font-semibold">
+          <h2 className="text-foreground flex items-center gap-1 font-semibold">
             <span className="truncate">{company.name}</span>
             {company.isVerified ? (
               <BadgeCheck className="text-primary-ink size-4 shrink-0" />
             ) : null}
-          </h3>
+          </h2>
           {meta ? (
             <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-sm">
               <MapPin className="size-3.5 shrink-0" />

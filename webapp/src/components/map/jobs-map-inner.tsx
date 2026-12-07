@@ -648,7 +648,11 @@ export default function JobsMapInner({
             />
             <LeafletBridge onApi={setApi} onZoom={setZoom} />
             {loc ? (
-              <Marker position={[loc.lat, loc.lng]} icon={meIcon}>
+              <Marker
+                position={[loc.lat, loc.lng]}
+                icon={meIcon}
+                title={t("map.youAreHere")}
+              >
                 <Popup>{t("map.youAreHere")}</Popup>
               </Marker>
             ) : null}
@@ -656,6 +660,7 @@ export default function JobsMapInner({
               <Marker
                 position={[home.lat, home.lng]}
                 icon={homeIcon}
+                title={tc("chipSet")}
                 zIndexOffset={500}
               >
                 <Popup>{tc("chipSet")}</Popup>
@@ -668,6 +673,13 @@ export default function JobsMapInner({
                 <Marker
                   key={lead.id}
                   position={[lead.lat, lead.lng]}
+                  // The pin's name for screen readers (a dot pin has no
+                  // text of its own; a salary pin only its pay).
+                  title={
+                    also.length > 0
+                      ? `${lead.title} +${also.length}`
+                      : lead.title
+                  }
                   zIndexOffset={lit_ ? 1000 : 0}
                   icon={
                     zoom < DOT_ZOOM

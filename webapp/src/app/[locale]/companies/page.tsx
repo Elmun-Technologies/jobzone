@@ -62,9 +62,10 @@ export default async function CompaniesPage({
         />
         <button
           type="submit"
+          aria-label={tj("search")}
           className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
-          <Search className="size-4 sm:hidden" />
+          <Search aria-hidden className="size-4 sm:hidden" />
           <span className="hidden sm:inline">{tj("search")}</span>
         </button>
       </form>

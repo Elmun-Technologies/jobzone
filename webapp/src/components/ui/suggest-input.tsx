@@ -162,11 +162,14 @@ export function SuggestInput({
           className="border-border bg-background absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border py-1 shadow-lg"
         >
           {items.map((label, i) => (
-            <li key={label}>
+            // The <li> is layout only: the listbox's options are the buttons.
+            <li key={label} role="presentation">
               <button
                 id={`${listId}-${i}`}
                 type="button"
                 role="option"
+                // Reached with the arrow keys from the input, not with Tab.
+                tabIndex={-1}
                 aria-selected={i === active}
                 // Selection happens on pointerdown, not click.
                 //

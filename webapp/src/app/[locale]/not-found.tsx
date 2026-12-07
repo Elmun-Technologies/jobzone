@@ -19,8 +19,10 @@ export default function NotFound() {
   const t = useTranslations("common");
   return (
     <Container className="flex flex-col items-center gap-4 py-24 text-center">
-      <p className="text-primary-ink text-5xl font-bold">404</p>
-      <p className="text-foreground text-lg font-semibold">{t("notFound")}</p>
+      <p aria-hidden className="text-primary-ink text-5xl font-bold">
+        404
+      </p>
+      <h1 className="text-foreground text-lg font-semibold">{t("notFound")}</h1>
       <Link
         href="/"
         className={cn(buttonVariants({ variant: "ink", size: "md" }))}

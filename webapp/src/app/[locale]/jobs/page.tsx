@@ -141,7 +141,8 @@ export default async function JobsPage({
         <h1 className="text-foreground text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-light tracking-[-0.045em]">
           {title}
         </h1>
-        <p className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm">
+        {/* The results' heading: the cards below are h3s. */}
+        <h2 className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm font-normal">
           {count > 0 ? (
             <span className="relative flex size-2">
               <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
@@ -149,7 +150,7 @@ export default async function JobsPage({
             </span>
           ) : null}
           {t("resultsCount", { count: groupNumber(count) })}
-        </p>
+        </h2>
         <div className="mt-5">
           <JobToolbar />
         </div>
@@ -162,7 +163,7 @@ export default async function JobsPage({
           <JobFilters cities={cities} />
         </aside>
 
-        <main className="min-w-0">
+        <div className="min-w-0">
           <JobResults
             key={`${JSON.stringify(query)}|${view}`}
             initial={jobs}
@@ -175,7 +176,7 @@ export default async function JobsPage({
               ([k, v]) => k !== "limit" && k !== "sort" && v !== undefined,
             )}
           />
-        </main>
+        </div>
       </div>
     </Container>
   );

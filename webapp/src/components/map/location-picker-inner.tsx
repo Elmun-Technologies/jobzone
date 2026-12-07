@@ -150,6 +150,7 @@ export default function LocationPickerInner({
               <Marker
                 position={pin}
                 icon={pickIcon}
+                title={t("pinSet")}
                 draggable
                 eventHandlers={{
                   dragend: (e) => {
