@@ -59,8 +59,8 @@ void main() {
     );
 
     test('formatUzs groups thousands with a space', () {
-      expect(formatUzs(15000), "15 000 so'm");
-      expect(formatUzs(99000), "99 000 so'm");
+      expect(formatUzs(15000), "15 000 soʻm");
+      expect(formatUzs(99000), "99 000 soʻm");
     });
   });
 }

@@ -34,6 +34,6 @@ void main() {
     // The card localizes the product by its stable code (not the raw uz name),
     // so in the `en` locale 'top_3' renders as "3-day TOP".
     expect(find.text('3-day TOP'), findsOneWidget);
-    expect(find.text("15 000 so'm"), findsOneWidget);
+    expect(find.text("15 000 soʻm"), findsOneWidget);
   });
 }

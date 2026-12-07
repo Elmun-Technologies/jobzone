@@ -19,7 +19,7 @@ describe("salaryText", () => {
   it("formats a UZS range with grouped digits and suffix", () => {
     expect(
       salaryText({ ...base, salaryMin: 3000000, salaryMax: 5000000 }),
-    ).toBe("3 000 000 - 5 000 000 so'm");
+    ).toBe("3 000 000 - 5 000 000 soʻm");
   });
 
   it("formats a USD minimum with the symbol prefix", () => {
@@ -48,7 +48,7 @@ describe("money in the reader's language", () => {
   const job = { ...base, salaryMin: 4200000, salaryMax: 6000000 };
 
   it("names the som per locale", () => {
-    expect(salaryText(job, null, "uz")).toBe("4 200 000 - 6 000 000 so'm");
+    expect(salaryText(job, null, "uz")).toBe("4 200 000 - 6 000 000 soʻm");
     expect(salaryText(job, null, "ru")).toBe("4 200 000 - 6 000 000 сум");
     expect(salaryText(job, null, "en")).toBe("4 200 000 - 6 000 000 UZS");
   });

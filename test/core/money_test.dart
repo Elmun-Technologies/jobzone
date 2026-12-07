@@ -8,8 +8,8 @@ void main() {
   tearDown(() => Intl.defaultLocale = null);
 
   test('names the som in each language, Uzbek by default', () {
-    expect(uzsLabel(), "so'm");
-    expect(uzsLabel('uz'), "so'm");
+    expect(uzsLabel(), "soʻm");
+    expect(uzsLabel('uz'), "soʻm");
     expect(uzsLabel('ru'), 'сум');
     expect(uzsLabel('ru_RU'), 'сум');
     expect(uzsLabel('en'), 'UZS');
@@ -37,6 +37,6 @@ void main() {
     expect(job.salaryPillText, '6 млн');
     expect(formatUzs(15000), '15 000 сум');
     Intl.defaultLocale = 'uz';
-    expect(job.salaryText, "4 200 000 - 6 000 000 so'm");
+    expect(job.salaryText, "4 200 000 - 6 000 000 soʻm");
   });
 }

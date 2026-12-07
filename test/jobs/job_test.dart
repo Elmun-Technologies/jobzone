@@ -72,7 +72,7 @@ void main() {
       expect(job.nightShift, isTrue);
       expect(job.formalization, 'employment_contract');
       expect(job.categoryId, 'driver');
-      expect(job.salaryText, "2 500 000 - 3 000 000 so'm");
+      expect(job.salaryText, "2 500 000 - 3 000 000 soʻm");
     });
 
     test('fit fields default safely when absent', () {

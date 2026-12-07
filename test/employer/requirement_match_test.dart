@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Has 1 of the 2 required'), findsOneWidget);
     expect(find.text('Speaks 1 of the 2 required · RU'), findsOneWidget);
     expect(
-      find.text("Expects 5 000 000 so'm — within your offer (6 000 000 so'm)"),
+      find.text("Expects 5 000 000 soʻm — within your offer (6 000 000 soʻm)"),
       findsOneWidget,
     );
   });
