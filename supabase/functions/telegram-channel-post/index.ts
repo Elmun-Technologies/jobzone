@@ -4,7 +4,7 @@
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN,
 //                    EDGE_SHARED_SECRET
-// Optional: WEBAPP_URL (default https://yollla.uz)
+// Optional: WEBAPP_URL (default https://www.yollla.uz, the canonical host)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, skipped: "no channel mapped" });
   }
 
-  const webappUrl = (Deno.env.get("WEBAPP_URL") ?? "https://yollla.uz").replace(/\/+$/, "");
+  const webappUrl = (Deno.env.get("WEBAPP_URL") ?? "https://www.yollla.uz").replace(/\/+$/, "");
   const jobUrl = `${webappUrl}/uz/jobs/${job.id}`;
   const salary = salaryText(job.salary_min, job.salary_max, job.currency ?? "UZS");
   const location = [job.region, job.district ?? job.city].filter(Boolean).join(", ");
