@@ -305,7 +305,7 @@ Yandex public-transport route links, and the personal rotating
 **"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
-**Go-live is ops, not code** (user's side): `supabase db push` (→0084),
+**Go-live is ops, not code** (user's side): `supabase db push` (→0101), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy
