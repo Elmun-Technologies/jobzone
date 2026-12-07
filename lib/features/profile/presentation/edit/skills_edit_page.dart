@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,6 +19,7 @@ class SkillsEditPage extends ConsumerStatefulWidget {
 
 class _SkillsEditPageState extends ConsumerState<SkillsEditPage> {
   final _input = TextEditingController();
+  final _focus = FocusNode();
   final _skills = <String>[];
   bool _saving = false;
   bool _initialized = false;
@@ -25,6 +27,7 @@ class _SkillsEditPageState extends ConsumerState<SkillsEditPage> {
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -38,6 +41,8 @@ class _SkillsEditPageState extends ConsumerState<SkillsEditPage> {
   }
 
   Future<void> _save() async {
+    // A skill typed but not yet added is what the person meant to keep.
+    _add();
     setState(() => _saving = true);
     try {
       await ref.read(skillsControllerProvider.notifier).save(_skills);
@@ -81,7 +86,13 @@ class _SkillsEditPageState extends ConsumerState<SkillsEditPage> {
               controller: _input,
               hint: l.addSkillHint,
               textInputAction: TextInputAction.done,
-              onChanged: (_) {},
+              // Enter adds the skill and keeps the keyboard up for the next.
+              onSubmitted: (_) {
+                _add();
+                _focus.requestFocus();
+              },
+              focusNode: _focus,
+              inputFormatters: [LengthLimitingTextInputFormatter(60)],
               suffixIcon: IconButton(
                 tooltip: l.add,
                 icon: const Icon(Icons.add_rounded),

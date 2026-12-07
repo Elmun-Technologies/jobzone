@@ -421,10 +421,10 @@ class _StatusChip extends StatelessWidget {
     final colors = context.colors;
     final (label, color) = switch (status) {
       'draft' => (l.jobDraft, colors.textSecondary),
-      'closed' => (l.jobClosed, const Color(0xFFDB2777)),
+      'closed' => (l.jobClosed, colors.warning),
       // Hidden by moderation (0039): never shown as open.
       'blocked' => (l.jobBlocked, colors.danger),
-      _ => (l.jobOpen, const Color(0xFF16A34A)),
+      _ => (l.jobOpen, colors.success),
     };
     return Container(
       margin: const EdgeInsets.only(right: AppSpacing.xs),

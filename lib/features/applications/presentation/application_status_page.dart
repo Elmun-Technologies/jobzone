@@ -14,6 +14,7 @@ import '../data/application_operation_error.dart';
 import '../data/applications_repository.dart';
 import '../domain/application.dart';
 import 'util/status_label.dart';
+import 'widgets/status_timeline.dart';
 
 class ApplicationStatusPage extends ConsumerStatefulWidget {
   const ApplicationStatusPage({
@@ -257,6 +258,20 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
                       ),
                     ],
                   ),
+                  // Where it stands over time — the employer side has always
+                  // shown this; the seeker, whose application it is, did not.
+                  ...switch (ref.watch(statusHistoryProvider(app.id))) {
+                    AsyncData(:final value) when value.isNotEmpty => [
+                      const SizedBox(height: AppSpacing.xl),
+                      Text(
+                        l.statusTimelineTitle,
+                        style: context.text.titleSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      StatusTimeline(events: value),
+                    ],
+                    _ => const <Widget>[],
+                  },
                 ],
               ),
             ),
@@ -351,6 +366,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
         _withdrawnSnapshot = app;
       });
       ref.invalidate(applicationByIdProvider(app.id));
+      ref.invalidate(statusHistoryProvider(app.id));
       showInfoSnack(context, l.applicationWithdrawn);
     } on PostgrestException catch (e) {
       if (!mounted) return;
@@ -358,6 +374,8 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
       if (err == ApplicationOperationError.withdrawalFinalStatus) {
         ref.invalidate(applicationsControllerProvider);
         ref.invalidate(applicationByIdProvider(app.id));
+        ref.invalidate(statusHistoryProvider(app.id));
+        ref.invalidate(statusHistoryProvider(app.id));
         showErrorSnack(context, l.applicationWithdrawalFinalStatus);
       } else {
         showErrorSnack(context, l.errUnknown);

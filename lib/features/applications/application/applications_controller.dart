@@ -63,7 +63,10 @@ final applicationsControllerProvider =
       ApplicationsController.new,
     );
 
-/// Status timeline for a single application.
-final statusHistoryProvider = FutureProvider.family<List<StatusEvent>, String>(
-  (ref, id) => ref.read(applicationsRepositoryProvider).statusHistory(id),
-);
+/// Status timeline for a single application, oldest first. Disposed when the
+/// page closes, so reopening it after the employer moved the application
+/// reads the new step instead of a cached list.
+final statusHistoryProvider = FutureProvider.autoDispose
+    .family<List<StatusEvent>, String>(
+      (ref, id) => ref.read(applicationsRepositoryProvider).statusHistory(id),
+    );

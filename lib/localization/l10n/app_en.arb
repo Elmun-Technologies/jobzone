@@ -583,6 +583,16 @@
   "applicantSkillsLabel": "Skills",
   "applicantCoverLabel": "Cover letter",
   "appliedForLabel": "Applied for",
+  "statusChangeConfirmTitle": "Mark as “{status}”?",
+  "@statusChangeConfirmTitle": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangeConfirmBody": "The candidate is notified at once, and this ends the application.",
+  "statusChangeConfirmCta": "Confirm",
   "statusTimelineTitle": "Status timeline",
   "noCompanyTitle": "No company yet",
   "noCompanyBody": "Create your company to start posting jobs.",

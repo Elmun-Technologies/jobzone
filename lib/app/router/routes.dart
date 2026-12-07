@@ -54,7 +54,6 @@ abstract final class Routes {
   static String jobDetails(String id) => '/jobs/$id';
   static String applyJob(String id) => '/jobs/$id/apply';
   static String applySuccess(String id) => '/jobs/$id/apply/success';
-  static String writeReview(String id) => '/jobs/$id/review/new';
 
   // Companies
   static String companyDetails(String id) => '/companies/$id';

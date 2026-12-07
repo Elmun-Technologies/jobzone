@@ -17,6 +17,8 @@ class JzTextField extends StatelessWidget {
     this.prefix,
     this.suffixIcon,
     this.onChanged,
+    this.onSubmitted,
+    this.focusNode,
     this.validator,
     this.textInputAction,
     this.inputFormatters,
@@ -38,6 +40,10 @@ class JzTextField extends StatelessWidget {
   final Widget? prefix;
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
+
+  /// Called when the keyboard's action key (done / next / send) is pressed.
+  final ValueChanged<String>? onSubmitted;
+  final FocusNode? focusNode;
   final String? Function(String?)? validator;
   final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
@@ -61,6 +67,8 @@ class JzTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           onChanged: onChanged,
+          onFieldSubmitted: onSubmitted,
+          focusNode: focusNode,
           validator: validator,
           textInputAction: textInputAction,
           inputFormatters: inputFormatters,

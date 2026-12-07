@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../localization/l10n_extension.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 
@@ -54,7 +55,7 @@ class JzErrorState extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded),
-                label: Text(retryLabel ?? 'Retry'),
+                label: Text(retryLabel ?? context.l10n.retry),
               ),
             ],
           ],

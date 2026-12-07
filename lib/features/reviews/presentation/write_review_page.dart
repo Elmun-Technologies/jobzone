@@ -22,7 +22,8 @@ class WriteReviewPage extends ConsumerStatefulWidget {
 
 class _WriteReviewPageState extends ConsumerState<WriteReviewPage> {
   final _body = TextEditingController();
-  int _rating = 5;
+  // No stars until the person picks: a default 5 would be a rating they never gave.
+  int _rating = 0;
   bool _submitting = false;
 
   @override
