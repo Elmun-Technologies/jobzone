@@ -617,7 +617,16 @@
       "payOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
       "note": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
     },
-    "noJobsHint": "E'lonni joylashingiz bilan u saytda va ilovada ish izlovchilarga darhol ko'rinadi."
+    "noJobsHint": "E'lonni joylashingiz bilan u saytda va ilovada ish izlovchilarga darhol ko'rinadi.",
+    "logo": {
+      "title": "Kompaniya logotipi",
+      "hint": "Har bir vakansiya kartasida va kompaniya sahifasida ko'rinadi. JPG yoki PNG, 5 MB gacha.",
+      "add": "Logotip yuklash",
+      "change": "Almashtirish",
+      "saved": "Logotip yangilandi",
+      "failed": "Logotipni yuklab bo'lmadi. Qayta urinib ko'ring.",
+      "invalid": "JPG, PNG yoki WebP, 5 MB gacha bo'lsin."
+    }
   },
   "wallet": {
     "title": "Hamyon",

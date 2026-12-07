@@ -617,7 +617,16 @@
       "payOver": "Expects {want} — above your offer ({offer})",
       "note": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met."
     },
-    "noJobsHint": "As soon as you post a vacancy, job seekers see it on the site and in the app."
+    "noJobsHint": "As soon as you post a vacancy, job seekers see it on the site and in the app.",
+    "logo": {
+      "title": "Company logo",
+      "hint": "Shown on every vacancy card and on the company page. JPG or PNG, up to 5 MB.",
+      "add": "Upload logo",
+      "change": "Replace",
+      "saved": "Logo updated",
+      "failed": "Couldn't upload the logo. Please try again.",
+      "invalid": "Use a JPG, PNG or WebP up to 5 MB."
+    }
   },
   "wallet": {
     "title": "Wallet",

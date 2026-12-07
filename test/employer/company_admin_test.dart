@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/features/employer/data/company_admin_repository.dart';
+import 'package:jobzone/features/employer/data/employer_jobs_repository.dart'
+    show NoCompanyError;
 import 'package:jobzone/features/employer/data/mock_employer.dart';
 
 void main() {
@@ -72,14 +76,14 @@ void main() {
       expect((await repo.people()).any((p) => p.id == added.id), isFalse);
     });
 
-    test('addGalleryItem / removeGalleryItem mutate the gallery', () async {
+    test('addGalleryPhoto / removeGalleryItem mutate the gallery', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final repo = container.read(companyAdminRepositoryProvider);
 
       final before = (await repo.gallery()).length;
-      await repo.addGalleryItem(
-        mediaUrl: 'https://example.com/p.jpg',
+      await repo.addGalleryPhoto(
+        bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF]),
         caption: 'New',
       );
       final after = await repo.gallery();
@@ -88,6 +92,20 @@ void main() {
       final added = after.firstWhere((g) => g.caption == 'New');
       await repo.removeGalleryItem(added.id);
       expect((await repo.gallery()).any((g) => g.id == added.id), isFalse);
+    });
+
+    test('setLogo needs a company, then replaces the logo', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final repo = container.read(companyAdminRepositoryProvider);
+      final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF]);
+
+      expect(() => repo.setLogo(bytes), throwsA(isA<NoCompanyError>()));
+
+      await repo.createCompany(name: 'Ko‘k Ombor');
+      final updated = await repo.setLogo(bytes);
+      expect(updated.logoUrl, isNotEmpty);
+      expect((await repo.myCompany())?.logoUrl, updated.logoUrl);
     });
   });
 }

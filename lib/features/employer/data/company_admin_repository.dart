@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
@@ -122,6 +125,74 @@ class CompanyAdminRepository {
     return Company.fromMap(row);
   }
 
+  // ── Media (logo + gallery, `company-media/<company id>/…`) ─────────────────
+
+  /// Uploads a photo picked on the phone under the company's folder of the
+  /// public `company-media` bucket (only the owner may write there — 0103)
+  /// and returns its public URL.
+  Future<String> _uploadImage(
+    String companyId,
+    String kind,
+    Uint8List bytes,
+  ) async {
+    final storage = _ref.read(supabaseClientProvider).storage;
+    final path =
+        '$companyId/${kind}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await storage
+        .from(_mediaBucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+        );
+    return storage.from(_mediaBucket).getPublicUrl(path);
+  }
+
+  /// The object path of a URL this repository uploaded, or null for any
+  /// other URL (a link pasted on the web, an older picsum seed…).
+  static String? _mediaPath(String url) {
+    const marker = '/storage/v1/object/public/$_mediaBucket/';
+    final i = url.indexOf(marker);
+    return i < 0 ? null : Uri.decodeComponent(url.substring(i + marker.length));
+  }
+
+  static const _mediaBucket = 'company-media';
+
+  /// Replaces the company logo with [bytes] and returns the updated company.
+  /// The previous logo file, when it is ours, is removed afterwards.
+  Future<Company> setLogo(Uint8List bytes) async {
+    final company = await myCompany();
+    if (company == null) throw const NoCompanyError();
+    if (!_live) {
+      final updated = company.copyWith(
+        logoUrl: 'memory://logo-${DateTime.now().millisecondsSinceEpoch}',
+      );
+      mockEmployer.company = updated;
+      return updated;
+    }
+    final url = await _uploadImage(company.id, 'logo', bytes);
+    final row = await _ref
+        .read(supabaseClientProvider)
+        .from('companies')
+        .update({'logo_url': url})
+        .eq('id', company.id)
+        .select()
+        .single();
+    final old = company.logoUrl == null ? null : _mediaPath(company.logoUrl!);
+    if (old != null) await _removeObject(old);
+    return Company.fromMap(row);
+  }
+
+  /// Best effort: a leftover file is harmless, a failed cleanup must not undo
+  /// what the person just saved.
+  Future<void> _removeObject(String path) async {
+    try {
+      await _ref.read(supabaseClientProvider).storage.from(_mediaBucket).remove(
+        [path],
+      );
+    } catch (_) {}
+  }
+
   // ── People (team / recruiters) ─────────────────────────────────────────────
 
   Future<List<CompanyPerson>> people() async {
@@ -197,15 +268,16 @@ class CompanyAdminRepository {
         .toList();
   }
 
-  Future<void> addGalleryItem({
-    required String mediaUrl,
+  /// Adds a photo taken or picked on the phone to the company gallery.
+  Future<void> addGalleryPhoto({
+    required Uint8List bytes,
     String? caption,
   }) async {
     if (!_live) {
       mockEmployer.gallery.add(
         GalleryItem(
           id: 'mg-${DateTime.now().millisecondsSinceEpoch}',
-          mediaUrl: mediaUrl,
+          mediaUrl: 'memory://gallery-${mockEmployer.gallery.length}',
           caption: caption,
         ),
       );
@@ -213,12 +285,20 @@ class CompanyAdminRepository {
     }
     final company = await myCompany();
     if (company == null) throw const NoCompanyError();
-    await _ref.read(supabaseClientProvider).from('company_gallery').insert({
-      'company_id': company.id,
-      'media_url': mediaUrl,
-      'media_type': 'image',
-      if (caption != null && caption.isNotEmpty) 'caption': caption,
-    });
+    final url = await _uploadImage(company.id, 'gallery', bytes);
+    try {
+      await _ref.read(supabaseClientProvider).from('company_gallery').insert({
+        'company_id': company.id,
+        'media_url': url,
+        'media_type': 'image',
+        if (caption != null && caption.isNotEmpty) 'caption': caption,
+      });
+    } catch (_) {
+      // Don't leave an orphan file behind a row that was never written.
+      final path = _mediaPath(url);
+      if (path != null) await _removeObject(path);
+      rethrow;
+    }
   }
 
   Future<void> removeGalleryItem(String id) async {
@@ -228,12 +308,17 @@ class CompanyAdminRepository {
     }
     final company = await myCompany();
     if (company == null) throw const NoCompanyError();
-    await _ref
+    final removed = await _ref
         .read(supabaseClientProvider)
         .from('company_gallery')
         .delete()
         .eq('id', id)
-        .eq('company_id', company.id);
+        .eq('company_id', company.id)
+        .select('media_url');
+    for (final r in removed) {
+      final path = _mediaPath(r['media_url'] as String? ?? '');
+      if (path != null) await _removeObject(path);
+    }
   }
 
   /// Lowercased, hyphenated name plus a short timestamp suffix so the unique

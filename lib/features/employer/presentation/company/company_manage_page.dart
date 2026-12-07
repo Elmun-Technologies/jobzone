@@ -11,6 +11,7 @@ import '../../../../shared/providers/app_flags.dart';
 import '../../../companies/domain/company.dart';
 import '../../../notifications/application/push_providers.dart';
 import '../../data/company_admin_repository.dart';
+import 'widgets/company_logo_picker.dart';
 
 /// The employer's own company profile, with an entry to edit it.
 class CompanyManagePage extends ConsumerWidget {
@@ -185,7 +186,7 @@ class _CompanyView extends StatelessWidget {
       children: [
         Row(
           children: [
-            _Logo(name: company.name, url: company.logoUrl),
+            CompanyLogoTile(name: company.name, url: company.logoUrl),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -335,34 +336,6 @@ class _InfoRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(child: Text(value, style: context.text.bodyMedium)),
         ],
-      ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo({required this.name, this.url});
-  final String name;
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final letter = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
-    return Container(
-      width: 64,
-      height: 64,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Text(
-        letter,
-        style: context.text.headlineSmall?.copyWith(
-          color: context.colors.onPrimary,
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }
