@@ -1,6 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 import { json } from "./cors.ts";
+import { timingSafeEqual } from "./timing-safe.ts";
+
+export { timingSafeEqual };
 
 /**
  * Fail-CLOSED shared-secret gate for server-to-server edge functions (those run
@@ -81,14 +84,3 @@ export function requireTelegramSecret(req: Request): Response | null {
   return null;
 }
 
-/** Constant-time string comparison, exported for other secret/signature checks. */
-export function timingSafeEqual(a: string, b: string): boolean {
-  const len = Math.max(a.length, b.length);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < len; i++) {
-    const ca = i < a.length ? a.charCodeAt(i) : 0;
-    const cb = i < b.length ? b.charCodeAt(i) : 0;
-    diff |= ca ^ cb;
-  }
-  return diff === 0;
-}
