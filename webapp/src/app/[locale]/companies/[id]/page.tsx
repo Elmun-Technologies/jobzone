@@ -16,6 +16,8 @@ import {
 import { formatDate } from "@/lib/format";
 import {
   breadcrumbJsonLd,
+  companyIndexable,
+  companyMetaDescription,
   localeAlternates,
   organizationJsonLd,
   siteUrl,
@@ -59,12 +61,19 @@ export async function generateMetadata({
     const t = await getTranslations({ locale, namespace: "common" });
     return { title: t("notFound") };
   }
-  const description =
-    company.about?.slice(0, 155) ?? `${company.name} on Yollla`;
+  const [t, jobs] = await Promise.all([
+    getTranslations({ locale, namespace: "company" }),
+    getCompanyJobs(id),
+  ]);
+  const about = companyMetaDescription(company.about);
+  const description = about ?? t("metaDescription", { name: company.name });
   const url = `${siteUrl()}/${locale}/companies/${id}`;
   return {
     title: company.name,
     description,
+    robots: companyIndexable(about !== null, jobs.length)
+      ? undefined
+      : { index: false, follow: true },
     alternates: localeAlternates(locale, `companies/${id}`),
     openGraph: { title: company.name, description, url, type: "website" },
   };

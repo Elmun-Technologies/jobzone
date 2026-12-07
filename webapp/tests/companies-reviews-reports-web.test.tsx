@@ -59,7 +59,7 @@ import { resolveReport } from "@/lib/actions/admin/reports";
 import { submitReportAction } from "@/lib/actions/reports";
 import { getAdminReviews } from "@/lib/admin/data/reviews";
 import {
-  getAllCompanyIds,
+  getSitemapCompanies,
   getCompanies,
   getCompanyById,
   getCompanyRating,
@@ -267,13 +267,21 @@ describe("companies data readers & admin moderation cache invalidation", () => {
     expect(await getCompanyRating("not-a-uuid")).toEqual({ avg: 0, count: 0 });
     expect(mocks.publicFrom).not.toHaveBeenCalled();
 
-    // getAllCompanyIds uses createPublicClient + blocked_at is null (never createClient).
+    // getSitemapCompanies uses createPublicClient + blocked_at is null (never createClient).
     const sitemapChain = chainable({
-      data: [{ id: VALID_COMPANY_ID }],
+      data: [
+        { id: VALID_COMPANY_ID, about: "Biz qurilish kompaniyasimiz" },
+        { id: "c2", about: "   " },
+        { id: "c3", about: null },
+      ],
       error: null,
     });
     mocks.publicFrom.mockReturnValueOnce(sitemapChain.builder);
-    expect(await getAllCompanyIds()).toEqual([VALID_COMPANY_ID]);
+    expect(await getSitemapCompanies()).toEqual([
+      { id: VALID_COMPANY_ID, hasAbout: true },
+      { id: "c2", hasAbout: false },
+      { id: "c3", hasAbout: false },
+    ]);
     expect(sitemapChain.calls).toContainEqual({
       method: "is",
       args: ["blocked_at", null],

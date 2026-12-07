@@ -5,7 +5,11 @@ import {
   regionOfJob,
   type PlacedJob,
 } from "@/lib/landing-places";
-import { landingRobots } from "@/lib/seo";
+import {
+  companyIndexable,
+  companyMetaDescription,
+  landingRobots,
+} from "@/lib/seo";
 
 const job = (over: Partial<PlacedJob>): PlacedJob => ({
   postedAt: "2026-12-01T00:00:00Z",
@@ -51,5 +55,24 @@ describe("landingRobots", () => {
   it("keeps an empty landing out of the index but follows its links", () => {
     expect(landingRobots(0)).toEqual({ index: false, follow: true });
     expect(landingRobots(3)).toBeUndefined();
+  });
+});
+
+describe("company indexability", () => {
+  it("indexes a company that is hiring or describes itself", () => {
+    expect(companyIndexable(false, 0)).toBe(false);
+    expect(companyIndexable(true, 0)).toBe(true);
+    expect(companyIndexable(false, 2)).toBe(true);
+  });
+
+  it("turns the about text into a one-line description", () => {
+    expect(companyMetaDescription(null)).toBeNull();
+    expect(companyMetaDescription(" \n\t ")).toBeNull();
+    expect(companyMetaDescription("Qurilish\n\nkompaniyasi")).toBe(
+      "Qurilish kompaniyasi",
+    );
+    const long = companyMetaDescription("a ".repeat(200));
+    expect(long?.length).toBeLessThanOrEqual(155);
+    expect(long?.endsWith("…")).toBe(true);
   });
 });

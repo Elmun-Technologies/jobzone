@@ -443,6 +443,7 @@ export async function getAllJobIds(limit = 1000): Promise<string[]> {
  * one query rather than N+N×M round trips. */
 export interface SitemapJob {
   id: string;
+  companyId: string | null;
   postedAt: string | null;
   categoryName: string | null;
   city: string | null;
@@ -461,7 +462,9 @@ export async function getAllJobsForSitemap(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("job_feed")
-      .select("id, posted_at, category_name, city, region, district")
+      .select(
+        "id, company_id, posted_at, category_name, city, region, district",
+      )
       .eq("status", "open")
       .order("posted_at", { ascending: false })
       .limit(limit);
@@ -469,6 +472,7 @@ export async function getAllJobsForSitemap(
     return (data ?? []).map((r) => {
       const row = r as {
         id: unknown;
+        company_id: unknown;
         posted_at: unknown;
         category_name: unknown;
         city: unknown;
@@ -477,6 +481,7 @@ export async function getAllJobsForSitemap(
       };
       return {
         id: String(row.id),
+        companyId: row.company_id == null ? null : String(row.company_id),
         postedAt: row.posted_at == null ? null : String(row.posted_at),
         categoryName:
           row.category_name == null ? null : String(row.category_name),

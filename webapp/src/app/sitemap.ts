@@ -2,11 +2,11 @@ import type { MetadataRoute } from "next";
 
 import { routing } from "@/i18n/routing";
 import { getCategories } from "@/lib/data/categories";
-import { getAllCompanyIds } from "@/lib/data/companies";
+import { getSitemapCompanies } from "@/lib/data/companies";
 import { getAllJobsForSitemap } from "@/lib/data/jobs";
 import { regionNames } from "@/lib/data/regions";
 import { landingPlaces, regionOfJob } from "@/lib/landing-places";
-import { siteUrl } from "@/lib/seo";
+import { companyIndexable, siteUrl } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 
 /**
@@ -22,7 +22,8 @@ import { slugify } from "@/lib/slug";
  *                  — /ish/[category]/[place] for each trade × city and
  *                    trade × viloyat that has an open vacancy
  * - Every open job — /jobs/[id] with `lastModified` from `postedAt`
- * - Every company  — /companies/[id]
+ * - Companies      — /companies/[id] for a company with an open vacancy
+ *                    (among the jobs read here) or an "about" text
  *
  * All URLs use the origin returned by siteUrl() (defaults to
  * https://www.yollla.uz); never a Vercel preview host. Bounded per data
@@ -31,10 +32,10 @@ import { slugify } from "@/lib/slug";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const [categories, jobs, companyIds] = await Promise.all([
+  const [categories, jobs, companies] = await Promise.all([
     getCategories(),
     getAllJobsForSitemap(),
-    getAllCompanyIds(),
+    getSitemapCompanies(),
   ]);
 
   const entries: MetadataRoute.Sitemap = [];
@@ -134,7 +135,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // Company pages — thin content compared with jobs; priority tuned down.
-  for (const id of companyIds) {
+  // A bare profile (no "about", nothing open) renders noindex: leave it out.
+  const hiring = new Set<string>();
+  for (const job of jobs) if (job.companyId) hiring.add(job.companyId);
+  for (const { id, hasAbout } of companies) {
+    if (!companyIndexable(hasAbout, hiring.has(id) ? 1 : 0)) continue;
     push(`/companies/${id}`, {
       changeFrequency: "weekly",
       priority: 0.5,

@@ -239,19 +239,30 @@ export async function getCompanyReviews(
 }
 
 /** All unblocked company ids (for the sitemap — anonymous-safe, no cookies()). */
-export async function getAllCompanyIds(limit = 1000): Promise<string[]> {
+/** Every company the sitemap may list, with whether its profile says
+ * anything about itself (see `companyIndexable`). Blocked companies are
+ * left out, as on the profile page. */
+export async function getSitemapCompanies(
+  limit = 1000,
+): Promise<{ id: string; hasAbout: boolean }[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("companies")
-      .select("id")
+      .select("id, about")
       .is("blocked_at", null)
       .limit(Math.min(Math.max(1, limit), 5000));
     if (error) throw error;
-    return (data ?? []).map((r) => String((r as { id: unknown }).id));
+    return (data ?? []).map((r) => {
+      const row = r as { id: unknown; about: unknown };
+      return {
+        id: String(row.id),
+        hasAbout: typeof row.about === "string" && row.about.trim() !== "",
+      };
+    });
   } catch (e) {
-    console.error("getAllCompanyIds failed", e);
+    console.error("getSitemapCompanies failed", e);
     return [];
   }
 }
