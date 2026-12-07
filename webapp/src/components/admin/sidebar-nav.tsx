@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import type { AdminNavGroup } from "@/lib/admin/nav";
+import { adminStrings } from "@/lib/admin/strings";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +74,7 @@ export function SidebarNav({
   if (strip) {
     const items = groups.flatMap((g) => g.items.filter((i) => i.enabled));
     return (
-      <nav>
+      <nav aria-label={adminStrings.nav.label}>
         <ul className="flex w-max gap-1">
           {items.map((item) => {
             const Icon = ICONS[item.key] ?? FileText;
@@ -103,7 +104,7 @@ export function SidebarNav({
   }
 
   return (
-    <nav className="flex flex-col gap-5">
+    <nav aria-label={adminStrings.nav.label} className="flex flex-col gap-5">
       {groups.map((group) => {
         const visibleItems = group.items.filter((item) => item.enabled);
         if (visibleItems.length === 0) return null;

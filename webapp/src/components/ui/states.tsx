@@ -42,13 +42,18 @@ function StateMessage({
   description,
   action,
   framed = false,
+  headingLevel,
 }: {
   icon?: React.ReactNode;
   title: string;
   description?: string;
   action?: React.ReactNode;
   framed?: boolean;
+  headingLevel?: 1 | 2 | 3;
 }) {
+  // A state that is the whole page (or a section) titles it as a heading;
+  // inside a list it is a plain line.
+  const Title = headingLevel ? (`h${headingLevel}` as const) : "p";
   return (
     <div
       className={cn(
@@ -63,7 +68,7 @@ function StateMessage({
           {icon}
         </div>
       ) : null}
-      <p className="text-foreground text-base font-semibold">{title}</p>
+      <Title className="text-foreground text-base font-semibold">{title}</Title>
       {description ? (
         <p className="text-muted-foreground max-w-sm text-sm text-pretty">
           {description}
@@ -89,6 +94,7 @@ export function EmptyState({
   description?: string;
   action?: React.ReactNode;
   framed?: boolean;
+  headingLevel?: 1 | 2 | 3;
 }) {
   return <StateMessage framed={framed} {...props} />;
 }
@@ -98,6 +104,7 @@ export function ErrorState(props: {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  headingLevel?: 1 | 2 | 3;
 }) {
   return <StateMessage {...props} />;
 }

@@ -325,6 +325,7 @@ export default async function AccountPage({
           <div
             className="bg-muted mt-3 h-2 overflow-hidden rounded-full"
             role="progressbar"
+            aria-label={trc("title")}
             aria-valuenow={readiness.pct}
             aria-valuemin={0}
             aria-valuemax={100}

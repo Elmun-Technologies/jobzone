@@ -62,6 +62,7 @@ export const adminStrings = {
     revokeAdmin: "Administratordan olib tashlash",
   },
   nav: {
+    label: "Admin bo'limlari",
     groups: {
       overview: "Boshqaruv",
       moderation: "Moderatsiya",

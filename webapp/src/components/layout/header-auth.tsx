@@ -102,12 +102,14 @@ export function HeaderAuth() {
       </Link>
       <Link
         href="/account"
+        // On a phone the word is hidden and only the icon shows.
+        aria-label={t("account")}
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
           "gap-1.5",
         )}
       >
-        <CircleUser className="size-4" />
+        <CircleUser aria-hidden className="size-4" />
         <span className="hidden sm:inline">{t("account")}</span>
       </Link>
     </>
