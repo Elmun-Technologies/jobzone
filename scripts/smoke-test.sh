@@ -84,7 +84,7 @@ echo "Auth providers"
 
 code=$(status "$URL/auth/v1/settings")
 if [[ "$code" == 200 ]]; then
-  for p in email google phone; do
+  for p in email google apple phone; do
     if grep -q "\"$p\":true" "$BODY"; then
       ok "$p sign-in is enabled"
     else
@@ -97,12 +97,15 @@ else
 fi
 
 echo
-echo "Edge functions (called without the shared secret: 401 = deployed and locked)"
+echo "Edge functions (called with no secret and no user: 401 = deployed and locked)"
 
 # The shared-secret functions answer 503 when EDGE_SHARED_SECRET is unset —
-# they refuse to run open — and 404 when the function is not deployed.
+# they refuse to run open — and 404 when the function is not deployed. The
+# last three serve signed-in users (account deletion, the AI assists) and
+# refuse the bare anon key the same way.
 for fn in notify-dispatch push-dispatch send-notification saved-search-alerts \
-  lifecycle-email telegram-channel-post telegram-webhook; do
+  lifecycle-email telegram-channel-post telegram-webhook \
+  delete-account parse-resume generate-job-content; do
   code=$(status -X POST -H 'Content-Type: application/json' -d '{}' \
     "$URL/functions/v1/$fn")
   case "$code" in

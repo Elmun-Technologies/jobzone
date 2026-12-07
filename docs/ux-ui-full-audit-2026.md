@@ -113,7 +113,7 @@ Web: `wizfade`, `successPop`, `tapPop`, toast, sound. Mobil: `JzFadeSlideIn`, `J
 
 **Tizim Back.** `JzTopBar` ba’zi `go()` sahifalarida back ko‘rsatadi, `canPop()==false` bo‘lsa o‘lik. Apply → success stack muammosi qisman tuzatilgan, lekin pattern takrorlanadi.
 
-**Ruxsatlar.** Location + notifications onboarding’da. Fine location blue-collar uchun mantiqiy, lekin “skip / keyinroq” zaif bo‘lsa, Play “not essential” rad etishi mumkin. `play-data-safety.md` bor — yaxshi.
+**Ruxsatlar.** Location + notifications onboarding’da. Fine location blue-collar uchun mantiqiy, lekin “skip / keyinroq” zaif bo‘lsa, Play “not essential” rad etishi mumkin. `docs/store/data-safety.md` bor — yaxshi.
 
 **Dark mode.** Header `colors.primary` dark’da qog‘oz-oq bo‘ladi — home header birdan oq “shapka”. Light’da siyoh, dark’da teskari — kutilmagan.
 
@@ -451,7 +451,7 @@ Bu jiddiy muhandislik. Eski `audit-findings.md` ni “hammasi ochiq” deb o‘q
 ### 10.3 Privacy / store
 
 - `allowBackup=false`
-- `play-data-safety.md`, `privacy-policy.html`
+- `store/data-safety.md`, `privacy-policy.html`
 - Account deletion bor — GDPR/Play talab
 - iOS usage stringlar lokal
 

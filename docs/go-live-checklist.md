@@ -171,6 +171,10 @@ supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
   `send-sms-hook` function; copy the generated secret into `SEND_SMS_HOOK_SECRET`.
 - **Google** OAuth: client id/secret + redirect URLs for the web app and the
   mobile deep link (`io.jobzone.jobzone`).
+- **Apple** provider enabled (Services ID, key ID, team ID and the .p8 key
+  from the Apple Developer account), and the *Sign in with Apple*
+  capability on the iOS target. The app offers it next to Google; App Review
+  rejects a build whose Apple button fails.
 - **Email/password** enabled, with **Confirm email ON**
   (`supabase/config.toml` → `[auth.email] enable_confirmations = true`). The web
   sign-up handles both branches, and the confirmation is what triggers the
@@ -275,7 +279,9 @@ it.
 - **FCM (optional):** drop `android/app/google-services.json` and
   `ios/Runner/GoogleService-Info.plist` from the Firebase project, add the Gradle
   plugin lines and an APNs key — see `docs/phase-8-realtime-and-push.md`.
-- Build and submit to the stores. **Do not change** the app id
+- Build and submit to the stores with the texts, privacy answers and
+  screenshots in `docs/store/` (start at `docs/store/README.md`).
+  **Do not change** the app id
   `io.jobzone.jobzone` / Dart package name — the auth deep links depend on it.
 
 ---
