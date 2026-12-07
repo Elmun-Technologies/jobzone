@@ -18,7 +18,7 @@ String _lang([String? locale]) {
 String uzsLabel([String? locale]) => switch (_lang(locale)) {
   'ru' => 'сум',
   'en' => 'UZS',
-  _ => "so'm",
+  _ => "soʻm",
 };
 
 /// "mln" (uz, en), "млн" (ru).

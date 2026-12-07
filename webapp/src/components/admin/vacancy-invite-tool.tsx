@@ -28,7 +28,7 @@ function inviteLink(origin: string, lang: Lang, invite: JobInvite): string {
 function message(lang: Lang, title: string, link: string): string {
   return lang === "ru"
     ? `Здравствуйте! Мы подготовили вашу вакансию «${title}» на Yollla. Проверьте и опубликуйте её одним нажатием — это бесплатно: ${link}`
-    : `Assalomu alaykum! «${title}» vakansiyangizni Yollla'da tayyorlab qo'ydik. Tekshirib, bir tugma bilan e'lon qiling — bu bepul: ${link}`;
+    : `Assalomu alaykum! «${title}» vakansiyangizni Yolllaʼda tayyorlab qoʻydik. Tekshirib, bir tugma bilan eʼlon qiling — bu bepul: ${link}`;
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -130,7 +130,7 @@ export function VacancyInviteTool({
                 : "border-border text-foreground h-8 rounded-full border px-3 text-xs"
             }
           >
-            {l === "uz" ? "O'zbekcha" : "Русский"}
+            {l === "uz" ? "Oʻzbekcha" : "Русский"}
           </button>
         ))}
       </div>

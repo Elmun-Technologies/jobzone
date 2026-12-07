@@ -643,6 +643,10 @@ class JobCompanyLogo extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url!,
                 fit: BoxFit.cover,
+                // A quiet tile while it loads, not an empty gap beside the
+                // title on a slow connection.
+                placeholder: (_, _) =>
+                    ColoredBox(color: context.colors.surfaceVariant),
                 errorWidget: (_, _, _) => fallback,
               ),
       ),

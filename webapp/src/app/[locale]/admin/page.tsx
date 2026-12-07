@@ -118,7 +118,7 @@ export default async function AdminDashboardPage({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Section title={`Ro'yxatdan o'tishlar (${days} kun)`}>
+        <Section title={`Roʻyxatdan oʻtishlar (${days} kun)`}>
           <TrendLineChart data={series.signups} />
         </Section>
         <Section title={`Joylangan vakansiyalar (${days} kun)`}>
@@ -130,11 +130,11 @@ export default async function AdminDashboardPage({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={`Daromad — promo buyurtmalar (${days} kun, so'm)`}>
-          <TrendBarChart data={series.revenue} unit="so'm" />
+        <Section title={`Daromad — promo buyurtmalar (${days} kun, soʻm)`}>
+          <TrendBarChart data={series.revenue} unit="soʻm" />
         </Section>
-        <Section title={`Hamyon to'ldirishlar (${days} kun, so'm)`}>
-          <TrendBarChart data={series.topups} unit="so'm" />
+        <Section title={`Hamyon toʻldirishlar (${days} kun, soʻm)`}>
+          <TrendBarChart data={series.topups} unit="soʻm" />
         </Section>
       </div>
 
@@ -161,15 +161,15 @@ export default async function AdminDashboardPage({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Jami daromad (so'm)" value={finance.revenueTotal} />
+        <StatCard label="Jami daromad (soʻm)" value={finance.revenueTotal} />
         <StatCard
-          label="Hamyon majburiyati (so'm)"
+          label="Hamyon majburiyati (soʻm)"
           value={finance.walletLiability}
         />
         <StatCard
-          label="Kutilayotgan to'ldirishlar"
+          label="Kutilayotgan toʻldirishlar"
           value={finance.pendingTopups}
-          hint={`${groupNumber(finance.pendingTopupSum)} so'm`}
+          hint={`${groupNumber(finance.pendingTopupSum)} soʻm`}
         />
       </div>
 
@@ -183,7 +183,7 @@ export default async function AdminDashboardPage({
 
 const FUNNEL_LABELS: Record<(typeof FUNNEL_STAGES)[number], string> = {
   submitted: "Yuborilgan",
-  viewed: "Ko'rilgan",
+  viewed: "Koʻrilgan",
   shortlisted: "Saralangan",
   interview: "Suhbat",
   offer: "Taklif",

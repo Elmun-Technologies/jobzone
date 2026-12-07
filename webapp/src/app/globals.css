@@ -3,6 +3,19 @@
 /* Class-based dark mode (a `dark` class on <html>), so the theme switch works. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Uzbek's oʻ/gʻ letter (U+02BB) and tutuq belgisi (U+02BC) are not in
+   Manrope, so every "oʻ" fell back to the system font mid-word. This face
+   carries just those two, drawn with Manrope's own ‘ and ’ (OFL allows the
+   change), and joins the family through unicode-range. */
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("./fonts/manrope-uz-okina.woff2") format("woff2-variations");
+  unicode-range: U+02BB-02BC;
+}
+
 :root {
   /* Big, soft corners: panels read as objects laid on a canvas, not boxes
      ruled onto a page. lg = 16px (inputs, chips), xl = 20px (cards); hero

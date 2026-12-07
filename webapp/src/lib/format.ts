@@ -12,7 +12,7 @@ function groupDigits(n: number): string {
  * (en). A Russian page that wrote "so'm" read as a typo to its audience.
  */
 export function uzsLabel(locale?: string): string {
-  return locale === "ru" ? "сум" : locale === "en" ? "UZS" : "so'm";
+  return locale === "ru" ? "сум" : locale === "en" ? "UZS" : "soʻm";
 }
 
 /** "mln" / "млн" — the million abbreviation for compact amounts. */

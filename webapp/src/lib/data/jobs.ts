@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
+import { ilikeSearchTerm } from "@/lib/search-term";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
 import { openCities } from "./feed-aggregates";
@@ -36,17 +37,6 @@ async function dismissedJobIds(
   return (data ?? []).map((r) => String((r as { job_id: unknown }).job_id));
 }
 
-/**
- * Neutralize PostgREST filter-grammar metacharacters before interpolating a
- * user search term into an `.or(...)` string. Commas separate conditions and
- * parens group them, so a raw term could otherwise inject extra filter
- * conditions; `*`/`%` are ilike wildcards and `\` an escape. RLS + the ANDed
- * status='open' already bound the blast radius — this closes the vector.
- */
-function ilikeTerm(q: string): string {
-  return q.replace(/[,()*%\\:]/g, " ").trim();
-}
-
 // The `posted_at` cutoff for a "posted within N days" filter, or null.
 function postedCutoff(query: JobQuery): string | null {
   if (query.postedWithin == null || query.postedWithin <= 0) return null;
@@ -72,7 +62,7 @@ interface JobFilterable {
 function applyJobFilters<T>(req: T, query: JobQuery): T {
   let r = req as JobFilterable;
   if (query.q) {
-    const term = ilikeTerm(query.q);
+    const term = ilikeSearchTerm(query.q);
     // Match title, company, AND category — mirrors the saved-search alert
     // matcher (0036), so a saved category search (stored as its keyword and
     // re-run as ?q=) finds its jobs instead of returning empty.

@@ -34,7 +34,7 @@ function salaryText(
   currency: string,
 ): string | null {
   if (min == null && max == null) return null;
-  const cur = currency.toUpperCase() === "USD" ? "$" : "so'm";
+  const cur = currency.toUpperCase() === "USD" ? "$" : "soʻm";
   const isUsd = cur === "$";
   const fmt = (n: number) => (isUsd ? `${cur}${groupDigits(n)}` : groupDigits(n));
   let amount: string;

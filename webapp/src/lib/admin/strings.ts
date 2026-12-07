@@ -7,13 +7,13 @@
 export const adminStrings = {
   brand: "Yollla Admin",
   panelTitle: "Boshqaruv paneli",
-  loadError: "Ma'lumotlarni yuklab bo'lmadi",
+  loadError: "Maʼlumotlarni yuklab boʻlmadi",
   loadErrorHint:
-    "Keyinroq qayta urinib ko'ring yoki konsol loglarini tekshiring.",
+    "Keyinroq qayta urinib koʻring yoki konsol loglarini tekshiring.",
   retry: "Qayta urinish",
-  readKeyMissing: "O'qish kaliti sozlanmagan",
+  readKeyMissing: "Oʻqish kaliti sozlanmagan",
   readKeyMissingHint:
-    "SUPABASE_SERVICE_ROLE_KEY o'rnatilmagan — ro'yxatlar shu kalitsiz o'qilmaydi.",
+    "SUPABASE_SERVICE_ROLE_KEY oʻrnatilmagan — roʻyxatlar shu kalitsiz oʻqilmaydi.",
   comingSoon: "Tez kunda",
   save: "Saqlash",
   cancel: "Bekor qilish",
@@ -23,7 +23,7 @@ export const adminStrings = {
   empty: "Hech narsa topilmadi",
   prev: "Oldingi",
   next: "Keyingi",
-  actionFailed: "Amal bajarilmadi — qaytadan urinib ko'ring",
+  actionFailed: "Amal bajarilmadi — qaytadan urinib koʻring",
   // Distinct from actionFailed: the enforcement call (JWT claim / auth ban)
   // needs SUPABASE_SERVICE_ROLE_KEY, which the panel can otherwise run
   // without (CLAUDE.md: "degraded on the anon client"). Silently no-op'ing a
@@ -32,19 +32,19 @@ export const adminStrings = {
   // moderation.ts. Failing loudly instead means the admin knows to fix the
   // env instead of trusting a UI that lied.
   actionNeedsServiceKey:
-    "Amal bajarilmadi: SUPABASE_SERVICE_ROLE_KEY sozlanmagan. Bu holat real ravishda o'zgarmadi.",
+    "Amal bajarilmadi: SUPABASE_SERVICE_ROLE_KEY sozlanmagan. Bu holat real ravishda oʻzgarmadi.",
   mod: {
     reasonPlaceholder: "Sabab (ixtiyoriy)",
     block: "Bloklash",
     unblock: "Blokdan chiqarish",
-    suspend: "To'xtatish",
+    suspend: "Toʻxtatish",
     unsuspend: "Tiklash",
     hide: "Yashirish",
-    show: "Ko'rsatish",
+    show: "Koʻrsatish",
     verify: "Tasdiqlash",
     unverify: "Tasdiqni bekor qilish",
     blocked: "Bloklangan",
-    suspended: "To'xtatilgan",
+    suspended: "Toʻxtatilgan",
     hidden: "Yashirilgan",
     active: "Faol",
     verified: "Tasdiqlangan",
@@ -55,14 +55,14 @@ export const adminStrings = {
     workerReviews: "Ishchi sharhlari",
     methodLegalEntity: "Yuridik shaxs",
     methodLicensedAgency: "Litsenziyali agentlik",
-    methodIdDocument: "Hujjat bo'yicha",
-    methodManual: "Qo'lda",
+    methodIdDocument: "Hujjat boʻyicha",
+    methodManual: "Qoʻlda",
     admin: "Administrator",
     makeAdmin: "Admin qilish",
     revokeAdmin: "Administratordan olib tashlash",
   },
   nav: {
-    label: "Admin bo'limlari",
+    label: "Admin boʻlimlari",
     groups: {
       overview: "Boshqaruv",
       moderation: "Moderatsiya",
@@ -73,7 +73,7 @@ export const adminStrings = {
     dashboard: "Dashboard",
     users: "Foydalanuvchilar",
     companies: "Kompaniyalar",
-    jobs: "E'lonlar",
+    jobs: "Eʼlonlar",
     reviews: "Sharhlar",
     reports: "Shikoyatlar",
     categories: "Kategoriyalar",
@@ -89,10 +89,10 @@ export const adminStrings = {
   },
   invite: {
     hint:
-      "Ish beruvchi bilan gaplashdingizmi (qo'ng'iroq, Telegram, OLX e'loni)? Vakansiyani uning uchun to'ldiring va havolani yuboring. Havola vakansiya joylash formasini to'ldirilgan holda ochadi: ish beruvchi tekshiradi, kiradi va o'z kompaniyasi nomidan bir tugma bilan e'lon qiladi. Hech narsa uning nomidan avtomatik joylanmaydi.",
+      "Ish beruvchi bilan gaplashdingizmi (qoʻngʻiroq, Telegram, OLX eʼloni)? Vakansiyani uning uchun toʻldiring va havolani yuboring. Havola vakansiya joylash formasini toʻldirilgan holda ochadi: ish beruvchi tekshiradi, kiradi va oʻz kompaniyasi nomidan bir tugma bilan eʼlon qiladi. Hech narsa uning nomidan avtomatik joylanmaydi.",
     employerLanguage: "Ish beruvchining tili:",
     singleTitle: "Bitta vakansiya",
-    singleHint: "Yulduzchali maydonlar shart — ularsiz e'lon izlovchiga kam narsa aytadi.",
+    singleHint: "Yulduzchali maydonlar shart — ularsiz eʼlon izlovchiga kam narsa aytadi.",
     title: "Lavozim",
     category: "Kategoriya",
     city: "Shahar",
@@ -108,10 +108,10 @@ export const adminStrings = {
     copyMessage: "Xabar matni",
     copyAll: "Hammasini nusxalash",
     copied: "Nusxalandi",
-    open: "Ochib ko'rish",
-    bulkTitle: "Jadvaldan ko'p vakansiya",
+    open: "Ochib koʻrish",
+    bulkTitle: "Jadvaldan koʻp vakansiya",
     bulkHint:
-      "Google Sheets yoki Excel'dan qatorlarni nusxalab qo'ying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. \"Hammasini nusxalash\" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.",
+      "Google Sheets yoki Excelʼdan qatorlarni nusxalab qoʻying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. \"Hammasini nusxalash\" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.",
     bulkCount: (ready: number, total: number) =>
       `${total} qatordan ${ready} tasi tayyor`,
   },
@@ -121,14 +121,14 @@ export const adminStrings = {
     name: "Nomi",
     slug: "Slug",
     slugHint:
-      "Faqat kichik lotin harflar, raqamlar va tire (a-z, 0-9, -). Boshi va oxirida tire bo'lmasin.",
+      "Faqat kichik lotin harflar, raqamlar va tire (a-z, 0-9, -). Boshi va oxirida tire boʻlmasin.",
     icon: "Ikonka (emoji)",
     sortOrder: "Tartib raqami",
     active: "Faol",
     inactive: "Faol emas",
     activate: "Faollashtirish",
     deactivate: "Faolsizlantirish",
-    add: "Qo'shish",
+    add: "Qoʻshish",
     saveChanges: "Saqlash",
     bannerUrl: "Banner rasm havolasi",
   },
@@ -145,24 +145,24 @@ export const adminStrings = {
     inactive: "Faol emas",
     activate: "Faollashtirish",
     deactivate: "Faolsizlantirish",
-    add: "Qo'shish",
+    add: "Qoʻshish",
     saveChanges: "Saqlash",
     hint:
-      "Botni kanalga admin qilib qo'shing, so'ng shu yerda kategoriya va viloyat bo'yicha " +
+      "Botni kanalga admin qilib qoʻshing, soʻng shu yerda kategoriya va viloyat boʻyicha " +
       "biriktiring — yangi vakansiya ochilganda avtomatik shu kanalga post qilinadi. " +
-      "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal bo'ladi. " +
+      "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal boʻladi. " +
       "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
       "asosiy kanal. Vakansiya asosiy, soha va viloyat kanaliga bir vaqtda chiqadi.",
   },
   settings: {
-    bannerTitle: "Sayt e'loni (banner)",
+    bannerTitle: "Sayt eʼloni (banner)",
     bannerHint:
-      "Yoqilganda sayt tepasida barcha sahifalarda ko'rinadi — texnik ishlar " +
-      "yoki muhim xabar uchun. Bo'sh matn — banner ko'rinmaydi.",
+      "Yoqilganda sayt tepasida barcha sahifalarda koʻrinadi — texnik ishlar " +
+      "yoki muhim xabar uchun. Boʻsh matn — banner koʻrinmaydi.",
     enabled: "Yoqilgan",
     message: "Matn",
-    tone: "Ko'rinishi",
-    toneInfo: "Oddiy (ko'k)",
+    tone: "Koʻrinishi",
+    toneInfo: "Oddiy (koʻk)",
     toneWarning: "Ogohlantirish (sariq)",
     save: "Saqlash",
     saved: "Saqlandi",
@@ -175,7 +175,7 @@ export const adminStrings = {
     audienceSeekers: "Ish izlovchilar",
     audienceEmployers: "Ish beruvchilar",
     city: "Shahar (ixtiyoriy)",
-    cityHint: "Bo'sh qoldirilsa — barcha shaharlar",
+    cityHint: "Boʻsh qoldirilsa — barcha shaharlar",
     send: "Yuborish",
     sendEmail: "Email orqali ham yuborilsin",
     sendEmailHint:
@@ -185,9 +185,9 @@ export const adminStrings = {
     sentCount: "ta foydalanuvchiga yuborildi",
     reach: "Qamrov",
     hint:
-      "Xabar ilova ichidagi bildirishnoma sifatida yetkaziladi va (ulangan bo'lsa) " +
-      "Telegram/push orqali ham boradi. Bir marta yuborishda eng ko'pi 5000 kishi — " +
-      "kattaroq bo'lsa shahar bo'yicha toraytiring.",
+      "Xabar ilova ichidagi bildirishnoma sifatida yetkaziladi va (ulangan boʻlsa) " +
+      "Telegram/push orqali ham boradi. Bir marta yuborishda eng koʻpi 5000 kishi — " +
+      "kattaroq boʻlsa shahar boʻyicha toraytiring.",
   },
   finance: {
     company: "Kompaniya",
@@ -199,21 +199,21 @@ export const adminStrings = {
     pending: "Kutilmoqda",
     completed: "Tugallangan",
     cancelled: "Bekor qilingan",
-    paid: "To'langan",
+    paid: "Toʻlangan",
     refunded: "Qaytarilgan",
     approve: "Tasdiqlash",
     reject: "Bekor qilish",
-    markPaid: "To'langan deb belgilash",
+    markPaid: "Toʻlangan deb belgilash",
     refund: "Qaytarish",
-    kindTopup: "To'ldirish",
+    kindTopup: "Toʻldirish",
     kindSpend: "Sarflangan",
     kindRefund: "Qaytarilgan",
     kindBonus: "Bonus",
     product: "Mahsulot",
-    price: "Narxi (so'm)",
+    price: "Narxi (soʻm)",
     duration: "Muddati (kun)",
     products: "Mahsulotlar narxi",
-    manualCreditTitle: "Qo'lda pul kiritish / yechish",
+    manualCreditTitle: "Qoʻlda pul kiritish / yechish",
     manualCreditHint:
       "Ijobiy summa — kirim (bonus, xayrixoh qaytarish). Manfiy — chiqim (hisobdan chiqarish, tuzatish).",
     companyId: "Kompaniya ID",

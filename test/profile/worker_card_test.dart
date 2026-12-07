@@ -33,7 +33,7 @@ void main() {
     );
 
     expect(find.text('Aziz'), findsOneWidget);
-    expect(find.textContaining("so'm"), findsWidgets);
+    expect(find.textContaining("soʻm"), findsWidgets);
 
     await tester.tap(find.text('Verify phone'));
     expect(tapped, isTrue);

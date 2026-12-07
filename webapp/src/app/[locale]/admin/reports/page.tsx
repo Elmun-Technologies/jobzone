@@ -42,18 +42,18 @@ const TARGET_LABEL: Record<AdminReportRow["targetType"], string> = {
 const REASON_LABEL: Record<string, string> = {
   spam: "Spam",
   scam: "Firibgarlik",
-  misleading: "Chalg'ituvchi",
+  misleading: "Chalgʻituvchi",
   discrimination: "Kamsitish",
   illegal: "Noqonuniy",
   inappropriate: "Nomaqbul",
-  personal_info: "Shaxsiy ma'lumot",
+  personal_info: "Shaxsiy maʼlumot",
   other: "Boshqa",
 };
 const STATUS_LABEL: Record<string, string> = {
   open: "Ochiq",
-  reviewed: "Ko'rilgan",
+  reviewed: "Koʻrilgan",
   dismissed: "Rad etilgan",
-  action_taken: "Chora ko'rilgan",
+  action_taken: "Chora koʻrilgan",
 };
 
 export default async function AdminReportsPage({

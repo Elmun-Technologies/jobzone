@@ -114,7 +114,7 @@ afterEach(() => {
 
 describe("ReportButton + NextIntlClientProvider (uz/ru/en)", () => {
   it.each([
-    ["uz", uz, "Shikoyat", "Spam yoki takroriy e'lon"],
+    ["uz", uz, "Shikoyat", "Spam yoki takroriy eʼlon"],
     ["ru", ru, "Пожаловаться", "Спам или повторные публикации"],
     ["en", en, "Report", "Spam or repeated postings"],
   ] as const)(

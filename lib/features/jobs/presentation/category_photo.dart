@@ -1,3 +1,5 @@
+import '../../../core/utils/search_term.dart';
+
 /// A real photo per trade for category cards — the Dart twin of the web's
 /// `PHOTO_RULES` (`webapp/src/lib/categories-meta.ts`), keyword-matched on
 /// the category's name the same way and pointing at the same licensed stock
@@ -5,9 +7,11 @@
 /// no photo and the card renders as a plain charcoal tile, never an
 /// unrelated image.
 String? categoryPhoto(String name) {
-  final hay = name.toLowerCase();
+  final hay = withoutApostrophes(name);
   for (final (keys, photo) in _rules) {
-    if (keys.any(hay.contains)) return 'assets/images/jobs/$photo.webp';
+    if (keys.any((k) => hay.contains(withoutApostrophes(k)))) {
+      return 'assets/images/jobs/$photo.webp';
+    }
   }
   return null;
 }
