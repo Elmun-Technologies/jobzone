@@ -33,10 +33,14 @@ void main() {
     'companyGalleryProvider',
     'companyReviewsProvider',
     'promotionProductsProvider',
+    'telegramChannelsProvider', // the public channel list
     'searchControllerProvider', // the query being typed
     // Device-local search history in SharedPreferences, like a browser's.
     // Invalidating wouldn't clear it anyway — it rebuilds from the same prefs.
     'recentSearchesProvider',
+    // The visit counter that seeds the "For you" shuffle — a device count,
+    // not account data (the interests it ranks by are reset).
+    'feedSeedProvider',
   };
 
   test('every long-lived feature provider is account-scoped or listed global', () {

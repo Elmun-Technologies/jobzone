@@ -22,7 +22,7 @@ export default function Error({
       <button
         type="button"
         onClick={unstable_retry}
-        className={cn(buttonVariants({ variant: "primary", size: "md" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "md" }))}
       >
         {t("retry")}
       </button>

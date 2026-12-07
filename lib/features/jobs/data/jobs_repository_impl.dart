@@ -236,14 +236,41 @@ class JobsRepositoryImpl implements JobsRepository {
       }
       return counts;
     }
-    // Only the category name is needed, so keep the projection light. Must
-    // exclude dismissed jobs too — the count on a browse-by-category card has
-    // to match what byCategory() actually shows when tapped.
+    // Counted in Postgres (0099 `feed_category_counts`): a row tally is
+    // capped at PostgREST's max-rows (1000), so past a thousand open
+    // vacancies every card undercounted. The count must still exclude this
+    // user's dismissed jobs, to match what byCategory() shows when tapped.
+    final dismissed = await _dismissedIds();
+    try {
+      final rows = await _client.rpc('feed_category_counts') as List<dynamic>;
+      for (final r in rows) {
+        final m = r as Map<String, dynamic>;
+        final c = m['category_name'] as String?;
+        final n = m['open_jobs'];
+        final count = n is num ? n.toInt() : int.tryParse('$n') ?? 0;
+        if (c != null && c.isNotEmpty) counts[c] = count;
+      }
+      if (dismissed.isNotEmpty) {
+        final hidden = await _client
+            .from('job_feed')
+            .select('category_name')
+            .eq('status', 'open')
+            .inFilter('id', dismissed);
+        for (final r in hidden) {
+          final c = r['category_name'] as String?;
+          final n = c == null ? null : counts[c];
+          if (n != null) counts[c!] = n > 0 ? n - 1 : 0;
+        }
+      }
+      return counts;
+    } on PostgrestException {
+      // The migration is not applied yet: fall back to the row tally.
+      counts.clear();
+    }
     var query = _client
         .from('job_feed')
         .select('category_name')
         .eq('status', 'open');
-    final dismissed = await _dismissedIds();
     if (dismissed.isNotEmpty) {
       query = query.not('id', 'in', '(${dismissed.join(',')})');
     }

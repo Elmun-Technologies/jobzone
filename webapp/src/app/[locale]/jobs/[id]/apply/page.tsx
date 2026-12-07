@@ -64,7 +64,7 @@ export default async function ApplyPage({
   return (
     <Container className="max-w-2xl py-8">
       <p className="text-muted-foreground text-sm">{t("applyTo")}</p>
-      <h1 className="text-foreground text-2xl font-bold">{job.title}</h1>
+      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{job.title}</h1>
       <p className="text-muted-foreground">{job.companyName}</p>
 
       {/* Job at a glance — so the apply page carries the offer, not a bare form. */}
@@ -111,7 +111,7 @@ export default async function ApplyPage({
             <Link
               href="/account/applications"
               className={cn(
-                buttonVariants({ variant: "primary", size: "md" }),
+                buttonVariants({ variant: "ink", size: "md" }),
                 "mt-4",
               )}
             >

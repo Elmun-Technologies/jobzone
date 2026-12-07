@@ -54,7 +54,7 @@ export function RoleToggle({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full shadow-sm transition-transform duration-200 ease-out",
-          onDark ? "bg-white" : "bg-background",
+          onDark ? "bg-white" : "bg-card",
           isEmployer && "translate-x-full",
         )}
       />

@@ -70,7 +70,7 @@ export function PromoteCreative({
             <a
               href={`${basePath}/share/${f.key}`}
               download
-              className="border-border text-foreground hover:border-primary/40 hover:bg-muted flex items-center justify-center gap-2 rounded-full border py-2 text-sm font-semibold transition-colors"
+              className="border-border text-foreground hover:border-foreground/25 hover:bg-muted flex items-center justify-center gap-2 rounded-full border py-2 text-sm font-semibold transition-colors"
             >
               <Download className="size-4" />
               {t(f.labelKey)}
@@ -83,7 +83,7 @@ export function PromoteCreative({
         <button
           type="button"
           onClick={onShare}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
+          className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background hover:bg-ink/85 dark:hover:bg-foreground/85 flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-colors"
         >
           <Share2 className="size-4" />
           {t("share")}

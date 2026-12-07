@@ -12,6 +12,8 @@ import { toast } from "@/components/ui/toast";
 import { useRouter } from "@/i18n/navigation";
 import { toggleBookmark } from "@/lib/actions/bookmark";
 import { toggleDismiss } from "@/lib/actions/dismiss";
+import { FOR_YOU } from "@/lib/for-you";
+import { recordInterest } from "@/lib/interests";
 import { cn } from "@/lib/utils";
 
 const iconButton =
@@ -27,8 +29,11 @@ export function JobCardActions({
   jobId,
   initialSaved = false,
   initialDismissed = false,
+  category,
 }: {
   jobId: string;
+  /** The job's trade — what a save or an archive teaches "Siz uchun". */
+  category?: string | null;
   initialSaved?: boolean;
   /** True on the archived-jobs list, where the button un-archives. */
   initialDismissed?: boolean;
@@ -73,6 +78,7 @@ export function JobCardActions({
           return;
         }
         syncSavedJob(jobId, result.saved);
+        if (result.saved && !previous) recordInterest(category, FOR_YOU.save);
         if (initialSaved && !result.saved) {
           router.refresh();
         }
@@ -100,6 +106,9 @@ export function JobCardActions({
         if (result.error) {
           toast({ title: tc("error"), variant: "error" });
           return;
+        }
+        if (result.dismissed && !previous) {
+          recordInterest(category, FOR_YOU.dismiss);
         }
         router.refresh();
       } catch {

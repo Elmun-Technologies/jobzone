@@ -31,7 +31,7 @@ export default async function TermsPage({
   const doc = getTermsOfService(locale);
   return (
     <Container className="max-w-3xl py-12">
-      <h1 className="text-foreground text-3xl font-bold sm:text-4xl">
+      <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em]">
         {doc.title}
       </h1>
       <p className="text-muted-foreground mt-2 text-sm">

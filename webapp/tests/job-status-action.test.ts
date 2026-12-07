@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   getUser: vi.fn(),
   stats: vi.fn(),
+  paymentRequired: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
   redirect: vi.fn((path: string): never => {
@@ -17,6 +18,9 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/data/employer", () => ({ getEmployerStats: mocks.stats }));
+vi.mock("@/lib/data/settings", () => ({
+  isListingPaymentRequired: mocks.paymentRequired,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: mocks.from,
@@ -51,6 +55,9 @@ function readJob(status: string) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  // Most cases below exercise the paid-listing path (switch on); the free
+  // default (0100) has its own cases.
+  mocks.paymentRequired.mockResolvedValue(true);
   mocks.getUser.mockResolvedValue({
     data: { user: { id: "owner" } },
     error: null,
@@ -121,5 +128,27 @@ describe("job status changes", () => {
     fd.set("status", "open");
     await expect(createJob({}, fd)).resolves.toEqual({ error: "unknown" });
     expect(mocks.from).toHaveBeenCalledTimes(1);
+  });
+  it("publishes a 2nd+ draft directly while posting is free", async () => {
+    mocks.paymentRequired.mockResolvedValue(false);
+    readJob("draft");
+    const update = query({ id: "job-1" });
+    mocks.from.mockReturnValueOnce(update);
+    await expect(updateJobStatus({}, form("publish"))).rejects.toThrow(
+      "REDIRECT:/uz/employer/jobs",
+    );
+    expect(update.update).toHaveBeenCalledWith({ status: "open" });
+    expect(mocks.stats).not.toHaveBeenCalled();
+  });
+  it("does not consult publication history for a new post while posting is free", async () => {
+    mocks.paymentRequired.mockResolvedValue(false);
+    mocks.from.mockReturnValueOnce(query({ id: "company-1" }));
+    mocks.from.mockReturnValueOnce(query(null, { message: "stop here" }));
+    const fd = new FormData();
+    fd.set("title", "Driver");
+    fd.set("companyId", "company-1");
+    fd.set("status", "open");
+    await createJob({}, fd).catch(() => undefined);
+    expect(mocks.stats).not.toHaveBeenCalled();
   });
 });

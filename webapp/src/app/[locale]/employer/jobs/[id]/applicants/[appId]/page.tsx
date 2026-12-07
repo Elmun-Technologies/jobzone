@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { RequirementMatchCard } from "@/components/employer/requirement-match-card";
 import { Container } from "@/components/ui/container";
 import { Link } from "@/i18n/navigation";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { getApplicantResume } from "@/lib/data/applicant-resume";
 import { getApplicantForJob } from "@/lib/data/employer-applicants";
+import { getJobById } from "@/lib/data/jobs";
 import { groupNumber } from "@/lib/format";
+import { requirementMatch } from "@/lib/requirement-match";
 
 // This page contains private applicant data and must never be shared via a cache.
 export const dynamic = "force-dynamic";
@@ -46,7 +49,18 @@ export default async function ApplicantPage({
   const application = await getApplicantForJob(id, appId);
   // RLS intentionally makes an inaccessible application indistinguishable from a missing one.
   if (!application) notFound();
-  const resume = await getApplicantResume(application.applicantId);
+  const [resume, job] = await Promise.all([
+    getApplicantResume(application.applicantId),
+    getJobById(id),
+  ]);
+  const match = job
+    ? requirementMatch(job, {
+        skills: resume.skills,
+        languages: resume.languages,
+        desiredPayMin: resume.desiredPayMin,
+        desiredPayCurrency: resume.desiredPayCurrency,
+      })
+    : null;
   const hasDetails = Boolean(
     resume.summary ||
     resume.experiences.length ||
@@ -77,13 +91,14 @@ export default async function ApplicantPage({
           ← {t("backToApplicants")}
         </Link>
         <div>
-          <h1 className="text-foreground text-3xl font-bold">
+          <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em]">
             {application.name}
           </h1>
           {metadata ? (
             <p className="text-muted-foreground mt-1">{metadata}</p>
           ) : null}
         </div>
+        {match ? <RequirementMatchCard match={match} /> : null}
         {!hasDetails ? (
           <p className="text-muted-foreground">{t("noResumeYet")}</p>
         ) : null}

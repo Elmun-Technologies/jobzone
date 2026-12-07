@@ -132,7 +132,7 @@ class _CompanyChip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.primary,
                 shape: BoxShape.circle,
-                border: Border.all(color: colors.border),
+                border: Border.all(color: colors.cardBorder),
               ),
               clipBehavior: Clip.antiAlias,
               alignment: Alignment.center,

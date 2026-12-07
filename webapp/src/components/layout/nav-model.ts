@@ -29,7 +29,9 @@ export function navModel(
         { href: "/employer", labelKey: "dashboard" },
         { href: "/employer/jobs", labelKey: "vacancies" },
         { href: "/employer/company/edit", labelKey: "company" },
-        { href: "/pricing", labelKey: "pricing" },
+        // The way back to the seeker side, which on desktop no longer has a
+        // segmented toggle beside the logo (the drawer keeps RoleToggle).
+        { href: "/", labelKey: "forSeekers" },
       ],
       cta:
         signedIn && isEmployerAccount
@@ -51,8 +53,14 @@ export function navModel(
       // No "Home" link: the Yollla wordmark to its left already goes there,
       // so it was one nav slot spent on a destination the user already has.
       { href: "/jobs", labelKey: "jobs" },
+      { href: "/explore", labelKey: "mapLong" },
       { href: "/companies", labelKey: "companies" },
-      { href: "/account/bookmarks", labelKey: "saved" },
+      { href: "/telegram", labelKey: "telegram" },
+      // The employer side as a plain link, not a segmented toggle next to
+      // the logo: the toggle, the nav and three icon toggles in one row was
+      // what made the header read as a control panel. Saved jobs live in the
+      // tab bar (phones) and behind the heart in the header (desktop).
+      { href: "/employer", labelKey: "forEmployers" },
     ],
     cta: { href: "/resumes/new", labelKey: "createResume", Icon: FilePlus2 },
   };

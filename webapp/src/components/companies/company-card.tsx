@@ -16,7 +16,7 @@ export function CompanyCard({ company }: { company: CompanyWithJobs }) {
   return (
     <Link
       href={`/companies/${company.id}`}
-      className="border-border bg-card hover:border-primary/40 flex h-full flex-col gap-3 rounded-xl border p-4 transition-all hover:shadow-sm"
+      className="border-border bg-card hover:border-foreground/25 flex h-full flex-col gap-3 rounded-xl border p-4 transition-all hover:shadow-sm"
     >
       <div className="flex items-center gap-3">
         {company.logoUrl ? (
@@ -30,7 +30,7 @@ export function CompanyCard({ company }: { company: CompanyWithJobs }) {
             className="size-12 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}

@@ -9,12 +9,7 @@ import { jobLatLng } from "@/lib/uz-geo";
 import { loadYmaps, type YmapsMap } from "@/lib/yandex-maps-loader";
 
 import type { PinHoverApi } from "../map/job-pin-card";
-import {
-  pinLabel,
-  pinShadow,
-  SALARY_PIN_SHAPE,
-  salaryPinMarkup,
-} from "../map/pin-markup";
+import { pinClass, SALARY_PIN_SHAPE, salaryPinMarkup } from "../map/pin-markup";
 import { mapTier } from "../map/tier";
 
 // Tashkent — fallback framing when no pin resolves to a point.
@@ -94,7 +89,7 @@ export function LandingYandexMap({
           salaryPinMarkup({
             pill: "$[properties.pill]",
             jobId: "$[properties.jobId]",
-            shadow: "$[properties.pinShadow]",
+            cls: "$[properties.pinClass]",
           }),
         );
 
@@ -107,9 +102,9 @@ export function LandingYandexMap({
           const pm = new ymaps.Placemark(
             [pos.lat, pos.lng],
             {
-              pill: pinLabel(salaryPill(job) ?? negotiable, tier),
+              pill: salaryPill(job) ?? negotiable,
               jobId: job.id,
-              pinShadow: pinShadow(tier),
+              pinClass: pinClass(tier),
             },
             { iconLayout: PillLayout, iconShape: SALARY_PIN_SHAPE },
           );

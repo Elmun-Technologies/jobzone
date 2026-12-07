@@ -85,7 +85,9 @@ export function ReportButton({
             >
               {t("title")}
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {t("subtitle")}
+            </p>
 
             {state.ok ? (
               <div className="mt-4">
@@ -94,7 +96,7 @@ export function ReportButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-semibold"
+                    className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-md px-4 py-2 text-sm font-semibold"
                   >
                     {t("close")}
                   </button>
@@ -145,7 +147,7 @@ export function ReportButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="text-muted-foreground rounded-md border border-border px-3 py-2 text-sm"
+                    className="text-muted-foreground border-border rounded-md border px-3 py-2 text-sm"
                   >
                     {t("cancel")}
                   </button>

@@ -32,7 +32,7 @@ class ApplicantCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Row(
           children: [
@@ -60,13 +60,15 @@ class ApplicantCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   const SizedBox(height: AppSpacing.xs),
-                  Row(
+                  // Wrap: a long status ("Suhbatga taklif qilindi") and the
+                  // distance badge don't fit side by side on a small phone.
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
                     children: [
                       _StatusPill(applicant: applicant),
-                      if (applicant.distanceKm != null) ...[
-                        const SizedBox(width: AppSpacing.sm),
+                      if (applicant.distanceKm != null)
                         _DistanceBadge(km: applicant.distanceKm!),
-                      ],
                     ],
                   ),
                 ],
@@ -120,9 +122,15 @@ class _DistanceBadge extends StatelessWidget {
       children: [
         Icon(Icons.location_on_outlined, size: 14, color: colors.textSecondary),
         const SizedBox(width: 2),
-        Text(
-          context.l10n.kmAway(formatKm(km)),
-          style: context.text.labelSmall?.copyWith(color: colors.textSecondary),
+        Flexible(
+          child: Text(
+            context.l10n.kmAway(formatKm(km)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelSmall?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
         ),
       ],
     );

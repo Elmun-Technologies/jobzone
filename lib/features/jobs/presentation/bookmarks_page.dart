@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../application/jobs_providers.dart';
@@ -38,6 +40,11 @@ class BookmarksPage extends ConsumerWidget {
                         icon: Icons.bookmark_border_rounded,
                         title: l.noBookmarksTitle,
                         message: l.noBookmarksBody,
+                        action: JzPrimaryButton(
+                          label: l.emptyBrowseJobs,
+                          icon: Icons.explore_outlined,
+                          onPressed: () => context.go(Routes.explore),
+                        ),
                       )
                     : RefreshIndicator(
                         onRefresh: () =>

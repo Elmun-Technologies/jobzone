@@ -1,6 +1,9 @@
 /// Sort options offered on Explore / Search (mapped to Meilisearch
 /// `sortableAttributes`).
-enum SearchSort { newest, salaryHigh, salaryLow }
+/// `nearest` orders by straight-line distance from the seeker's home point
+/// (jobs without an exact address last); it needs a home point to mean
+/// anything, so the UI only offers it once one is set.
+enum SearchSort { newest, salaryHigh, salaryLow, nearest }
 
 /// The user's current search criteria. Drives both the live Meilisearch query
 /// and the offline mock filtering.
@@ -23,6 +26,7 @@ class SearchFilters {
     this.nightShift = false,
     this.disabilityFriendly = false,
     this.sort = SearchSort.newest,
+    this.radiusKm,
   });
 
   final String query;
@@ -53,6 +57,10 @@ class SearchFilters {
   final bool disabilityFriendly;
   final SearchSort sort;
 
+  /// "Within N km of my home" (one of `kCommuteRadiiKm`), or null for any
+  /// distance. Ignored while the seeker has no home point.
+  final int? radiusKm;
+
   /// Number of active facet filters (excludes the free-text query & sort).
   int get activeCount =>
       jobTypes.length +
@@ -68,7 +76,8 @@ class SearchFilters {
       (city != null && city!.isNotEmpty ? 1 : 0) +
       (womenFriendly ? 1 : 0) +
       (nightShift ? 1 : 0) +
-      (disabilityFriendly ? 1 : 0);
+      (disabilityFriendly ? 1 : 0) +
+      (radiusKm != null ? 1 : 0);
 
   SearchFilters copyWith({
     String? query,
@@ -91,6 +100,8 @@ class SearchFilters {
     bool? nightShift,
     bool? disabilityFriendly,
     SearchSort? sort,
+    int? radiusKm,
+    bool clearRadius = false,
   }) => SearchFilters(
     query: query ?? this.query,
     jobTypes: jobTypes ?? this.jobTypes,
@@ -111,6 +122,7 @@ class SearchFilters {
     nightShift: nightShift ?? this.nightShift,
     disabilityFriendly: disabilityFriendly ?? this.disabilityFriendly,
     sort: sort ?? this.sort,
+    radiusKm: clearRadius ? null : (radiusKm ?? this.radiusKm),
   );
 }
 
@@ -163,6 +175,8 @@ class SearchQuery {
       SearchSort.newest => ['posted_at:desc'],
       SearchSort.salaryHigh => ['salary_max:desc'],
       SearchSort.salaryLow => ['salary_min:asc'],
+      // Meili has no home point; the legacy path falls back to newest.
+      SearchSort.nearest => ['posted_at:desc'],
     };
 
     return SearchQuery(q: f.query, filters: filters, sort: sort);

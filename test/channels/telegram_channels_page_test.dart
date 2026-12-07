@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:jobzone/design_system/design_system.dart';
+import 'package:jobzone/features/channels/data/telegram_channels_repository.dart';
+import 'package:jobzone/features/channels/presentation/telegram_channels_page.dart';
+import 'package:jobzone/localization/generated/app_localizations.dart';
+
+Widget _app(List<TelegramChannel> channels) => ProviderScope(
+  overrides: [telegramChannelsProvider.overrideWith((ref) async => channels)],
+  child: MaterialApp(
+    theme: AppTheme.light(),
+    locale: const Locale('en'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    home: const TelegramChannelsPage(),
+  ),
+);
+
+void main() {
+  testWidgets('groups real channels into main, trade and region', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app([
+        TelegramChannel.fromRow({
+          'id': '1',
+          'chat_id': '@yolla_ish',
+          'title': 'Yollla jobs',
+        })!,
+        TelegramChannel.fromRow({
+          'id': '2',
+          'category_id': 'c',
+          'chat_id': '@yolla_ombor',
+          'title': 'Warehouse jobs',
+          'job_categories': {'name': 'Warehouse'},
+        })!,
+        TelegramChannel.fromRow({
+          'id': '3',
+          'region': 'Samarqand',
+          'chat_id': '@yolla_samarqand',
+          'title': 'Samarqand jobs',
+        })!,
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join the main channel'), findsOneWidget);
+    expect(find.text('Main channel'), findsOneWidget);
+    expect(find.text('Trade channels'), findsOneWidget);
+    expect(find.text('Warehouse jobs'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Samarqand jobs'), 200);
+    expect(find.text('Region channels'), findsOneWidget);
+  });
+
+  testWidgets('with no channels it says so and offers no join button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const []));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No active channels yet'), findsOneWidget);
+    expect(find.text('Join the main channel'), findsNothing);
+    expect(find.text('Trade channels'), findsNothing);
+  });
+}

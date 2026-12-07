@@ -24,7 +24,11 @@
     "closeMenu": "Close menu",
     "pricing": "Pricing",
     "language": "Language",
-    "tabBar": "Primary navigation"
+    "tabBar": "Primary navigation",
+    "forEmployers": "For employers",
+    "forSeekers": "For job seekers",
+    "mapLong": "On the map",
+    "telegram": "Telegram channels"
   },
   "explore": {
     "title": "Jobs map",
@@ -50,7 +54,15 @@
       "topRated": "Top-rated",
       "hint": "Find a job on the map — filter by field, company or rating, then tap a pin.",
       "emptyNoJobs": "No open vacancies yet — they'll appear here soon.",
-      "emptyFiltered": "No jobs match your filters."
+      "emptyFiltered": "No jobs match your filters.",
+      "filters": "Filters",
+      "reset": "Reset",
+      "showResults": "Show {count} jobs",
+      "close": "Close",
+      "sortNewest": "Newest",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "anyDistance": "Any distance"
     }
   },
   "auth": {
@@ -99,7 +111,13 @@
       "employer": "Employer"
     },
     "continueWithEmail": "Continue with email and password",
-    "otherMethods": "Other methods"
+    "otherMethods": "Other methods",
+    "shellTitle": "Work closer,",
+    "shellAccent": "pay up front.",
+    "shellBody": "One account — saved jobs, applications and your résumé on the web and in the app.",
+    "shellPoint1": "Every vacancy shows the pay",
+    "shellPoint2": "Apply in one tap",
+    "shellPoint3": "Free to join"
   },
   "account": {
     "title": "Account",
@@ -135,7 +153,38 @@
       "photoCta": "Upload photo",
       "photoSaved": "Photo saved",
       "photoFailed": "Could not upload the photo. Try again.",
-      "photoInvalid": "Use a JPG or PNG under 5 MB."
+      "photoInvalid": "Use a JPG or PNG under 5 MB.",
+      "missingTitle": "What is left",
+      "items": {
+        "basics": {
+          "title": "Name, position and city",
+          "why": "Employers search for candidates by these first."
+        },
+        "summary": {
+          "title": "About you",
+          "why": "Two or three sentences: who you are and what you do best."
+        },
+        "experience": {
+          "title": "Experience",
+          "why": "Where you have worked. If you have none, say so — that is an answer too."
+        },
+        "education": {
+          "title": "Education",
+          "why": "Some vacancies ask for a certain education."
+        },
+        "languages": {
+          "title": "Languages",
+          "why": "In many jobs it matters which language you speak."
+        },
+        "salary": {
+          "title": "Expected salary",
+          "why": "Employers see up front what you expect."
+        },
+        "phone": {
+          "title": "Phone",
+          "why": "So an employer can reach you quickly."
+        }
+      }
     }
   },
   "chat": {
@@ -144,7 +193,8 @@
     "message": "Message",
     "messagePlaceholder": "Type a message…",
     "send": "Send",
-    "startFailed": "Couldn't start the conversation. Please try again."
+    "startFailed": "Couldn't start the conversation. Please try again.",
+    "emptyHint": "When an employer reviews your application and writes to you, the conversation opens here."
   },
   "profile": {
     "title": "Edit profile",
@@ -258,7 +308,8 @@
     "title": "Saved jobs",
     "empty": "You haven't saved any jobs yet",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "emptyHint": "Tap the bookmark on a job you like — you'll find it here later and can apply."
   },
   "archived": {
     "title": "Archived jobs",
@@ -355,7 +406,7 @@
     "statJobs": "Total jobs",
     "applicants": "Applicants",
     "noApplicants": "No applicants yet",
-    "noApplicantsHint": "No applications yet. Promote the vacancy or share its link to reach more candidates.",
+    "noApplicantsHint": "No applications yet. Share the vacancy link so more people see it. The vacancy also goes out to the matching Telegram channels.",
     "newApplicants": "{count} new",
     "viewPublicListing": "View listing",
     "applicantsCount": "{count} applicants",
@@ -455,7 +506,7 @@
       "previewScreening": "{n} screening question(s)",
       "previewShowFull": "Show full",
       "previewShowLess": "Show less",
-      "paymentFree": "🎉 Your first vacancy is free!",
+      "paymentFree": "Posting is free. The vacancy appears on the site, in the app and in the Yollla Telegram channels.",
       "paymentDue": "{price} will be charged from your Hamyon balance for this vacancy",
       "paymentBalance": "Current balance: {balance}",
       "paymentInsufficientTitle": "Not enough balance in Hamyon",
@@ -466,7 +517,21 @@
       "aiOverwriteTitle": "This will replace what you wrote",
       "aiOverwriteBody": "The AI rewrites the description, responsibilities, requirements and benefits from scratch. What you have typed there will not be kept.",
       "aiOverwriteConfirm": "Yes, rewrite",
-      "aiOverwriteCancel": "No, keep mine"
+      "aiOverwriteCancel": "No, keep mine",
+      "whyLabel": "Why we ask",
+      "stepCounter": "Step {n} of {total}",
+      "whyBasic": "A precise title and trade put the vacancy in the right section and in the trade's Telegram channel. Listing requirements lets candidates who don't fit filter themselves out.",
+      "whySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
+      "whyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
+      "whyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
+      "whyContacts": "Choose how a candidate reaches you. Applications through Yollla land in your Candidates section.",
+      "reachTitle": "Where the vacancy appears",
+      "reachApp": "On the site and in the app — under its trade and on the map",
+      "reachMain": "Telegram: the main channel",
+      "reachTrade": "Telegram: its trade's channel",
+      "reachRegion": "Telegram: its region's channel",
+      "reachHint": "Where a channel is connected, the bot posts the vacancy there by itself.",
+      "reachChannels": "See the channels"
     },
     "jobPromoted": "Promotion enabled! Your vacancy will be highlighted.",
     "viewResume": "View résumé",
@@ -507,7 +572,47 @@
       "confirmingTitle": "Confirming your payment…",
       "confirmingSub": "This can take a few seconds. This page will update automatically."
     },
-    "openCertificate": "Open certificate"
+    "openCertificate": "Open certificate",
+    "statusLegendTitle": "What do the statuses mean?",
+    "statusHelp": {
+      "open": "Visible on the site and in the app, and sent to the matching Telegram channels. Applications are open.",
+      "draft": "Only you can see it. It is not published until you press Publish; if a time is set, it goes live at that time.",
+      "closed": "Hidden from seekers and closed to new applications. Received applications are kept and waiting candidates are notified. You can reopen it.",
+      "blocked": "Hidden by a moderator — seekers can't see it and you can't change it."
+    },
+    "start": {
+      "title": "Getting started",
+      "progress": "{done} / {total}",
+      "company": {
+        "title": "Company created"
+      },
+      "logo": {
+        "title": "Add a logo",
+        "why": "The logo appears on every vacancy card and on the company page."
+      },
+      "about": {
+        "title": "Describe the company",
+        "why": "Before applying, a seeker reads the company page to see who they would work for."
+      },
+      "post": {
+        "title": "Post your first vacancy",
+        "why": "Free. It appears on the site, in the app and in the Telegram channels."
+      }
+    },
+    "match": {
+      "title": "Match with your requirements",
+      "score": "{met} / {total}",
+      "skills": "Skills",
+      "skillsDetail": "Has {have} of the {need} required",
+      "languages": "Languages",
+      "languagesDetail": "Speaks {have} of the {need} required",
+      "languagesMissing": "Missing: {list}",
+      "pay": "Pay",
+      "payMet": "Expects {want} — within your offer ({offer})",
+      "payOver": "Expects {want} — above your offer ({offer})",
+      "note": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met."
+    },
+    "noJobsHint": "As soon as you post a vacancy, job seekers see it on the site and in the app."
   },
   "wallet": {
     "title": "Wallet",
@@ -564,7 +669,7 @@
     "emptyHint": "Find matching jobs and apply in one tap.",
     "browseJobs": "Browse jobs",
     "positionClosed": "Position closed",
-    "appliedBanner": "Application sent! The employer will get back to you soon.",
+    "appliedBanner": "Application sent. Once the employer reviews it, its status updates here.",
     "status": {
       "submitted": "Submitted",
       "viewed": "Viewed",
@@ -582,7 +687,18 @@
     "withdrawnToast": "Application withdrawn",
     "withdrawFinalStatus": "This application has already reached a final status. Refresh to see the latest update.",
     "statusWithdrawnConflict": "The applicant withdrew this application; its status can no longer be changed.",
-    "withdrawFailed": "Couldn't withdraw. Please try again later."
+    "withdrawFailed": "Couldn't withdraw. Please try again later.",
+    "statusLegendTitle": "What do the statuses mean?",
+    "statusHelp": {
+      "submitted": "Your application reached the employer and has not been opened yet.",
+      "viewed": "The employer opened your application.",
+      "shortlisted": "You are on the employer's shortlist; they may contact you.",
+      "interview": "The employer invited you to an interview. Watch your messages and notifications for the details.",
+      "offer": "The employer offered you the job.",
+      "rejected": "Another candidate was chosen this time. You can apply to other vacancies.",
+      "hired": "You were hired. Congratulations!",
+      "withdrawn": "You withdrew this application yourself."
+    }
   },
   "recommended": {
     "title": "Recommended jobs",
@@ -597,27 +713,87 @@
     "savedAccount": "Go to account"
   },
   "home": {
-    "heroTitle": "Find the right job across Uzbekistan",
-    "heroSubtitle": "Any field. Any experience.",
+    "heroTitle": "Need a job?",
+    "heroSubtitle": "Vacancies in your district and across the country — with pay, schedule and address. Search without signing up.",
     "jobCount": "{count} jobs",
     "allRegions": "All regions",
     "vacancyCount": "{count} openings",
-    "searchPlaceholder": "Title, company or city",
-    "searchCta": "Search",
-    "browseAll": "Browse all jobs",
-    "recentJobs": "Recent jobs",
+    "searchPlaceholder": "Job title or trade",
+    "searchCta": "Find a job",
+    "recentJobs": "New vacancies",
     "viewAll": "View all",
     "topCompanies": "Top companies",
-    "popularSearches": "Popular searches",
-    "heroBadge": "Jobs near you · on the map",
     "mapTitle": "Jobs near you — on the map",
-    "mapLead": "Tap a pin: salary, schedule, distance — and apply in 2 clicks.",
+    "mapLead": "Tap a pin: pay, schedule and distance at a glance.",
     "exploreCta": "Open the full map",
     "learnMore": "Learn more",
     "map": {
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out"
-    }
+    },
+    "heroEyebrow": "Jobs across Uzbekistan",
+    "heroTitleAccent": "It's all here.",
+    "quickLabel": "Quick picks",
+    "quick": {
+      "noExperience": "No experience",
+      "partTime": "Part-time",
+      "formal": "Official contract",
+      "women": "Women-friendly",
+      "night": "Night shift",
+      "rotational": "Rotational"
+    },
+    "statJobs": "open vacancies",
+    "statToday": "added in the last 24 hours",
+    "statFreeValue": "Free",
+    "statFree": "for job seekers",
+    "liveLabel": "Just posted",
+    "categoriesTitle": "By trade",
+    "categoriesLead": "Pick your trade — every open vacancy in it, in one place.",
+    "allCategories": "All trades",
+    "appsEyebrow": "App and Telegram",
+    "appsTitle": "Yollla in your pocket",
+    "appsLead": "Search, apply and hear back from your phone. Connect the Telegram bot and updates on your applications and matching jobs arrive there.",
+    "appsTelegramBot": "Telegram bot",
+    "appsTelegramChannel": "Telegram channel",
+    "appsInstagram": "Instagram",
+    "whyEyebrow": "Why Yollla",
+    "whyTitle": "Finding work should be simple",
+    "why": {
+      "salary": {
+        "title": "Pay up front",
+        "body": "Salary is required to post — you know what a job pays before you call."
+      },
+      "noSignup": {
+        "title": "No sign-up to start",
+        "body": "Search, filter, fill in a résumé. Sign-in is asked only when you apply, and nothing you typed is lost."
+      },
+      "verified": {
+        "title": "Verified employers",
+        "body": "Verified companies carry a badge. Report a suspicious listing in one click."
+      },
+      "near": {
+        "title": "Close to home",
+        "body": "See jobs around you on the map — know the commute before you apply."
+      }
+    },
+    "employerEyebrow": "For employers",
+    "employerTitle": "Hiring? Post your vacancy today.",
+    "employerBody": "A vacancy takes minutes and is visible on the website and the mobile app at once. Applications, candidates and chats in one panel.",
+    "employerCta": "Post a vacancy",
+    "employerHow": "How it works",
+    "whereEyebrow": "Where to look",
+    "whereTitle": "How do you look for work?",
+    "whereLead": "It all ties to one account: saved jobs and applications are the same everywhere.",
+    "whereSite": "I search on the site",
+    "whereSiteBody": "Filters for pay and schedule",
+    "whereChannels": "In Telegram channels",
+    "whereChannelsBody": "Subscribe to a trade or region channel",
+    "whereBot": "Through the Telegram bot",
+    "whereBotBody": "Updates on applications and matching jobs",
+    "whereMap": "On the map",
+    "whereMapBody": "Jobs near my home",
+    "forYouTitle": "For you",
+    "forYouLead": "Changes every visit: by your interests, freshness and distance from home."
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
@@ -626,7 +802,7 @@
     "q2": "Do I need to sign up to search for jobs?",
     "a2": "No. As a guest you can browse listings, apply filters, and even start filling in an application. Sign-in is only requested at the final click, and anything you typed is restored afterwards.",
     "q3": "How do I apply?",
-    "a3": "On any job page, tap \"Apply — 2 clicks\". If you already have a résumé it goes straight to the employer; if not, you'll create a short one first. Employers usually reply within a few days.",
+    "a3": "On any job page, tap \"Apply — 2 clicks\". If you already have a résumé it goes straight to the employer; if not, you'll create a short one first. The application's status updates on your My applications page.",
     "q4": "Which cities have openings?",
     "a4": "Tashkent, Samarkand, Andijan, Fergana, Namangan, Bukhara, Khorezm, and other regional capitals. The full list is on the home page under \"By city\" and on the map view.",
     "q5": "How is salary shown?",
@@ -634,7 +810,7 @@
     "q6": "How do I create a résumé?",
     "a6": "Use \"Create résumé\" — a step-by-step form covering personal details, experience, education, and contacts. An AI assistant can draft the \"About me\" section. The résumé is saved and attached to every application.",
     "q7": "Is Yollla free for job seekers?",
-    "a7": "Yes — search, applications, saved searches, and messaging are all free for seekers. Employers also get their first vacancy free; further listings pick a per-listing tier (Standard / Brand / Premium)."
+    "a7": "Yes. Everything is free for job seekers: search, applying, alerts and messaging. Posting a vacancy is free for employers too."
   },
   "landingFaq": {
     "heading": "About {category} jobs",
@@ -795,7 +971,11 @@
       "week": "per week",
       "month": "per month",
       "year": "per year"
-    }
+    },
+    "verifiedOnly": "Verified companies",
+    "salaryShownOnly": "Salary stated",
+    "category": "Field",
+    "resultsZeroHint": "Try removing some filters or searching with other words."
   },
   "company": {
     "about": "About",
@@ -827,14 +1007,14 @@
     "notFound": "Page not found",
     "goHome": "Go home",
     "searchExamples": [
-      "Marketer",
       "Sales assistant",
       "Driver",
       "Cook",
-      "Construction worker",
+      "Warehouse worker",
       "Cashier",
       "Courier",
-      "Designer"
+      "Builder",
+      "Cleaner"
     ],
     "close": "Close"
   },
@@ -851,35 +1031,6 @@
     "sheetTitle": "Choose your language",
     "sheetBody": "Which language would you like to browse jobs in? You can change it any time in your profile.",
     "close": "Close"
-  },
-  "landing": {
-    "how": {
-      "eyebrow": "For job seekers",
-      "title": "Three steps to a job",
-      "steps": {
-        "open": {
-          "title": "Open the map",
-          "body": "No sign-up, no résumé. You instantly see who's hiring near your home."
-        },
-        "filter": {
-          "title": "Filter",
-          "body": "Field, salary, schedule and a “near me” radius — only what you need remains."
-        },
-        "apply": {
-          "title": "Apply in two clicks",
-          "body": "Name and phone — that's it. The employer gets your application straight to Telegram."
-        }
-      }
-    },
-    "employers": {
-      "eyebrow": "For employers",
-      "title": "A vacancy on the map — in 3 minutes",
-      "body": "No managers, no drawn-out approvals: you fill the form — your pin is already on your district's map.",
-      "cta": "Post a vacancy"
-    },
-    "pricing": {
-      "eyebrow": "Pricing"
-    }
   },
   "promote": {
     "title": "Promote vacancy",
@@ -968,7 +1119,7 @@
     "detailsPlaceholder": "Anything else we should know?",
     "submit": "Send report",
     "sending": "Sending…",
-    "sent": "Thank you — your report has been sent. We review reports within 24 hours.",
+    "sent": "Thank you — your report has been sent. Our moderators will review it.",
     "close": "Close",
     "cancel": "Cancel",
     "errNoSession": "Please sign in to send a report.",
@@ -1071,7 +1222,6 @@
     "heroTail": "— fewer wasted interviews.",
     "heroSub": "Post once: the vacancy goes live on the site and in the Telegram channel for your trade and your region. Matching candidates from the résumé pool are surfaced for you automatically.",
     "postFree": "Post a vacancy — free",
-    "seePricing": "See pricing",
     "statJobs": "open vacancies",
     "statCompanies": "companies hiring",
     "statRegions": "regions",
@@ -1081,9 +1231,9 @@
     "m2Title": "Candidates come to you",
     "m2Body": "As soon as you publish, the platform picks matching people out of the résumé pool by title, experience and region. Invite the ones you like in one tap.",
     "m2Cta": "Try it",
-    "m3Title": "In a hurry? Move to the front",
-    "m3Body": "TOP and bump put your listing at the head of the list. You pay only for the period you choose, from your wallet.",
-    "m3Cta": "Pricing",
+    "m3Title": "Matching seekers get notified",
+    "m3Body": "Seekers whose saved search matches your vacancy get a notification — in the app, on Telegram or by email.",
+    "m3Cta": "Post a vacancy",
     "channelsKicker": "Our Telegram channels",
     "channelsTitle": "Your vacancy reaches channel subscribers too",
     "channelsBody": "Listings are published to our channels by trade and region — the candidates are already there.",
@@ -1094,7 +1244,7 @@
   "employerFaq": {
     "heading": "For employers — questions and answers",
     "q1": "Is posting really free?",
-    "a1": "Yes. Posting a vacancy and receiving applications costs nothing. The paid services are optional speed-ups only: TOP and bump.",
+    "a1": "Yes. Posting vacancies and receiving applications is free, with no limit on the number of listings. Every vacancy is also posted to the Yollla Telegram channels automatically.",
     "q2": "Where will my listing appear?",
     "a2": "On the site (home, trade and region pages, the map and search), in the mobile app, and in our Telegram channel matching your trade and region. All of it happens automatically.",
     "q3": "Can I write the listing without an account?",
@@ -1123,5 +1273,105 @@
     "scope_messages": "New messages",
     "scope_application": "Application status",
     "scope_reviews": "Reviews"
+  },
+  "telegramPage": {
+    "metaTitle": "Telegram channels — vacancies by trade and region",
+    "metaDescription": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, trade channels and region channels. Subscribe and new jobs come to your feed.",
+    "eyebrow": "Telegram channels",
+    "title": "Jobs come to you on Telegram.",
+    "lead": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, its trade channel and its region channel. Subscribe to the one you need and new jobs land in your feed.",
+    "joinMain": "Join the main channel",
+    "openBot": "Open the bot",
+    "seeChannels": "See the channels",
+    "waysEyebrow": "Four ways, one account",
+    "waysTitle": "Look for work wherever suits you",
+    "ways": {
+      "site": {
+        "title": "On the site",
+        "body": "Search by filters, on the map and by pay. Apply in two taps.",
+        "cta": "Browse jobs"
+      },
+      "channels": {
+        "title": "In Telegram channels",
+        "body": "Subscribe to your trade or region channel and new vacancies come to you.",
+        "cta": "Pick a channel"
+      },
+      "bot": {
+        "title": "In the Telegram bot",
+        "body": "Link your account to the bot to get application updates and saved-search matches on Telegram.",
+        "cta": "Open the bot"
+      },
+      "map": {
+        "title": "On the map",
+        "body": "See jobs near your home and compare the distance.",
+        "cta": "Open the map"
+      }
+    },
+    "tradesEyebrow": "Trade channels",
+    "tradesTitle": "A channel for your trade",
+    "tradesLead": "Each channel carries only that trade's vacancies.",
+    "regionsEyebrow": "Region channels",
+    "regionsTitle": "Jobs in your region",
+    "regionsLead": "Each channel carries only that region's vacancies.",
+    "allTrades": "All trades",
+    "allRegions": "All regions",
+    "join": "Join",
+    "flowEyebrow": "How a vacancy spreads",
+    "flowTitle": "One post, everywhere",
+    "flow": {
+      "s1": {
+        "title": "The employer posts it",
+        "body": "Posting is free. Pay, address and schedule are required."
+      },
+      "s2": {
+        "title": "On the site and in the app",
+        "body": "The vacancy appears at once under its trade and on the map."
+      },
+      "s3": {
+        "title": "In the Telegram channels",
+        "body": "The bot sends it to the main, trade and region channels."
+      },
+      "s4": {
+        "title": "You apply",
+        "body": "The post's “Apply” button opens the vacancy on Yollla."
+      }
+    },
+    "safetyEyebrow": "Safety",
+    "safetyTitle": "Watch out for fake channels",
+    "safety": {
+      "s1": "The list of official channels is only on this page.",
+      "s2": "Yollla never asks job seekers for money.",
+      "s3": "If a vacancy asks for money up front, report it from the vacancy page."
+    },
+    "ctaTitle": "Your vacancy on the site, in the app and on Telegram. Free.",
+    "ctaBody": "Post the vacancy once and it goes to the matching channels automatically.",
+    "ctaButton": "Post a vacancy — free"
+  },
+  "commute": {
+    "title": "Where do you live?",
+    "body": "We'll show how far every job is from your home — pick one nearby and you won't be late.",
+    "privacy": "The exact point stays in this browser. If you're signed in, your profile gets a point rounded to ~500 m, seen only by the owner of a job you applied to.",
+    "useGps": "I'm at home now",
+    "locating": "Locating…",
+    "gpsDenied": "Couldn't get your location. Pick it on the map.",
+    "orPick": "Or tap the map: your home or the nearest stop.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove home point",
+    "chipSet": "Home",
+    "chipUnset": "Set your home",
+    "fromHome": "{distance} from home",
+    "bandNear": "Close",
+    "bandMedium": "Medium",
+    "bandFar": "Far",
+    "straightLine": "In a straight line",
+    "routeCta": "Route from home",
+    "routeHint": "Opens in Yandex Maps by public transport",
+    "radiusTitle": "Distance from home",
+    "radiusAny": "Any",
+    "radiusWithin": "within {km} km",
+    "radiusNeedsHome": "Set your home to search by distance.",
+    "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
+    "sortNearest": "Nearest"
   }
 }

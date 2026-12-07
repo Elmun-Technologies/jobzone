@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../features/account/presentation/analytics_page.dart';
 import '../../features/account/presentation/help_center_page.dart';
+import '../../features/channels/presentation/telegram_channels_page.dart';
 import '../../features/account/presentation/invite_friends_page.dart';
 import '../../features/account/presentation/language_page.dart';
 import '../../features/account/presentation/password_manager_page.dart';
@@ -557,6 +558,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.accountInvite,
         builder: (c, s) => const InviteFriendsPage(),
+      ),
+      GoRoute(
+        path: Routes.telegramChannels,
+        builder: (c, s) => const TelegramChannelsPage(),
       ),
     ],
     // A bad deep link should read as "we couldn't find this", not as an

@@ -39,7 +39,7 @@ export default async function EditCompanyPage({
 
   return (
     <Container className="max-w-xl py-12">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("editCompany")}
       </h1>
       <CompanyForm

@@ -147,25 +147,32 @@ flutter:
     - assets/icon/
     - assets/illustrations/
     - assets/images/
+    - assets/images/jobs/
     - assets/onboarding/
 
-  # Yolla brand type — Archivo, bundled as static weights so it renders
-  # offline and in tests (no runtime fetch). Set as the app font family in
-  # AppTypography. Anton (display) is Latin-only, so it's intentionally not
-  # bundled for the multilingual UI.
+  # Yolla brand type, bundled as static weights so it renders offline and in
+  # tests (no runtime fetch). Manrope is the UI face (AppTypography.fontFamily)
+  # because it covers Cyrillic: with Archivo, the whole ru locale fell back to
+  # the platform font. Archivo stays for the wordmark only (logoFontFamily).
+  # Manrope is SIL OFL 1.1 (assets/fonts/Manrope-OFL.txt); the static weights
+  # are instances of the upstream variable font.
   fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-300.ttf
+          weight: 300
+        - asset: assets/fonts/Manrope-400.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-500.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-600.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-700.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-800.ttf
+          weight: 800
     - family: Archivo
       fonts:
-        - asset: assets/fonts/Archivo-400.ttf
-          weight: 400
-        - asset: assets/fonts/Archivo-500.ttf
-          weight: 500
-        - asset: assets/fonts/Archivo-600.ttf
-          weight: 600
-        - asset: assets/fonts/Archivo-700.ttf
-          weight: 700
-        - asset: assets/fonts/Archivo-800.ttf
-          weight: 800
         - asset: assets/fonts/Archivo-900.ttf
           weight: 900
 

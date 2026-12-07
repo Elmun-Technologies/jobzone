@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -74,7 +74,7 @@ export default async function MyApplicationsPage({
 
   return (
     <Container className="max-w-2xl py-12">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">{t("title")}</h1>
+      <h1 className="text-foreground mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
 
       {justApplied ? (
         <div className="border-primary/40 bg-accent text-accent-foreground success-pop mb-6 flex items-center gap-2 rounded-xl border p-4 text-sm font-medium">
@@ -88,12 +88,13 @@ export default async function MyApplicationsPage({
 
       {apps.length === 0 ? (
         <EmptyState
+          icon={<FileText />}
           title={t("empty")}
           description={t("emptyHint")}
           action={
             <Link
               href="/jobs"
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
             >
               {t("browseJobs")}
             </Link>
@@ -137,7 +138,7 @@ export default async function MyApplicationsPage({
                 {isOpen ? (
                   <Link
                     href={`/jobs/${a.jobId}`}
-                    className={cn(cardClass, "hover:border-primary/40")}
+                    className={cn(cardClass, "hover:border-foreground/25")}
                   >
                     {content}
                   </Link>
@@ -157,6 +158,32 @@ export default async function MyApplicationsPage({
           })}
         </ul>
       )}
+
+      {/* What each status means, in the order an application moves —
+          collapsed, since it is a reference rather than a step. */}
+      {apps.length > 0 ? (
+        <details className="border-border bg-card mt-6 rounded-2xl border p-4">
+          <summary className="text-foreground -my-2.5 cursor-pointer py-2.5 text-sm font-semibold select-none">
+            {t("statusLegendTitle")}
+          </summary>
+          <ul className="mt-3 space-y-3">
+            {Object.keys(STATUS_CLASS).map((s) => (
+              <li key={s} className="flex items-start gap-3 text-sm">
+                <span className="w-32 shrink-0">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[s]}`}
+                  >
+                    {t(`status.${s}`)}
+                  </span>
+                </span>
+                <span className="text-muted-foreground text-pretty">
+                  {t(`statusHelp.${s}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </Container>
   );
 }

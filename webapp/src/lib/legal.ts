@@ -421,7 +421,7 @@ const termsUz: LegalDocument = {
       id: "payments",
       title: "6. To'lovlar",
       paragraphs: [
-        "Yolllada birinchi ish e'loni bepul; keyingi e'lonlar uchun to'lov olinadi (narxlar /pricing sahifasida).",
+        "Ish e'lonini joylash va nomzodlardan ariza olish bepul. E'lon sayt, ilova va Yollla Telegram kanallarida chiqadi.",
         "Ilg'or paketlar (TOP, Brend, Premium) ixtiyoriy va xarid vaqtida narxda bo'ladi.",
         "To'lov Click, Payme yoki bank o'tkazmasi orqali. To'lov muvaffaqiyatli o'tgach ariza qaytarilmaydi (ish e'lon qilingandan keyin).",
         "Yollla narxlarni istalgan vaqtda o'zgartirishi mumkin — o'zgarish e'lon qilingan sanadan boshlab yangi to'lovlarga qo'llaniladi.",
@@ -526,7 +526,7 @@ const termsRu: LegalDocument = {
       id: "payments",
       title: "6. Оплата",
       paragraphs: [
-        "Первая вакансия бесплатна; за последующие взимается плата (цены на странице /pricing).",
+        "Размещение вакансий и получение откликов бесплатны. Вакансия публикуется на сайте, в приложении и в Telegram-каналах Yollla.",
         "Пакеты продвижения (TOP, Бренд, Премиум) необязательны и оплачиваются при покупке.",
         "Оплата через Click, Payme или банковский перевод. После успешной оплаты возврат не производится (после публикации вакансии).",
         "Yollla может изменить цены в любое время — изменения применяются к новым платежам с даты объявления.",
@@ -631,7 +631,7 @@ const termsEn: LegalDocument = {
       id: "payments",
       title: "6. Payments",
       paragraphs: [
-        "The first job posting is free; subsequent postings are paid (prices at /pricing).",
+        "Posting a vacancy and receiving applications is free. The vacancy appears on the site, in the app and in the Yollla Telegram channels.",
         "Promotion packages (TOP, Brand, Premium) are optional and priced at purchase.",
         "Payment via Click, Payme or bank transfer. After successful payment no refund is provided (after job publication).",
         "Yollla may change prices at any time — changes apply to new payments from the announced date.",

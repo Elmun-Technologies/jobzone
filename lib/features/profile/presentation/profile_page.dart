@@ -7,6 +7,7 @@ import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../../shared/enums/enums.dart';
 import '../../../shared/providers/app_flags.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../notifications/application/push_providers.dart';
@@ -86,7 +87,9 @@ class ProfilePage extends ConsumerWidget {
                     ),
                     child: Text(
                       l.yesLogout,
-                      style: c.text.titleSmall?.copyWith(color: Colors.white),
+                      style: c.text.titleSmall?.copyWith(
+                        color: c.colors.onPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -113,99 +116,141 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final profile = ref.watch(currentProfileProvider).value;
+    final lang = switch (Localizations.localeOf(context).languageCode) {
+      'ru' => l.langRussian,
+      'en' => l.langEnglish,
+      _ => l.langUzbek,
+    };
+    final seeking = switch (profile?.seekingStatus) {
+      SeekingStatus.activelyLooking => l.seekingActive,
+      SeekingStatus.openToOffers => l.seekingOpen,
+      SeekingStatus.notLooking => l.seekingNot,
+      null => null,
+    };
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xxl,
+          ),
           children: [
-            Center(child: Text(l.navProfile, style: context.text.titleLarge)),
-            const SizedBox(height: AppSpacing.lg),
-            _ProfileCard(
+            _ProfileHeader(
               name: profile?.fullName ?? '—',
               completion: _completion(profile),
               onTap: () => context.push(Routes.yourProfile),
             ),
-            const SizedBox(height: AppSpacing.md),
-            if (profile != null)
+            const SizedBox(height: AppSpacing.lg),
+            if (profile != null) ...[
               _OpenToWorkTile(
                 key: ValueKey(profile.isOpenToWork),
                 value: profile.isOpenToWork,
               ),
-            if (_completion(profile) < 1.0) ...[
-              const SizedBox(height: AppSpacing.sm),
-              _ProfileNudge(onTap: () => context.push(Routes.yourProfile)),
+              const SizedBox(height: AppSpacing.md),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            _MenuTile(
-              icon: Icons.person_outline_rounded,
-              label: l.personalInformation,
-              onTap: () => context.push(Routes.accountPersonalInfo),
+            if (_completion(profile) < 1.0) ...[
+              _ProfileNudge(onTap: () => context.push(Routes.yourProfile)),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            JzGroup(
+              children: [
+                JzGroupTile(
+                  icon: Icons.person_outline_rounded,
+                  label: l.personalInformation,
+                  onTap: () => context.push(Routes.accountPersonalInfo),
+                ),
+                JzGroupTile(
+                  icon: Icons.description_outlined,
+                  label: l.sectionResume,
+                  onTap: () => context.push(Routes.resumeHome),
+                ),
+                JzGroupTile(
+                  icon: Icons.assignment_outlined,
+                  label: l.myApplications,
+                  onTap: () => context.push(Routes.accountApplications),
+                ),
+                JzGroupTile(
+                  icon: Icons.remove_red_eye_outlined,
+                  label: l.jobSeekingStatus,
+                  value: seeking,
+                  onTap: () => context.push(Routes.accountSeekingStatus),
+                ),
+                JzGroupTile(
+                  icon: Icons.insights_rounded,
+                  label: l.analytics,
+                  onTap: () => context.push(Routes.accountAnalytics),
+                ),
+              ],
             ),
-            _MenuTile(
-              icon: Icons.description_outlined,
-              label: l.sectionResume,
-              onTap: () => context.push(Routes.resumeHome),
+            const SizedBox(height: AppSpacing.md),
+            JzGroup(
+              children: [
+                JzGroupTile(
+                  icon: Icons.bookmark_border_rounded,
+                  label: l.savedSearches,
+                  onTap: () => context.push(Routes.savedSearches),
+                ),
+                JzGroupTile(
+                  icon: Icons.notifications_none_rounded,
+                  label: l.subscriptions,
+                  onTap: () => context.push(Routes.subscriptions),
+                ),
+                JzGroupTile(
+                  icon: Icons.archive_outlined,
+                  label: l.archivedJobsTitle,
+                  onTap: () => context.push(Routes.accountArchived),
+                ),
+                JzGroupTile(
+                  icon: Icons.send_outlined,
+                  label: l.tgChTitle,
+                  onTap: () => context.push(Routes.telegramChannels),
+                ),
+              ],
             ),
-            _MenuTile(
-              icon: Icons.insights_rounded,
-              label: l.analytics,
-              onTap: () => context.push(Routes.accountAnalytics),
+            const SizedBox(height: AppSpacing.md),
+            JzGroup(
+              children: [
+                JzGroupTile(
+                  icon: Icons.settings_outlined,
+                  label: l.settings,
+                  onTap: () => context.push(Routes.accountSettings),
+                ),
+                JzGroupTile(
+                  icon: Icons.translate_rounded,
+                  label: l.language,
+                  value: lang,
+                  onTap: () => context.push(Routes.accountLanguage),
+                ),
+                JzGroupTile(
+                  icon: Icons.help_outline_rounded,
+                  label: l.helpCenter,
+                  onTap: () => context.push(Routes.accountHelp),
+                ),
+                JzGroupTile(
+                  icon: Icons.lock_outline_rounded,
+                  label: l.privacyPolicy,
+                  onTap: () => context.push(Routes.accountPrivacy),
+                ),
+                JzGroupTile(
+                  icon: Icons.person_add_alt_1_outlined,
+                  label: l.inviteFriends,
+                  onTap: () => context.push(Routes.accountInvite),
+                ),
+              ],
             ),
-            _MenuTile(
-              icon: Icons.assignment_outlined,
-              label: l.myApplications,
-              onTap: () => context.push(Routes.accountApplications),
-            ),
-            _MenuTile(
-              icon: Icons.archive_outlined,
-              label: l.archivedJobsTitle,
-              onTap: () => context.push(Routes.accountArchived),
-            ),
-            _MenuTile(
-              icon: Icons.remove_red_eye_outlined,
-              label: l.jobSeekingStatus,
-              onTap: () => context.push(Routes.accountSeekingStatus),
-            ),
-            _MenuTile(
-              icon: Icons.notifications_none_rounded,
-              label: l.subscriptions,
-              onTap: () => context.push(Routes.subscriptions),
-            ),
-            _MenuTile(
-              icon: Icons.bookmark_border_rounded,
-              label: l.savedSearches,
-              onTap: () => context.push(Routes.savedSearches),
-            ),
-            _MenuTile(
-              icon: Icons.settings_outlined,
-              label: l.settings,
-              onTap: () => context.push(Routes.accountSettings),
-            ),
-            _MenuTile(
-              icon: Icons.language_rounded,
-              label: l.language,
-              onTap: () => context.push(Routes.accountLanguage),
-            ),
-            _MenuTile(
-              icon: Icons.help_outline_rounded,
-              label: l.helpCenter,
-              onTap: () => context.push(Routes.accountHelp),
-            ),
-            _MenuTile(
-              icon: Icons.lock_outline_rounded,
-              label: l.privacyPolicy,
-              onTap: () => context.push(Routes.accountPrivacy),
-            ),
-            _MenuTile(
-              icon: Icons.person_add_alt_1_outlined,
-              label: l.inviteFriends,
-              onTap: () => context.push(Routes.accountInvite),
-            ),
-            _MenuTile(
-              icon: Icons.logout_rounded,
-              label: l.logOut,
-              onTap: () => _logout(context, ref),
+            const SizedBox(height: AppSpacing.md),
+            JzGroup(
+              children: [
+                JzGroupTile(
+                  icon: Icons.logout_rounded,
+                  label: l.logOut,
+                  danger: true,
+                  onTap: () => _logout(context, ref),
+                ),
+              ],
             ),
           ],
         ),
@@ -214,8 +259,10 @@ class ProfilePage extends ConsumerWidget {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
+/// The account header: an avatar tile, the name in large light type with a
+/// "view profile" link under it, and the completeness ring in volt.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
     required this.name,
     required this.completion,
     required this.onTap,
@@ -227,68 +274,96 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Material(
-      color: colors.primary,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              const CircleAvatar(
-                radius: 26,
-                backgroundColor: Colors.white24,
-                child: Icon(Icons.person_rounded, color: Colors.white),
+    final initial = name.trim().isEmpty || name == '—'
+        ? null
+        : name.trim().characters.first.toUpperCase();
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.surfaceVariant,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: context.text.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      context.l10n.viewProfile,
-                      style: context.text.bodySmall?.copyWith(
-                        color: Colors.white70,
+              child: initial == null
+                  ? Icon(
+                      Icons.person_rounded,
+                      color: colors.textSecondary,
+                      size: 30,
+                    )
+                  : Text(
+                      initial,
+                      style: context.text.headlineMedium?.copyWith(
+                        color: colors.textPrimary,
                       ),
                     ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: context.text.headlineSmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          context.l10n.viewProfile,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: colors.textSecondary,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              SizedBox(
-                width: 46,
-                height: 46,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
+            ),
+            const SizedBox(width: AppSpacing.md),
+            SizedBox(
+              width: 54,
+              height: 54,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
                       value: completion,
-                      strokeWidth: 4,
-                      backgroundColor: Colors.white24,
-                      valueColor: AlwaysStoppedAnimation(colors.gold),
+                      strokeWidth: 3,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: colors.surfaceVariant,
+                      valueColor: AlwaysStoppedAnimation(colors.accent),
                     ),
-                    Text(
-                      '${(completion * 100).round()}%',
-                      style: context.text.labelSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  ),
+                  Text(
+                    '${(completion * 100).round()}%',
+                    style: context.text.labelMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -332,14 +407,13 @@ class _OpenToWorkTileState extends ConsumerState<_OpenToWorkTile> {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         children: [
           Icon(
             _on ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-            color: _on ? colors.primary : colors.textSecondary,
+            color: _on ? colors.accent : colors.textSecondary,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -379,19 +453,18 @@ class _ProfileNudge extends StatelessWidget {
     final colors = context.colors;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: colors.chipBackground,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.border),
+          color: colors.accent.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Row(
           children: [
             Icon(
               Icons.lightbulb_outline_rounded,
-              color: colors.primary,
+              color: colors.accent,
               size: 20,
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -403,37 +476,6 @@ class _ProfileNudge extends StatelessWidget {
               color: colors.textSecondary,
               size: 20,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, color: colors.primary),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(child: Text(label, style: context.text.bodyLarge)),
-            Icon(Icons.chevron_right_rounded, color: colors.primary),
           ],
         ),
       ),

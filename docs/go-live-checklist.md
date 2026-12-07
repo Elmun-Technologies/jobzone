@@ -78,6 +78,8 @@ Most recent, most likely un-applied:
 | `0096_auth_telegram_ai_and_admin_hardening` | clamps `handle_new_user()` signup `role` + `uz` locale default + `phone_verified_at` sync, syncs `+phone` in `confirm_phone()`, closes orphaned `open`/`paused`/scheduled company jobs on employer account deletion (`trg_close_orphaned_company_jobs`), upgrades `start_telegram_link()` + adds atomic `complete_telegram_link()` and `telegram_channels_catchall_unique_idx`, unifies and slug-validates `admin_upsert_category` (dropping the duplicate 6-arg overload), blocks admin self-demotion/self-suspension, restores `send_sms_telegram` GUC fallback, and revokes `PUBLIC`/`anon` execute across admin RPCs |
 | `0097_devices_storage_invites_and_calls_hardening` | adds `try_parse_uuid()` so `storage.objects` RLS on `certificates` and `chat-attachments` never crashes (`22P02`) on `.emptyFolderPlaceholder` or non-UUID keys, adds `register_my_device()` / `unregister_my_device()` for atomic shared-phone FCM token handoff without cross-account push leaks, and hardens `invite_candidate()` against self-invites, closed/expired/blocked jobs, blocked companies, suspended/already-applied candidates, and concurrent double-taps (`pg_advisory_xact_lock`) |
 | `0098_auth_sync_phone_spoof_and_email_hardening` | adds `normalize_phone_digits()` and updates `guard_profile_verification()` so changing `profiles.phone` to a different unverified number clears `phone_verified_at` (while preserving formatting edits), adds `sync_auth_user_changes()` (`on_auth_user_updated_sync` on `auth.users`) so Telegram/SMS OTP `phone_confirmed_at` updates and confirmed `email_change` updates atomically sync into `public.profiles` (+ backfills existing confirmed-phone accounts), and hardens `mark_alert_notifications_emailed`, `dispatch_lifecycle_email`, and `admin_broadcast` |
+| `0100_free_listings` | posting is free: `guard_job_publish()` / `publish_due_jobs()` apply the paid-listing rule only while `platform_settings['listing_payment'].required` is true (default false); adds `listing_payment_required()`, which both clients call |
+| `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` now posts a vacancy to main + trade + region |
 | `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
 | `0084_email_channel` | the email channel: per-category email switches + unsubscribe token, `email_deliveries` send log, `set_email_pref_by_token()`, alert payloads for the digest, `run_company_follow_alerts()`, welcome-mail triggers on `auth.users`, `admin_broadcast(… p_send_email)` |
@@ -291,7 +293,9 @@ it.
    landing page confirms → `notification_settings.email_job_match` is `false`
    for that profile, the in-app notifications keep coming, and the account's
    *Sozlamalar* page shows the switch off.
-8. **Telegram channel auto-post:** map a category+region to a test channel in
-   *admin → Telegram kanallar*, post a matching vacancy → it appears in the
-   channel within seconds (needs `telegram_channel_post_url` set and the bot
-   added as channel admin).
+8. **Telegram channel auto-post:** in *admin → Telegram kanallar* map the
+   main channel (*Barcha sohalar* + *Barcha viloyatlar*), a trade channel
+   (category + *Barcha viloyatlar*) and a region channel (*Barcha sohalar* +
+   region). Post a vacancy in that trade and region → it appears in all three
+   within seconds (needs `telegram_channel_post_url` set and the bot added as
+   admin in every channel). The public list is at `/uz/telegram`.

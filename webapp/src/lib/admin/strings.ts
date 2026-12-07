@@ -108,6 +108,7 @@ export const adminStrings = {
     category: "Kategoriya",
     region: "Viloyat",
     allRegions: "Barcha viloyatlar",
+    allCategories: "Barcha sohalar",
     chatId: "Kanal (@username yoki chat_id)",
     title: "Nomi (ixtiyoriy)",
     active: "Faol",
@@ -119,7 +120,9 @@ export const adminStrings = {
     hint:
       "Botni kanalga admin qilib qo'shing, so'ng shu yerda kategoriya va viloyat bo'yicha " +
       "biriktiring — yangi vakansiya ochilganda avtomatik shu kanalga post qilinadi. " +
-      "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal bo'ladi.",
+      "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal bo'ladi. " +
+      "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
+      "asosiy kanal. Vakansiya asosiy, soha va viloyat kanaliga bir vaqtda chiqadi.",
   },
   settings: {
     bannerTitle: "Sayt e'loni (banner)",

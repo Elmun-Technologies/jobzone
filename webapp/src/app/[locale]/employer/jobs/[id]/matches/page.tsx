@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -62,7 +62,7 @@ export default async function JobMatchesPage({
       >
         ← {t("backToApplicants")}
       </Link>
-      <h1 className="text-foreground mt-4 flex items-center gap-2 text-2xl font-bold">
+      <h1 className="text-foreground mt-4 flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         <Sparkles className="text-primary-ink size-6" />
         {t("recommendedCandidates")}
       </h1>
@@ -72,7 +72,11 @@ export default async function JobMatchesPage({
 
       {candidates.length === 0 ? (
         <div className="mt-8">
-          <EmptyState title={t("noMatches")} description={t("noMatchesHint")} />
+          <EmptyState
+            icon={<Users />}
+            title={t("noMatches")}
+            description={t("noMatchesHint")}
+          />
         </div>
       ) : (
         <ul className="mt-8 space-y-4">
@@ -93,7 +97,7 @@ export default async function JobMatchesPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                   )}

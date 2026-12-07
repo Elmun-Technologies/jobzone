@@ -50,14 +50,14 @@ class InviteFriendsPage extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: colors.surface,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: colors.border),
+                        border: Border.all(color: colors.cardBorder),
                       ),
                       child: Column(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(AppSpacing.lg),
                             decoration: BoxDecoration(
-                              color: colors.gold.withValues(alpha: 0.18),
+                              color: colors.surfaceVariant,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(

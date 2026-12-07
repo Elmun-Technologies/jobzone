@@ -12,7 +12,79 @@ class JobCategory {
   final String slug;
 
   /// Emoji icon derived from the category slug; used in browse-by-category UI.
-  String get emoji => _emojis[slug] ?? '🗂️';
+  String get emoji => _emojis[slug] ?? emojiFor('$slug $name');
+
+  /// Emoji for any category text (a name, a slug or both), matched by
+  /// keyword in uz/ru/en — the same rules as the web's `categoryEmoji`.
+  ///
+  /// Live category names come from the admin CMS, so they rarely equal the
+  /// offline seed's names: matching on the seed name alone gave every card
+  /// on Home the same 🗂️ fallback.
+  static String emojiFor(String text) {
+    final haystack = text.toLowerCase();
+    for (final (keywords, emoji) in _keywordEmojis) {
+      if (keywords.any(haystack.contains)) return emoji;
+    }
+    return '💼';
+  }
+
+  static const _keywordEmojis = <(List<String>, String)>[
+    (['it ', 'dastur', 'program', 'developer', 'software', 'айти'], '💻'),
+    (
+      [
+        'restoran',
+        'horeca',
+        'kafe',
+        'cafe',
+        'oshxona',
+        'oshpaz',
+        'ресторан',
+        'повар',
+      ],
+      '🍽️',
+    ),
+    (['kuryer', 'courier', 'yetkaz', 'delivery', 'курьер', 'доставк'], '🛵'),
+    (
+      [
+        'haydovchi',
+        'driver',
+        'shofyor',
+        'taksi',
+        'transport',
+        'водител',
+        'такси',
+      ],
+      '🚗',
+    ),
+    (['ombor', 'logistika', 'warehouse', 'sklad', 'склад', 'логист'], '📦'),
+    (
+      [
+        'qurilish',
+        "ta'mir",
+        'tamir',
+        'construction',
+        'remont',
+        'строит',
+        'ремонт',
+      ],
+      '🏗️',
+    ),
+    (['tozalash', 'cleaning', 'klining', 'farrosh', 'уборк', 'клининг'], '🧹'),
+    (['sotuv', 'savdo', 'retail', 'sales', 'kassir', 'продаж', 'кассир'], '🛒'),
+    (['ishlab chiqarish', 'production', 'zavod', 'factory', 'производ'], '🏭'),
+    (['qo\'riq', 'qoriq', 'security', 'guard', 'охран'], '🛡️'),
+    (['salon', "go'zal", 'gozal', 'beauty', 'sartarosh', 'красот'], '✂️'),
+    (['qishloq', 'agro', 'agriculture', 'fermer', 'сельск'], '🌾'),
+    (['chet el', 'xorij', 'foreign', 'зарубеж', 'за границ'], '✈️'),
+    (['tibbiy', 'tibbiyot', 'medical', 'health', 'shifo', 'медиц'], '🏥'),
+    (
+      ["ta'lim", 'talim', 'education', "o'qituvchi", 'образован', 'учител'],
+      '📚',
+    ),
+    (['marketing', 'smm', 'reklama', 'маркетинг'], '📢'),
+    (['buxgalter', 'moliya', 'finance', 'bank', 'бухгалт', 'финанс'], '💰'),
+    (['enaga', 'uy ishchi', 'nanny', 'household', 'няня'], '🏠'),
+  ];
 
   static const _emojis = <String, String>{
     'engineering': '💻',

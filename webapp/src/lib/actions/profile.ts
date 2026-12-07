@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -15,7 +16,11 @@ export interface ProfileFormState {
 function field(formData: FormData, name: string): string {
   return (formData.get(name) ?? "").toString().trim();
 }
-function optional(formData: FormData, name: string, maxLen: number): string | null {
+function optional(
+  formData: FormData,
+  name: string,
+  maxLen: number,
+): string | null {
   const val = field(formData, name);
   if (!val) return null;
   return val.slice(0, maxLen);
@@ -47,7 +52,11 @@ export async function updateProfile(
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) return { error: "unknown" };
+    // No session is a guest, not a failure: getUser() reports it as
+    // AuthSessionMissingError, which used to error out a signed-out visitor
+    // (the résumé wizard rendered the error page instead of the form).
+    if (authError && !isAuthSessionMissingError(authError))
+      return { error: "unknown" };
     if (!user) {
       signedOut = true;
     } else {

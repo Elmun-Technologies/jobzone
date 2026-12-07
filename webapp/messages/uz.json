@@ -24,7 +24,11 @@
     "closeMenu": "Menyuni yopish",
     "pricing": "Narxlar",
     "language": "Til",
-    "tabBar": "Asosiy navigatsiya"
+    "tabBar": "Asosiy navigatsiya",
+    "forEmployers": "Ish beruvchilarga",
+    "forSeekers": "Ish izlovchilarga",
+    "mapLong": "Xaritada",
+    "telegram": "Telegram kanallar"
   },
   "explore": {
     "title": "Ishlar xaritasi",
@@ -50,7 +54,15 @@
       "topRated": "Yuqori reyting",
       "hint": "Xaritadan ish toping — soha, kompaniya yoki reyting bo‘yicha filtrlang, belgini bosing.",
       "emptyNoJobs": "Hali ochiq vakansiya yo‘q — tez orada shu yerda bo‘ladi.",
-      "emptyFiltered": "Filtrga mos ish topilmadi."
+      "emptyFiltered": "Filtrga mos ish topilmadi.",
+      "filters": "Filtrlar",
+      "reset": "Tozalash",
+      "showResults": "{count} ta vakansiyani ko'rsatish",
+      "close": "Yopish",
+      "sortNewest": "Yangilari",
+      "zoomIn": "Kattalashtirish",
+      "zoomOut": "Kichiklashtirish",
+      "anyDistance": "Istalgan masofa"
     }
   },
   "auth": {
@@ -99,7 +111,13 @@
       "employer": "Ish beruvchi"
     },
     "continueWithEmail": "Email va parol bilan davom etish",
-    "otherMethods": "Boshqa usullar"
+    "otherMethods": "Boshqa usullar",
+    "shellTitle": "Ish yaqinroq,",
+    "shellAccent": "maosh ochiq.",
+    "shellBody": "Bitta akkaunt — saqlangan ishlar, arizalar va rezyume saytda ham, ilovada ham.",
+    "shellPoint1": "Maosh har bir e'londa ko'rsatiladi",
+    "shellPoint2": "Ariza bir bosishda",
+    "shellPoint3": "Ro'yxatdan o'tish bepul"
   },
   "account": {
     "title": "Hisob",
@@ -135,7 +153,38 @@
       "photoCta": "Foto yuklash",
       "photoSaved": "Foto saqlandi",
       "photoFailed": "Fotoni yuklab bo'lmadi. Qayta urinib ko'ring.",
-      "photoInvalid": "JPG yoki PNG, 5 MB gacha bo'lsin."
+      "photoInvalid": "JPG yoki PNG, 5 MB gacha bo'lsin.",
+      "missingTitle": "Nima qoldi",
+      "items": {
+        "basics": {
+          "title": "Ism, lavozim va shahar",
+          "why": "Ish beruvchi nomzodni avvalo shular boʻyicha qidiradi."
+        },
+        "summary": {
+          "title": "Oʻzingiz haqingizda",
+          "why": "Ikki-uch gap: kim ekaningiz va nimani yaxshi qilasiz."
+        },
+        "experience": {
+          "title": "Tajriba",
+          "why": "Qayerda ishlagansiz. Tajriba boʻlmasa, shuni belgilang — bu ham javob."
+        },
+        "education": {
+          "title": "Taʼlim",
+          "why": "Baʼzi vakansiyalar maʼlum taʼlimni soʻraydi."
+        },
+        "languages": {
+          "title": "Tillar",
+          "why": "Koʻp ish joyida qaysi tilda gaplashishingiz muhim."
+        },
+        "salary": {
+          "title": "Kutilayotgan maosh",
+          "why": "Ish beruvchi qancha kutayotganingizni oldindan biladi."
+        },
+        "phone": {
+          "title": "Telefon",
+          "why": "Ish beruvchi siz bilan tez bogʻlanishi uchun."
+        }
+      }
     }
   },
   "chat": {
@@ -144,7 +193,8 @@
     "message": "Xabar yozish",
     "messagePlaceholder": "Xabar yozing…",
     "send": "Yuborish",
-    "startFailed": "Suhbatni boshlab bo'lmadi. Qaytadan urinib ko'ring."
+    "startFailed": "Suhbatni boshlab bo'lmadi. Qaytadan urinib ko'ring.",
+    "emptyHint": "Ish beruvchi arizangizni ko'rib, sizga yozsa — suhbat shu yerda ochiladi."
   },
   "profile": {
     "title": "Profilni tahrirlash",
@@ -258,7 +308,8 @@
     "title": "Saqlangan ishlar",
     "empty": "Hali ish saqlamadingiz",
     "save": "Saqlash",
-    "saved": "Saqlangan"
+    "saved": "Saqlangan",
+    "emptyHint": "Yoqqan vakansiyadagi belgini bosing — keyin shu yerdan topasiz va ariza berasiz."
   },
   "archived": {
     "title": "Arxivlangan ishlar",
@@ -355,7 +406,7 @@
     "statJobs": "Jami ishlar",
     "applicants": "Nomzodlar",
     "noApplicants": "Hali nomzod yo'q",
-    "noApplicantsHint": "Hali ariza yo'q. Vakansiyani targ'ib qiling yoki e'lon havolasini ulashing — uni ko'proq nomzod ko'radi.",
+    "noApplicantsHint": "Hali ariza yoʻq. Eʼlon havolasini ulashing — uni koʻproq odam koʻradi. Eʼlon mos Telegram kanallariga ham chiqadi.",
     "newApplicants": "{count} yangi",
     "viewPublicListing": "E'lonni ko'rish",
     "applicantsCount": "{count} nomzod",
@@ -455,7 +506,7 @@
       "previewScreening": "{n} ta saralash savoli",
       "previewShowFull": "To‘liq ko‘rish",
       "previewShowLess": "Yig‘ish",
-      "paymentFree": "🎉 Birinchi vakansiyangiz — bepul!",
+      "paymentFree": "Joylash bepul. Eʼlon saytda, ilovada va Yollla Telegram kanallarida chiqadi.",
       "paymentDue": "Ushbu vakansiya uchun {price} Hamyondan yechiladi",
       "paymentBalance": "Joriy balans: {balance}",
       "paymentInsufficientTitle": "Hamyoningizda mablag' yetarli emas",
@@ -466,7 +517,21 @@
       "aiOverwriteTitle": "Yozganlaringiz almashtiriladi",
       "aiOverwriteBody": "AI tavsif, majburiyatlar, talablar va sharoitlar maydonlarini butunlay qayta yozadi. Hozir yozib qo'yganlaringiz saqlanmaydi.",
       "aiOverwriteConfirm": "Ha, qayta yozilsin",
-      "aiOverwriteCancel": "Yo'q, qolsin"
+      "aiOverwriteCancel": "Yo'q, qolsin",
+      "whyLabel": "Nega soʻraymiz?",
+      "stepCounter": "{n}-qadam, jami {total} ta",
+      "whyBasic": "Aniq lavozim va soha eʼlonni oʻz boʻlimiga va Telegramʼdagi soha kanaliga olib boradi. Talablarni yozsangiz, mos kelmaydigan nomzodlar oldindan oʻzi ajraladi.",
+      "whySalary": "Maosh — izlovchi birinchi qaraydigan narsa. Maoshi yozilgan eʼlon maosh boʻyicha filtrlarda ham chiqadi.",
+      "whyEmployment": "Izlovchilar jadval va bandlik turi boʻyicha saralaydi. Aniq jadval (masalan, 6/1, 08:00–20:00) suhbatdagi savollarni kamaytiradi.",
+      "whyLocation": "Manzil boʻyicha eʼlon xaritada va viloyatingiz Telegram kanalida chiqadi, izlovchi esa ish qancha uzoqligini koʻradi.",
+      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yollla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi.",
+      "reachTitle": "Eʼlon qayerda chiqadi",
+      "reachApp": "Saytda va ilovada — oʻz sohasida va xaritada",
+      "reachMain": "Telegram: asosiy kanal",
+      "reachTrade": "Telegram: soha kanali",
+      "reachRegion": "Telegram: viloyat kanali",
+      "reachHint": "Kanal ulangan boʻlsa, bot eʼlonni oʻzi yuboradi.",
+      "reachChannels": "Kanallar roʻyxati"
     },
     "jobPromoted": "Reklama yoqildi! Vakansiyangiz ajratib ko'rsatiladi.",
     "viewResume": "Rezyumeni ko'rish",
@@ -507,7 +572,47 @@
       "confirmingTitle": "To‘lovingiz tasdiqlanmoqda…",
       "confirmingSub": "Bu bir necha soniya olishi mumkin. Sahifa avtomatik yangilanadi."
     },
-    "openCertificate": "Sertifikatni ochish"
+    "openCertificate": "Sertifikatni ochish",
+    "statusLegendTitle": "Holatlar nimani bildiradi?",
+    "statusHelp": {
+      "open": "Saytda va ilovada koʻrinadi, mos Telegram kanallariga yuboriladi. Arizalar qabul qilinadi.",
+      "draft": "Faqat sizga koʻrinadi. «Joylash»ni bosmaguningizcha chiqmaydi; vaqt belgilangan boʻlsa, oʻsha vaqtda oʻzi chiqadi.",
+      "closed": "Izlovchilarga koʻrinmaydi, yangi ariza kelmaydi. Kelgan arizalar saqlanadi, kutayotgan nomzodlarga xabar boradi. Qayta ochish mumkin.",
+      "blocked": "Moderator yashirgan — izlovchilarga koʻrinmaydi va uni oʻzgartira olmaysiz."
+    },
+    "start": {
+      "title": "Ishni boshlash",
+      "progress": "{done} / {total}",
+      "company": {
+        "title": "Kompaniya yaratildi"
+      },
+      "logo": {
+        "title": "Logotip qoʻshing",
+        "why": "Logotip har bir eʼlon kartasida va kompaniya sahifasida chiqadi."
+      },
+      "about": {
+        "title": "Kompaniya haqida yozing",
+        "why": "Izlovchi ariza berishdan oldin kim bilan ishlashini kompaniya sahifasida oʻqiydi."
+      },
+      "post": {
+        "title": "Birinchi vakansiyani joylang",
+        "why": "Bepul. Eʼlon saytda, ilovada va Telegram kanallarida chiqadi."
+      }
+    },
+    "match": {
+      "title": "Talablar boʻyicha moslik",
+      "score": "{met} / {total}",
+      "skills": "Koʻnikmalar",
+      "skillsDetail": "Talab qilingan {need} tadan {have} tasi bor",
+      "languages": "Tillar",
+      "languagesDetail": "Talab qilingan {need} tadan {have} tasini biladi",
+      "languagesMissing": "Yoʻq: {list}",
+      "pay": "Maosh",
+      "payMet": "Kutgani {want} — taklifingiz ({offer}) doirasida",
+      "payOver": "Kutgani {want} — taklifingizdan ({offer}) yuqori",
+      "note": "Vakansiyada koʻrsatgan talablaringiz nomzod rezyumesidagi maʼlumot bilan solishtirildi. Rezyumeda yoʻq narsa bajarilmagan deb hisoblanadi."
+    },
+    "noJobsHint": "E'lonni joylashingiz bilan u saytda va ilovada ish izlovchilarga darhol ko'rinadi."
   },
   "wallet": {
     "title": "Hamyon",
@@ -564,7 +669,7 @@
     "emptyHint": "Mos ishlarni toping va bir zumda ariza bering.",
     "browseJobs": "Ishlarni ko'rish",
     "positionClosed": "Vakansiya yopilgan",
-    "appliedBanner": "Ariza muvaffaqiyatli yuborildi! Ish beruvchi tez orada javob beradi.",
+    "appliedBanner": "Ariza yuborildi. Ish beruvchi koʻrib chiqqach, holati shu yerda yangilanadi.",
     "status": {
       "submitted": "Yuborilgan",
       "viewed": "Ko'rilgan",
@@ -582,7 +687,18 @@
     "withdrawnToast": "Ariza qaytarib olindi",
     "withdrawFinalStatus": "Ariza allaqachon yakuniy holatga o‘tgan. Yangilangan holatni tekshiring.",
     "statusWithdrawnConflict": "Nomzod arizani qaytarib olgan; uning holatini endi o‘zgartirib bo‘lmaydi.",
-    "withdrawFailed": "Qaytarib olib bo'lmadi. Keyinroq urinib ko'ring."
+    "withdrawFailed": "Qaytarib olib bo'lmadi. Keyinroq urinib ko'ring.",
+    "statusLegendTitle": "Holatlar nimani bildiradi?",
+    "statusHelp": {
+      "submitted": "Ariza ish beruvchiga yetib bordi, hali ochilmagan.",
+      "viewed": "Ish beruvchi arizangizni ochib koʻrdi.",
+      "shortlisted": "Siz tanlanganlar roʻyxatidasiz — ish beruvchi siz bilan bogʻlanishi mumkin.",
+      "interview": "Ish beruvchi sizni suhbatga chaqirdi. Tafsilotlar xabarlar va bildirishnomalarda.",
+      "offer": "Ish beruvchi sizga ish taklif qildi.",
+      "rejected": "Bu safar boshqa nomzod tanlandi. Boshqa vakansiyalarga ariza berishingiz mumkin.",
+      "hired": "Siz ishga olindingiz. Tabriklaymiz!",
+      "withdrawn": "Arizani oʻzingiz qaytarib oldingiz."
+    }
   },
   "recommended": {
     "title": "Sizga mos ishlar",
@@ -597,27 +713,87 @@
     "savedAccount": "Kabinetga o'tish"
   },
   "home": {
-    "heroTitle": "O'zbekiston bo'ylab mos ishni toping",
-    "heroSubtitle": "Har qanday soha. Har qanday tajriba.",
+    "heroTitle": "Ish kerakmi?",
+    "heroSubtitle": "Tumaningizdagi va butun respublikadagi vakansiyalar — maoshi, grafigi va manzili bilan. Ro'yxatdan o'tmasdan qidiring.",
     "jobCount": "{count} ta ish",
     "allRegions": "Barcha hududlar",
     "vacancyCount": "{count} ish o'rni",
-    "searchPlaceholder": "Lavozim, kompaniya yoki shahar",
-    "searchCta": "Qidirish",
-    "browseAll": "Barcha ishlarni ko'rish",
-    "recentJobs": "So'nggi ishlar",
+    "searchPlaceholder": "Lavozim yoki kasb",
+    "searchCta": "Ish topish",
+    "recentJobs": "Yangi vakansiyalar",
     "viewAll": "Hammasi",
     "topCompanies": "Top kompaniyalar",
-    "popularSearches": "Ommabop qidiruvlar",
-    "heroBadge": "Yoningdagi ishlar · xaritada",
-    "mapTitle": "Yoningdagi ishlar — xaritada",
-    "mapLead": "Belgini bosing: maosh, jadval, masofa — va 2 klikda ariza.",
+    "mapTitle": "Yoningizdagi ishlar — xaritada",
+    "mapLead": "Belgini bosing: maosh, grafik va masofa darhol ko'rinadi.",
     "exploreCta": "Xaritani to'liq ochish",
     "learnMore": "Batafsil",
     "map": {
       "zoomIn": "Kattalashtirish",
       "zoomOut": "Kichiklashtirish"
-    }
+    },
+    "heroEyebrow": "O'zbekiston bo'ylab ish e'lonlari",
+    "heroTitleAccent": "Hammasi shu yerda.",
+    "quickLabel": "Tez tanlash",
+    "quick": {
+      "noExperience": "Tajribasiz",
+      "partTime": "Yarim stavka",
+      "formal": "Rasmiy ish",
+      "women": "Ayollar uchun",
+      "night": "Tungi smena",
+      "rotational": "Vahta"
+    },
+    "statJobs": "ochiq vakansiya",
+    "statToday": "so'nggi 24 soatda qo'shildi",
+    "statFreeValue": "Bepul",
+    "statFree": "ish izlovchi uchun",
+    "liveLabel": "Yangi e'lonlar",
+    "categoriesTitle": "Soha bo'yicha",
+    "categoriesLead": "Kasbingizni tanlang — shu sohadagi barcha ochiq e'lonlar bir joyda.",
+    "allCategories": "Barcha sohalar",
+    "appsEyebrow": "Ilova va Telegram",
+    "appsTitle": "Yollla doim yoningizda",
+    "appsLead": "Telefoningizda qidiring, ariza bering va javobni kuting. Telegram botni ulasangiz, ariza holati va mos ishlar haqidagi xabarlar shu yerga keladi.",
+    "appsTelegramBot": "Telegram bot",
+    "appsTelegramChannel": "Telegram kanal",
+    "appsInstagram": "Instagram",
+    "whyEyebrow": "Nega Yollla",
+    "whyTitle": "Ish izlash oson bo'lishi kerak",
+    "why": {
+      "salary": {
+        "title": "Maosh ochiq",
+        "body": "E'lon joylashda maosh majburiy — qancha to'lanishini qo'ng'iroq qilmasdan bilasiz."
+      },
+      "noSignup": {
+        "title": "Ro'yxatdan o'tmasdan",
+        "body": "Qidiring, saralang, rezyume to'ldiring. Kirish faqat ariza yuborishda so'raladi va hech narsa yo'qolmaydi."
+      },
+      "verified": {
+        "title": "Tekshirilgan ish beruvchilar",
+        "body": "Tekshiruvdan o'tgan kompaniyalar belgi bilan ajralib turadi. Shubhali e'lonni bir bosishda xabar qiling."
+      },
+      "near": {
+        "title": "Uyingizga yaqin",
+        "body": "Xaritada atrofingizdagi ishlarni ko'ring — yo'lga qancha vaqt ketishini oldindan bilasiz."
+      }
+    },
+    "employerEyebrow": "Ish beruvchilarga",
+    "employerTitle": "Xodim kerakmi? E'lonni bugun joylang.",
+    "employerBody": "Vakansiya bir necha daqiqada tayyor bo'ladi va saytda hamda mobil ilovada darhol ko'rinadi. Arizalar, nomzodlar va suhbatlar — bitta panelda.",
+    "employerCta": "Vakansiya joylash",
+    "employerHow": "Qanday ishlaydi",
+    "whereEyebrow": "Qayerda qidirasiz",
+    "whereTitle": "Ishni qanday qidirasiz?",
+    "whereLead": "Hammasi bitta akkauntga bogʻlangan: saqlangan ish va arizalar hamma joyda bir xil.",
+    "whereSite": "Saytda qidiraman",
+    "whereSiteBody": "Filtrlar, maosh va jadval boʻyicha",
+    "whereChannels": "Telegram kanallarda",
+    "whereChannelsBody": "Soha va viloyat kanaliga obuna",
+    "whereBot": "Telegram bot orqali",
+    "whereBotBody": "Ariza holati va mos ishlar haqida xabar",
+    "whereMap": "Xaritada",
+    "whereMapBody": "Uyimga yaqin ishlar",
+    "forYouTitle": "Siz uchun",
+    "forYouLead": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa bo'yicha."
   },
   "homeFaq": {
     "heading": "Ko'p beriladigan savollar",
@@ -626,7 +802,7 @@
     "q2": "Ish topish uchun ro'yxatdan o'tish shartmi?",
     "a2": "Yo'q. Mehmon rejimida vakansiyalarni ko'rish, filtrlash va hatto ariza berishni boshlashingiz mumkin. Faqat oxirgi tugmada tizimga kirish so'raladi va yozgan matnlaringiz saqlanadi.",
     "q3": "Ariza qanday beriladi?",
-    "a3": "Ish sahifasidagi «Ariza — 2 klik» tugmasini bosing. Agar sizda rezyume bo'lsa, u to'g'ridan-to'g'ri ish beruvchiga yuboriladi; bo'lmasa, avval qisqa rezyume yaratasiz. Ish beruvchi bir necha kun ichida javob beradi.",
+    "a3": "Ish sahifasidagi «Ariza — 2 klik» tugmasini bosing. Agar sizda rezyume bo'lsa, u to'g'ridan-to'g'ri ish beruvchiga yuboriladi; bo'lmasa, avval qisqa rezyume yaratasiz. Ariza holati «Mening arizalarim» sahifasida yangilanib boradi.",
     "q4": "Qaysi shaharlarda vakansiyalar bor?",
     "a4": "Toshkent, Samarqand, Andijon, Farg'ona, Namangan, Buxoro, Xorazm va boshqa viloyat markazlarida ochiq vakansiyalar bor. To'liq ro'yxatni bosh sahifadagi shahar bloklaridan yoki xaritadan ko'rishingiz mumkin.",
     "q5": "Maoshlar qanday ko'rsatiladi?",
@@ -634,7 +810,7 @@
     "q6": "Rezyume qanday yarataman?",
     "a6": "«Rezyume yaratish» tugmasi orqali qadam-baqadam forma to'ldirasiz: shaxsiy ma'lumot, tajriba, ta'lim, aloqa. AI yordamchi «O'zim haqimda» qismini avtomatik loyihalab beradi. Rezyume darhol saqlanadi va har bir arizada ish beruvchiga yuboriladi.",
     "q7": "Yollla ish izlovchilar uchun bepulmi?",
-    "a7": "Ha, ish izlovchilar uchun to'liq bepul: qidirish, ariza berish, obuna qilish, xabar yozish — hammasi bepul. Ish beruvchilar uchun birinchi vakansiya ham bepul; keyingi e'lonlar tanlangan tarifga qarab to'lanadi (Standart / Brend / Premium)."
+    "a7": "Ha. Ish izlovchilar uchun hammasi bepul: qidirish, ariza berish, obuna va xabar yozish. Ish beruvchilar uchun vakansiya joylash ham bepul."
   },
   "landingFaq": {
     "heading": "{category} bo'yicha savollar",
@@ -795,7 +971,11 @@
       "week": "haftasiga",
       "month": "oyiga",
       "year": "yiliga"
-    }
+    },
+    "verifiedOnly": "Tekshirilgan kompaniyalar",
+    "salaryShownOnly": "Maoshi ko'rsatilgan",
+    "category": "Soha",
+    "resultsZeroHint": "Filtrlarni kamaytirib yoki boshqa so'z bilan qidirib ko'ring."
   },
   "company": {
     "about": "Kompaniya haqida",
@@ -827,14 +1007,14 @@
     "notFound": "Sahifa topilmadi",
     "goHome": "Bosh sahifaga",
     "searchExamples": [
-      "Marketolog",
       "Sotuvchi",
       "Haydovchi",
       "Oshpaz",
-      "Qurilishchi",
+      "Omborchi",
       "Kassir",
       "Kuryer",
-      "Dizayner"
+      "Qurilishchi",
+      "Farrosh"
     ],
     "close": "Yopish"
   },
@@ -851,35 +1031,6 @@
     "sheetTitle": "Tilni tanlang",
     "sheetBody": "Vakansiyalarni qaysi tilda ko'rishni xohlaysiz? Keyinroq profilda o'zgartirishingiz mumkin.",
     "close": "Yopish"
-  },
-  "landing": {
-    "how": {
-      "eyebrow": "Ish izlovchilarga",
-      "title": "Ishgacha uch qadam",
-      "steps": {
-        "open": {
-          "title": "Xaritani oching",
-          "body": "Ro'yxatdan o'tish va rezyumesiz. Uyingiz yaqinida kim odam izlayotgani darhol ko'rinadi."
-        },
-        "filter": {
-          "title": "Filtrlang",
-          "body": "Soha, maosh, jadval va «yonimda» radiusi — faqat keraklisi qoladi."
-        },
-        "apply": {
-          "title": "Ikki klikda ariza qoldiring",
-          "body": "Ism va telefon — bo'ldi. Ish beruvchi arizani darhol Telegramda oladi."
-        }
-      }
-    },
-    "employers": {
-      "eyebrow": "Ish beruvchilarga",
-      "title": "Vakansiya xaritada — 3 daqiqada",
-      "body": "Menejerlar va uzoq kelishuvlarsiz: formani to'ldirdingiz — belgi allaqachon tumaningiz xaritasida.",
-      "cta": "Vakansiya joylash"
-    },
-    "pricing": {
-      "eyebrow": "Tariflar"
-    }
   },
   "promote": {
     "title": "Vakansiyani reklama qilish",
@@ -968,7 +1119,7 @@
     "detailsPlaceholder": "Yana biror gap qo'shmoqchimisiz?",
     "submit": "Yuborish",
     "sending": "Yuborilmoqda…",
-    "sent": "Rahmat — shikoyatingiz yuborildi. Biz shikoyatlarni 24 soat ichida ko'rib chiqamiz.",
+    "sent": "Rahmat — shikoyatingiz yuborildi. Moderatorlar uni koʻrib chiqadi.",
     "close": "Yopish",
     "cancel": "Bekor qilish",
     "errNoSession": "Shikoyat yuborish uchun hisobga kiring.",
@@ -1071,7 +1222,6 @@
     "heroTail": "— kamroq behuda suhbat.",
     "heroSub": "Vakansiyani bir marta joylaysiz: u saytda ham, sohangiz va hududingiz uchun Telegram kanalida ham chiqadi. Rezyumelar bo'yicha mos nomzodlarni esa tizim o'zi topib beradi.",
     "postFree": "Vakansiya joylash — bepul",
-    "seePricing": "Narxlarni ko'rish",
     "statJobs": "ochiq vakansiya",
     "statCompanies": "xodim qidirayotgan kompaniya",
     "statRegions": "hudud",
@@ -1081,9 +1231,9 @@
     "m2Title": "Nomzodlar o'zi keladi",
     "m2Body": "Vakansiya joylanishi bilan tizim rezyumelar bazasidan mos nomzodlarni tanlab beradi: lavozim, tajriba va hudud bo'yicha. Yoqqanini bir bosishda taklif qilasiz.",
     "m2Cta": "Sinab ko'rish",
-    "m3Title": "Shoshilinch bo'lsa — tezlashtiring",
-    "m3Body": "TOP va ko'tarish xizmatlari e'lonni ro'yxatning boshiga chiqaradi. To'lov faqat siz tanlagan muddat uchun, hamyon orqali.",
-    "m3Cta": "Narxlar",
+    "m3Title": "Mos izlovchilar xabar oladi",
+    "m3Body": "Saqlangan qidiruvi eʼloningizga mos keladigan izlovchilarga bildirishnoma boradi — ilovada, Telegram’da yoki emailda.",
+    "m3Cta": "Vakansiya joylash",
     "channelsKicker": "Bizning Telegram kanallarimiz",
     "channelsTitle": "Vakansiyangiz kanal obunachilariga ham yetib boradi",
     "channelsBody": "E'lonlar soha va hudud bo'yicha ochilgan kanallarimizda chop etiladi — nomzodlar allaqachon o'sha yerda.",
@@ -1094,7 +1244,7 @@
   "employerFaq": {
     "heading": "Ish beruvchilar uchun savol-javob",
     "q1": "Vakansiya joylash rostdan bepulmi?",
-    "a1": "Ha. E'lonni joylash va nomzodlardan ariza olish bepul. Pullik xizmatlar faqat ixtiyoriy tezlashtirish — TOP va ko'tarish.",
+    "a1": "Ha. Vakansiya joylash va nomzodlardan ariza olish bepul — eʼlonlar soni cheklanmaydi. Har bir eʼlon Yollla Telegram kanallariga ham avtomatik yuboriladi.",
     "q2": "E'lonim qayerlarda ko'rinadi?",
     "a2": "Saytda (bosh sahifa, soha va hudud sahifalari, xarita va qidiruv), mobil ilovada, hamda sohangiz va hududingizga mos Telegram kanalimizda. Bularning hammasi avtomatik.",
     "q3": "Ro'yxatdan o'tmasdan e'lon yozsam bo'ladimi?",
@@ -1123,5 +1273,105 @@
     "scope_messages": "Yangi xabarlar",
     "scope_application": "Ariza holati",
     "scope_reviews": "Sharhlar"
+  },
+  "telegramPage": {
+    "metaTitle": "Telegram kanallar — vakansiyalar soha va viloyat boʻyicha",
+    "metaDescription": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanal, soha va viloyat kanallari. Obuna boʻling — yangi ish lentangizga tushadi.",
+    "eyebrow": "Telegram kanallar",
+    "title": "Ish Telegramʼda oʻzi keladi.",
+    "lead": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanalga, sohasi va viloyati kanaliga. Kerakli kanalga obuna boʻling — yangi ish lentangizga tushadi.",
+    "joinMain": "Asosiy kanalga qoʻshilish",
+    "openBot": "Botni ochish",
+    "seeChannels": "Kanallarni koʻrish",
+    "waysEyebrow": "Toʻrt yoʻl — bitta akkaunt",
+    "waysTitle": "Ishni qayerda qidirish qulay boʻlsa, oʻsha yerda",
+    "ways": {
+      "site": {
+        "title": "Saytda",
+        "body": "Filtr, xarita va maosh boʻyicha qidiruv. Ariza ikki bosishda.",
+        "cta": "Ishlarni koʻrish"
+      },
+      "channels": {
+        "title": "Telegram kanallarda",
+        "body": "Sohangiz yoki viloyatingiz kanaliga obuna boʻling — yangi eʼlonlar oʻzi keladi.",
+        "cta": "Kanalni tanlash"
+      },
+      "bot": {
+        "title": "Telegram botda",
+        "body": "Akkauntingizni botga ulang — ariza holati va saqlangan qidiruvga mos vakansiyalar Telegramʼga keladi.",
+        "cta": "Botni ochish"
+      },
+      "map": {
+        "title": "Xaritada",
+        "body": "Uyingizga yaqin ishlarni xaritada koʻring va masofani solishtiring.",
+        "cta": "Xaritani ochish"
+      }
+    },
+    "tradesEyebrow": "Soha kanallari",
+    "tradesTitle": "Kasbingiz boʻyicha kanal",
+    "tradesLead": "Har bir kanalga faqat oʻsha sohadagi vakansiyalar chiqadi.",
+    "regionsEyebrow": "Viloyat kanallari",
+    "regionsTitle": "Viloyatingizdagi ishlar",
+    "regionsLead": "Har bir kanalga faqat oʻsha viloyatdagi vakansiyalar chiqadi.",
+    "allTrades": "Barcha sohalar",
+    "allRegions": "Barcha viloyatlar",
+    "join": "Qoʻshilish",
+    "flowEyebrow": "Eʼlon qanday tarqaladi",
+    "flowTitle": "Bitta eʼlon — hamma joyda",
+    "flow": {
+      "s1": {
+        "title": "Ish beruvchi joylaydi",
+        "body": "Vakansiya joylash bepul. Maosh, manzil va jadval majburiy."
+      },
+      "s2": {
+        "title": "Saytda va ilovada",
+        "body": "Eʼlon darhol oʻz sohasi va xaritada chiqadi."
+      },
+      "s3": {
+        "title": "Telegram kanallarda",
+        "body": "Bot uni asosiy, soha va viloyat kanaliga yuboradi."
+      },
+      "s4": {
+        "title": "Siz ariza berasiz",
+        "body": "Postdagi «Ariza qoldirish» tugmasi Yolllaʼdagi vakansiyani ochadi."
+      }
+    },
+    "safetyEyebrow": "Xavfsizlik",
+    "safetyTitle": "Soxta kanallardan ehtiyot boʻling",
+    "safety": {
+      "s1": "Rasmiy kanallar roʻyxati faqat shu sahifada.",
+      "s2": "Ish izlovchidan Yollla hech qachon pul soʻramaydi.",
+      "s3": "Ish uchun oldindan pul soʻragan eʼlon haqida vakansiya sahifasidan xabar bering."
+    },
+    "ctaTitle": "Eʼloningiz saytda, ilovada va Telegramʼda. Bepul.",
+    "ctaBody": "Vakansiyani bir marta joylang — u avtomatik ravishda mos kanallarga chiqadi.",
+    "ctaButton": "Vakansiya joylash — bepul"
+  },
+  "commute": {
+    "title": "Uyingiz qayerda?",
+    "body": "Har bir vakansiyada ish uyingizdan qancha uzoqligini ko'rsatamiz — yaqin ishni tanlasangiz, kechikmaysiz.",
+    "privacy": "Aniq nuqta faqat shu brauzerda qoladi. Kirgan bo'lsangiz, profilingizga ~500 m aniqlikdagi nuqta yoziladi; uni faqat siz ariza bergan vakansiya egasi ko'radi.",
+    "useGps": "Hozir uydaman",
+    "locating": "Aniqlanmoqda…",
+    "gpsDenied": "Joylashuvni olib bo'lmadi. Xaritadan belgilang.",
+    "orPick": "Yoki xaritani bosing: uyingiz yoki eng yaqin bekat.",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "remove": "Uy nuqtasini o'chirish",
+    "chipSet": "Uyim",
+    "chipUnset": "Uyni belgilang",
+    "fromHome": "Uyingizdan {distance}",
+    "bandNear": "Yaqin",
+    "bandMedium": "O'rtacha",
+    "bandFar": "Uzoq",
+    "straightLine": "To'g'ri chiziq bo'yicha",
+    "routeCta": "Yo'lni ko'rish",
+    "routeHint": "Yandex Xaritalarda jamoat transporti bilan ochiladi",
+    "radiusTitle": "Uyimdan masofa",
+    "radiusAny": "Farqi yo'q",
+    "radiusWithin": "{km} km gacha",
+    "radiusNeedsHome": "Masofa bo'yicha qidirish uchun uyingizni belgilang.",
+    "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar.",
+    "sortNearest": "Eng yaqin"
   }
 }

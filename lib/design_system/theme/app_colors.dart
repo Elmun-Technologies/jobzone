@@ -72,23 +72,34 @@ class JzColors extends ThemeExtension<JzColors> {
     chipBackground: Color(0xFFF3F3F1),
   );
 
+  /// The app's default look: a QClay-style dark built from layered
+  /// charcoals rather than flat black — the canvas, a lifted card layer and a
+  /// raised control layer, each a clear step apart (the depth the strongest
+  /// apps in this market read as "premium"). Paper text, paper pill buttons;
+  /// volt is the one accent.
   static const JzColors dark = JzColors(
     primary: _paper,
     onPrimary: _ink,
     accent: _volt,
     gold: _volt,
     onGold: _ink,
-    background: _ink,
-    surface: Color(0xFF161616),
-    surfaceVariant: Color(0xFF1F1F1D),
-    border: Color(0xFF2A2A27),
+    background: Color(0xFF111113),
+    surface: Color(0xFF1C1C1F),
+    surfaceVariant: Color(0xFF2A2A2E),
+    border: Color(0xFF2E2E33),
     textPrimary: _paper,
-    textSecondary: Color(0xFFB8B8B2),
-    success: Color(0xFF22C55E),
+    textSecondary: Color(0xFF8E8E93),
+    success: Color(0xFF4ADE80),
     warning: Color(0xFFFBBF24),
     danger: Color(0xFFF87171),
-    chipBackground: Color(0xFF1F1F1D),
+    chipBackground: Color(0xFF2A2A2E),
   );
+
+  /// The outline for a raised card: the hairline on a light canvas, none on
+  /// the dark one, where the card's fill alone lifts it (a grey outline on
+  /// charcoal reads as a wireframe).
+  Color get cardBorder =>
+      background.computeLuminance() < 0.2 ? const Color(0x00000000) : border;
 
   @override
   JzColors copyWith({

@@ -249,7 +249,7 @@ export function ApplyForm({
       <button
         type="submit"
         disabled={pending}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
       >
         {pending ? <Loader2 className="size-4 animate-spin" /> : null}
         {t("submit")}

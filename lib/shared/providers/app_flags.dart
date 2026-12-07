@@ -97,6 +97,9 @@ class AppFlagsController extends Notifier<AppFlags> {
     await prefs.remove(CacheKeys.profileSetupComplete);
     await prefs.remove(CacheKeys.userRole);
     await prefs.remove(CacheKeys.userRoleChosen);
+    // The next account starts its "For you" from a clean slate.
+    await prefs.remove(CacheKeys.interestSignals);
+    await prefs.remove(CacheKeys.feedSeen);
     state = state.copyWith(
       profileComplete: false,
       role: UserRole.jobSeeker,

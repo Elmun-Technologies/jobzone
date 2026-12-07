@@ -49,7 +49,7 @@ export function InviteButton({
           }
         })
       }
-      className={cn(buttonVariants({ variant: "primary", size: "sm" }), "gap-1.5")}
+      className={cn(buttonVariants({ variant: "ink", size: "sm" }), "gap-1.5")}
     >
       {pending ? (
         <Loader2 className="size-4 animate-spin" />

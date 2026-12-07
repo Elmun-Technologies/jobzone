@@ -167,7 +167,7 @@ export default async function CategoryLandingPage({
           <span className="text-foreground font-medium">{cat.name}</span>
         </nav>
 
-        <h1 className="text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
           {t("titleCategory", { category: cat.name })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">
@@ -232,7 +232,7 @@ export default async function CategoryLandingPage({
                 <li key={c}>
                   <Link
                     href={`/ish/${category}/${slugify(c)}`}
-                    className="border-border bg-card hover:border-primary/40 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                    className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                   >
                     {t("titleCategoryCity", { city: c, category: cat.name })}
                   </Link>

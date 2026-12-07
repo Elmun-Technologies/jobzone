@@ -64,7 +64,7 @@ class ManagePeoplePage extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => _add(context, ref),
               backgroundColor: context.colors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: context.colors.onPrimary,
               icon: const Icon(Icons.add_rounded),
               label: Text(l.addPersonCta),
             )

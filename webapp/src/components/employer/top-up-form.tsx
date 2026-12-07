@@ -71,8 +71,8 @@ export function TopUpForm({
             className={cn(
               "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
               Number(amount) === p
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border hover:border-primary/40",
+                ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
+                : "border-border hover:border-foreground/25",
             )}
           >
             {group(p)}
@@ -106,7 +106,7 @@ export function TopUpForm({
             name="provider"
             value="rahmat"
             disabled={pending || !amountOk}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+            className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
           >
             {t("payWith", { provider: "Rahmat" })}
           </button>

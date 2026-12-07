@@ -21,7 +21,7 @@ export default function ApplicantError({
       <button
         type="button"
         onClick={unstable_retry}
-        className={buttonVariants({ variant: "primary", size: "md" })}
+        className={buttonVariants({ variant: "ink", size: "md" })}
       >
         {t("retry")}
       </button>

@@ -13,13 +13,11 @@ class ThemeModeController extends Notifier<ThemeMode> {
     return switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      // Default to LIGHT, not system. Yolla is a light-first brand (paper
-      // background, ink primary) and the dark theme isn't fully audited yet —
-      // several screens hardcode light-on-`primary` colors that invert to
-      // white-on-near-white in dark mode ("washed out"). Until dark mode is
-      // hardened + a real in-app toggle ships, everyone gets the polished
-      // light design regardless of the device setting.
-      _ => ThemeMode.light,
+      'system' => ThemeMode.system,
+      // Default to DARK, not system: the app's look is the QClay-style dark
+      // canvas (ink background, charcoal layers, paper pill buttons, volt
+      // accent). Light and system stay available from Settings > Appearance.
+      _ => ThemeMode.dark,
     };
   }
 

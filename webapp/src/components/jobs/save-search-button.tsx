@@ -69,7 +69,7 @@ export function SaveSearchButton() {
       type="button"
       onClick={onSave}
       disabled={pending || saved}
-      className="border-border text-foreground hover:border-primary/40 flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-70"
+      className="border-border text-foreground hover:border-foreground/25 flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-70"
     >
       {saved ? (
         <Check className="size-4 text-emerald-600" />

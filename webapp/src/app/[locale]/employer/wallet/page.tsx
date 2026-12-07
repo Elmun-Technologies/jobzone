@@ -49,7 +49,7 @@ function TxRow({
         <p className="text-muted-foreground text-xs">{meta}</p>
       </div>
       <span
-        className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${
+        className={`shrink-0 text-sm font-semibold tabular-nums ${
           pending
             ? "text-muted-foreground"
             : credit
@@ -94,13 +94,13 @@ export default async function WalletPage({
     <Container className="max-w-2xl py-10">
       <div className="mb-6 flex items-center gap-2">
         <Wallet className="text-primary-ink size-6" />
-        <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
       </div>
 
       {/* Balance */}
       <section className="border-border bg-card rounded-2xl border p-6">
         <p className="text-muted-foreground text-sm">{t("balance")}</p>
-        <p className="text-foreground mt-1 font-mono text-4xl font-bold tabular-nums">
+        <p className="text-foreground mt-1 text-4xl font-bold tabular-nums">
           {groupNumber(wallet.balanceUzs)}{" "}
           <span className="text-muted-foreground text-xl font-semibold">
             so&apos;m

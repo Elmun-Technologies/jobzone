@@ -15,7 +15,7 @@ class JobCollectionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 116,
+      height: 112,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: JobCollection.values.length,
@@ -40,40 +40,46 @@ class _CollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = collection.accent;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 108,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: accent.withValues(alpha: 0.25)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(collection.icon, color: accent, size: 22),
+    // A lifted charcoal tile: the shortcut's name top-left, its glyph in a
+    // volt-tinted disc bottom-right — the quick-action pattern of the
+    // strongest local apps, without the toy-box pastels.
+    final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? colors.accent : colors.textPrimary;
+    return SizedBox(
+      width: 156,
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Stack(
+              children: [
+                Text(
+                  collection.label(context),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall?.copyWith(height: 1.25),
+                ),
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ink.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(collection.icon, color: ink, size: 22),
+                  ),
+                ),
+              ],
             ),
-            const Spacer(),
-            Text(
-              collection.label(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

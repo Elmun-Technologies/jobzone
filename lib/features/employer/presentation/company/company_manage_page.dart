@@ -254,21 +254,16 @@ class _CompanyView extends StatelessWidget {
           label: l.manageGalleryTitle,
           onTap: () => context.push(Routes.employerCompanyGallery),
         ),
+        // Where every posted vacancy also goes: the same channel list the
+        // seekers see.
         _ManageRow(
-          icon: Icons.sell_outlined,
-          label: l.tiersTitle,
-          onTap: () => context.push(Routes.employerTiers),
+          icon: Icons.send_outlined,
+          label: l.tgChTitle,
+          onTap: () => context.push(Routes.telegramChannels),
         ),
-        _ManageRow(
-          icon: Icons.bolt_outlined,
-          label: l.promotionsTitle,
-          onTap: () => context.push(Routes.employerPromotions),
-        ),
-        _ManageRow(
-          icon: Icons.account_balance_wallet_outlined,
-          label: l.walletTitle,
-          onTap: () => context.push(Routes.employerWallet),
-        ),
+        // Posting is free (0100): no tiers, promotions or wallet rows here.
+        // Their routes stay registered for links already in the wild and for
+        // the day the listing-payment switch is turned back on.
         if (company.about != null && company.about!.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
           Text(l.companyAboutLabel, style: context.text.titleSmall),
@@ -365,7 +360,7 @@ class _Logo extends StatelessWidget {
       child: Text(
         letter,
         style: context.text.headlineSmall?.copyWith(
-          color: Colors.white,
+          color: context.colors.onPrimary,
           fontWeight: FontWeight.w800,
         ),
       ),

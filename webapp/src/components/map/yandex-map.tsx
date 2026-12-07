@@ -8,12 +8,8 @@ import { salaryPill } from "@/lib/format";
 import { loadYmaps, type YmapsMap } from "@/lib/yandex-maps-loader";
 
 import type { PinHoverApi } from "./job-pin-card";
-import {
-  pinLabel,
-  pinShadow,
-  SALARY_PIN_SHAPE,
-  salaryPinMarkup,
-} from "./pin-markup";
+import type { MapApi } from "./map-api";
+import { pinClass, SALARY_PIN_SHAPE, salaryPinMarkup } from "./pin-markup";
 import { mapTier } from "./tier";
 
 const TASHKENT: [number, number] = [41.3111, 69.2797];
@@ -21,41 +17,47 @@ const TASHKENT: [number, number] = [41.3111, 69.2797];
 type Located = Job & { lat: number; lng: number };
 
 /**
- * Yandex Maps (JS API v2.1) renderer — the branded volt/ink salary pins on
- * Yandex tiles. Only mounted when a JS-API key is present; any load/init
- * failure calls `onError` so the parent falls back to the OSM map.
+ * Yandex Maps (JS API v2.1) renderer for /explore — the same quiet salary
+ * pills as the Leaflet fallback, on Yandex cartography. Only mounted when a
+ * JS-API key is present; any load/init failure calls `onError` so the parent
+ * falls back to the OSM map.
  *
- * Hover (preview card) + click (job page) are wired through each placemark's
- * own ymaps events into the parent's shared hover API — Yandex captures
- * pointer events in its own pane, so DOM delegation (which the Leaflet
- * fallback uses) never fires here. No Yandex balloons: the card is the same
- * React component on both engines.
+ * The camera is the parent's: it gets a [MapApi] once the map exists and
+ * moves it from there (home, GPS, the selected card), so a filter change
+ * never yanks the view. Hover and click come through each placemark's own
+ * ymaps events (Yandex captures pointer events in its own pane, so DOM
+ * delegation never fires here).
  */
 export function YandexMap({
   jobs,
   loc,
+  home = null,
+  homeLabel = "",
+  initial,
   locale,
   youAreHere,
   negotiable,
   wheelZoom = true,
   onPinClick,
   hoverApi,
+  onApi,
   onError,
 }: {
   jobs: Located[];
   loc: LatLng | null;
+  /** The seeker's home point, drawn as a house pin. */
+  home?: LatLng | null;
+  homeLabel?: string;
+  /** First camera position; later moves go through [onApi]. */
+  initial: { to: LatLng; zoom: number } | null;
   locale: string;
   youAreHere: string;
   /** Pill text for a job without a stated salary. */
   negotiable: string;
-  /** When false (embedded landing map), the mouse wheel scrolls the page
-   * instead of zooming — no scroll-zoom trap. */
   wheelZoom?: boolean;
-  /** Navigate to a job (Yandex routes clicks through its own event pane, so
-   * the parent's DOM click delegation never sees them). */
   onPinClick: (jobId: string) => void;
-  /** Drive the shared hover card from the placemarks' ymaps events. */
   hoverApi: PinHoverApi;
+  onApi: (api: MapApi) => void;
   onError: () => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -65,11 +67,14 @@ export function YandexMap({
   const onErrorRef = useRef(onError);
   const onPinClickRef = useRef(onPinClick);
   const hoverApiRef = useRef(hoverApi);
+  const onApiRef = useRef(onApi);
+  const initialRef = useRef(initial);
   useEffect(() => {
     onErrorRef.current = onError;
     onPinClickRef.current = onPinClick;
     hoverApiRef.current = hoverApi;
-  }, [onError, onPinClick, hoverApi]);
+    onApiRef.current = onApi;
+  }, [onError, onPinClick, hoverApi, onApi]);
   const lang = locale === "en" ? "en_US" : "ru_RU";
 
   useEffect(() => {
@@ -78,60 +83,58 @@ export function YandexMap({
       .then((ymaps) => {
         if (cancelled || !el.current) return;
         if (!map.current) {
-          map.current = new ymaps.Map(
+          const start = initialRef.current;
+          const m = new ymaps.Map(
             el.current,
             {
-              center: loc ? [loc.lat, loc.lng] : TASHKENT,
-              zoom: loc ? 13 : 11,
-              // No default zoom/geo controls — clean immersive map (our own
-              // filter bar sits top-left; scroll/pinch to zoom).
+              center: start ? [start.to.lat, start.to.lng] : TASHKENT,
+              zoom: start ? start.zoom : 11,
+              // No default controls — the parent draws its own zoom and
+              // location buttons, the same for both engines.
               controls: [],
             },
             { suppressMapOpenBlock: true },
           );
-          if (!wheelZoom) map.current.behaviors.disable("scrollZoom");
-          // Zoom +/- buttons so the map is controllable without the wheel
-          // (essential on the embedded landing map, where wheel-zoom is off to
-          // avoid trapping page scroll). Placed top-right, below the count pill.
-          map.current.controls.add("zoomControl", {
-            position: { right: 12, top: 152 },
+          if (!wheelZoom) m.behaviors.disable("scrollZoom");
+          map.current = m;
+          onApiRef.current({
+            zoomBy: (d) => m.setZoom(m.getZoom() + d, { duration: 200 }),
+            panTo: (p, zoom) => {
+              if (zoom != null && zoom !== m.getZoom()) {
+                m.setCenter([p.lat, p.lng], zoom, { duration: 300 });
+              } else {
+                m.panTo([p.lat, p.lng], { flying: false, duration: 300 });
+              }
+            },
           });
-        } else if (loc) {
-          map.current.setCenter([loc.lat, loc.lng], 13);
         }
 
-        // The mockup's volt price tag: the SALARY is the pin (details live in
-        // the hover card). One layout class for every pin — per-pin text comes
-        // in via properties, which Yandex's template substitution HTML-escapes.
+        // One layout class for every pin — per-pin text comes in via
+        // properties, which Yandex's template substitution HTML-escapes.
         const PinLayout = ymaps.templateLayoutFactory.createClass(
           salaryPinMarkup({
             pill: "$[properties.pill]",
             jobId: "$[properties.jobId]",
-            shadow: "$[properties.pinShadow]",
+            cls: "$[properties.pinClass]",
           }),
         );
 
         map.current.geoObjects.removeAll();
 
-        // A volt price-tag placemark per job. `iconShape` gives the clusterer
-        // the tag's bounds (without it, it drew a stray count badge over every
-        // tag). Co-located / overlapping jobs collapse into one ink count
-        // bubble (groupByCoordinates + minClusterSize) that expands on click;
-        // a lone job keeps its clean volt tag.
+        // `iconShape` gives the clusterer the pill's bounds (without it, it
+        // drew a stray count badge over every pill). Co-located or
+        // overlapping jobs collapse into one count bubble that expands on
+        // click; a lone job keeps its pill.
         const placemarks = jobs.map((job) => {
-          const tier = mapTier(job.boostKind);
           const pm = new ymaps.Placemark(
             [job.lat, job.lng],
             {
-              pill: pinLabel(salaryPill(job) ?? negotiable, tier),
+              pill: salaryPill(job) ?? negotiable,
               jobId: job.id,
-              pinShadow: pinShadow(tier),
+              pinClass: pinClass(mapTier(job.boostKind)),
             },
             { iconLayout: PinLayout, iconShape: SALARY_PIN_SHAPE },
           );
-          // Yandex captures pointer events in its own pane, so the parent's
-          // DOM delegation never fires here — drive the shared hover card and
-          // navigation straight from the placemark's ymaps events instead.
           pm.events.add("mouseenter", () =>
             hoverApiRef.current.openByJobId(job.id),
           );
@@ -143,7 +146,7 @@ export function YandexMap({
         });
         if (ymaps.Clusterer) {
           const clusterer = new ymaps.Clusterer({
-            preset: "islands#blackClusterIcons",
+            preset: "islands#invertedBlackClusterIcons",
             groupByCoordinates: true,
             minClusterSize: 2,
             gridSize: 48,
@@ -164,6 +167,15 @@ export function YandexMap({
             ),
           );
         }
+        if (home) {
+          map.current.geoObjects.add(
+            new ymaps.Placemark(
+              [home.lat, home.lng],
+              { hintContent: homeLabel },
+              { preset: "islands#blackHomeCircleIcon", zIndex: 1000 },
+            ),
+          );
+        }
       })
       .catch((e) => {
         console.error("Yandex map failed, falling back to OSM", e);
@@ -172,7 +184,7 @@ export function YandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, loc, lang, negotiable, youAreHere, wheelZoom]);
+  }, [jobs, loc, home, homeLabel, lang, negotiable, youAreHere, wheelZoom]);
 
   useEffect(() => {
     return () => {

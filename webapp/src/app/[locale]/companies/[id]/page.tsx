@@ -114,12 +114,12 @@ export default async function CompanyPage({
             className="size-[72px] shrink-0 rounded-xl object-cover"
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-[72px] shrink-0 items-center justify-center rounded-xl text-3xl font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-[72px] shrink-0 items-center justify-center rounded-xl text-3xl font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-foreground flex items-center gap-2 text-2xl font-bold">
+          <h1 className="text-foreground flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {company.name}
             {company.isVerified ? (
               <BadgeCheck className="text-primary-ink size-5" />

@@ -9,10 +9,14 @@ import '../../../localization/l10n_extension.dart';
 import '../../../shared/utils/uz_geo.dart';
 import '../../../shared/widgets/jz_map/jz_map.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../commute/application/home_point_controller.dart';
+import '../../commute/domain/home_point.dart';
+import '../../commute/presentation/home_point_sheet.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
 import '../application/search_controller.dart';
+import 'map_job_card.dart';
 
 /// Map-style Explore screen. Jobs are plotted from each job's lat/lng as
 /// clustered salary markers; a search + filter bar and a Map/List toggle sit on
@@ -34,39 +38,44 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   int _tab = 0; // 0 = map, 1 = list
   LatLng? _myLocation;
 
-  /// Tapping a map pin opens the job's card in a bottom sheet — the seeker
-  /// stays on the map (like the reference apps) instead of jumping straight to
-  /// the detail page. Tapping the card itself still opens full details.
-  void _showJobPreview(Job job) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: context.colors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              JobCard(job: job),
-            ],
-          ),
-        ),
-      ),
+  /// The carousel under the map. A pin tap scrolls it to that job's card;
+  /// swiping it brings the map to the card's pin — the two stay in step.
+  final _pages = PageController(viewportFraction: 0.86);
+  String? _selectedId;
+
+  /// True while the carousel moves on our own account (a pin tap, new
+  /// results), when the map must stay where the seeker put it.
+  bool _programmatic = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// A pin was tapped: its card slides in under the map, highlighted.
+  void _focusJob(List<Job> jobs, Job job) {
+    final i = jobs.indexWhere((j) => j.id == job.id);
+    if (i < 0) return;
+    setState(() => _selectedId = job.id);
+    if (!_pages.hasClients) return;
+    _programmatic = true;
+    _pages
+        .animateToPage(
+          i,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() => _programmatic = false);
+  }
+
+  /// The carousel settled on [job]: centre the map on its pin.
+  void _onCardShown(Job job) {
+    if (_programmatic || _selectedId == job.id) return;
+    setState(() => _selectedId = job.id);
+    _map.moveTo(
+      jobLatLng(lat: job.lat, lng: job.lng, city: job.city, id: job.id),
+      zoom: 14,
     );
   }
 
@@ -84,86 +93,135 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     messenger.clearSnackBars();
   }
 
+  /// Zoom that frames a radius around home on a phone screen.
+  static double _zoomFor(int? km) => switch (km) {
+    null => 12,
+    <= 2 => 14,
+    <= 5 => 13,
+    <= 10 => 12,
+    _ => 11,
+  };
+
+  void _setRadius(int? km) {
+    final ctrl = ref.read(searchControllerProvider.notifier);
+    ctrl.applyFilters(
+      km == null
+          ? ctrl.filters.copyWith(clearRadius: true)
+          : ctrl.filters.copyWith(radiusKm: km),
+    );
+    final home = ref.read(homePointProvider);
+    if (home != null) {
+      _map.moveTo(LatLng(home.lat, home.lng), zoom: _zoomFor(km));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = ref.watch(searchControllerProvider);
     final jobs = results.value ?? const <Job>[];
     final l = context.l10n;
+    final home = ref.watch(homePointProvider);
+    // A newly set home brings the map to it — the seeker just told us where
+    // the search starts.
+    // New results start the carousel from their first card.
+    ref.listen(searchControllerProvider, (prev, next) {
+      final before = prev?.value?.map((j) => j.id).join(',');
+      final after = next.value?.map((j) => j.id).join(',');
+      if (before == after) return;
+      _selectedId = null;
+      if (_pages.hasClients && _pages.page != 0) {
+        _programmatic = true;
+        _pages.jumpToPage(0);
+        _programmatic = false;
+      }
+    });
+    ref.listen(homePointProvider, (prev, next) {
+      if (next != null && prev != next) {
+        _map.moveTo(LatLng(next.lat, next.lng), zoom: 13);
+      }
+    });
 
+    final header = _ExploreHeader(
+      showingList: _tab == 1,
+      onToggleList: () => setState(() => _tab = _tab == 0 ? 1 : 0),
+      onRadius: _setRadius,
+    );
+
+    // The map is the whole screen; the search, filters and tabs float over
+    // it. The list view keeps the same header on a plain background.
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: Column(
-                children: [
-                  const _SearchBar(),
-                  const SizedBox(height: AppSpacing.sm),
-                  _MapListToggle(
-                    value: _tab,
-                    onChanged: (v) => setState(() => _tab = v),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _MapTab(
+            map: _map,
+            header: header,
+            // Open on the seeker's home when we know it: the map answers
+            // "what is near me" from the first frame.
+            initialCenter: home == null
+                ? _initialCenter
+                : LatLng(home.lat, home.lng),
+            initialZoom: home == null ? 11 : 13,
+            myLocation: _myLocation,
+            markers: [
+              if (home != null)
+                JzMapMarker(
+                  id: 'home',
+                  point: LatLng(home.lat, home.lng),
+                  kind: JzMarkerKind.home,
+                ),
+              // Every job gets a pin: exact coords when set, else the
+              // city centroid (jittered) so a pinless posting is never
+              // dropped from the map — matches the web.
+              for (final job in jobs)
+                JzMapMarker(
+                  id: job.id,
+                  point: jobLatLng(
+                    lat: job.lat,
+                    lng: job.lng,
+                    city: job.city,
+                    id: job.id,
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  _MapTab(
-                    map: _map,
-                    initialCenter: _initialCenter,
-                    myLocation: _myLocation,
-                    markers: [
-                      // Every job gets a pin: exact coords when set, else the
-                      // city centroid (jittered) so a pinless posting is never
-                      // dropped from the map — matches the web.
-                      for (final job in jobs)
-                        JzMapMarker(
-                          id: job.id,
-                          point: jobLatLng(
-                            lat: job.lat,
-                            lng: job.lng,
-                            city: job.city,
-                            id: job.id,
-                          ),
-                          // The pin IS the salary (Joyme-style price pill);
-                          // the full title and details live in the preview
-                          // sheet that opens on tap. Falls back to a
-                          // "negotiable" label when no salary is stated.
-                          label: job.salaryPillText ?? l.mapSalaryNegotiable,
-                          imageUrl: job.companyLogoUrl,
-                          tier: job.tierStandout
-                              ? JzMarkerTier.premium
-                              : job.tierGlowLogo
-                              ? JzMarkerTier.brand
-                              : JzMarkerTier.none,
-                          onTap: () => _showJobPreview(job),
-                        ),
-                    ],
-                    carousel: jobs,
-                    onMyLocation: _goToMyLocation,
-                    status: results,
-                    onRetry: () =>
-                        ref.read(searchControllerProvider.notifier).retry(),
-                  ),
-                  _ListTab(
+                  // The pin IS the salary (Joyme-style price pill);
+                  // the full title and details live in the preview
+                  // sheet that opens on tap. Falls back to a
+                  // "negotiable" label when no salary is stated.
+                  label: job.salaryPillText ?? l.mapSalaryNegotiable,
+                  tier: job.tierStandout
+                      ? JzMarkerTier.premium
+                      : job.tierGlowLogo
+                      ? JzMarkerTier.brand
+                      : JzMarkerTier.none,
+                  selected: job.id == _selectedId,
+                  weight: job.salaryMax ?? job.salaryMin ?? 0,
+                  onTap: () => _focusJob(jobs, job),
+                ),
+            ],
+            carousel: jobs,
+            pages: _pages,
+            selectedId: _selectedId,
+            onCardShown: _onCardShown,
+            onMyLocation: _goToMyLocation,
+            status: results,
+            onRetry: () => ref.read(searchControllerProvider.notifier).retry(),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                header,
+                const SizedBox(height: AppSpacing.sm),
+                Expanded(
+                  child: _ListTab(
                     results: results,
                     onRefresh: () =>
                         ref.read(searchControllerProvider.notifier).retry(),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -172,20 +230,32 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 class _MapTab extends StatelessWidget {
   const _MapTab({
     required this.map,
+    required this.header,
     required this.initialCenter,
+    required this.initialZoom,
     required this.myLocation,
     required this.markers,
     required this.carousel,
+    required this.pages,
+    required this.selectedId,
+    required this.onCardShown,
     required this.onMyLocation,
     required this.status,
     required this.onRetry,
   });
 
   final JzMapController map;
+
+  /// Search, filters and tabs, floating over the top of the map.
+  final Widget header;
   final LatLng initialCenter;
+  final double initialZoom;
   final LatLng? myLocation;
   final List<JzMapMarker> markers;
   final List<Job> carousel;
+  final PageController pages;
+  final String? selectedId;
+  final ValueChanged<Job> onCardShown;
   final VoidCallback onMyLocation;
 
   /// The search async state, so the map surfaces data loading/errors instead of
@@ -201,59 +271,90 @@ class _MapTab extends StatelessWidget {
           child: JzMapView(
             controller: map,
             initialCenter: initialCenter,
-            initialZoom: 11,
+            initialZoom: initialZoom,
             cluster: true,
             myLocation: myLocation,
             markers: markers,
           ),
         ),
-        // Data-loading chip (map tiles have their own placeholder; this covers
-        // the job fetch): only while loading and nothing is plotted yet.
-        if (status.isLoading && markers.isEmpty)
-          const Positioned(
-            top: AppSpacing.md,
-            left: 0,
-            right: 0,
-            child: Center(child: _MapStatusChip.loading()),
+        // The header, then (while the jobs load or if they fail) a status
+        // chip under it. Map tiles have their own placeholder.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                header,
+                if (status.isLoading && markers.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: AppSpacing.md),
+                    child: _MapStatusChip.loading(),
+                  ),
+                if (status.hasError)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      0,
+                    ),
+                    child: _MapStatusChip.error(onRetry: onRetry),
+                  ),
+              ],
+            ),
           ),
-        if (status.hasError)
+        ),
+        // How many vacancies the map holds right now — a live count with a
+        // pulsing volt dot, so the map reads as alive before a pin is tapped.
+        if (carousel.isNotEmpty)
           Positioned(
-            top: AppSpacing.md,
             left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            child: _MapStatusChip.error(onRetry: onRetry),
+            right: 72,
+            bottom: mapJobCardHeight(context) + AppSpacing.lg + AppSpacing.md,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _CountPill(count: carousel.length),
+            ),
           ),
         Positioned(
           right: AppSpacing.lg,
-          bottom: 264,
-          child: _NearMeButton(onTap: onMyLocation),
+          // Just above the carousel, which grows with the text size.
+          bottom: mapJobCardHeight(context) + AppSpacing.lg + AppSpacing.md,
+          child: _RoundMapButton(
+            icon: Icons.near_me_rounded,
+            label: context.l10n.nearMe,
+            onTap: onMyLocation,
+          ),
         ),
         Positioned(
           left: 0,
           right: 0,
           bottom: AppSpacing.lg,
           child: SizedBox(
-            // Tall enough for the fullest card — TOP badge + a two-line meta
-            // wrap + the salary/apply row + an applicants-count line — which
-            // runs to ~267px. 244 clipped that into RenderFlex overflow stripes
-            // ("BOTTOM OVERFLOWED"); the extra margin keeps every card clear.
-            height: 280,
+            // Compact cards — who, how much, how far — so the map stays the
+            // screen on a small phone; the full card is one tap away.
+            height: mapJobCardHeight(context),
             child: carousel.isEmpty
                 ? const SizedBox.shrink()
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    itemCount: carousel.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: AppSpacing.md),
-                    itemBuilder: (_, i) => JzFadeSlideIn(
-                      dy: 12,
-                      duration: const Duration(milliseconds: 280),
-                      child: SizedBox(
-                        width: MediaQuery.sizeOf(context).width * 0.82,
-                        child: JobCard(job: carousel[i]),
+                : JzFadeSlideIn(
+                    dy: 16,
+                    duration: const Duration(milliseconds: 320),
+                    child: PageView.builder(
+                      controller: pages,
+                      padEnds: false,
+                      itemCount: carousel.length,
+                      onPageChanged: (i) => onCardShown(carousel[i]),
+                      // Every card settles on the same left margin, with
+                      // the next one peeking in on the right.
+                      itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.lg),
+                        child: MapJobCard(
+                          job: carousel[i],
+                          selected: carousel[i].id == selectedId,
+                        ),
                       ),
                     ),
                   ),
@@ -273,7 +374,7 @@ class _ListTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return results.when(
+    final body = results.when(
       loading: () => const JobListSkeleton(),
       error: (_, _) => JzErrorState(
         title: l.errorTitle,
@@ -301,152 +402,224 @@ class _ListTab extends StatelessWidget {
               ),
             ),
     );
+    return body;
   }
 }
 
-class _SearchBar extends ConsumerWidget {
-  const _SearchBar();
+/// The floating header of Explore: a search field, the filters and a
+/// map ↔ list switch on one line; the home/radius chip and the work-type
+/// tabs on the next. Everything else lives behind the filters button.
+class _ExploreHeader extends ConsumerWidget {
+  const _ExploreHeader({
+    required this.showingList,
+    required this.onToggleList,
+    required this.onRadius,
+  });
+
+  final bool showingList;
+  final VoidCallback onToggleList;
+  final ValueChanged<int?> onRadius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
     ref.watch(searchControllerProvider);
-    final active = ref
-        .read(searchControllerProvider.notifier)
-        .filters
-        .activeCount;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: l.search,
-            child: GestureDetector(
-              onTap: () => context.push(Routes.search),
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.search_rounded, color: colors.textSecondary),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      l.search,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Semantics(
-          button: true,
-          label: l.filterTitle,
-          child: GestureDetector(
-            onTap: () => context.push(Routes.filter),
-            child: Stack(
-              clipBehavior: Clip.none,
+    final filters = ref.read(searchControllerProvider.notifier).filters;
+    final active = filters.activeCount;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Row(
               children: [
-                Container(
-                  height: 52,
-                  width: 52,
-                  decoration: BoxDecoration(
-                    color: colors.gold,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(Icons.tune_rounded, color: colors.onGold),
-                ),
-                if (active > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      height: 18,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.danger,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(
-                        '$active',
-                        style: context.text.labelSmall?.copyWith(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: l.search,
+                    child: _Floating(
+                      radius: AppRadius.pill,
+                      onTap: () => context.push(Routes.search),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
+                              size: 22,
+                              color: colors.textSecondary,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                l.search,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _RoundMapButton(
+                  icon: Icons.tune_rounded,
+                  label: l.filterTitle,
+                  badge: active,
+                  onTap: () => context.push(Routes.filter),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _RoundMapButton(
+                  icon: showingList
+                      ? Icons.map_outlined
+                      : Icons.format_list_bulleted_rounded,
+                  label: showingList ? l.tabMap : l.tabList,
+                  onTap: onToggleList,
+                ),
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MapListToggle extends StatelessWidget {
-  const _MapListToggle({required this.value, required this.onChanged});
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceVariant,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: _seg(context, l.tabMap, 0)),
-          Expanded(child: _seg(context, l.tabList, 1)),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              const SizedBox(width: AppSpacing.lg),
+              _HomeRadiusChip(radiusKm: filters.radiusKm, onRadius: onRadius),
+              const SizedBox(width: AppSpacing.sm),
+              const Expanded(child: _TabsTail()),
+            ],
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _seg(BuildContext context, String label, int index) {
-    final colors = context.colors;
-    final selected = value == index;
-    return GestureDetector(
-      onTap: () => onChanged(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? colors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Text(
-          label,
-          style: context.text.labelLarge?.copyWith(
-            color: selected ? colors.primary : colors.textSecondary,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+/// The work-type bar, inset on the right so it lines up with the search.
+class _TabsTail extends StatelessWidget {
+  const _TabsTail();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(right: AppSpacing.lg),
+    child: JobTypeTabs(floating: true),
+  );
+}
+
+/// A white surface floating over the map: soft shadow, no outline.
+class _Floating extends StatelessWidget {
+  const _Floating({
+    required this.child,
+    required this.onTap,
+    this.radius = AppRadius.pill,
+    this.square = false,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final double radius;
+
+  /// As wide as it is tall (a round icon button).
+  final bool square;
+
+  /// Height of every floating control: the theme's tap target, scaled with
+  /// the text so a ×1.3 label never clips.
+  static double heightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(48).clamp(48, 60);
+
+  @override
+  Widget build(BuildContext context) {
+    final h = heightOf(context);
+    return Container(
+      height: h,
+      width: square ? h : null,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
+        ],
+      ),
+      child: Material(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: child),
+      ),
+    );
+  }
+}
+
+/// A round white map button (filters, list, near me) with an optional ink
+/// count badge.
+class _RoundMapButton extends StatelessWidget {
+  const _RoundMapButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _Floating(
+              square: true,
+              onTap: onTap,
+              child: Center(
+                child: Icon(icon, size: 22, color: colors.textPrimary),
+              ),
+            ),
+            if (badge > 0)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  height: 18,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.textPrimary,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: colors.surface, width: 1.5),
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: context.text.labelSmall?.copyWith(
+                      color: colors.surface,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -519,42 +692,209 @@ class _MapStatusChip extends StatelessWidget {
   }
 }
 
-/// A labelled "Near me" pill that recentres the map on the user's location
-/// (matches the reference apps' "Yaqinimda" button).
-class _NearMeButton extends StatelessWidget {
-  const _NearMeButton({required this.onTap});
-  final VoidCallback onTap;
+/// Home + distance in one chip: "Uyni belgilang" until a home is set, then
+/// "⌂ 5 km gacha" (or "⌂ Uyim"), which opens the distance choices.
+class _HomeRadiusChip extends ConsumerWidget {
+  const _HomeRadiusChip({required this.radiusKm, required this.onRadius});
+
+  final int? radiusKm;
+  final ValueChanged<int?> onRadius;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final colors = context.colors;
-    return Material(
-      color: colors.surface,
-      shape: const StadiumBorder(),
-      elevation: 2,
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+    final hasHome = ref.watch(homePointProvider) != null;
+    final label = !hasHome
+        ? l.homePointChipUnset
+        : radiusKm == null
+        ? l.homePointChipSet
+        : l.radiusWithin('$radiusKm');
+    final on = hasHome && radiusKm != null;
+    return Container(
+      height: MediaQuery.textScalerOf(context).scale(36) + 8,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.near_me_rounded, size: 18, color: colors.primary),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                context.l10n.nearMe,
-                style: context.text.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+        ],
+      ),
+      child: Material(
+        color: on ? colors.textPrimary : colors.surface,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => hasHome
+              ? _showRadiusSheet(context, radiusKm, onRadius)
+              : showHomePointSheet(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  hasHome ? Icons.home_rounded : Icons.add_home_outlined,
+                  size: 18,
+                  color: on ? colors.surface : colors.textPrimary,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.xs),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelLarge?.copyWith(
+                      color: on ? colors.surface : colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (hasHome) ...[
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: on ? colors.surface : colors.textSecondary,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Distance from home: any, or within 2 / 5 / 10 / 20 km; and a way to move
+/// the home point itself.
+Future<void> _showRadiusSheet(
+  BuildContext context,
+  int? current,
+  ValueChanged<int?> onRadius,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    // Sized to its content, so "move home" is never below the fold.
+    isScrollControlled: true,
+    builder: (sheet) {
+      final l = sheet.l10n;
+      final colors = sheet.colors;
+      Widget option(int? km, String label) {
+        final on = current == km;
+        return ListTile(
+          title: Text(
+            label,
+            style: sheet.text.bodyLarge?.copyWith(
+              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+          trailing: on
+              ? Icon(Icons.check_rounded, color: colors.textPrimary)
+              : null,
+          onTap: () {
+            Navigator.of(sheet).pop();
+            onRadius(km);
+          },
+        );
+      }
+
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text(l.radiusTitle, style: sheet.text.titleMedium),
+              ),
+              option(null, l.radiusAny),
+              for (final km in kCommuteRadiiKm)
+                option(km, l.radiusWithin('$km')),
+              const Divider(height: AppSpacing.lg),
+              ListTile(
+                leading: Icon(
+                  Icons.edit_location_alt_outlined,
+                  color: colors.textPrimary,
+                ),
+                title: Text(l.homePointTitle),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  showHomePointSheet(context);
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// "12 ta vakansiya" on a floating capsule, with a pulsing volt dot.
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          JzPulse(child: _Dot(color: colors.accent)),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              context.l10n.filterShowCount(count),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 8,
+    height: 8,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }

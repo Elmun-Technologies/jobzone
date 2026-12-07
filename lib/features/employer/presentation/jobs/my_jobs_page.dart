@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
 import '../../../../core/config/env.dart';
+import '../../../../core/utils/figures.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
@@ -53,7 +54,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
             firstPublishedAt: job.firstPublishedAt,
             currentStatus: job.status,
           ) &&
-          await repo.hasPublishedBefore();
+          await repo.listingPaymentDue();
       // This button says "publish", so it means now — the free branch below has
       // always taken a scheduled draft straight live. Drop a schedule the draft
       // still carries before charging for it, or 0076 would hold the paid
@@ -95,7 +96,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.employerPostJob),
         backgroundColor: colors.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: context.colors.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: Text(l.postJobCta),
       ),
@@ -104,8 +105,20 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Center(
-                child: Text(l.navMyJobs, style: context.text.titleLarge),
+              child: Row(
+                children: [
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Center(
+                      child: Text(l.navMyJobs, style: context.text.titleLarge),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.jobStatusLegendTitle,
+                    icon: const Icon(Icons.info_outline_rounded),
+                    onPressed: () => showJobStatusLegend(context),
+                  ),
+                ],
               ),
             ),
             SizedBox(
@@ -212,7 +225,7 @@ class _FilterChip extends StatelessWidget {
         child: Text(
           label,
           style: context.text.labelMedium?.copyWith(
-            color: selected ? Colors.white : colors.textSecondary,
+            color: selected ? context.colors.onPrimary : colors.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -246,7 +259,9 @@ class _MyJobCard extends StatelessWidget {
     final colors = context.colors;
     final tags = [
       ?jobTypeLabel(context, job.jobType),
-      ?workingModelLabel(context, job.workingModel),
+      // On-site is the default; only remote/hybrid earns a chip.
+      if (job.workingModel != 'onsite')
+        ?workingModelLabel(context, job.workingModel),
       ?experienceLabel(context, job.experienceLevel),
     ];
     return GestureDetector(
@@ -256,7 +271,7 @@ class _MyJobCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,21 +279,33 @@ class _MyJobCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Status (and TOP) under the title rather than beside it:
+                // in a row with the menu they squeezed the title to a word
+                // and ran off a small phone in Russian at large text.
                 Expanded(
-                  child: Text(
-                    job.title,
-                    style: context.text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        job.title,
+                        style: context.text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          _StatusChip(status: job.status),
+                          if (job.isBoosted) const JzTopBadge(),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                if (job.isBoosted) ...[
-                  const JzTopBadge(),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-                _StatusChip(status: job.status),
                 PopupMenuButton<String>(
                   onSelected: (v) => switch (v) {
                     'edit' => onEdit(),
@@ -306,7 +333,13 @@ class _MyJobCard extends StatelessWidget {
                         value: 'publish',
                         child: Text(l.publishJob),
                       ),
-                    PopupMenuItem(value: 'edit', child: Text(l.jobEditAction)),
+                    // A blocked vacancy is the moderator's call: it can be
+                    // copied into a new one, not edited or closed.
+                    if (job.status != 'blocked')
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(l.jobEditAction),
+                      ),
                     PopupMenuItem(
                       value: 'duplicate',
                       child: Text(l.jobDuplicateAction),
@@ -316,7 +349,7 @@ class _MyJobCard extends StatelessWidget {
                         value: 'reopen',
                         child: Text(l.jobReopenAction),
                       )
-                    else if (job.status != 'draft')
+                    else if (job.status != 'draft' && job.status != 'blocked')
                       PopupMenuItem(
                         value: 'close',
                         child: Text(l.jobCloseAction),
@@ -353,15 +386,22 @@ class _MyJobCard extends StatelessWidget {
                     color: colors.textSecondary,
                   ),
                 ),
-                const Spacer(),
-                if (job.salaryText != null)
-                  Text(
-                    job.salaryText!,
-                    style: context.text.titleSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                const SizedBox(width: AppSpacing.md),
+                // Takes the rest of the line and wraps to a second one: a
+                // full range beside the count ran off a small phone.
+                Expanded(
+                  child: job.salaryText == null
+                      ? const SizedBox.shrink()
+                      : Text(
+                          keepFiguresTogether(job.salaryText!),
+                          textAlign: TextAlign.end,
+                          maxLines: 2,
+                          style: context.text.titleSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
               ],
             ),
           ],
@@ -382,6 +422,8 @@ class _StatusChip extends StatelessWidget {
     final (label, color) = switch (status) {
       'draft' => (l.jobDraft, colors.textSecondary),
       'closed' => (l.jobClosed, const Color(0xFFDB2777)),
+      // Hidden by moderation (0039): never shown as open.
+      'blocked' => (l.jobBlocked, colors.danger),
       _ => (l.jobOpen, const Color(0xFF16A34A)),
     };
     return Container(
@@ -427,4 +469,56 @@ class _Tag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What each vacancy status means, in the order a vacancy moves through
+/// them. Opened from the info button on My jobs.
+Future<void> showJobStatusLegend(BuildContext context) {
+  final l = context.l10n;
+  final colors = context.colors;
+  final rows = [
+    ('open', l.jobStatusHelpOpen),
+    ('draft', l.jobStatusHelpDraft),
+    ('closed', l.jobStatusHelpClosed),
+    ('blocked', l.jobStatusHelpBlocked),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.jobStatusLegendTitle, style: context.text.titleMedium),
+            const SizedBox(height: AppSpacing.md),
+            for (final (status, help) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _StatusChip(status: status),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      help,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

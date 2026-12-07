@@ -34,7 +34,8 @@ lib/            Flutter app (feature-first: data / domain / presentation per fea
   shared/       DB-mirrored enums (wire/fromWire), app flags, shared widgets
   features/     auth · onboarding · preferences · permissions · home · jobs ·
                 search · applications · profile · companies · reviews · chat ·
-                notifications · calls · account · employer · monetization · splash
+                notifications · calls · account · employer · monetization · splash ·
+                channels (Telegram network screen, /account/telegram)
 webapp/         Next.js 16 web client (see webapp/CLAUDE.md → AGENTS.md note)
   src/app/[locale]/   App Router pages (uz default / ru / en via next-intl)
   src/lib/data/       server-only Supabase readers (job_feed etc.)
@@ -104,6 +105,14 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   distance sort + applicants map (official Yandex SDK on device, OSM on web),
   company/people/gallery admin, monetization (promote sheet, Hamyon wallet with
   gateway top-up, pay-per-vacancy tiers).
+- **Responsive guard:** `test/responsive/layout_sweep_test.dart` boots the
+  app and walks ~70 routes at 320×568 / 390×844 / 820×1180, text ×1.0 and
+  ×1.3 (+ ru at 320/×1.3); any RenderFlex overflow fails with the route.
+  Add new screens to its list. The theme's buttons are full-width
+  (`Size.fromHeight`) — inside a `Row` give them `minimumSize`. Short fixed
+  screens with a `Spacer` use `JzFillViewport`; salaries that may wrap go
+  through `keepFiguresTogether` (`core/utils/figures.dart`, web twin in
+  `webapp/src/lib/format.ts`).
 - **l10n:** `lib/localization/l10n/app_{en,ru,uz}.arb` → `flutter gen-l10n`.
   `test/localization/arb_parity_test.dart` enforces identical keys across the
   three files, **ignoring `@`-metadata** — so placeholder metadata lives in the
@@ -150,7 +159,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (85 migrations, 0001–0085): profiles/CV (experiences, educations,
+- **Schema domains** (101 migrations, 0001–0101): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -169,7 +178,16 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   alerts, welcome-mail triggers on `auth.users`) and the **payable wallet**
   (0085: `create_topup_order` + the shared `gateway_order` /
   `gateway_settle_order` every merchant callback settles through, so a Hamyon
-  top-up is charged on the same rails as a vacancy).
+  top-up is charged on the same rails as a vacancy). 0086–0099 are hardening
+  passes; **0100 made posting free**: the paid-listing rule in
+  `guard_job_publish()` / `publish_due_jobs()` now applies only while
+  `platform_settings['listing_payment'].required` is true (default false,
+  read via `listing_payment_required()`; both clients ask the same function).
+  The tier/wallet/gateway code is kept, dormant, behind that switch.
+  **0101 Telegram network:** a `telegram_channels` row with no category and
+  no region is the main channel, region-only is a region channel; a vacancy
+  is posted to main + trade + region (`_shared/channel-routing.ts`). The
+  public list is the web `/telegram` page.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -275,7 +293,17 @@ call the same RPC), one-tap apply from any job card (web + mobile), a seeker's
 "archive" control over their browse feed, a map-first mobile Home on the
 **official Yandex MapKit SDK**, **Firebase push wired**, the **web admin panel**
 (moderation/finance/categories/broadcast/audit/settings), and the go-live
-runbook (`docs/go-live-checklist.md`).
+runbook (`docs/go-live-checklist.md`), the Telegram channel network (web
+`/telegram` + app screen), free posting (0100), and "why we ask" guidance
+across both cabinets: post-form hints, employer getting-started card, status
+legends (vacancies and applications), the seeker's what-is-left checklist and
+the applicant ↔ requirements match (`requirement-match.ts` / its Dart twin), and the
+**commute-first map** (`docs/map-first-plan.md`): a seeker's home point
+(exact point local-only; a ~500 m coarse copy on `profiles.lat/lng`),
+distance-from-home on every card, 2/5/10/20 km radius + "nearest" sort,
+Yandex public-transport route links, and the personal rotating
+**"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
+`webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side): `supabase db push` (→0084),
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,

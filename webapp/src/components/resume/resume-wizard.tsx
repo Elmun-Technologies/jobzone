@@ -34,7 +34,7 @@ import { isCompleteUzPhone } from "@/lib/uz-phone";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
 const inputClass =
-  "border-border bg-card text-foreground focus:ring-primary focus:border-primary block w-full rounded-lg border px-3 py-2 text-sm outline-none transition-all focus:ring-1";
+  "border-border bg-card text-foreground focus:ring-ring focus:border-foreground/40 block w-full rounded-lg border px-3 py-2 text-sm outline-none transition-all focus:ring-1";
 
 const STASH_KEY = "jz_resume_draft";
 const STASH_STEP_KEY = "jz_resume_step";
@@ -508,7 +508,7 @@ export function ResumeWizard({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-foreground text-center text-2xl font-bold sm:text-3xl">
+      <h1 className="text-foreground text-center text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("title")}
       </h1>
       <p className="text-muted-foreground mt-2 text-center text-sm">
@@ -523,7 +523,7 @@ export function ResumeWizard({
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors",
                 i <= step
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                   : "bg-muted text-muted-foreground",
               )}
             >
@@ -533,7 +533,7 @@ export function ResumeWizard({
               <div
                 className={cn(
                   "mx-2 h-0.5 flex-1 transition-colors",
-                  i < step ? "bg-primary" : "bg-muted",
+                  i < step ? "bg-ink dark:bg-primary" : "bg-muted",
                 )}
               />
             )}
@@ -618,7 +618,7 @@ export function ResumeWizard({
                     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
                     aiPending || nonEmptyPositions.length === 0
                       ? "bg-muted text-muted-foreground"
-                      : "bg-primary/15 text-primary-ink hover:bg-primary/25",
+                      : "bg-muted text-foreground hover:bg-border",
                   )}
                 >
                   {aiPending ? (
@@ -711,7 +711,7 @@ export function ResumeWizard({
                     className={cn(
                       "rounded-xl border px-3 py-2 text-sm font-medium transition-all",
                       draft.experienceLevel === code
-                        ? "border-primary bg-primary/15 text-primary-ink font-semibold"
+                        ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background font-semibold"
                         : "border-border bg-card text-muted-foreground hover:bg-muted",
                     )}
                   >
@@ -827,7 +827,7 @@ export function ResumeWizard({
                       id={`exp-current-${i}`}
                       checked={exp.current}
                       onChange={(e) => setExp(i, "current", e.target.checked)}
-                      className="accent-primary focus:ring-primary size-4 rounded border-gray-300"
+                      className="accent-ink focus:ring-ring size-4 rounded border-gray-300"
                     />
                     <label
                       htmlFor={`exp-current-${i}`}
@@ -936,7 +936,7 @@ export function ResumeWizard({
                       id={`edu-current-${i}`}
                       checked={edu.current === true}
                       onChange={(e) => setEdu(i, "current", e.target.checked)}
-                      className="accent-primary focus:ring-primary size-4 rounded border-gray-300"
+                      className="accent-ink focus:ring-ring size-4 rounded border-gray-300"
                     />
                     <label
                       htmlFor={`edu-current-${i}`}
@@ -1164,7 +1164,7 @@ export function ResumeWizard({
           onClick={next}
           disabled={!valid || pending}
           className={cn(
-            buttonVariants({ variant: "primary", size: "md" }),
+            buttonVariants({ variant: "ink", size: "md" }),
             "flex-1",
           )}
         >

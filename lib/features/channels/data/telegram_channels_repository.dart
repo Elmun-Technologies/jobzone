@@ -1,0 +1,97 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/env.dart';
+import '../../../core/supabase/supabase_providers.dart';
+
+/// Which slice of the feed a channel carries (migration 0101): every vacancy,
+/// one trade, one region, or one trade in one region (the 0058 pair).
+enum TelegramChannelKind { main, trade, region, pair }
+
+/// One active channel of the Yollla Telegram network, as the admin CMS
+/// mapped it. The same rows drive the web `/telegram` page.
+class TelegramChannel {
+  const TelegramChannel({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.handle,
+    required this.categoryName,
+    required this.region,
+  });
+
+  final String id;
+  final TelegramChannelKind kind;
+
+  /// Channel name as the team entered it, or the handle as a fallback.
+  final String title;
+
+  /// Public `@handle`, when the channel was mapped by username. A numeric chat
+  /// id cannot be linked, so it is never shown.
+  final String? handle;
+
+  /// Empty for the main and region channels, which carry every trade.
+  final String categoryName;
+
+  /// Canonical viloyat, or null for the main and trade-wide channels.
+  final String? region;
+
+  /// `t.me` link, or null for a channel mapped by numeric chat id.
+  String? get url =>
+      handle == null ? null : 'https://t.me/${handle!.substring(1)}';
+
+  /// Parses a `telegram_channels` row joined with `job_categories(name)`.
+  /// Returns null for a row with nothing to show (no title, no handle).
+  static TelegramChannel? fromRow(Map<String, dynamic> row) {
+    final chatId = '${row['chat_id'] ?? ''}'.trim();
+    final handle = chatId.startsWith('@') && chatId.length > 1 ? chatId : null;
+    final rawTitle = '${row['title'] ?? ''}'.trim();
+    final title = rawTitle.isNotEmpty ? rawTitle : (handle ?? '');
+    if (title.isEmpty) return null;
+    final category = row['job_categories'];
+    final categoryName = category is Map ? '${category['name'] ?? ''}' : '';
+    final hasCategory = row['category_id'] != null;
+    final region = (row['region'] as String?)?.trim();
+    final hasRegion = region != null && region.isNotEmpty;
+    final kind = hasCategory
+        ? (hasRegion ? TelegramChannelKind.pair : TelegramChannelKind.trade)
+        : (hasRegion ? TelegramChannelKind.region : TelegramChannelKind.main);
+    return TelegramChannel(
+      id: '${row['id']}',
+      kind: kind,
+      title: title,
+      handle: handle,
+      categoryName: categoryName,
+      region: hasRegion ? region : null,
+    );
+  }
+}
+
+/// Reads the active channels of the network. Without a backend there is no
+/// network to show, so the list is empty (the product never renders demo
+/// data).
+class TelegramChannelsRepository {
+  TelegramChannelsRepository(this._ref);
+
+  final Ref _ref;
+
+  Future<List<TelegramChannel>> list() async {
+    if (!Env.hasSupabase) return const [];
+    final rows = await _ref
+        .read(supabaseClientProvider)
+        .from('telegram_channels')
+        .select('id, category_id, region, chat_id, title, job_categories(name)')
+        .eq('is_active', true);
+    return [
+      for (final r in (rows as List).cast<Map<String, dynamic>>())
+        ?TelegramChannel.fromRow(r),
+    ];
+  }
+}
+
+final telegramChannelsRepositoryProvider = Provider<TelegramChannelsRepository>(
+  (ref) => TelegramChannelsRepository(ref),
+);
+
+final telegramChannelsProvider = FutureProvider<List<TelegramChannel>>(
+  (ref) => ref.read(telegramChannelsRepositoryProvider).list(),
+);

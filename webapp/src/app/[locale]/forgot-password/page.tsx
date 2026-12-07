@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AuthShell } from "@/components/auth/auth-shell";
+
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
-import { Container } from "@/components/ui/container";
 import { Link } from "@/i18n/navigation";
 
 // Auth-adjacent form; noindex per the sign-in / sign-up policy.
@@ -26,8 +27,8 @@ export default async function ForgotPasswordPage({
   const t = await getTranslations("auth");
 
   return (
-    <Container className="flex max-w-md flex-col py-16">
-      <h1 className="text-foreground mb-1 text-2xl font-bold">
+    <AuthShell>
+      <h1 className="text-foreground mb-2 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-light tracking-[-0.04em]">
         {t("forgotTitle")}
       </h1>
       <p className="text-muted-foreground mb-6 text-sm">
@@ -42,6 +43,6 @@ export default async function ForgotPasswordPage({
           {t("backToSignIn")}
         </Link>
       </p>
-    </Container>
+    </AuthShell>
   );
 }

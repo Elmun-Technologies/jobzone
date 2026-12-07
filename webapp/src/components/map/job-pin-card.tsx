@@ -63,8 +63,8 @@ export function JobPinCard({
   return (
     <div
       className={`bg-background w-[290px] rounded-2xl border p-4 shadow-2xl ${
-        // A paid listing keeps its volt accent on the card too.
-        tier ? "border-primary ring-primary/25 ring-2" : "border-border"
+        // A paid listing gets a firmer hairline, like its list card.
+        tier ? "border-foreground/30" : "border-border"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -80,13 +80,11 @@ export function JobPinCard({
               e.currentTarget.style.display = "none";
             }}
             className={`size-10 shrink-0 rounded-lg object-cover ${
-              tier
-                ? "ring-primary shadow-[0_0_10px_rgba(199,251,0,0.5)] ring-2"
-                : ""
+              tier ? "ring-foreground/15 ring-1" : ""
             }`}
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-lg font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-lg font-bold">
             {job.companyName.charAt(0).toUpperCase()}
           </div>
         )}
@@ -111,14 +109,14 @@ export function JobPinCard({
           </div>
         </div>
         {salary ? (
-          <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-bold">
+          <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
             {salary}
           </span>
         ) : null}
       </div>
 
       {meta ? (
-        <div className="text-muted-foreground mt-2 truncate font-mono text-xs">
+        <div className="text-muted-foreground mt-2 truncate text-xs">
           {meta}
         </div>
       ) : null}
@@ -130,6 +128,7 @@ export function JobPinCard({
       ) : null}
 
       <QuickApplyButton
+        tone="ink"
         jobId={job.id}
         needsForm={job.screeningQuestions.some((q) => q.required)}
         className="mt-3 w-full px-4 py-2 text-sm"

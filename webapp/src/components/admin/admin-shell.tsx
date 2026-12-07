@@ -6,8 +6,8 @@ import { adminStrings } from "@/lib/admin/strings";
 
 /**
  * Admin panel chrome: an always-ink sidebar (volt accents) beside the page
- * content. On small screens the sidebar collapses to a horizontally scrolling
- * strip above the content.
+ * content. On small screens the sidebar becomes one horizontally scrolling
+ * row of sections above the content.
  */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
@@ -21,8 +21,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="overflow-x-auto bg-[#0a0a0a] px-3 py-2 md:hidden">
-          <SidebarNav groups={adminNav} />
+        <div className="[scrollbar-width:none] overflow-x-auto bg-[#0a0a0a] px-2 py-2 md:hidden">
+          <SidebarNav groups={adminNav} variant="strip" />
         </div>
         <div className="px-4 py-8 sm:px-6 lg:px-8">{children}</div>
       </div>

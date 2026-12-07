@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin } from "lucide-react";
+import { BadgeCheck, Check, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -6,6 +6,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageEvent } from "@/components/analytics/page-event";
 import { EmployerOnly } from "@/components/auth/employer-only";
+import { CommuteStrip } from "@/components/commute/commute-strip";
+import { InterestView } from "@/components/jobs/interest-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
@@ -14,10 +16,12 @@ import { PhoneLink } from "@/components/jobs/phone-link";
 import { RichText } from "@/components/jobs/rich-text";
 import { ShareCreative } from "@/components/jobs/share-creative";
 import { ReportButton } from "@/components/reports/report-button";
+import { tradePhoto } from "@/lib/categories-meta";
 import { getCompanyById } from "@/lib/data/companies";
 import { getPublicJobById } from "@/lib/data/jobs";
 import {
   formatDate,
+  keepFiguresTogether,
   locationText,
   salaryText,
   schedulePatternLabel,
@@ -128,23 +132,28 @@ export default async function JobDetailsPage({
   // amount rather than throwing on a missing key.
   const perKey = `per.${job.salaryPeriod}`;
   const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
+  const photo = tradePhoto(job.categoryName);
   const loc = locationText(job);
 
-  // Employment "at a glance" chips (neutral) — most are already on the Job.
-  // t.has guards against any legacy enum value the CHECK constraints wouldn't
-  // normally allow, so a stray value degrades to "hidden" not a thrown key.
+  // The job "at a glance": what it is, where, how much experience, which
+  // schedule — label over value, a quiet grid. t.has guards against a legacy
+  // enum value, so a stray one degrades to "hidden", not a thrown key.
   const label = (ns: string, v: string | null) =>
     v && t.has(`${ns}.${v}`) ? t(`${ns}.${v}`) : null;
-  const metaChips = [
-    job.categoryName,
-    label("type", job.jobType),
-    label("model", job.workingModel),
-    label("exp", job.experienceLevel),
-    job.schedulePattern &&
-      (schedulePatternLabel(job.schedulePattern) ?? t("scheduleCustom")),
-  ].filter(Boolean) as string[];
-  // Positive accessibility/shift flags — highlighted (volt-tinted).
-  const flagChips = [
+  const glance = [
+    { label: t("category"), value: job.categoryName },
+    { label: t("jobType"), value: label("type", job.jobType) },
+    { label: t("workingModel"), value: label("model", job.workingModel) },
+    { label: t("experience"), value: label("exp", job.experienceLevel) },
+    {
+      label: t("schedule"),
+      value:
+        job.schedulePattern &&
+        (schedulePatternLabel(job.schedulePattern) ?? t("scheduleCustom")),
+    },
+  ].filter((g): g is { label: string; value: string } => Boolean(g.value));
+  // Shift and accessibility facts: plain ticks under the grid.
+  const flags = [
     job.nightShift && t("nightShift"),
     job.womenFriendly && t("womenFriendly"),
     job.disabilityFriendly && t("disabilityFriendly"),
@@ -204,7 +213,7 @@ export default async function JobDetailsPage({
   const localePath = `${base}/${locale}`;
 
   return (
-    <Container className="py-8">
+    <Container className="px-2 pt-2 pb-24 sm:px-4 sm:pt-3 lg:px-4 lg:pb-3">
       <JsonLd data={jobPostingJsonLd(job)} />
       <JsonLd
         data={breadcrumbJsonLd([
@@ -224,10 +233,30 @@ export default async function JobDetailsPage({
         }}
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Main column */}
-        <div className="lg:col-span-2">
-          <div className="flex gap-4">
+      <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
+        {/* Main column — one white panel on the canvas. */}
+        <div
+          className={`bg-card relative isolate overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:col-span-2 ${
+            photo ? "pt-40 sm:pt-52" : ""
+          }`}
+        >
+          {/* The trade, in a photo: a band across the top of the panel,
+              graded into the card where the title begins (the app's job
+              page does the same). */}
+          {photo ? (
+            <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-56 sm:h-72">
+              <Image
+                src={photo}
+                alt=""
+                fill
+                priority
+                sizes="(min-width: 1024px) 66vw, 100vw"
+                className="object-cover object-[center_35%]"
+              />
+              <div className="from-card via-card/60 absolute inset-0 bg-gradient-to-t to-black/10" />
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             {job.companyLogoUrl ? (
               <Image
                 src={job.companyLogoUrl}
@@ -239,15 +268,15 @@ export default async function JobDetailsPage({
                 // slot; one srcset entry is enough.
                 priority
                 sizes="64px"
-                className="size-16 shrink-0 rounded-xl object-cover"
+                className="size-16 shrink-0 rounded-2xl object-cover"
               />
             ) : (
-              <div className="bg-primary text-primary-foreground flex size-16 shrink-0 items-center justify-center rounded-xl text-2xl font-bold">
+              <div className="bg-muted text-foreground ring-card flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-4">
                 {job.companyName.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-foreground text-2xl font-bold">
+              <h1 className="text-foreground text-[clamp(2rem,4vw,3.25rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance">
                 {job.title}
               </h1>
               <Link
@@ -268,25 +297,48 @@ export default async function JobDetailsPage({
             </div>
           </div>
 
-          {metaChips.length || flagChips.length ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {metaChips.map((c) => (
-                <span
-                  key={c}
-                  className="border-border bg-muted text-foreground rounded-full border px-3 py-1 text-sm font-medium"
-                >
-                  {c}
-                </span>
-              ))}
-              {flagChips.map((c) => (
-                <span
-                  key={c}
-                  className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-sm font-medium"
-                >
-                  {c}
-                </span>
-              ))}
+          {/* The pay, under the title on phones (the sidebar holds it on a
+              wide screen). */}
+          <p
+            className={`mt-5 lg:hidden ${
+              salary
+                ? "text-foreground text-2xl font-extrabold tracking-tight tabular-nums"
+                : "text-muted-foreground font-semibold"
+            }`}
+          >
+            {salary ? keepFiguresTogether(salary) : t("negotiable")}
+          </p>
+
+          {/* How far from home, and the route there — client-side, since the
+              home point lives in the browser. */}
+          <InterestView jobId={id} category={job.categoryName} />
+          {job.lat != null && job.lng != null ? (
+            <div className="mt-4">
+              <CommuteStrip lat={job.lat} lng={job.lng} />
             </div>
+          ) : null}
+
+          {glance.length ? (
+            <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {glance.map((g) => (
+                <div key={g.label} className="bg-muted rounded-2xl px-4 py-3">
+                  <dt className="text-muted-foreground text-xs">{g.label}</dt>
+                  <dd className="text-foreground mt-0.5 font-semibold">
+                    {g.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {flags.length ? (
+            <ul className="text-foreground mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              {flags.map((f) => (
+                <li key={f} className="inline-flex items-center gap-1.5">
+                  <Check className="size-4 shrink-0" aria-hidden />
+                  {f}
+                </li>
+              ))}
+            </ul>
           ) : null}
 
           <Section title={t("aboutRole")} body={job.description} />
@@ -317,7 +369,7 @@ export default async function JobDetailsPage({
               <h2 className="text-foreground mb-2 text-lg font-semibold">
                 {t("conditions")}
               </h2>
-              <dl className="border-border bg-card divide-border divide-y rounded-xl border">
+              <dl className="bg-muted divide-border divide-y rounded-2xl">
                 {facts.map((f) => (
                   <div
                     key={f.label}
@@ -341,7 +393,7 @@ export default async function JobDetailsPage({
               <h2 className="text-foreground mb-2 text-lg font-semibold">
                 {t("aboutCompany")}
               </h2>
-              <div className="border-border bg-card rounded-xl border p-5">
+              <div className="bg-muted rounded-3xl p-5">
                 <div className="flex items-center gap-3">
                   {company.logoUrl ? (
                     <Image
@@ -353,7 +405,7 @@ export default async function JobDetailsPage({
                       className="size-12 shrink-0 rounded-lg object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+                    <div className="bg-card text-foreground flex size-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
                       {company.name.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -396,20 +448,26 @@ export default async function JobDetailsPage({
 
         {/* Sidebar */}
         <aside className="lg:col-span-1">
-          <div className="border-border bg-card sticky top-20 rounded-xl border p-5">
-            <p className="text-muted-foreground text-sm">{t("salary")}</p>
-            <p className="text-foreground mt-1 text-xl font-bold">
-              {salary ?? t("negotiable")}
-            </p>
-            <ApplyCta
-              jobId={id}
-              needsForm={needsForm}
-              className="mt-4 h-12 w-full text-base"
-            />
+          <div className="bg-card sticky top-24 rounded-[2rem] p-6">
+            {/* Pay and apply: phones have both already, in the header and
+                the bar pinned above the tab bar. */}
+            <div className="hidden lg:block">
+              <p className="text-muted-foreground text-sm">{t("salary")}</p>
+              <p className="text-foreground mt-1 text-2xl font-bold tracking-tight tabular-nums">
+                {salary ? keepFiguresTogether(salary) : t("negotiable")}
+              </p>
+              <ApplyCta
+                jobId={id}
+                needsForm={needsForm}
+                className="mt-4 mb-2 h-12 w-full text-base"
+                category={job.categoryName}
+              />
+            </div>
             <BookmarkButton
               jobId={id}
               initial={false}
-              className="mt-2 w-full justify-center"
+              category={job.categoryName}
+              className="w-full justify-center"
             />
             {job.contactPhone ? (
               <PhoneLink
@@ -440,6 +498,30 @@ export default async function JobDetailsPage({
             <ReportButton targetType="job" targetId={id} />
           </div>
         </aside>
+      </div>
+
+      {/* Phones: salary + apply pinned above the tab bar. On a long posting
+          the sidebar's button sat below the whole description, so the one
+          action the page exists for was a long scroll away. */}
+      <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="text-muted-foreground text-xs">{t("salary")}</p>
+          {/* Two lines at most, broken between the ends of a range:
+              "6 000 000 - 8 0…" hid the number the bar is there to show. */}
+          <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
+            {salary ? keepFiguresTogether(salary) : t("negotiable")}
+          </p>
+        </div>
+        {/* The button renders full-width by default; boxed here so the
+            salary keeps its half of the bar. */}
+        <div className="shrink-0">
+          <ApplyCta
+            jobId={id}
+            needsForm={needsForm}
+            className="h-11 px-5"
+            category={job.categoryName}
+          />
+        </div>
       </div>
     </Container>
   );

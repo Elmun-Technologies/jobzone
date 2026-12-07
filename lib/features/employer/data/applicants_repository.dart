@@ -6,6 +6,7 @@ import '../../applications/domain/application.dart';
 import '../../../shared/enums/enums.dart';
 import '../../profile/domain/cv_models.dart';
 import '../domain/applicant.dart';
+import '../domain/requirement_match.dart';
 import 'mock_applicants.dart';
 
 // Offline store so status changes persist across navigation without a backend.
@@ -260,6 +261,58 @@ class ApplicantsRepository {
         .toList();
   }
 
+  /// The vacancy's requirements against the candidate's résumé (the same
+  /// `get_applicant_resume` RPC the web applicant page reads, which re-checks
+  /// that the caller recruits for this candidate). Null offline or when
+  /// either side cannot be read — the card is then simply not shown.
+  Future<RequirementMatch?> requirementMatchFor({
+    required String jobId,
+    required String profileId,
+  }) async {
+    if (!_live || jobId.isEmpty || profileId.isEmpty) return null;
+    final client = _ref.read(supabaseClientProvider);
+    final results = await Future.wait<dynamic>([
+      client
+          .from('jobs')
+          .select(
+            'skills_required, languages, salary_min, salary_max, currency',
+          )
+          .eq('id', jobId)
+          .maybeSingle(),
+      client.rpc('get_applicant_resume', params: {'p_applicant_id': profileId}),
+    ]);
+    final job = results[0] as Map<String, dynamic>?;
+    final cv = results[1];
+    if (job == null || cv is! Map) return null;
+    List<String> strings(Object? v) => v is List
+        ? [
+            for (final e in v)
+              if (e is String) e,
+          ]
+        : const [];
+    final langs = job['languages'];
+    final cvLangs = cv['languages'];
+    return requirementMatch(
+      jobSkills: strings(job['skills_required']),
+      jobLanguageCodes: [
+        if (langs is List)
+          for (final l in langs)
+            if (l is Map && l['code'] is String) l['code'] as String,
+      ],
+      salaryMin: job['salary_min'] as num?,
+      salaryMax: job['salary_max'] as num?,
+      currency: (job['currency'] as String?) ?? 'UZS',
+      candidateSkills: strings(cv['skills']),
+      candidateLanguages: {
+        if (cvLangs is Map)
+          for (final e in cvLangs.entries)
+            if (e.value is String) '${e.key}': e.value as String,
+      },
+      desiredPayMin: cv['desired_pay_min'] as num?,
+      desiredPayCurrency: (cv['desired_pay_currency'] as String?) ?? 'UZS',
+    );
+  }
+
   void _seedOffline() {
     if (_seeded) return;
     _seeded = true;
@@ -301,4 +354,15 @@ final applicantEducationsProvider =
     FutureProvider.family<List<Education>, String>(
       (ref, profileId) =>
           ref.read(applicantsRepositoryProvider).educationsOf(profileId),
+    );
+
+/// Requirement match for one applicant on one vacancy.
+final applicantMatchProvider =
+    FutureProvider.family<
+      RequirementMatch?,
+      ({String jobId, String profileId})
+    >(
+      (ref, key) => ref
+          .read(applicantsRepositoryProvider)
+          .requirementMatchFor(jobId: key.jobId, profileId: key.profileId),
     );

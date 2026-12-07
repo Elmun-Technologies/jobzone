@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -55,7 +55,7 @@ export default async function JobApplicantsPage({
   return (
     <Container className="max-w-3xl py-10">
       <p className="text-muted-foreground text-sm">{t("applicants")}</p>
-      <h1 className="text-foreground mb-2 text-2xl font-bold">{job.title}</h1>
+      <h1 className="text-foreground mb-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{job.title}</h1>
       {applicants.length > 0 ? (
         <p className="text-muted-foreground mb-4 text-sm">
           {t("applicantsCount", { count: applicants.length })}
@@ -78,17 +78,16 @@ export default async function JobApplicantsPage({
 
       {applicants.length === 0 ? (
         <EmptyState
+          icon={<Users />}
           title={t("noApplicants")}
           description={t("noApplicantsHint")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link
-                href={`/employer/jobs/${id}/promote`}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "sm" }),
-                )}
+                href={`/employer/jobs/${id}/share`}
+                className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
               >
-                {t("promote")}
+                {t("promoteShare")}
               </Link>
               <Link
                 href={`/jobs/${id}`}
@@ -120,7 +119,7 @@ export default async function JobApplicantsPage({
                       className="size-11 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                    <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
                       {a.name.charAt(0).toUpperCase()}
                     </div>
                   )}

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AuthShell } from "@/components/auth/auth-shell";
+
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
-import { Container } from "@/components/ui/container";
 import { getCurrentUser } from "@/lib/auth/user";
 
 // Auth/session-dependent: requires the short-lived session minted by the
@@ -37,12 +38,12 @@ export default async function ResetPasswordPage({
 
   const t = await getTranslations("auth");
   return (
-    <Container className="flex max-w-md flex-col py-16">
-      <h1 className="text-foreground mb-1 text-2xl font-bold">
+    <AuthShell>
+      <h1 className="text-foreground mb-2 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-light tracking-[-0.04em]">
         {t("resetTitle")}
       </h1>
       <p className="text-muted-foreground mb-6 text-sm">{t("resetSubtitle")}</p>
       <ResetPasswordForm />
-    </Container>
+    </AuthShell>
   );
 }

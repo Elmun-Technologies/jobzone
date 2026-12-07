@@ -28,6 +28,12 @@ class MyApplicationsPage extends ConsumerWidget {
                 title: l.myApplications,
                 actions: [
                   JzCircleButton(
+                    icon: Icons.info_outline_rounded,
+                    onTap: () => showApplicationStatusLegend(context),
+                    semanticLabel: l.appStatusLegendTitle,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  JzCircleButton(
                     icon: Icons.search_rounded,
                     onTap: () => context.push(Routes.search),
                   ),
@@ -198,7 +204,7 @@ class _ApplicationCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,7 +222,7 @@ class _ApplicationCard extends StatelessWidget {
                     child: Text(
                       letter,
                       style: context.text.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: context.colors.onPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -298,4 +304,60 @@ class _ApplicationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What each application status means, in the order an application moves.
+/// Opened from the info button on My applications.
+Future<void> showApplicationStatusLegend(BuildContext context) {
+  final l = context.l10n;
+  final colors = context.colors;
+  final rows = [
+    (ApplicationStatus.submitted, l.appStatusHelpSubmitted),
+    (ApplicationStatus.viewed, l.appStatusHelpViewed),
+    (ApplicationStatus.shortlisted, l.appStatusHelpShortlisted),
+    (ApplicationStatus.interview, l.appStatusHelpInterview),
+    (ApplicationStatus.offer, l.appStatusHelpOffer),
+    (ApplicationStatus.rejected, l.appStatusHelpRejected),
+    (ApplicationStatus.hired, l.appStatusHelpHired),
+    (ApplicationStatus.withdrawn, l.appStatusHelpWithdrawn),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.appStatusLegendTitle, style: context.text.titleMedium),
+            const SizedBox(height: AppSpacing.md),
+            for (final (status, help) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    StatusPill(status: status),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      help,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

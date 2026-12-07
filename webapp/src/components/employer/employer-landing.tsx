@@ -1,4 +1,4 @@
-import { ArrowUpRight, Send, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, BellRing, Send, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { FaqSection } from "@/components/seo/faq-section";
@@ -54,10 +54,10 @@ export async function EmployerLanding() {
     },
     {
       n: "03",
-      Icon: Sparkles,
+      Icon: BellRing,
       title: t("m3Title"),
       body: t("m3Body"),
-      href: "/pricing",
+      href: "/employer/jobs/new",
       cta: t("m3Cta"),
     },
   ];
@@ -72,7 +72,7 @@ export async function EmployerLanding() {
     <>
       <Container className="py-10 sm:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-foreground text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-foreground text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] font-light tracking-[-0.045em] text-balance">
             {t("heroLead")}{" "}
             <span className="bg-primary text-primary-foreground rounded-lg box-decoration-clone px-2 py-0.5">
               {t("heroAccent")}
@@ -89,12 +89,6 @@ export async function EmployerLanding() {
             >
               {t("postFree")}
             </Link>
-            <Link
-              href="/pricing"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-            >
-              {t("seePricing")}
-            </Link>
           </div>
         </div>
 
@@ -110,7 +104,7 @@ export async function EmployerLanding() {
                 <dt className="text-muted-foreground order-2 text-sm">
                   {f.label}
                 </dt>
-                <dd className="text-foreground font-mono text-3xl font-bold">
+                <dd className="text-foreground text-3xl font-bold tabular-nums">
                   {groupNumber(f.value)}
                 </dd>
               </div>
@@ -128,7 +122,7 @@ export async function EmployerLanding() {
             <li key={m.n}>
               <div className="border-border bg-card flex h-full flex-col rounded-2xl border p-6">
                 <div className="flex items-center gap-3">
-                  <span className="bg-foreground text-background flex size-9 items-center justify-center rounded-full font-mono text-xs font-bold">
+                  <span className="bg-foreground text-background flex size-9 items-center justify-center rounded-full text-xs font-bold">
                     {m.n}
                   </span>
                   <m.Icon className="text-primary-ink size-5" />
@@ -155,7 +149,7 @@ export async function EmployerLanding() {
           channel map — no channel, no section. */}
       {channels.length > 0 ? (
         <Container className="py-14">
-          <span className="text-primary-ink font-mono text-xs font-semibold tracking-wide uppercase">
+          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
             {t("channelsKicker")}
           </span>
           <h2 className="text-foreground mt-2 text-2xl font-bold tracking-tight text-balance sm:text-3xl">
@@ -180,7 +174,7 @@ export async function EmployerLanding() {
                     {c.title}
                   </p>
                   {c.handle ? (
-                    <p className="text-muted-foreground font-mono text-sm">
+                    <p className="text-muted-foreground text-sm tabular-nums">
                       {c.handle}
                     </p>
                   ) : null}
@@ -200,7 +194,7 @@ export async function EmployerLanding() {
                       href={c.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={cn(className, "hover:border-primary/40")}
+                      className={cn(className, "hover:border-foreground/25")}
                     >
                       {inner}
                     </a>

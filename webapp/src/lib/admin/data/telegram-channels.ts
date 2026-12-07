@@ -27,7 +27,7 @@ export async function getAdminTelegramChannels(): Promise<
       const category = r.job_categories as { name?: string } | null;
       return {
         id: String(r.id),
-        categoryId: String(r.category_id),
+        categoryId: r.category_id ? String(r.category_id) : null,
         categoryName: category?.name ? String(category.name) : "",
         region: r.region ? String(r.region) : null,
         chatId: String(r.chat_id),

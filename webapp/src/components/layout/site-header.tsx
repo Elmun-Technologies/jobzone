@@ -1,13 +1,9 @@
-import { Container } from "@/components/ui/container";
-import { SoundToggle } from "@/components/ui/sound-toggle";
 import { Link } from "@/i18n/navigation";
 
 import { HeaderAuth } from "./header-auth";
 import { HeaderNav } from "./header-nav";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MobileMenu } from "./mobile-menu";
-import { RoleToggle } from "./role-toggle";
-import { ThemeToggle } from "./theme-toggle";
 import { YollaLogo } from "./yolla-logo";
 
 // One destination for both audiences: /employer renders the dashboard for a
@@ -17,51 +13,38 @@ import { YollaLogo } from "./yolla-logo";
 const EMPLOYER_HREF = "/employer";
 
 /**
- * Top navigation: brand + audience toggle, mode-aware links + CTA, auth.
+ * Top navigation: a floating white bar on the canvas — logo, four links, the
+ * language pill, one call to action and the account.
+ *
+ * Deliberately short. The previous header carried an audience toggle, the
+ * nav, a language pill, a theme switch, a sound switch, the CTA and the
+ * account in one row, which is what made it read as a control panel and
+ * overflow around 1024px. The employer side is now a link in the nav, and the
+ * theme/sound switches moved to the footer and the drawer.
  *
  * Nothing here touches the request. Who is signed in is resolved in the
  * browser (SessionProvider) and consumed by the three parts that care —
  * HeaderNav, HeaderAuth and MobileMenu. That is what lets a vacancy page or a
- * category landing be prerendered and served from the CDN: a single session
- * read in this component made every route in the app render per request.
+ * category landing be prerendered and served from the CDN.
  */
 export function SiteHeader() {
   return (
-    <header className="border-border bg-background/80 sticky top-0 z-50 border-b backdrop-blur">
-      <Container className="flex h-16 items-center justify-between gap-4">
-        {/* `shrink-0`: this is the flex item Container's row actually
-            squeezes once space runs short — right around the 1024px `lg:`
-            breakpoint, where the nav links + locale/theme toggles all pop
-            into view at once. Without it, this group (and the pill inside
-            it) gets compressed below its own content size and overflows on
-            top of the nav that starts right after it, rendering "Job
-            seeker"/"Employer" on top of each other and "Home"/"Jobs" hidden
-            behind the pill. */}
-        <div className="flex shrink-0 items-center gap-3">
-          <Link href="/" aria-label="Yollla">
-            <YollaLogo />
-          </Link>
-          <div className="hidden sm:block">
-            <RoleToggle employerHref={EMPLOYER_HREF} />
-          </div>
-        </div>
+    <header className="sticky top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-3">
+      <div className="border-border/70 bg-card/90 mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 rounded-full border pr-2 pl-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur sm:h-16 sm:gap-4 sm:pr-3 sm:pl-6">
+        <Link href="/" aria-label="Yollla" className="shrink-0">
+          <YollaLogo />
+        </Link>
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          <HeaderNav />
+        <HeaderNav />
 
-          {/* Below xl these live in the mobile drawer (see header-nav.tsx for
-              why xl, not lg) — otherwise the header overflows sideways. */}
-          <div className="hidden items-center gap-4 xl:flex">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden md:block">
             <LocaleSwitcher />
-            <ThemeToggle />
-            <SoundToggle />
           </div>
-
           <HeaderAuth />
-
           <MobileMenu employerHref={EMPLOYER_HREF} />
         </div>
-      </Container>
+      </div>
     </header>
   );
 }

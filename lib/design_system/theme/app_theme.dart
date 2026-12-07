@@ -39,6 +39,7 @@ abstract final class AppTheme {
     // The reference design uses fully-rounded (pill) CTAs with a bold label.
     const pill = StadiumBorder();
     final ctaLabel = textTheme.labelLarge?.copyWith(
+      fontSize: 15,
       fontWeight: FontWeight.w600,
     );
 
@@ -59,14 +60,60 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: c.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          // Dark: cards are a lifted charcoal layer, no outline (depth comes
+          // from the step between layers). Light keeps the hairline.
+          side: brightness == Brightness.dark
+              ? BorderSide.none
+              : BorderSide(color: c.border),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: c.border,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.onGold : c.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : c.surfaceVariant,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : c.border,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.textPrimary,
+        textColor: c.textPrimary,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primary,
           foregroundColor: c.onPrimary,
           disabledBackgroundColor: c.primary.withValues(alpha: 0.5),
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(56),
           elevation: 0,
           textStyle: ctaLabel,
           shape: pill,
@@ -76,7 +123,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: c.primary,
           foregroundColor: c.onPrimary,
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(56),
           textStyle: ctaLabel,
           shape: pill,
         ),
@@ -84,7 +131,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.textPrimary,
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(56),
           side: BorderSide(color: c.border),
           textStyle: ctaLabel,
           shape: pill,
@@ -102,19 +149,19 @@ abstract final class AppTheme {
         ),
         hintStyle: textTheme.bodyMedium?.copyWith(color: c.textSecondary),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide(color: c.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide(color: c.danger, width: 1.5),
         ),
       ),
@@ -127,11 +174,11 @@ abstract final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: c.surface,
-        // A soft volt pill glides under the selected tab (Material animates
-        // the indicator between destinations) — a constant, branded cue of
-        // where you are.
-        indicatorColor: c.gold.withValues(alpha: 0.22),
+        backgroundColor: c.background,
+        // A quiet neutral pill glides under the selected tab (Material
+        // animates it between destinations); the ink icon and bold label
+        // carry the "you are here" cue, volt stays for the one main action.
+        indicatorColor: c.surfaceVariant,
         elevation: 0,
         height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,

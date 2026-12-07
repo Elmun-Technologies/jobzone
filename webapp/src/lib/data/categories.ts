@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import { createPublicClient } from "@/lib/supabase/server";
 
+import { categoryTally } from "./feed-aggregates";
 import { toCategory } from "./mappers";
 import { hasSupabase } from "./supabase-env";
 import type { JobCategory } from "./types";
@@ -95,7 +96,7 @@ const _getCategories = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("job_categories")
-      .select("id, slug, name")
+      .select("id, slug, name, banner_url")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true });
@@ -129,23 +130,9 @@ const _getCategoriesWithCounts = unstable_cache(
     if (error) throw error;
     const cats = (data ?? []).map(toCategory);
 
-    // One round-trip instead of a count-per-category fan-out (was 1 + N
-    // head-count requests, each a full cross-region RTT to Supabase): pull the
-    // open jobs' category names once and tally locally. `job_feed` is already
-    // the open + non-expired feed; the explicit status filter keeps drafts out.
-    // The high cap guards against PostgREST's default 1000-row page silently
-    // truncating the tally; past that scale a materialized count is the move.
-    const { data: rows, error: tallyErr } = await supabase
-      .from("job_feed")
-      .select("category_name")
-      .eq("status", "open")
-      .limit(20000);
-    if (tallyErr) throw tallyErr;
-    const tally = new Map<string, number>();
-    for (const row of rows ?? []) {
-      const name = (row as { category_name: string | null }).category_name;
-      if (name) tally.set(name, (tally.get(name) ?? 0) + 1);
-    }
+    // Counted in Postgres (0099) — a row tally here was silently capped at
+    // PostgREST's max-rows (1000), whatever .limit() asked for.
+    const tally = await categoryTally(supabase);
 
     const withCounts = cats.map((c) => ({
       ...c,

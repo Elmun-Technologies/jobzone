@@ -151,10 +151,12 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
                     children: [
                       Icon(IconsaxPlusBold.location, color: colors.primary),
                       const SizedBox(width: AppSpacing.md),
-                      Text(
-                        l.useCurrentLocation,
-                        style: context.text.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          l.useCurrentLocation,
+                          style: context.text.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],

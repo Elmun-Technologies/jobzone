@@ -72,7 +72,7 @@ export default async function AdminAuditPage({
 
   return (
     <div>
-      <h1 className="text-foreground mb-5 text-2xl font-bold">
+      <h1 className="text-foreground mb-5 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {adminStrings.nav.audit}
       </h1>
       <DataTable columns={columns} rows={list.rows} rowKey={(a) => String(a.id)} />

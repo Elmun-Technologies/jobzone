@@ -1,4 +1,4 @@
-import { Briefcase } from "lucide-react";
+import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -48,7 +48,7 @@ export default async function CandidatesPage({
   return (
     <Container className="max-w-3xl py-10">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
         <Link
           href="/employer/jobs"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -59,7 +59,7 @@ export default async function CandidatesPage({
 
       {candidates.length === 0 ? (
         <EmptyState
-          icon={<Briefcase className="size-6" />}
+          icon={<Users />}
           title={t("empty")}
           description={t("emptyHint")}
         />
@@ -69,7 +69,7 @@ export default async function CandidatesPage({
             <li key={c.applicationId}>
               <Link
                 href={`/employer/jobs/${c.jobId}/applicants/${c.applicationId}`}
-                className="border-border bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border p-4 transition-colors"
+                className="border-border bg-card hover:border-foreground/25 flex items-center gap-3 rounded-xl border p-4 transition-colors"
               >
                 {c.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

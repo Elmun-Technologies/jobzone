@@ -60,7 +60,7 @@ export default async function PaidPage({
       {published || scheduledPaid ? (
         <>
           <div className="text-5xl">🎉</div>
-          <h1 className="text-foreground mt-4 text-2xl font-bold">
+          <h1 className="text-foreground mt-4 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {scheduledPaid ? t("scheduledTitle") : t("publishedTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">
@@ -70,7 +70,7 @@ export default async function PaidPage({
             {published ? (
               <Link
                 href={`/${locale}/jobs/${id}`}
-                className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+                className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
               >
                 {t("viewListing")}
               </Link>
@@ -94,7 +94,7 @@ export default async function PaidPage({
             className="border-primary/30 border-t-primary mx-auto size-10 animate-spin rounded-full border-4"
             aria-hidden
           />
-          <h1 className="text-foreground mt-6 text-xl font-bold">
+          <h1 className="text-foreground mt-6 text-[clamp(1.5rem,3vw,2rem)] leading-[1.08] font-light tracking-[-0.045em]">
             {t("confirmingTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">

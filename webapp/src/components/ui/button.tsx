@@ -9,8 +9,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:opacity-90",
-        outline:
-          "border border-border bg-background text-foreground hover:bg-muted",
+        // The contrast pill — black on the light theme, paper on the dark
+        // one: the default "do it" button, where a volt fill would compete
+        // with the one volt accent on screen.
+        ink: "bg-foreground text-background hover:bg-foreground/85",
+        outline: "border border-border bg-card text-foreground hover:bg-muted dark:border-transparent dark:bg-muted dark:hover:bg-muted/70",
         ghost: "text-foreground hover:bg-muted",
       },
       size: {

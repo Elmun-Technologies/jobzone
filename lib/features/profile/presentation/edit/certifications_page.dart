@@ -295,7 +295,7 @@ class _CertificationEditPageState extends ConsumerState<CertificationEditPage> {
             decoration: BoxDecoration(
               color: colors.surfaceVariant,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: colors.border),
+              border: Border.all(color: colors.cardBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

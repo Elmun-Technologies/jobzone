@@ -37,19 +37,11 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
               AppSpacing.lg,
               AppSpacing.xl,
             ),
-            decoration: const BoxDecoration(
-              color: JzColors.brandInk,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            ),
+            // On the canvas, like every tab: a centred title and a charcoal
+            // search pill.
             child: Column(
               children: [
-                Text(
-                  l.navChat,
-                  style: context.text.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text(l.navChat, style: context.text.titleMedium),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
                   height: 52,
@@ -57,8 +49,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
                     horizontal: AppSpacing.lg,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    color: colors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Row(
                     children: [
@@ -142,7 +134,7 @@ class _ConversationCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: colors.border),
+            border: Border.all(color: colors.cardBorder),
           ),
           child: Row(
             children: [

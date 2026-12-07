@@ -175,7 +175,7 @@ export function ChatThread({
             className={cn(
               "max-w-[75%] rounded-2xl px-3 py-2 text-sm",
               m.senderId === currentUserId
-                ? "bg-primary text-primary-foreground ml-auto"
+                ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background ml-auto"
                 : "bg-muted text-foreground",
             )}
           >
@@ -203,7 +203,7 @@ export function ChatThread({
         <button
           type="submit"
           disabled={sending}
-          className={cn(buttonVariants({ variant: "primary", size: "md" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "md" }))}
         >
           {t("send")}
         </button>

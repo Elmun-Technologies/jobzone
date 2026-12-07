@@ -1,19 +1,17 @@
-// One source of truth for the volt salary-bubble pin used on every web map
-// (landing showcase + /explore, Yandex and Leaflet engines alike). The bubble
-// is the mockup's price tag: rounded volt pill on ink, mono type, a pointer
-// tail on the exact location; a paid listing (brand/premium) gets the volt
-// glow and premium additionally a ★ prefix.
+// One source of truth for the salary pin on every web map (landing showcase
+// + /explore, Yandex and Leaflet engines alike).
+//
+// The look is deliberately quiet: a white pill with the salary in the site's
+// own type, a hairline border and a soft shadow — the map is the picture, the
+// pins are labels on it. Hover or selection turns a pin ink; a paid
+// (premium) listing is ink from the start with a small volt dot. All styling
+// lives in globals.css (`.ypin*`), so the two engines draw the same pin and a
+// selected state is one class toggle on the DOM node.
 //
 // Everything is `display:inline-block` + `white-space:nowrap` on purpose: both
 // engines drop the markup into a zero-width positioned wrapper, where a block
-// element collapses to width 0 and `overflow:hidden` clips the pill into a
-// tiny circle (the bug this module fixes). Inline-block with nowrap sizes to
-// the full text even inside a 0×0 parent.
-//
-// `data-job-id` makes the pin addressable from plain DOM event delegation —
-// hover (preview card) and click (open the job) are handled by the React
-// wrapper around the map, identically for both engines, instead of through
-// per-engine marker event APIs.
+// element collapses to width 0. `data-job-id` makes every pin addressable
+// from plain DOM event delegation (hover card, click, list ↔ pin highlight).
 
 export type PinTier = "brand" | "premium" | null;
 
@@ -27,47 +25,66 @@ export function escHtml(v: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** The pin's drop shadow — a volt glow marks a paid (boosted) listing. */
-export function pinShadow(tier: PinTier): string {
-  return tier
-    ? "0 0 0 2px rgba(199,251,0,.55),0 4px 16px rgba(199,251,0,.55)"
-    : "0 4px 12px rgba(0,0,0,.35)";
-}
-
-/** Premium listings lead with a star; the label itself stays the salary. */
-export function pinLabel(pill: string, tier: PinTier): string {
-  return tier === "premium" ? `★ ${pill}` : pill;
+/** The pin's modifier classes for a listing tier. */
+export function pinClass(tier: PinTier): string {
+  if (tier === "premium") return "ypin--premium";
+  if (tier === "brand") return "ypin--brand";
+  return "";
 }
 
 /**
- * The bubble markup. Values are interpolated verbatim: Leaflet callers pass
- * escaped text (escHtml) and a literal shadow; Yandex callers pass
- * `$[properties.…]` tokens and let the template engine substitute (it
- * HTML-escapes property values itself).
+ * The pill markup. Values are interpolated verbatim: Leaflet callers pass
+ * escaped text (escHtml); Yandex callers pass `$[properties.…]` tokens and
+ * let the template engine substitute (it HTML-escapes property values).
  */
 export function salaryPinMarkup(v: {
   pill: string;
   jobId: string;
-  shadow: string;
+  cls: string;
+  /** Other vacancies at the very same address, folded into this pin. */
+  also?: string[];
 }): string {
-  // `.yolla-pin` (hover lift + pointer, globals.css) sits on the bubble, not
-  // the root: the root's inline transform would beat the class's hover
-  // transform, and the bubble is what should visibly lift.
-  return `<div data-job-id="${escHtml(v.jobId)}" style="position:relative;display:inline-block;white-space:nowrap;transform:translate(-50%,-100%);will-change:transform;cursor:pointer">
-    <span class="yolla-pin" style="display:inline-block;background:#C7FB00;color:#0A0A0A;border:2px solid #0A0A0A;border-radius:9999px;padding:5px 11px;font-weight:700;font-size:12.5px;line-height:1.15;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:${v.shadow}">${v.pill}</span>
-    <span style="position:absolute;left:50%;top:100%;transform:translate(-50%,-1px);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #0A0A0A"></span>
-  </div>`;
+  const also = v.also?.length
+    ? ` data-also="${escHtml(v.also.join(" "))}"`
+    : "";
+  const more = v.also?.length
+    ? `<span class="ypin__more">+${v.also.length}</span>`
+    : "";
+  return `<div data-job-id="${escHtml(v.jobId)}"${also} class="ypin ${v.cls}"><span class="ypin__b"><i class="ypin__dot"></i>${v.pill}${more}</span></div>`;
+}
+
+/** The zoomed-out pin: a small ink dot, so a city view is not a wall of tags. */
+export function dotPinMarkup(v: { jobId: string; cls: string }): string {
+  return `<span data-job-id="${escHtml(v.jobId)}" class="ypin-dot ${v.cls}"></span>`;
 }
 
 /**
- * Clickable hit-box for the Yandex `iconShape` option, matching the bubble's
- * box above the anchor point (without it the clusterer draws stray badges and
- * taps miss). Salary pills are short — ~110px covers "★ 12,5 mln" comfortably.
+ * Clickable hit-box for the Yandex `iconShape` option, matching the pill,
+ * which is centred on the point (without it the clusterer draws stray badges
+ * and taps miss). ~100px covers "12,5 mln" comfortably.
  */
 export const SALARY_PIN_SHAPE = {
   type: "Rectangle" as const,
   coordinates: [
-    [-55, -44],
-    [55, 2],
+    [-50, -15],
+    [50, 15],
   ],
 };
+
+/**
+ * Marks the pins of [jobId] as active (ink) inside [root], clearing the
+ * previous one — the list ↔ map highlight, engine-agnostic.
+ */
+export function setActivePin(root: ParentNode | null, jobId: string | null) {
+  if (!root) return;
+  for (const el of root.querySelectorAll(
+    ".ypin.is-active, .ypin-dot.is-active",
+  ))
+    el.classList.remove("is-active");
+  if (!jobId) return;
+  const id = CSS.escape(jobId);
+  for (const el of root.querySelectorAll(
+    `[data-job-id="${id}"], [data-also~="${id}"]`,
+  ))
+    el.classList.add("is-active");
+}

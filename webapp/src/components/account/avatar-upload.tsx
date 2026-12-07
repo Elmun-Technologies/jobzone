@@ -81,7 +81,7 @@ export function AvatarUpload({ current }: { current: string | null }) {
   }
 
   return (
-    <div className="mt-4 flex items-center gap-3">
+    <div className="mt-4 flex flex-wrap items-center gap-3">
       <span className="bg-muted size-14 shrink-0 overflow-hidden rounded-full">
         {url ? (
           // A plain <img>, not next/image: the Storage host isn't in the
@@ -101,7 +101,9 @@ export function AvatarUpload({ current }: { current: string | null }) {
           </span>
         )}
       </span>
-      <div className="min-w-0">
+      {/* flex-wrap + basis: on a phone the button drops to its own line
+          instead of squeezing this text into a one-word column. */}
+      <div className="min-w-0 flex-1 basis-40">
         <p className="text-foreground text-sm font-medium">
           {url ? t("photoChange") : t("photoAdd")}
         </p>
@@ -124,7 +126,7 @@ export function AvatarUpload({ current }: { current: string | null }) {
         disabled={busy}
         onClick={() => fileRef.current?.click()}
         className={cn(
-          "border-border text-foreground hover:border-primary/40 ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
+          "border-border text-foreground hover:border-foreground/25 ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
         )}
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}

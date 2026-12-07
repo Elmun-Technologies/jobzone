@@ -79,9 +79,9 @@ class _SeekingStatusPageState extends ConsumerState<SeekingStatusPage> {
                             color: colors.primary,
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.visibility_outlined,
-                            color: Colors.white,
+                            color: context.colors.onPrimary,
                             size: 30,
                           ),
                         ),

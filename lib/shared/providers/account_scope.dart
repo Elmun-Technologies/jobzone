@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/applications/application/applications_controller.dart';
 import '../../features/applications/data/applications_repository.dart';
 import '../../features/chat/application/chat_providers.dart';
+import '../../features/commute/application/home_point_controller.dart';
 import '../../features/companies/data/company_follow_repository.dart';
 import '../../features/employer/data/applicants_repository.dart';
 import '../../features/employer/data/company_admin_repository.dart';
 import '../../features/employer/data/employer_jobs_repository.dart';
 import '../../features/employer/data/employer_stats_provider.dart';
 import '../../features/employer/data/wallet_repository.dart';
+import '../../features/feed/application/for_you_providers.dart';
 import '../../features/jobs/application/bookmarks_controller.dart';
 import '../../features/jobs/application/dismissed_controller.dart';
 import '../../features/jobs/application/jobs_providers.dart';
@@ -88,8 +90,13 @@ void invalidateAccountScope(WidgetRef ref) {
   // account is their recruiter — so it is per-account data despite the key.
   ref.invalidate(applicantCertificationsProvider);
   ref.invalidate(applicantExperiencesProvider);
+  ref.invalidate(applicantMatchProvider);
   ref.invalidate(applicantEducationsProvider);
   ref.invalidate(employerStatsProvider);
   ref.invalidate(walletProvider);
   ref.invalidate(myOrdersProvider);
+  ref.invalidate(homePointProvider);
+  ref.invalidate(interestsProvider);
+  ref.invalidate(forYouPoolProvider);
+  ref.invalidate(forYouJobsProvider);
 }

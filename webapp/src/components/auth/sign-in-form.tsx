@@ -44,7 +44,7 @@ export function SignInForm({ next = "" }: { next?: string }) {
       <button
         type="submit"
         disabled={pending}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
       >
         {t("signIn")}
       </button>

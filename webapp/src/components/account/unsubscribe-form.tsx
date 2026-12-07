@@ -106,7 +106,7 @@ export function UnsubscribeForm({
         <button
           type="submit"
           disabled={pending}
-          className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {pending ? t("working") : t("unsubscribeCta")}
         </button>

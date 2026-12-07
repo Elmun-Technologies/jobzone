@@ -47,7 +47,7 @@ export function PhoneLink({
       onClick={() =>
         track("phone_click", { job_id: jobId, company_id: companyId })
       }
-      className="border-border text-foreground hover:border-primary/40 mt-3 flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors"
+      className="border-border text-foreground hover:border-foreground/25 mt-3 flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors"
     >
       <Phone className="size-4" />
       {phone}

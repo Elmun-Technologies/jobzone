@@ -171,7 +171,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
                           child: Text(
                             letter,
                             style: context.text.headlineMedium?.copyWith(
-                              color: Colors.white,
+                              color: context.colors.onPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -388,7 +388,7 @@ class _InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Row(
         children: [

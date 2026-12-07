@@ -5,6 +5,7 @@ import { PostJobForm } from "@/components/employer/post-job-form";
 import { Container } from "@/components/ui/container";
 import { getCategories } from "@/lib/data/categories";
 import { getEmployerStats, getMyCompany } from "@/lib/data/employer";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 
 export async function generateMetadata({
   params,
@@ -36,7 +37,7 @@ export default async function PostJobPage({
 
   const company = await getMyCompany();
   const t = await getTranslations("employer");
-  const [categories, stats] = await Promise.all([
+  const [categories, stats, paymentRequired] = await Promise.all([
     getCategories(),
     company
       ? getEmployerStats(company.id)
@@ -46,18 +47,20 @@ export default async function PostJobPage({
           totalApplicants: 0,
           hasPublishedBefore: false,
         }),
+    isListingPaymentRequired(),
   ]);
 
   return (
     <Container className="py-10">
-      <h1 className="text-foreground mb-6 text-2xl font-bold">
+      {/* Same column as the form below, so the title sits over it. */}
+      <h1 className="text-foreground mx-auto mb-6 max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("postJob")}
       </h1>
       <PostJobForm
         companyId={company?.id ?? null}
         companyName={company?.name ?? null}
         categories={categories}
-        hasPublishedBefore={stats.hasPublishedBefore}
+        paymentDue={paymentRequired && stats.hasPublishedBefore}
       />
     </Container>
   );

@@ -52,15 +52,15 @@ export function PayForm({
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors",
                   selected
-                    ? "border-primary ring-primary/20 bg-accent ring-2"
-                    : "border-border bg-card hover:border-primary/40",
+                    ? "border-ink ring-ink/15 bg-card ring-2"
+                    : "border-border bg-card hover:border-foreground/25",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border",
                     selected
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                       : "border-border",
                   )}
                 >
@@ -74,7 +74,7 @@ export function PayForm({
                     {tp(`${item.code}.tagline`)}
                   </span>
                 </span>
-                <span className="text-foreground font-mono font-bold tabular-nums">
+                <span className="text-foreground font-bold tabular-nums">
                   {groupNumber(item.priceUzs)}
                   <span className="text-muted-foreground ml-1 text-xs font-semibold">
                     so&apos;m
@@ -103,7 +103,7 @@ export function PayForm({
             name="provider"
             value="wallet"
             disabled={pending}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }))}
+            className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
           >
             {t("payWith", {
               provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} so'm)`,

@@ -60,6 +60,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 'yollla',
                 style: context.text.displayMedium?.copyWith(
                   color: colors.onPrimary,
+                  fontFamily: AppTypography.logoFontFamily,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -2,
                 ),

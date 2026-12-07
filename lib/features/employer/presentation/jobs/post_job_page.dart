@@ -11,6 +11,7 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../app/router/routes.dart';
 import '../../../../shared/enums/enums.dart';
+import '../../../../shared/widgets/jz_map/jz_location_picker.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../jobs/data/categories_repository.dart';
 import '../../../jobs/domain/job.dart';
@@ -22,7 +23,6 @@ import '../../data/ai_content_repository.dart';
 import '../../data/employer_jobs_repository.dart';
 import '../../domain/publish_gate.dart';
 import 'listing_payment_page.dart';
-import 'widgets/job_location_picker.dart';
 
 /// Create or edit a job posting. Pass [job] (via the edit route's `extra`) to
 /// prefill the form for editing; omit it to create a new posting.
@@ -168,7 +168,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
   Future<void> _pickLocation() async {
     final picked = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
-        builder: (_) => JobLocationPicker(
+        builder: (_) => JzLocationPicker(
           initial: _lat != null && _lng != null ? LatLng(_lat!, _lng!) : null,
         ),
       ),
@@ -371,10 +371,11 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
     final effectiveStatus = status == 'open' && scheduled ? 'draft' : status;
     final publishAt = scheduled ? _publishAt : null;
     try {
-      // Direct pay-per-listing: the first published vacancy is free; a 2nd+
-      // one is created as a DRAFT and paid per listing (tier + Payme/Click) on
-      // the next screen, which publishes it. Offline has no charge path, so the
-      // demo always free-publishes.
+      // Posting is free (0100). Only while the platform's listing-payment
+      // switch is on does the paid rule apply: the first published vacancy is
+      // free; a 2nd+ one is created as a DRAFT and paid per listing (tier +
+      // Payme/Click) on the next screen, which publishes it. Offline has no
+      // charge path, so the demo always free-publishes.
       //
       // The gate keys off the employer's INTENT to enter the market (they hit
       // "E'lon qilish"), not off the row's effective status — see
@@ -399,7 +400,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
             firstPublishedAt: widget.job?.firstPublishedAt,
             currentStatus: widget.job?.status,
           ) &&
-          await repo.hasPublishedBefore();
+          await repo.listingPaymentDue();
       // While it is unpaid the row must stay a draft — including the edit
       // path, which would otherwise trip the guard.
       final createStatus = charged ? 'draft' : effectiveStatus;
@@ -649,6 +650,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 1. Bandlik (Employment) ──────────────────────────────
                     _FormSection(
                       title: l.sectionEmployment,
+                      why: l.postWhyEmployment,
                       initiallyExpanded: true,
                       children: [
                         _Dropdown(
@@ -751,6 +753,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 2. Nomzodlarga talablar (Candidate requirements) ─────
                     _FormSection(
                       title: l.candidateRequirementsSection,
+                      why: l.postWhyRequirements,
                       children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -886,6 +889,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 3. Maosh (Salary) ────────────────────────────────────
                     _FormSection(
                       title: l.sectionSalary,
+                      why: l.postWhySalary,
                       children: [
                         _Dropdown(
                           label: l.fieldSalaryDisplay,
@@ -994,6 +998,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 4. Joylashuv (Location) ──────────────────────────────
                     _FormSection(
                       title: l.sectionLocation,
+                      why: l.postWhyLocation,
                       children: [
                         _Dropdown(
                           key: ValueKey('region-$_region'),
@@ -1045,6 +1050,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 5. Ish haqida (About the job) ───────────────────────
                     _FormSection(
                       title: l.sectionAboutJob,
+                      why: l.postWhyAbout,
                       children: [
                         JzTextField(label: l.fieldSkills, controller: _skills),
                         const SizedBox(height: AppSpacing.md),
@@ -1132,6 +1138,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 6. Saralash savollari (Screening questions) ──────────
                     _FormSection(
                       title: l.screeningSection,
+                      why: l.postWhyScreening,
                       children: [
                         _ScreeningEditor(
                           questions: _questions,
@@ -1143,6 +1150,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     // ── 7. Javob sozlamalari (Response settings) ─────────────
                     _FormSection(
                       title: l.responseSettingsSection,
+                      why: l.postWhyResponses,
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1195,6 +1203,8 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _pickPublishAt,
                       ),
+                    const SizedBox(height: AppSpacing.md),
+                    const _ReachCard(),
                   ],
                 ),
               ),
@@ -1236,6 +1246,71 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Where a published vacancy goes, said before the employer presses
+/// Publish: the app and site feed plus the three kinds of Telegram channel
+/// (0101). Each channel only exists once the team connects it, which the hint
+/// says rather than promising a channel that may not be there.
+class _ReachCard extends StatelessWidget {
+  const _ReachCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = context.colors;
+    final rows = [
+      (Icons.phone_iphone_rounded, l.postReachApp),
+      (Icons.campaign_outlined, l.postReachMain),
+      (Icons.work_outline_rounded, l.postReachTrade),
+      (Icons.place_outlined, l.postReachRegion),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.postReachTitle,
+            style: context.text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final (icon, label) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: colors.primary),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(label, style: context.text.bodyMedium)),
+                ],
+              ),
+            ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l.postReachHint,
+            style: context.text.bodySmall?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => context.push(Routes.telegramChannels),
+              child: Text(l.postReachChannels),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1284,10 +1359,15 @@ class _FormSection extends StatelessWidget {
   const _FormSection({
     required this.title,
     required this.children,
+    this.why,
     this.initiallyExpanded = false,
   });
 
   final String title;
+
+  /// Why the section is asked, shown under its title so the reason is read
+  /// before the fields are.
+  final String? why;
   final List<Widget> children;
   final bool initiallyExpanded;
 
@@ -1301,6 +1381,17 @@ class _FormSection extends StatelessWidget {
           title,
           style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
+        subtitle: why == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                child: Text(
+                  why!,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+              ),
         initiallyExpanded: initiallyExpanded,
         // Keep the fields mounted while collapsed so their FormFields still
         // register with the Form — otherwise validators (e.g. required salary)

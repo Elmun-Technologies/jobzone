@@ -100,6 +100,8 @@ export interface JobCategory {
   id: string;
   slug: string;
   name: string;
+  /** Banner photo the team set in the admin category CMS, when any. */
+  bannerUrl?: string | null;
 }
 
 export interface CompanyReview {
@@ -122,8 +124,26 @@ export interface JobQuery {
   currency?: string;
   /** Only jobs posted within the last N days. */
   postedWithin?: number;
-  /** Result ordering: "recent" (default) | "salary". */
+  /** Blue-collar schedule pattern ("6_1" | "5_2" | "4_4" | "2_2" | "custom"). */
+  schedule?: string;
+  /** Only vacancies that state night shifts. */
+  nightShift?: boolean;
+  /** Only vacancies marked women-friendly. */
+  womenFriendly?: boolean;
+  /** Only vacancies marked suitable for people with disabilities. */
+  disabilityFriendly?: boolean;
+  /** Only official employment (an employment contract). */
+  formal?: boolean;
+  /** Only vacancies from verified companies. */
+  verified?: boolean;
+  /** Only vacancies that state a salary. */
+  salaryShown?: boolean;
+  /** Result ordering: "recent" (default) | "salary" | "nearest". */
   sort?: string;
+  /** The seeker's home point (coarse), for radius and "nearest". */
+  near?: { lat: number; lng: number };
+  /** Only jobs within this many km of [near]. */
+  radiusKm?: number;
   limit?: number;
   offset?: number;
 }

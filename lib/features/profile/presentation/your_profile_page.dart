@@ -144,6 +144,14 @@ class _ProfileCards extends ConsumerWidget {
             ),
           ],
         ),
+        _MissingList(
+          items: ProfileCompletion.missing(
+            p,
+            hasExperiences: experiences.isNotEmpty,
+            hasEducations: educations.isNotEmpty,
+            hasSkills: skills.isNotEmpty,
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
 
         _SectionCard(
@@ -342,7 +350,7 @@ class _SectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +443,7 @@ class _EntryTile extends StatelessWidget {
           child: Text(
             logoText!.substring(0, 1).toUpperCase(),
             style: context.text.titleMedium?.copyWith(
-              color: Colors.white,
+              color: context.colors.onPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -561,6 +569,131 @@ class _ResumeRow extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the profile still lacks, each with why employers want it and a tap
+/// straight to the screen that fills it. Nothing renders once complete.
+class _MissingList extends StatelessWidget {
+  const _MissingList({required this.items});
+  final List<ProfileItem> items;
+
+  (String, String, String) _copy(BuildContext context, ProfileItem item) {
+    final l = context.l10n;
+    return switch (item) {
+      ProfileItem.name => (
+        l.profileItemName,
+        l.profileItemNameWhy,
+        Routes.accountPersonalInfo,
+      ),
+      ProfileItem.about => (
+        l.profileItemAbout,
+        l.profileItemAboutWhy,
+        Routes.profileAbout,
+      ),
+      ProfileItem.phone => (
+        l.profileItemPhone,
+        l.profileItemPhoneWhy,
+        Routes.accountPersonalInfo,
+      ),
+      ProfileItem.email => (
+        l.profileItemEmail,
+        l.profileItemEmailWhy,
+        Routes.accountPersonalInfo,
+      ),
+      ProfileItem.location => (
+        l.profileItemLocation,
+        l.profileItemLocationWhy,
+        '${Routes.permLocationManual}?pick=1',
+      ),
+      ProfileItem.experience => (
+        l.profileItemExperience,
+        l.profileItemExperienceWhy,
+        Routes.profileExperience,
+      ),
+      ProfileItem.education => (
+        l.profileItemEducation,
+        l.profileItemEducationWhy,
+        Routes.profileEducation,
+      ),
+      ProfileItem.skills => (
+        l.profileItemSkills,
+        l.profileItemSkillsWhy,
+        Routes.profileSkills,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.l10n.profileLeftTitle,
+            style: context.text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          for (final item in items)
+            Builder(
+              builder: (context) {
+                final (title, why, route) = _copy(context, item);
+                return InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  onTap: () => context.push(route),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.border, width: 2),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: context.text.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                why,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

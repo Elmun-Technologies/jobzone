@@ -154,13 +154,22 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                           ),
                         ),
                         GestureDetector(
+                          // Padded to a thumb-sized target: the bare word was ~20px
+                          // tall.
+                          behavior: HitTestBehavior.opaque,
                           onTap: _openTerms,
-                          child: Text(
-                            l.termsAndConditions,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w700,
-                              decoration: TextDecoration.underline,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.sm,
+                              horizontal: AppSpacing.xs,
+                            ),
+                            child: Text(
+                              l.termsAndConditions,
+                              style: context.text.bodyMedium?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
                         ),
@@ -184,8 +193,9 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                 label: Text(l.continueWithPhone),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     l.alreadyHaveAccount,
@@ -195,13 +205,20 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => context.go(Routes.signIn),
-                    child: Text(
-                      l.signIn,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
+                        horizontal: AppSpacing.xs,
+                      ),
+                      child: Text(
+                        l.signIn,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ),

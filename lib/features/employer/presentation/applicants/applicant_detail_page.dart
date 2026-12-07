@@ -21,6 +21,7 @@ import '../../../reviews/domain/worker_review.dart';
 import '../../../reviews/presentation/widgets/star_rating_input.dart';
 import '../../data/applicants_repository.dart';
 import '../../domain/applicant.dart';
+import 'widgets/requirement_match_card.dart';
 
 /// Candidate detail with the hiring-pipeline status timeline and an action to
 /// move the applicant to the next stage.
@@ -333,6 +334,7 @@ class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   _AppliedFor(jobTitle: a.jobTitle),
+                  RequirementMatchCard(jobId: a.jobId, profileId: a.workerId),
                   const SizedBox(height: AppSpacing.md),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -480,7 +482,7 @@ class _AppliedFor extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Row(
         children: [
@@ -616,7 +618,7 @@ class _Certifications extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: colors.surfaceVariant,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colors.border),
+                border: Border.all(color: colors.cardBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +703,7 @@ class _CvEntry extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surfaceVariant,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

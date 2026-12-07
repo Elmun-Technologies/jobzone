@@ -100,6 +100,9 @@ abstract final class Routes {
   static const accountPrivacy = '/account/privacy';
   static const accountInvite = '/account/invite';
 
+  /// The Yollla Telegram channel network — reachable by both roles.
+  static const telegramChannels = '/account/telegram';
+
   // ── Employer (Yolla Business / HR side) ────────────────────────────────
   // Create-company onboarding (the employer's "complete setup" step).
   static const employerOnboard = '/employer/onboarding';

@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -8,6 +8,8 @@ import { Container } from "@/components/ui/container";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/states";
 import { EmployerLanding } from "@/components/employer/employer-landing";
+import { GettingStarted } from "@/components/employer/getting-started";
+import { StatusLegend } from "@/components/employer/status-legend";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getMyCompany, getMyJobs, getMyRole } from "@/lib/data/employer";
 import { formatDate } from "@/lib/format";
@@ -65,7 +67,6 @@ export default async function EmployerHomePage({
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
   const t = await getTranslations("employer");
-  const tw = await getTranslations("wallet");
   // One query for everything on this page — getEmployerStats() would just
   // re-run the same getMyJobs() call internally to compute the same numbers.
   const jobs = await getMyJobs(company.id);
@@ -90,11 +91,11 @@ export default async function EmployerHomePage({
             className="size-10 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
+          <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold">
             {company.name.charAt(0).toUpperCase()}
           </div>
         )}
-        <h1 className="text-foreground flex items-center gap-1.5 text-2xl font-bold">
+        <h1 className="text-foreground flex items-center gap-2 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.05] font-light tracking-[-0.045em]">
           {company.name}
           {company.isVerified ? (
             <BadgeCheck className="text-primary-ink size-5 shrink-0" />
@@ -102,7 +103,15 @@ export default async function EmployerHomePage({
         </h1>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <GettingStarted
+        state={{
+          hasLogo: Boolean(company.logoUrl),
+          hasAbout: Boolean(company.about?.trim()),
+          hasPublished: jobs.some((j) => j.status !== "draft"),
+        }}
+      />
+
+      <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard
           label={t("statOpenJobs")}
           value={stats.openJobs}
@@ -130,12 +139,6 @@ export default async function EmployerHomePage({
           {t("myJobs")}
         </Link>
         <Link
-          href="/employer/wallet"
-          className={cn(buttonVariants({ variant: "outline", size: "md" }))}
-        >
-          {tw("title")}
-        </Link>
-        <Link
           href="/employer/company/edit"
           className={cn(buttonVariants({ variant: "ghost", size: "md" }))}
         >
@@ -145,7 +148,7 @@ export default async function EmployerHomePage({
 
       <div className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 className="text-foreground text-lg font-bold">
+          <h2 className="text-foreground text-2xl font-light tracking-[-0.03em]">
             {t("recentJobs")}
           </h2>
           {jobs.length > recentJobs.length ? (
@@ -159,7 +162,11 @@ export default async function EmployerHomePage({
         </div>
         {recentJobs.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title={t("noJobs")} />
+            <EmptyState
+              icon={<Briefcase />}
+              title={t("noJobs")}
+              description={t("noJobsHint")}
+            />
           </div>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -170,7 +177,7 @@ export default async function EmployerHomePage({
                 <li key={job.id}>
                   <Link
                     href={`/employer/jobs/${job.id}/applicants`}
-                    className="border-border bg-card hover:border-primary/40 flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+                    className="border-border bg-card hover:border-foreground/25 dark:hover:bg-muted flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-foreground truncate font-semibold">
@@ -197,6 +204,7 @@ export default async function EmployerHomePage({
             })}
           </ul>
         )}
+        {recentJobs.length > 0 ? <StatusLegend className="mt-4" /> : null}
       </div>
     </Container>
   );

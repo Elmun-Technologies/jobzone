@@ -11,6 +11,8 @@ import {
 import { toast } from "@/components/ui/toast";
 import { toggleBookmark } from "@/lib/actions/bookmark";
 import { track } from "@/lib/analytics/track";
+import { FOR_YOU } from "@/lib/for-you";
+import { recordInterest } from "@/lib/interests";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,9 +23,12 @@ export function BookmarkButton({
   jobId,
   initial,
   className,
+  category,
 }: {
   jobId: string;
   initial: boolean;
+  /** The job's trade — what a save teaches "Siz uchun". */
+  category?: string | null;
   className?: string;
 }) {
   const t = useTranslations("bookmarks");
@@ -58,6 +63,7 @@ export function BookmarkButton({
         syncSavedJob(jobId, result.saved);
         if (result.saved && !previous) {
           track("bookmark_added", { job_id: jobId });
+          recordInterest(category, FOR_YOU.save);
         }
       } catch {
         setSaved(previous);
@@ -75,7 +81,7 @@ export function BookmarkButton({
       aria-label={shown ? t("saved") : t("save")}
       className={cn(
         "border-border hover:bg-muted inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60",
-        shown ? "border-primary bg-primary/15 text-primary-ink" : "text-foreground",
+        shown ? "border-ink dark:border-foreground bg-ink text-ink-foreground dark:bg-foreground dark:text-background" : "text-foreground",
         className,
       )}
     >

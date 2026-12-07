@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -56,7 +57,7 @@ export default async function NotificationsPage({
     <Container className="max-w-2xl py-10">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
+          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
         </div>
         {unread > 0 ? (
@@ -66,7 +67,11 @@ export default async function NotificationsPage({
 
       <div className="mt-6">
         {items.length === 0 ? (
-          <EmptyState title={t("emptyTitle")} description={t("emptyBody")} />
+          <EmptyState
+            icon={<Bell />}
+            title={t("emptyTitle")}
+            description={t("emptyBody")}
+          />
         ) : (
           <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-2xl border">
             {items.map((n) => {

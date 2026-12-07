@@ -19,16 +19,24 @@ import { hasSupabase } from "./supabase-env";
 
 const REVALIDATE = 3600;
 
+/**
+ * Which slice of the feed a channel carries (0101): every vacancy, one trade,
+ * one region, or one trade in one region (the 0058 pair).
+ */
+export type TelegramChannelKind = "main" | "trade" | "region" | "pair";
+
 export interface PublicTelegramChannel {
   id: string;
+  kind: TelegramChannelKind;
   /** Channel name as the team entered it, or the handle as a fallback. */
   title: string;
   /** Public @handle, when the channel was mapped by username rather than id. */
   handle: string | null;
   /** t.me link, or null for a channel mapped by numeric chat id. */
   url: string | null;
+  /** Empty for the main and region channels, which carry every trade. */
   categoryName: string;
-  /** Canonical viloyat, or null for the category's catch-all channel. */
+  /** Canonical viloyat, or null for the main and trade-wide channels. */
   region: string | null;
 }
 
@@ -37,7 +45,7 @@ const _getPublicTelegramChannels = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("telegram_channels")
-      .select("id, region, chat_id, title, job_categories(name)")
+      .select("id, category_id, region, chat_id, title, job_categories(name)")
       .eq("is_active", true);
     if (error) throw error;
     return (data ?? [])
@@ -48,13 +56,23 @@ const _getPublicTelegramChannels = unstable_cache(
         // the latter can be linked, and only it is safe to show.
         const handle = chatId.startsWith("@") ? chatId : null;
         const category = r.job_categories as { name?: string } | null;
+        const hasCategory = Boolean(r.category_id);
+        const region = r.region ? String(r.region) : null;
+        const kind: TelegramChannelKind = hasCategory
+          ? region
+            ? "pair"
+            : "trade"
+          : region
+            ? "region"
+            : "main";
         return {
           id: String(r.id),
+          kind,
           title: r.title ? String(r.title) : (handle ?? ""),
           handle,
           url: handle ? `https://t.me/${handle.slice(1)}` : null,
           categoryName: category?.name ? String(category.name) : "",
-          region: r.region ? String(r.region) : null,
+          region,
         };
       })
       .filter((c) => c.title !== "")

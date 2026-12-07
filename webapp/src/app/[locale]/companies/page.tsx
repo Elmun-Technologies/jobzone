@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Building2, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -43,7 +43,7 @@ export default async function CompaniesPage({
 
   return (
     <Container className="py-8">
-      <h1 className="text-foreground text-2xl font-bold sm:text-3xl">
+      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("directoryTitle")}
       </h1>
 
@@ -61,7 +61,7 @@ export default async function CompaniesPage({
         />
         <button
           type="submit"
-          className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
           <Search className="size-4 sm:hidden" />
           <span className="hidden sm:inline">{tj("search")}</span>
@@ -70,7 +70,7 @@ export default async function CompaniesPage({
 
       <div className="mt-6">
         {companies.length === 0 ? (
-          <EmptyState title={t("none")} />
+          <EmptyState icon={<Building2 />} title={t("none")} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {companies.map((c) => (

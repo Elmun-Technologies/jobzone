@@ -51,8 +51,7 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
     const offenders: string[] = [];
     for (const file of collectSourceFiles(srcRoot)) {
       const content = readFileSync(file, "utf8");
-      // Only /[locale]/page.tsx uses text-primary inside a literal #171716 dark hero pill.
-      if (file.endsWith("src/app/[locale]/page.tsx")) continue;
+      // No exemptions: volt text on the ink panel uses `text-ink-accent`.
       if (/(?<![-\w])text-primary(?![-\w])/.test(content)) {
         offenders.push(file);
       }
@@ -74,7 +73,9 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
       />,
     );
 
-    const script = container.querySelector('script[type="application/ld+json"]');
+    const script = container.querySelector(
+      'script[type="application/ld+json"]',
+    );
     expect(script).not.toBeNull();
     const raw = script!.innerHTML;
     expect(raw).not.toContain("</script>");

@@ -91,8 +91,8 @@ class _MapKitLifecycle with WidgetsBindingObserver {
 /// plugin no longer compiles against current Android tooling). Never compiled
 /// for web: `jz_map.dart` only exports this when `dart.library.io` exists.
 ///
-/// Feature parity with the OSM implementation: native clustering (green count
-/// bubbles), job-title-tag / company-logo markers (rendered to bitmaps by
+/// Feature parity with the OSM implementation: native clustering (white count
+/// discs), salary-pill / company-logo markers (rendered to bitmaps by
 /// [MarkerBitmaps]), a "me" dot, tap-to-pick, and a [JzMapController] seam.
 class JzMapView extends StatefulWidget {
   const JzMapView({
@@ -142,6 +142,10 @@ class _JzMapViewState extends State<JzMapView> {
   /// Placemarks by marker id — lets a semantically-equal update refresh only
   /// `userData` (fresh onTap closures) instead of re-adding every object.
   final _placemarks = <String, ymk.PlacemarkMapObject>{};
+
+  /// Which pins were last drawn selected, so a selection change redraws
+  /// just those two icons.
+  final _drawnSelected = <String, bool>{};
 
   /// What the current native objects were built from; guards against churny
   /// parent rebuilds re-adding identical placemarks (icon flicker).
@@ -227,12 +231,14 @@ class _JzMapViewState extends State<JzMapView> {
     _syncMe();
   }
 
+  // `selected` is NOT part of it either: [_rebuildObjects] redraws the pins
+  // whose selection changed in place.
   // The "me" dot is intentionally NOT part of this signature — it lives in its
   // own collection ([_meLayer]) so moving it never forces a full marker rebuild.
   List<String> _signature() => [
     for (final m in widget.markers)
       '${m.id}|${m.point.latitude}|${m.point.longitude}|'
-          '${m.label}|${m.imageUrl}|${m.kind}',
+          '${m.label}|${m.imageUrl}|${m.kind}|${m.tier}',
     'cluster:${widget.cluster}',
   ];
 
@@ -242,9 +248,14 @@ class _JzMapViewState extends State<JzMapView> {
 
     final sig = _signature();
     if (listEquals(sig, _builtSignature)) {
-      // Same pins — just refresh userData so taps use the latest closures.
+      // Same pins — refresh userData so taps use the latest closures, and
+      // redraw only the pins whose selection changed (ink ↔ white), so
+      // swiping the card strip never re-adds every placemark.
       for (final m in widget.markers) {
-        _placemarks[m.id]?.userData = m;
+        final pm = _placemarks[m.id];
+        if (pm == null) continue;
+        pm.userData = m;
+        if (_drawnSelected[m.id] != m.selected) _setIcon(pm, m);
       }
       return;
     }
@@ -252,12 +263,18 @@ class _JzMapViewState extends State<JzMapView> {
 
     layer.clear();
     _placemarks.clear();
+    _drawnSelected.clear();
 
     if (widget.cluster) {
       final clustered = layer.addClusterizedPlacemarkCollection(
         _clusterHandler,
       );
       for (final m in widget.markers) {
+        // Home never folds into a count: it goes on the plain layer, above.
+        if (m.kind == JzMarkerKind.home) {
+          _decorate(layer.addPlacemarkWithPoint(_toPoint(m.point)), m);
+          continue;
+        }
         _decorate(clustered.addPlacemarkWithPoint(_toPoint(m.point)), m);
       }
       clustered.clusterPlacemarks(clusterRadius: 60, minZoom: 15);
@@ -306,12 +323,32 @@ class _JzMapViewState extends State<JzMapView> {
     placemark.userData = m;
     placemark.addTapListener(_tapListener);
     _placemarks[m.id] = placemark;
+    _setIcon(placemark, m);
+  }
 
+  /// Draws [m]'s icon on [placemark] — also called on its own when only the
+  /// selection changed. The selected pin sits above its neighbours.
+  void _setIcon(ymk.PlacemarkMapObject placemark, JzMapMarker m) {
+    _drawnSelected[m.id] = m.selected;
+    try {
+      placemark.zIndex = m.selected ? 10 : 0;
+    } catch (_) {}
     final url = m.imageUrl;
     final label = m.label;
+    final sel = m.selected;
+    if (m.kind == JzMarkerKind.home) {
+      placemark.setIconWithStyle(
+        ymk_image.ImageProvider(
+          () async => (await MarkerBitmaps.homeBadge()).clone(),
+          id: 'jz:home',
+        ),
+        _centered,
+      );
+      return;
+    }
     if (m.kind == JzMarkerKind.job && url != null && url.isNotEmpty) {
       // Logo marker; the provider itself fetches the logo and falls back to
-      // the title tag (or the asset pin) if the fetch/decode fails.
+      // the salary pill (or the asset pin) if the fetch/decode fails.
       placemark.setIconWithStyle(
         ymk_image.ImageProvider(() async {
           final logo = await _logoImage(url);
@@ -321,26 +358,35 @@ class _JzMapViewState extends State<JzMapView> {
               logo: logo,
               label: label,
               tier: m.tier,
+              selected: sel,
             );
             return img.clone();
           }
           if (label != null) {
-            return (await MarkerBitmaps.labelTag(label)).clone();
+            return (await MarkerBitmaps.labelTag(
+              label,
+              selected: sel,
+              tier: m.tier,
+            )).clone();
           }
           return _assetImage('assets/icon/pin_job.png');
-        }, id: 'jz:logo:$url|${label ?? ''}|${m.tier.name}'),
+        }, id: 'jz:logo:$url|${label ?? ''}|${m.tier.name}|$sel'),
         _centered,
       );
       return;
     }
     if (label != null) {
-      // Tip-anchored: the volt title tag's tail points at the exact location.
+      // The salary pill, centred on its point (no tail), as on the web.
       placemark.setIconWithStyle(
         ymk_image.ImageProvider(
-          () async => (await MarkerBitmaps.labelTag(label)).clone(),
-          id: 'jz:tag:$label',
+          () async => (await MarkerBitmaps.labelTag(
+            label,
+            selected: sel,
+            tier: m.tier,
+          )).clone(),
+          id: 'jz:tag:$label|${m.tier.name}|$sel',
         ),
-        _tipAnchored,
+        _centered,
       );
       return;
     }
@@ -438,7 +484,8 @@ final class _MapTapListener implements ymk.MapInputListener {
   void onMapLongTap(ymk.Map map, ymk.Point point) {}
 }
 
-/// Draws each new cluster as a green count bubble and zooms in when tapped.
+/// Draws each new cluster as its leader's pill with "+N" and zooms in when
+/// tapped.
 final class _ClusterHandler
     implements ymk.ClusterListener, ymk.ClusterTapListener {
   _ClusterHandler(this._state);
@@ -447,12 +494,30 @@ final class _ClusterHandler
 
   @override
   void onClusterAdded(ymk.Cluster cluster) {
+    // The fold shows its best-paid pin's pill with "+N" (as on the web),
+    // not a bare count: the seeker still sees what the place pays.
     final size = cluster.size;
+    final pins = [
+      for (final pm in cluster.placemarks)
+        if (pm.userData case final JzMapMarker m) m,
+    ];
+    final lead = pins.isEmpty ? null : foldLeader(pins);
+    final label = lead?.label;
     cluster.appearance.setIconWithStyle(
-      ymk_image.ImageProvider(
-        () async => (await MarkerBitmaps.clusterBubble(size)).clone(),
-        id: 'jz:cluster:$size',
-      ),
+      lead == null || label == null
+          ? ymk_image.ImageProvider(
+              () async => (await MarkerBitmaps.clusterBubble(size)).clone(),
+              id: 'jz:cluster:$size',
+            )
+          : ymk_image.ImageProvider(
+              () async => (await MarkerBitmaps.labelTag(
+                label,
+                selected: lead.selected,
+                tier: lead.tier,
+                more: size - 1,
+              )).clone(),
+              id: 'jz:fold:$label|${lead.tier.name}|${lead.selected}|$size',
+            ),
       _JzMapViewState._centered,
     );
     cluster.addClusterTapListener(this);

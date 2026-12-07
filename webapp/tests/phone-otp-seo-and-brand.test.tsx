@@ -139,15 +139,17 @@ describe("0098: PhoneLink tel sanitization & map pin attribute escaping", () => 
     const malicious = salaryPinMarkup({
       pill: "5 mln",
       jobId: `id" onclick="alert(1)`,
-      shadow: "none",
+      cls: "",
     });
-    expect(malicious).toContain(`data-job-id="id&quot; onclick=&quot;alert(1)"`);
+    expect(malicious).toContain(
+      `data-job-id="id&quot; onclick=&quot;alert(1)"`,
+    );
     expect(malicious).not.toContain(`" onclick="`);
 
     const yandex = salaryPinMarkup({
       pill: "$[properties.pill]",
       jobId: "$[properties.jobId]",
-      shadow: "$[properties.shadow]",
+      cls: "$[properties.pinClass]",
     });
     expect(yandex).toContain(`data-job-id="$[properties.jobId]"`);
   });

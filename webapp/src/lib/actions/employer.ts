@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/auth/safe-next";
 import { getEmployerStats } from "@/lib/data/employer";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 import {
   clickCheckoutUrl,
   paymeCheckoutUrl,
@@ -266,16 +267,18 @@ export async function createJob(
     screening = [];
   }
 
-  // Direct pay-per-listing: the employer's first published vacancy is free and
-  // goes live immediately; the 2nd+ is created as a DRAFT and paid per listing
-  // (a tier + Payme/Click) on the next step, which publishes it. Drafts never
-  // reach the market, so they neither cost nor count toward "first". Decide
-  // BEFORE inserting so the new row doesn't skew the "has published before" count.
+  // Posting is free (0100). Only while the `listing_payment` setting is on does
+  // the old pay-per-listing rule apply: the first published vacancy is free and
+  // the 2nd+ is created as a DRAFT and paid per listing (a tier + Payme/Click)
+  // on the next step, which publishes it. Decide BEFORE inserting so the new
+  // row doesn't skew the "has published before" count.
   let charged = false;
   if (status === "open") {
     try {
-      const stats = await getEmployerStats(companyId);
-      charged = stats.hasPublishedBefore;
+      if (await isListingPaymentRequired()) {
+        const stats = await getEmployerStats(companyId);
+        charged = stats.hasPublishedBefore;
+      }
     } catch (e) {
       console.error("createJob: unable to check publication history", e);
       return { error: "unknown" };
@@ -538,9 +541,10 @@ export async function updateJobStatus(
       if (action === "close" && j.status === "open") newStatus = "closed";
       else if (action === "reopen" && j.status === "closed") newStatus = "open";
       else if (action === "publish" && j.status === "draft") {
-        const stats = await getEmployerStats(j.company_id);
-        if (stats.hasPublishedBefore)
-          destination = `/${locale}/employer/jobs/${jobId}/pay`;
+        const charged =
+          (await isListingPaymentRequired()) &&
+          (await getEmployerStats(j.company_id)).hasPublishedBefore;
+        if (charged) destination = `/${locale}/employer/jobs/${jobId}/pay`;
         else newStatus = "open";
       } else {
         return { error: true };

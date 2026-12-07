@@ -40,8 +40,8 @@
   "resultsFound": "Results Found",
   "removeBookmarkTitle": "Remove from Bookmark?",
   "yesRemove": "Yes, Remove",
-  "welcomeTitle": "Finding *Your Perfect Career* Path Starts Here!",
-  "welcomeSubtitle": "Discover thousands of jobs from top companies and apply in one tap.",
+  "welcomeTitle": "Find work *close to home*",
+  "welcomeSubtitle": "Jobs with pay, schedule and address shown — apply in one tap.",
   "getStarted": "Let's Get Started",
   "signIn": "Sign In",
   "signInSubtitle": "Hi! Welcome back, you've been missed",
@@ -110,12 +110,12 @@
   "errInvalidOtp": "Invalid or expired code",
   "errNetwork": "Network error. Check your connection.",
   "errUnknown": "Something went wrong. Please try again.",
-  "onboard1Title": "Discover *Your Dream Job* by Exploring Categories",
-  "onboard1Body": "Browse thousands of openings from top companies.",
-  "onboard2Title": "*Explore Jobs* through Interactive Map",
-  "onboard2Body": "Find roles near you and narrow results by type, level and salary.",
-  "onboard3Title": "*Chat and Call* with Recruiters and HR Experts",
-  "onboard3Body": "Message and call employers, then track your applications in real time.",
+  "onboard1Title": "Pick your trade — *matching jobs* in one place",
+  "onboard1Body": "Vacancies in logistics, retail, food service, construction and more.",
+  "onboard2Title": "*See jobs on the map*",
+  "onboard2Body": "Distance from home, pay and schedule at a glance.",
+  "onboard3Title": "Message employers *directly*",
+  "onboard3Body": "Track in the app which stage your application is at.",
   "chooseLanguageTitle": "Choose *your language*",
   "chooseLanguageSubtitle": "You can change it anytime in Settings.",
   "prefJobTypeTitle": "What Type of Job Are You Interested In?",
@@ -195,7 +195,7 @@
   "filterTitle": "Filter",
   "fieldLevel": "Level of Experience",
   "applyFilters": "Apply",
-  "reset": "Reset Filter",
+  "reset": "Reset",
   "postedWithinLabel": "Date posted",
   "postedAny": "Any time",
   "posted1d": "Last 24 hours",
@@ -335,7 +335,7 @@
   "headlineHint": "e.g. Experienced chef",
   "bioLabel": "Bio",
   "bioHint": "A short summary about you",
-  "openToWorkHint": "Show recruiters you're available for new roles.",
+  "openToWorkHint": "Employers can find you and offer you work directly.",
   "websiteLabel": "Website",
   "linkedinLabel": "LinkedIn",
   "githubLabel": "GitHub",
@@ -407,7 +407,7 @@
   "noGalleryTitle": "No photos yet",
   "recruiterBadge": "Recruiter",
   "noChatsTitle": "No conversations yet",
-  "noChatsBody": "Messages with recruiters will appear here.",
+  "noChatsBody": "Your chats with employers will appear here.",
   "noMessagesTitle": "Say hello 👋",
   "noMessagesBody": "Start the conversation by sending a message.",
   "messageHint": "Type a message here...",
@@ -426,7 +426,7 @@
   "noNotificationsTitle": "No notifications",
   "noNotificationsBody": "You're all caught up.",
   "notificationSettings": "Notification Settings",
-  "seekingStatusSubtitle": "Show to recruiters and HR for your status of job seeking",
+  "seekingStatusSubtitle": "Let employers see that you are looking for work",
   "deleteAccount": "Delete Account",
   "deleteAccountConfirm": "This permanently deletes your account and data. This can't be undone.",
   "deleteAccountUnavailable": "Account deletion isn't available yet — contact support to delete your account.",
@@ -480,7 +480,7 @@
   "faqQ4": "How is my data protected?",
   "faqA4": "Your data is stored securely and only shared with employers when you apply. See our Privacy Policy.",
   "contactSupport": "Contact support",
-  "contactSupportBody": "Email us at support@jobzone.app and we'll get back within 24 hours.",
+  "contactSupportBody": "Email us at support@yollla.uz and we'll answer your question.",
   "privacyPolicy": "Privacy policy",
   "privacyUpdated": "Last updated: June 2026",
   "privacyIntro": "We respect your privacy. This policy explains what data we collect and how we use it.",
@@ -528,6 +528,7 @@
   "roleEmployerDesc": "Post jobs and manage applicants for your company.",
   "navDashboard": "Dashboard",
   "navMyJobs": "My Jobs",
+  "navMyJobsTab": "Jobs",
   "navApplicants": "Applicants",
   "navCompany": "Company",
   "createCompanyTitle": "Set up your company",
@@ -600,6 +601,7 @@
   "dashboardGreeting": "Welcome back",
   "recentApplicants": "Recent applicants",
   "statOpenJobs": "Open jobs",
+  "statApplicants": "Applicants",
   "statNew": "New",
   "statInterviews": "Interviews",
   "messageCandidate": "Message",
@@ -677,11 +679,12 @@
   "salaryGross": "Before tax",
   "salaryNet": "Take-home",
   "driverLicenseLabel": "Driver's license",
-  "filterShowCount": "Show {count} jobs",
+  "filterShowCount": "{count, plural, =1{1 job} other{{count} jobs}}",
   "@filterShowCount": {
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -918,12 +921,12 @@
       }
     }
   },
-  "welcomeTagChef": "#Chef",
-  "welcomeTagDriver": "#Driver",
-  "welcomeTagWaiter": "#Waiter",
-  "welcomeTagCourier": "#Courier",
-  "welcomeTagSeller": "#Seller",
-  "welcomeTagBuilder": "#Builder",
+  "welcomeTagChef": "Chef",
+  "welcomeTagDriver": "Driver",
+  "welcomeTagWaiter": "Waiter",
+  "welcomeTagCourier": "Courier",
+  "welcomeTagSeller": "Seller",
+  "welcomeTagBuilder": "Builder",
   "analyticsSoonTitle": "Detailed analytics coming soon",
   "analyticsSoonBody": "Profile views and search appearances will appear here once tracking goes live.",
   "inviteCopyLink": "Copy link",
@@ -1025,7 +1028,7 @@
   "payViewMyJobs": "My vacancies",
   "close": "Close",
   "reportTitle": "Report content",
-  "reportSubtitle": "Help keep Yollla safe. Our moderation team reviews reports within 24 hours.",
+  "reportSubtitle": "Help keep Yollla safe. Our moderators review every report.",
   "reportDetailsLabel": "Details (optional)",
   "reportDetailsHint": "Anything else we should know?",
   "reportSubmit": "Send report",
@@ -1042,7 +1045,7 @@
   "reportReasonPersonalInfo": "Personal information exposed",
   "reportReasonOther": "Other",
   "onboardChatIncoming": "Hello! Can you come for an interview tomorrow?",
-  "onboardChatOutgoing": "Of course, thank you! 🙌",
+  "onboardChatOutgoing": "Of course, thank you!",
   "onboardApplyAccepted": "Your application was accepted",
   "onboardApplyInvited": "You're invited to an interview",
   "phoneHint": "The number must be registered with Telegram",
@@ -1074,8 +1077,200 @@
       }
     }
   },
-  "hiringConversionEmpty": "Post active vacancies to track conversion",
+  "hiringConversionEmpty": "Once applications arrive, you’ll see here how many reach an interview",
   "discardChangesTitle": "Discard changes?",
   "discardChangesBody": "You have unsaved edits. Leave without saving?",
-  "anyCity": "Any city"
+  "anyCity": "Any city",
+  "tgChTitle": "Telegram channels",
+  "tgChHeroTitle": "Jobs come to you on Telegram",
+  "tgChHeroBody": "Every open vacancy on Yollla is also posted to our Telegram channels: the main one, its trade’s and its region’s. Subscribe to the ones you need and new jobs land in your feed.",
+  "tgChJoinMain": "Join the main channel",
+  "tgChOpenBot": "Open the bot",
+  "tgChMain": "Main channel",
+  "tgChMainHint": "Every vacancy, every trade and region",
+  "tgChTrades": "Trade channels",
+  "tgChTradesHint": "Each channel carries only its trade’s vacancies.",
+  "tgChRegions": "Region channels",
+  "tgChRegionsHint": "Each channel carries only its region’s vacancies.",
+  "tgChJoin": "Join",
+  "tgChEmptyTitle": "No active channels yet",
+  "tgChEmptyBody": "Channels appear in this list as soon as they are connected.",
+  "tgChFlowTitle": "One vacancy, everywhere",
+  "tgChFlow1": "An employer posts a vacancy, free of charge.",
+  "tgChFlow2": "It appears at once in the app and on the site, under its trade and on the map.",
+  "tgChFlow3": "The bot posts it to the main, trade and region channels.",
+  "tgChFlow4": "The button under the post opens the vacancy on Yollla, where you apply.",
+  "tgChSafetyTitle": "Beware of fake channels",
+  "tgChSafety1": "The official channels are the ones listed here and on our site.",
+  "tgChSafety2": "Yollla never asks job seekers for money.",
+  "tgChSafety3": "If a post asks for money up front, report it from the vacancy page.",
+  "empStartTitle": "Getting started",
+  "empStartProgress": "{done} / {total}",
+  "@empStartProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "empStartCompany": "Company created",
+  "empStartLogo": "Add a logo",
+  "empStartLogoWhy": "The logo appears on every vacancy card and on the company page.",
+  "empStartAbout": "Describe the company",
+  "empStartAboutWhy": "Before applying, a seeker reads the company page to see who they would work for.",
+  "empStartPost": "Post your first vacancy",
+  "empStartPostWhy": "Free. It appears in the app, on the site and in the Telegram channels.",
+  "jobBlocked": "Blocked",
+  "jobStatusLegendTitle": "What do the statuses mean?",
+  "jobStatusHelpOpen": "Visible in the app and on the site, and sent to the matching Telegram channels. Applications are open.",
+  "jobStatusHelpDraft": "Only you can see it. It is not published until you press Publish; if a time is set, it goes live at that time.",
+  "jobStatusHelpClosed": "Hidden from seekers and closed to new applications. Received applications are kept and waiting candidates are notified. You can reopen it.",
+  "jobStatusHelpBlocked": "Hidden by a moderator — seekers can't see it and you can't change it.",
+  "postWhyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
+  "postWhyRequirements": "Listing requirements lets candidates who don't fit filter themselves out before applying.",
+  "postWhySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
+  "postWhyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
+  "postWhyAbout": "Duties, conditions and skills answer the questions candidates would otherwise ask you one by one.",
+  "postWhyScreening": "A candidate answers these when applying, so you see the answers before you call.",
+  "postWhyResponses": "Choose how a candidate reaches you. Applications through Yollla land in your Applicants section.",
+  "postReachTitle": "Where the vacancy appears",
+  "postReachApp": "In the app and on the site — under its trade and on the map",
+  "postReachMain": "Telegram: the main channel",
+  "postReachTrade": "Telegram: its trade's channel",
+  "postReachRegion": "Telegram: its region's channel",
+  "postReachHint": "Where a channel is connected, the bot posts the vacancy there by itself. Free.",
+  "postReachChannels": "See the channels",
+  "profileLeftTitle": "What is left",
+  "profileItemName": "Full name",
+  "profileItemNameWhy": "Employers see it on your application and in chat.",
+  "profileItemAbout": "About you",
+  "profileItemAboutWhy": "Two or three sentences: who you are and what you do best.",
+  "profileItemPhone": "Phone",
+  "profileItemPhoneWhy": "So an employer can reach you quickly.",
+  "profileItemEmail": "Email",
+  "profileItemEmailWhy": "For application updates and job alerts by email.",
+  "profileItemLocation": "City",
+  "profileItemLocationWhy": "Employers hire locally first and look at which city you are in.",
+  "profileItemExperience": "Experience",
+  "profileItemExperienceWhy": "Where you have worked. Employers ask about it first.",
+  "profileItemEducation": "Education",
+  "profileItemEducationWhy": "Some vacancies ask for a certain education.",
+  "profileItemSkills": "Skills",
+  "profileItemSkillsWhy": "Skills are matched against vacancy requirements.",
+  "appStatusLegendTitle": "What do the statuses mean?",
+  "appStatusHelpSubmitted": "Your application reached the employer and has not been opened yet.",
+  "appStatusHelpViewed": "The employer opened your application.",
+  "appStatusHelpShortlisted": "You are on the employer's shortlist; they may contact you.",
+  "appStatusHelpInterview": "The employer invited you to an interview. Watch your messages and notifications for the details.",
+  "appStatusHelpOffer": "The employer offered you the job.",
+  "appStatusHelpRejected": "Another candidate was chosen this time. You can apply to other vacancies.",
+  "appStatusHelpHired": "You were hired. Congratulations!",
+  "appStatusHelpWithdrawn": "You withdrew this application yourself.",
+  "matchTitle": "Match with your requirements",
+  "matchScore": "{met} / {total}",
+  "@matchScore": {
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "matchSkills": "Skills",
+  "matchSkillsDetail": "Has {have} of the {need} required",
+  "@matchSkillsDetail": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "matchLanguages": "Languages",
+  "matchLanguagesDetail": "Speaks {have} of the {need} required",
+  "@matchLanguagesDetail": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "matchPay": "Pay",
+  "matchPayMet": "Expects {want} — within your offer ({offer})",
+  "@matchPayMet": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      },
+      "offer": {
+        "type": "String"
+      }
+    }
+  },
+  "matchPayOver": "Expects {want} — above your offer ({offer})",
+  "@matchPayOver": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      },
+      "offer": {
+        "type": "String"
+      }
+    }
+  },
+  "matchNote": "The requirements set on the vacancy are compared with the candidate's résumé. Anything the résumé doesn't state counts as not met.",
+  "homeOpenNow": "Open vacancies",
+  "homeTgTitle": "Jobs on Telegram too",
+  "homeTgBody": "Subscribe to your trade's or region's channel and new vacancies come to you.",
+  "homePointTitle": "Where do you live?",
+  "homePointBody": "We'll show how far every job is from your home — pick one nearby and you won't be late.",
+  "homePointPrivacy": "The exact point stays on this phone. Your profile gets a point rounded to ~500 m, seen only by the owner of a job you applied to.",
+  "homePointUseGps": "I'm at home now",
+  "homePointPickOnMap": "Pick on the map",
+  "homePointPickTitle": "Mark your home",
+  "homePointPickHint": "Tap the map: your home or the nearest stop.",
+  "homePointRemove": "Remove home point",
+  "homePointSaved": "Home point saved",
+  "homePointSavedLocalOnly": "Saved on this phone but not to your profile — check your connection",
+  "homePointChipSet": "Home",
+  "homePointChipUnset": "Set your home",
+  "commuteFromHome": "{distance} from home",
+  "@commuteFromHome": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "commuteBandNear": "Close",
+  "commuteBandMedium": "Medium",
+  "commuteBandFar": "Far",
+  "commuteRouteCta": "Route from home",
+  "commuteRouteHint": "Opens in Yandex Maps by public transport",
+  "commuteStraightLine": "In a straight line",
+  "radiusTitle": "Distance from home",
+  "radiusAny": "Any",
+  "radiusWithin": "within {km} km",
+  "@radiusWithin": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "radiusNeedsHome": "Set your home to search by distance.",
+  "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
+  "forYouTitle": "For you",
+  "forYouSubtitle": "Changes every visit: by your interests, freshness and distance from home.",
+  "emptyBrowseJobs": "Browse jobs"
 }

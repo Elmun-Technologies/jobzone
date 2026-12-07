@@ -6,13 +6,13 @@ import {
   Bookmark,
   Briefcase,
   Building2,
+  ChevronRight,
   FileText,
   LayoutDashboard,
   MessageSquare,
   Settings,
   Sparkles,
   UserCog,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -32,7 +32,6 @@ import { getCompanyRating } from "@/lib/data/companies";
 import { getEmployerStats, getMyCompany, getMyRole } from "@/lib/data/employer";
 import { getMyProfileDetails } from "@/lib/data/profile";
 import { getMyResume, type ResumeDraft } from "@/lib/data/resume";
-import { getWallet } from "@/lib/data/wallet";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -61,23 +60,37 @@ type Item = {
 
 // How "complete" the seeker's résumé is — the same signals an employer now sees
 // on the applicant page. Drives the progress bar + CTA on the résumé card.
+type ResumeSection =
+  | "basics"
+  | "summary"
+  | "experience"
+  | "education"
+  | "languages"
+  | "salary"
+  | "phone";
+
 function resumeReadiness(r: ResumeDraft): {
   done: number;
   total: number;
   pct: number;
+  missing: ResumeSection[];
 } {
-  const checks = [
-    Boolean(r.fullName && r.positions.length > 0 && (r.city || r.region)),
-    Boolean(r.summary),
-    r.experiences.length > 0 || Boolean(r.experienceLevel),
-    r.educations.length > 0,
-    Object.keys(r.languages).length > 0,
-    Boolean(r.expectedSalary),
-    Boolean(r.phone),
+  const checks: [ResumeSection, boolean][] = [
+    [
+      "basics",
+      Boolean(r.fullName && r.positions.length > 0 && (r.city || r.region)),
+    ],
+    ["summary", Boolean(r.summary)],
+    ["experience", r.experiences.length > 0 || Boolean(r.experienceLevel)],
+    ["education", r.educations.length > 0],
+    ["languages", Object.keys(r.languages).length > 0],
+    ["salary", Boolean(r.expectedSalary)],
+    ["phone", Boolean(r.phone)],
   ];
   const total = checks.length;
-  const done = checks.filter(Boolean).length;
-  return { done, total, pct: Math.round((done / total) * 100) };
+  const missing = checks.filter(([, ok]) => !ok).map(([key]) => key);
+  const done = total - missing.length;
+  return { done, total, pct: Math.round((done / total) * 100), missing };
 }
 
 export default async function AccountPage({
@@ -101,7 +114,6 @@ export default async function AccountPage({
 
   const t = await getTranslations("account");
   const te = await getTranslations("employer");
-  const tw = await getTranslations("wallet");
   const tn = await getTranslations("nav");
   const tset = await getTranslations("settings");
   const tarch = await getTranslations("archived");
@@ -125,7 +137,6 @@ export default async function AccountPage({
           label: te("editCompany"),
           icon: Building2,
         },
-        { href: "/employer/wallet", label: tw("title"), icon: Wallet },
       ]
     : [
         {
@@ -168,13 +179,12 @@ export default async function AccountPage({
 
   const ts = await getTranslations("account.snapshot");
   const company = isEmployer ? await getMyCompany() : null;
-  const [stats, wallet, rating] = company
+  const [stats, rating] = company
     ? await Promise.all([
         getEmployerStats(company.id),
-        getWallet(company.id),
         getCompanyRating(company.id),
       ])
-    : [null, null, null];
+    : [null, null];
   const [profile, applications, bookmarkIds, resume] = !isEmployer
     ? await Promise.all([
         getMyProfileDetails(),
@@ -193,8 +203,10 @@ export default async function AccountPage({
         <PageEvent name="signup_complete" props={{ role: role ?? null }} />
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{t("title")}</h1>
-        <span className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-semibold">
+        <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-light tracking-[-0.045em]">
+          {t("title")}
+        </h1>
+        <span className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-semibold">
           {isEmployer ? tn("employer") : tn("seeker")}
         </span>
       </div>
@@ -218,7 +230,7 @@ export default async function AccountPage({
                 className="size-12 shrink-0 rounded-lg object-cover"
               />
             ) : (
-              <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+              <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
                 {company.name.charAt(0).toUpperCase()}
               </div>
             )}
@@ -237,16 +249,11 @@ export default async function AccountPage({
               ) : null}
             </div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3">
             <StatCard label={ts("openJobs")} value={stats?.openJobs ?? 0} />
             <StatCard
               label={ts("applicants")}
               value={stats?.totalApplicants ?? 0}
-            />
-            <StatCard
-              label={tw("balance")}
-              value={wallet?.balanceUzs ?? 0}
-              href="/employer/wallet"
             />
           </div>
         </div>
@@ -257,7 +264,7 @@ export default async function AccountPage({
           <p className="text-muted-foreground text-sm">{ts("noCompanyYet")}</p>
           <Link
             href="/employer/onboarding"
-            className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+            className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
           >
             {ts("createCompany")}
           </Link>
@@ -267,7 +274,7 @@ export default async function AccountPage({
       {!isEmployer ? (
         <div className="border-border bg-card mt-6 rounded-2xl border p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
+            <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold">
               {seekerName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -307,7 +314,7 @@ export default async function AccountPage({
               href="/resumes/new"
               className={cn(
                 buttonVariants({
-                  variant: readiness.pct >= 100 ? "outline" : "primary",
+                  variant: readiness.pct >= 100 ? "outline" : "ink",
                   size: "sm",
                 }),
               )}
@@ -323,7 +330,7 @@ export default async function AccountPage({
             aria-valuemax={100}
           >
             <div
-              className="bg-primary h-full rounded-full transition-all"
+              className="bg-ink dark:bg-primary h-full rounded-full transition-all"
               style={{ width: `${readiness.pct}%` }}
             />
           </div>
@@ -334,6 +341,37 @@ export default async function AccountPage({
             })}{" "}
             · {trc("seen")}
           </p>
+          {/* Which parts are still empty and why each one is asked, in the
+              order the wizard asks them — so the percentage is never a
+              riddle. */}
+          {readiness.missing.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-foreground text-sm font-semibold">
+                {trc("missingTitle")}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {readiness.missing.map((key) => (
+                  <li key={key}>
+                    <Link
+                      href="/resumes/new"
+                      className="hover:bg-muted flex items-center gap-3 rounded-xl p-2 transition-colors"
+                    >
+                      <span className="border-border size-4 shrink-0 rounded-full border-2" />
+                      <span className="min-w-0 flex-1">
+                        <span className="text-foreground block text-sm font-medium">
+                          {trc(`items.${key}.title`)}
+                        </span>
+                        <span className="text-muted-foreground block text-xs text-pretty">
+                          {trc(`items.${key}.why`)}
+                        </span>
+                      </span>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {/* The photo the résumé wizard cannot ask for: it runs guest-first,
               and Storage only accepts a write from the account that owns the
               path. Here the seeker is signed in, so this is the first moment
@@ -342,29 +380,31 @@ export default async function AccountPage({
         </div>
       ) : null}
 
-      <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {/* Phones get a list of rows (two columns of tiles left
+          "Bildirishnomalar" wider than its tile at 320px); tiles from 400px. */}
+      <ul className="mt-8 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 min-[400px]:gap-3 sm:grid-cols-3">
         {items.map(({ href, label, icon: Icon, featured }) => (
           <li key={href}>
             <Link
               href={href}
               className={cn(
-                "flex h-full flex-col gap-3 rounded-2xl border p-5 transition-colors",
+                "group flex h-full items-center gap-3 rounded-2xl border p-4 transition-colors min-[400px]:flex-col min-[400px]:items-start min-[400px]:p-5",
                 featured
-                  ? "border-primary bg-accent"
-                  : "border-border bg-card hover:border-primary/40",
+                  ? "border-foreground/20 bg-card hover:border-foreground/40 dark:hover:bg-muted"
+                  : "border-border bg-card hover:border-foreground/25 dark:hover:bg-muted",
               )}
             >
               <span
                 className={cn(
                   "flex size-10 items-center justify-center rounded-xl",
                   featured
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground",
+                    ? "bg-ink text-ink-foreground dark:bg-primary dark:text-primary-foreground"
+                    : "bg-muted text-foreground dark:group-hover:bg-primary dark:group-hover:text-primary-foreground transition-colors",
                 )}
               >
                 <Icon className="size-5" />
               </span>
-              <span className="text-foreground leading-snug font-semibold">
+              <span className="text-foreground leading-snug font-semibold [overflow-wrap:break-word]">
                 {label}
               </span>
             </Link>

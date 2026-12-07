@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../commute/application/home_point_controller.dart';
 import '../../jobs/domain/job.dart';
 import '../data/search_repository.dart';
 import '../domain/search_filters.dart';
@@ -11,8 +12,17 @@ class SearchController extends AsyncNotifier<List<Job>> {
   SearchFilters get filters => _filters;
 
   @override
-  Future<List<Job>> build() =>
-      ref.read(searchRepositoryProvider).search(_filters);
+  Future<List<Job>> build() {
+    // A new home point re-measures any distance-shaped search in place
+    // (keeping the seeker's filters, unlike an invalidate).
+    ref.listen(homePointProvider, (prev, next) {
+      if (prev != next &&
+          (_filters.radiusKm != null || _filters.sort == SearchSort.nearest)) {
+        retry();
+      }
+    });
+    return ref.read(searchRepositoryProvider).search(_filters);
+  }
 
   Future<void> setQuery(String query) =>
       _update(_filters.copyWith(query: query));

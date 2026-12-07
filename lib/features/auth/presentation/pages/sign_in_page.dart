@@ -168,13 +168,22 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: GestureDetector(
+                  // Padded to a thumb-sized target: the bare word was ~20px
+                  // tall.
+                  behavior: HitTestBehavior.opaque,
                   onTap: _forgotPassword,
-                  child: Text(
-                    l.forgotPassword,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      l.forgotPassword,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
                 ),
@@ -194,8 +203,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 label: Text(l.continueWithPhone),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Wrap: "Akkauntingiz yo'qmi? Ro'yxatdan o'tish" is wider than
+              // a small phone; the link drops to the next line instead of
+              // running off the screen.
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     l.dontHaveAccount,

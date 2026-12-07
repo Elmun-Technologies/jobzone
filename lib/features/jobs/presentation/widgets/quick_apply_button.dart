@@ -28,7 +28,7 @@ class QuickApplyButton extends ConsumerStatefulWidget {
 
   final Job job;
 
-  /// When true, renders as a labelled volt "⚡ Apply" pill (used in the job
+  /// When true, renders as a labelled ink "⚡ Apply" pill (used in the job
   /// card footer) instead of the bare bolt icon.
   final bool pill;
 
@@ -217,7 +217,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
       button: true,
       label: l.quickApply,
       child: Material(
-        color: colors.gold,
+        color: colors.textPrimary,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -235,7 +235,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: colors.onGold,
+                            color: colors.surface,
                           ),
                         ),
                       ]
@@ -243,13 +243,13 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
                         Icon(
                           Icons.bolt_rounded,
                           size: 18,
-                          color: colors.onGold,
+                          color: colors.surface,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           l.applyShort,
                           style: context.text.labelLarge?.copyWith(
-                            color: colors.onGold,
+                            color: colors.surface,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

@@ -103,7 +103,7 @@ export function ConsentBanner({
           <button
             type="button"
             onClick={() => persist("granted")}
-            className="bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-semibold hover:opacity-90"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background rounded-md px-3 py-1.5 text-xs font-semibold hover:opacity-90"
           >
             {t("accept")}
           </button>

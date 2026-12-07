@@ -1,3 +1,4 @@
+import { Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -6,9 +7,11 @@ import { JobStatusPill } from "@/components/employer/job-status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
 import { Container } from "@/components/ui/container";
+import { StatusLegend } from "@/components/employer/status-legend";
 import { EmptyState } from "@/components/ui/states";
 import { JobStatusForm } from "@/components/employer/job-status-form";
 import { getMyCompany, getMyJobs } from "@/lib/data/employer";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
@@ -52,6 +55,9 @@ export default async function MyJobsPage({
   if (!company) redirect(`/${locale}/employer/onboarding`);
 
   const t = await getTranslations("employer");
+  // Tier upgrades exist only while listings are paid (0100); otherwise the
+  // promote links would lead to a page with nothing to buy.
+  const paidListings = await isListingPaymentRequired();
   const jobs = await getMyJobs(company.id);
 
   const banner = promoted
@@ -85,9 +91,7 @@ export default async function MyJobsPage({
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/employer/jobs/${justPublishedJobId}/matches`}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "sm" }),
-                )}
+                className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
               >
                 {t("viewMatches")}
               </Link>
@@ -99,14 +103,16 @@ export default async function MyJobsPage({
               >
                 {t("promoteShare")}
               </Link>
-              <Link
-                href={`/employer/jobs/${justPublishedJobId}/promote`}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                )}
-              >
-                {t("promoteThisJob")}
-              </Link>
+              {paidListings ? (
+                <Link
+                  href={`/employer/jobs/${justPublishedJobId}/promote`}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                  )}
+                >
+                  {t("promoteThisJob")}
+                </Link>
+              ) : null}
               <Link
                 href={`/jobs/${justPublishedJobId}`}
                 className={cn(
@@ -121,17 +127,21 @@ export default async function MyJobsPage({
       ) : null}
 
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-foreground text-2xl font-bold">{t("myJobs")}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("myJobs")}</h1>
         <Link
           href="/employer/jobs/new"
-          className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+          className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
         >
           {t("postJob")}
         </Link>
       </div>
 
       {jobs.length === 0 ? (
-        <EmptyState title={t("noJobs")} />
+        <EmptyState
+          icon={<Briefcase />}
+          title={t("noJobs")}
+          description={t("noJobsHint")}
+        />
       ) : (
         <ul className="space-y-3">
           {jobs.map((job) => {
@@ -210,7 +220,7 @@ export default async function MyJobsPage({
                         {t("promoteShare")}
                       </Link>
                     ) : null}
-                    {job.status === "open" ? (
+                    {paidListings && job.status === "open" ? (
                       <Link
                         href={`/employer/jobs/${job.id}/promote`}
                         className={cn(actionBtn, "text-foreground")}
@@ -231,6 +241,7 @@ export default async function MyJobsPage({
           })}
         </ul>
       )}
+      {jobs.length > 0 ? <StatusLegend className="mt-6" /> : null}
     </Container>
   );
 }

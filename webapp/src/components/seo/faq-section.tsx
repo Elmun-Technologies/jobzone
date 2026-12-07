@@ -21,12 +21,12 @@ export function FaqSection({
 }) {
   if (items.length === 0) return null;
   return (
-    <section className="border-t border-border">
-      <div className="mx-auto max-w-3xl px-4 py-14 sm:py-20">
-        <h2 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+    <section className="mt-2 px-2 sm:mt-3 sm:px-4">
+      <div className="bg-card mx-auto grid w-full max-w-7xl gap-6 rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1fr_1.6fr] lg:gap-14 lg:p-14">
+        <h2 className="text-foreground text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance">
           {heading}
         </h2>
-        <ul className="mt-6 divide-y divide-border">
+        <ul className="divide-border divide-y">
           {items.map((it) => (
             <li key={it.question}>
               <details className="group py-4">
@@ -39,7 +39,7 @@ export function FaqSection({
                     +
                   </span>
                 </summary>
-                <p className="text-muted-foreground mt-2 whitespace-pre-line text-base leading-relaxed">
+                <p className="text-muted-foreground mt-2 text-base leading-relaxed whitespace-pre-line">
                   {it.answer}
                 </p>
               </details>

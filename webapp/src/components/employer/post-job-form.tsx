@@ -1,6 +1,14 @@
 "use client";
 
-import { Check as CheckIcon, Sparkles } from "lucide-react";
+import {
+  Briefcase,
+  Check as CheckIcon,
+  Info,
+  MapPin,
+  Megaphone,
+  MonitorSmartphone,
+  Sparkles,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -21,6 +29,7 @@ import { LISTING_TIERS } from "@/lib/listing-tiers";
 import { suggestCategorySlug, suggestProfessions } from "@/lib/professions";
 import { cn } from "@/lib/utils";
 
+import { Link } from "@/i18n/navigation";
 import { LocationPicker } from "../map/location-picker";
 import { ScreeningEditor, type StashedQuestion } from "./screening-editor";
 
@@ -146,12 +155,16 @@ function draftFromFormData(data: FormData): JobDraft {
 function Section({
   title,
   subtitle,
+  why,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** "Why we ask": what this block changes for the vacancy, in one line. */
+  why?: string;
   children: React.ReactNode;
 }) {
+  const tp = useTranslations("employer.post");
   return (
     <section className="border-border bg-card rounded-2xl border p-5">
       <h2 className="text-foreground text-lg font-bold">{title}</h2>
@@ -160,6 +173,17 @@ function Section({
       ) : (
         <div className="mb-4" />
       )}
+      {why ? (
+        <div className="bg-muted mb-4 flex gap-3 rounded-xl p-3 text-sm">
+          <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+          <p className="text-pretty">
+            <span className="text-foreground font-semibold">
+              {tp("whyLabel")}
+            </span>{" "}
+            <span className="text-muted-foreground">{why}</span>
+          </p>
+        </div>
+      ) : null}
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -206,7 +230,7 @@ function ChipRadio({
             defaultChecked={defaultValue === o.value}
             className="peer sr-only"
           />
-          <span className="border-border peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground hover:border-primary/40 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
+          <span className="border-border peer-checked:border-ink peer-checked:bg-ink peer-checked:text-ink-foreground dark:peer-checked:border-foreground dark:peer-checked:bg-foreground dark:peer-checked:text-background hover:border-foreground/25 inline-block rounded-full border px-4 py-2 text-sm font-medium transition-colors">
             {o.label}
           </span>
         </label>
@@ -269,13 +293,14 @@ export function PostJobForm({
   companyId,
   companyName = null,
   categories,
-  hasPublishedBefore,
+  paymentDue,
   editJob = null,
 }: {
   companyId: string | null;
   companyName?: string | null;
   categories: JobCategory[];
-  hasPublishedBefore: boolean;
+  /** A paid listing tier is due on publish (0100 setting on + 2nd+ vacancy). */
+  paymentDue: boolean;
   /** Edit mode: the job's id + its current values to pre-fill; submits to
    * updateJob (free, keeps status) instead of createJob. */
   editJob?: { id: string; draft: JobDraft } | null;
@@ -439,11 +464,11 @@ export function PostJobForm({
     tp("stepPreview"),
   ];
   const last = steps.length - 1;
-  // Direct pay-per-listing: the first vacancy is free; the 2nd+ is charged, but
-  // the charge happens on the NEXT step (pick a tier → Payme/Click). So here we
-  // never block Publish on funds — clicking Publish just creates the draft and
-  // sends them to the pay page.
-  const willCharge = hasPublishedBefore;
+  // Posting is free unless the platform's listing-payment switch is on (0100);
+  // then a 2nd+ vacancy is charged on the NEXT step (pick a tier → Payme/Click),
+  // so Publish is never blocked here — it creates the draft and sends the
+  // employer to the pay page.
+  const willCharge = paymentDue;
 
   function buildPreview(): PreviewData {
     const fd = new FormData(formRef.current!);
@@ -638,7 +663,12 @@ export function PostJobForm({
       ) : null}
       {editJob ? <input type="hidden" name="jobId" value={editJob.id} /> : null}
 
-      {/* Stepper */}
+      {/* Stepper — labels show from sm up; on a phone the counter names the
+          step so the employer always knows where they are and what is left. */}
+      <p className="text-muted-foreground mb-2 text-sm sm:hidden">
+        {tp("stepCounter", { n: step + 1, total: steps.length })} ·{" "}
+        <span className="text-foreground font-medium">{steps[step]}</span>
+      </p>
       <ol className="mb-6 flex items-center">
         {steps.map((label, i) => (
           <li
@@ -650,7 +680,7 @@ export function PostJobForm({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
                   i <= step
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                     : "bg-muted text-muted-foreground",
                 )}
               >
@@ -669,7 +699,7 @@ export function PostJobForm({
               <span
                 className={cn(
                   "mx-2 h-px flex-1 transition-colors",
-                  i < step ? "bg-primary" : "bg-border",
+                  i < step ? "bg-ink dark:bg-primary" : "bg-border",
                 )}
               />
             ) : null}
@@ -680,7 +710,11 @@ export function PostJobForm({
       {/* Step content — all mounted, inactive ones hidden so FormData survives. */}
       <div ref={stepAreaRef} className="wizfade space-y-6">
         <div className={cn(step !== 0 && "hidden")}>
-          <Section title={tp("sectionBasic")} subtitle={tp("sectionBasicSub")}>
+          <Section
+            title={tp("sectionBasic")}
+            subtitle={tp("sectionBasicSub")}
+            why={tp("whyBasic")}
+          >
             <Labeled label={t("jobTitle")} required>
               <SuggestInput
                 name="title"
@@ -704,10 +738,10 @@ export function PostJobForm({
             </Labeled>
             {/* AI assist: gather the employer's key points, then generate a
                 full professional posting from them. */}
-            <div className="border-primary/40 bg-accent rounded-xl border p-4">
+            <div className="bg-muted rounded-xl p-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="text-primary-ink size-4" />
-                <span className="text-accent-foreground text-sm font-semibold">
+                <Sparkles className="text-foreground size-4" />
+                <span className="text-foreground text-sm font-semibold">
                   {tp("aiTitle")}
                 </span>
               </div>
@@ -726,7 +760,7 @@ export function PostJobForm({
                   type="button"
                   onClick={() => fillWithAi()}
                   disabled={aiPending}
-                  className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   <Sparkles
                     className={cn("size-4", aiPending && "animate-spin")}
@@ -756,7 +790,7 @@ export function PostJobForm({
                       type="button"
                       onClick={() => fillWithAi({ force: true })}
                       className={cn(
-                        buttonVariants({ variant: "primary", size: "sm" }),
+                        buttonVariants({ variant: "ink", size: "sm" }),
                       )}
                     >
                       {tp("aiOverwriteConfirm")}
@@ -833,7 +867,7 @@ export function PostJobForm({
         </div>
 
         <div className={cn("space-y-6", step !== 1 && "hidden")}>
-          <Section title={tp("sectionSalary")}>
+          <Section title={tp("sectionSalary")} why={tp("whySalary")}>
             <div className="grid gap-4 sm:grid-cols-3">
               <Labeled label={t("salaryMin")}>
                 <input
@@ -902,6 +936,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionEmployment")}
             subtitle={tp("sectionEmploymentSub")}
+            why={tp("whyEmployment")}
           >
             <Labeled label={tj("jobType")}>
               <ChipRadio
@@ -955,6 +990,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionLocation")}
             subtitle={tp("sectionLocationSub")}
+            why={tp("whyLocation")}
           >
             {/* City + address are React-controlled so the map can fill them
                 (reverse-geocode on pick) and read them (forward-geocode on
@@ -1004,6 +1040,7 @@ export function PostJobForm({
           <Section
             title={tp("sectionContacts")}
             subtitle={tp("sectionContactsSub")}
+            why={tp("whyContacts")}
           >
             <Labeled label={tp("contactPhone")}>
               <input
@@ -1060,6 +1097,7 @@ export function PostJobForm({
                 showLess: tp("previewShowLess"),
               }}
             />
+            <ReachPanel />
             {isEdit ? null : <PaymentPanel willCharge={willCharge} />}
           </>
         ) : null}
@@ -1099,7 +1137,7 @@ export function PostJobForm({
           <button
             type="button"
             onClick={goNext}
-            className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90"
           >
             {tp("next")} →
           </button>
@@ -1107,7 +1145,7 @@ export function PostJobForm({
           <button
             type="submit"
             disabled={pending}
-            className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {t("saveChanges")}
           </button>
@@ -1127,7 +1165,7 @@ export function PostJobForm({
               name="status"
               value="open"
               disabled={pending}
-              className="bg-primary text-primary-foreground h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {willCharge ? tp("publishAndPay") : t("publishJob")}
             </button>
@@ -1219,7 +1257,7 @@ function JobPreview({
 
   return (
     <div>
-      <p className="text-primary-ink font-mono text-xs font-semibold tracking-wider uppercase">
+      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
         {title}
       </p>
       <p className="text-muted-foreground mt-1 mb-4 text-sm">{sub}</p>
@@ -1240,7 +1278,7 @@ function JobPreview({
             {data.location ? <span>📍 {data.location}</span> : null}
           </div>
           {data.salary ? (
-            <p className="text-foreground mt-3 font-mono text-lg font-bold">
+            <p className="text-foreground mt-3 text-lg font-bold tabular-nums">
               {data.salary}
             </p>
           ) : null}
@@ -1257,7 +1295,7 @@ function JobPreview({
               {data.flags.map((chip, i) => (
                 <span
                   key={`f${i}`}
-                  className="border-primary/40 bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-medium"
+                  className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-medium"
                 >
                   {chip}
                 </span>
@@ -1300,7 +1338,7 @@ function JobPreview({
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
-                  className="border-border bg-background text-foreground hover:border-primary rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors"
+                  className="border-border bg-background text-foreground hover:border-foreground/40 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors"
                 >
                   {expanded ? labels.showLess : labels.showFull}
                 </button>
@@ -1328,16 +1366,54 @@ function JobPreview({
   );
 }
 
-/** The "before Publish" note: the free-first-vacancy badge, or — for a paid
- * (2nd+) vacancy — a heads-up that the next step is picking a tier and paying
+/** The "before Publish" note: posting is free (and where it will appear), or —
+ * only while listing payment is switched on, for a 2nd+ vacancy — a heads-up that the next step is picking a tier and paying
  * with Payme/Click. No wallet: the charge is direct, per listing, on the pay
  * page reached right after Publish. */
+/**
+ * Where a published vacancy goes, said on the last step before Publish: the
+ * site/app feed and the three kinds of Telegram channel (0101). A channel
+ * exists only once the team connects it, which the hint says instead of
+ * promising one that may not be there.
+ */
+function ReachPanel() {
+  const tp = useTranslations("employer.post");
+  const rows = [
+    { Icon: MonitorSmartphone, key: "reachApp" },
+    { Icon: Megaphone, key: "reachMain" },
+    { Icon: Briefcase, key: "reachTrade" },
+    { Icon: MapPin, key: "reachRegion" },
+  ] as const;
+  return (
+    <div className="border-border bg-card mt-4 rounded-2xl border p-4 text-sm">
+      <p className="text-foreground font-semibold">{tp("reachTitle")}</p>
+      <ul className="mt-2 space-y-1.5">
+        {rows.map(({ Icon, key }) => (
+          <li key={key} className="text-foreground flex items-center gap-2">
+            <Icon className="size-4 shrink-0" />
+            {tp(key)}
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted-foreground mt-2">
+        {tp("reachHint")}{" "}
+        <Link
+          href="/telegram"
+          className="text-foreground font-medium underline"
+        >
+          {tp("reachChannels")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 function PaymentPanel({ willCharge }: { willCharge: boolean }) {
   const tp = useTranslations("employer.post");
 
   if (!willCharge) {
     return (
-      <div className="border-primary/40 bg-accent mt-4 rounded-2xl border p-4 text-sm font-medium">
+      <div className="border-border bg-muted mt-4 rounded-2xl border p-4 text-sm font-medium">
         {tp("paymentFree")}
       </div>
     );
@@ -1346,7 +1422,7 @@ function PaymentPanel({ willCharge }: { willCharge: boolean }) {
   // The cheapest tier — the "from" price shown before the picker on the pay page.
   const fromUzs = Math.min(...LISTING_TIERS.map((t) => t.priceUzs));
   return (
-    <div className="border-primary/40 bg-accent mt-4 rounded-2xl border p-4 text-sm">
+    <div className="border-border bg-muted mt-4 rounded-2xl border p-4 text-sm">
       <p className="text-accent-foreground font-medium">
         {tp("paymentTierNext", { price: `${groupNumber(fromUzs)} so'm` })}
       </p>

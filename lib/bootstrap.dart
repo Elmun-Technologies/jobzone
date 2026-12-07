@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/app.dart';
 import 'core/config/env.dart';
 import 'core/storage/local_cache.dart';
+import 'core/utils/provider_retry.dart';
 import 'features/notifications/application/push_providers.dart';
 import 'shared/widgets/jz_map/jz_map.dart';
 
@@ -76,6 +77,7 @@ Future<void> bootstrap() async {
   // wrapper also captures uncaught Flutter/PlatformDispatcher errors and
   // sends them to Sentry (SentryFlutter registers those hooks itself).
   Widget appRoot() => ProviderScope(
+    retry: appProviderRetry,
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     child: const YollaApp(),
   );

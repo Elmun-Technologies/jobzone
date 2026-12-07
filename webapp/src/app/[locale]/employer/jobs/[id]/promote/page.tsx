@@ -12,6 +12,7 @@ import { getWallet } from "@/lib/data/wallet";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { isListingPaymentRequired } from "@/lib/data/settings";
 
 export async function generateMetadata({
   params,
@@ -49,6 +50,11 @@ export default async function PromoteJobPage({
 
   const company = await getMyCompany();
   if (!company) redirect(`/${locale}/employer/onboarding`);
+  // Posting is free (0100): there is no tier to buy, so the way to reach
+  // more people is sharing the vacancy.
+  if (!(await isListingPaymentRequired())) {
+    redirect(`/${locale}/employer/jobs/${id}/share`);
+  }
 
   const [t, job, wallet] = await Promise.all([
     getTranslations("promote"),
@@ -83,14 +89,14 @@ export default async function PromoteJobPage({
         <div className="bg-primary/15 absolute -top-10 -right-10 size-36 rounded-full blur-2xl" />
         <div className="relative">
           <div className="mb-3 flex items-center gap-2">
-            <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-2xl">
+            <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-2xl">
               <Megaphone className="size-5" />
             </span>
             <span className="text-muted-foreground truncate text-sm font-medium">
               {t("forJob", { title: job.title })}
             </span>
           </div>
-          <h1 className="text-foreground text-2xl font-bold sm:text-3xl">
+          <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {t("heroTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 max-w-lg text-sm sm:text-base">
@@ -120,7 +126,7 @@ export default async function PromoteJobPage({
           <div className="mt-4 flex justify-center gap-2">
             <Link
               href={`/employer/jobs/${job.id}/share`}
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+              className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
             >
               {t("shareInstead")}
             </Link>
