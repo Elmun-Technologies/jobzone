@@ -965,6 +965,26 @@
       }
     }
   },
+  "notifTitleNewApplicant": "New application",
+  "notifBodyNewApplicant": "{name} applied for “{title}”.",
+  "@notifBodyNewApplicant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBodyNewApplicantPlain": "A new application for “{title}”.",
+  "@notifBodyNewApplicantPlain": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "emailHint": "example@gmail.com",
   "promoStartName": "Start",
   "promoStartDesc": "Standard free listing",

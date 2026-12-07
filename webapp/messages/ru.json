@@ -340,7 +340,10 @@
     "bodyJobClosed": "«{title}» больше не принимает отклики.",
     "typeJobInvite": "Приглашение на работу",
     "bodyJobInvite": "{company} приглашает вас на должность «{title}».",
-    "bodyApplicationUpdate": "Статус вашего отклика: {status}"
+    "bodyApplicationUpdate": "Статус вашего отклика: {status}",
+    "typeNewApplicant": "Новый отклик",
+    "bodyNewApplicant": "{name} откликнулся на вакансию «{title}».",
+    "bodyNewApplicantPlain": "Новый отклик на вакансию «{title}»."
   },
   "employer": {
     "dashboard": "Панель управления",

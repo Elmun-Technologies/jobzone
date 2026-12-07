@@ -340,7 +340,10 @@
     "bodyJobClosed": "“{title}” is no longer accepting applications.",
     "typeJobInvite": "Job invitation",
     "bodyJobInvite": "{company} is inviting you to apply for “{title}”.",
-    "bodyApplicationUpdate": "Your application is now: {status}"
+    "bodyApplicationUpdate": "Your application is now: {status}",
+    "typeNewApplicant": "New application",
+    "bodyNewApplicant": "{name} applied for “{title}”.",
+    "bodyNewApplicantPlain": "A new application for “{title}”."
   },
   "employer": {
     "dashboard": "Dashboard",

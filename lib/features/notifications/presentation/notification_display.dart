@@ -27,7 +27,9 @@ import '../domain/notification.dart';
 /// whether to tap — and turned a direct invitation from an employer into an
 /// anonymous algorithmic suggestion.
 bool usesStoredTitle(NotificationType type, String title) => switch (type) {
-  NotificationType.applicationUpdate || NotificationType.message => false,
+  NotificationType.applicationUpdate ||
+  NotificationType.newApplicant ||
+  NotificationType.message => false,
   NotificationType.jobMatch => title.trim().isNotEmpty,
   NotificationType.review || NotificationType.system => true,
 };
@@ -46,6 +48,7 @@ String notificationTitle(BuildContext context, AppNotification n) {
   if (isJobClosed(n)) return l.notifTitleJobClosed;
   return switch (n.type) {
     NotificationType.applicationUpdate => l.notifTitleApplicationUpdate,
+    NotificationType.newApplicant => l.notifTitleNewApplicant,
     NotificationType.message => l.notifTitleMessage,
     // A job match stored without a title of its own. review/system never
     // reach here — usesStoredTitle keeps whatever the admin wrote.
@@ -85,7 +88,28 @@ bool isJobClosed(AppNotification n) => n.data['event'] == 'job_closed';
   return (company: company, title: title);
 }
 
+/// The applicant's name and the vacancy's title a `new_applicant` row carries
+/// (0102), so the sentence is written in the reader's language rather than
+/// the Uzbek the trigger stored. Null without a title — the stored body stays.
+({String? name, String title})? newApplicantParts(AppNotification n) {
+  if (n.type != NotificationType.newApplicant) return null;
+  final title = n.data['job_title'];
+  if (title is! String || title.trim().isEmpty) return null;
+  final name = n.data['applicant_name'];
+  return (
+    name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+    title: title.trim(),
+  );
+}
+
 String? notificationBody(BuildContext context, AppNotification n) {
+  final applicant = newApplicantParts(n);
+  if (applicant != null) {
+    final name = applicant.name;
+    return name != null
+        ? context.l10n.notifBodyNewApplicant(name, applicant.title)
+        : context.l10n.notifBodyNewApplicantPlain(applicant.title);
+  }
   final invite = inviteParts(n);
   if (invite != null) {
     return context.l10n.notifBodyJobInvite(invite.company, invite.title);
@@ -106,6 +130,7 @@ String? notificationBody(BuildContext context, AppNotification n) {
 
 IconData notificationIcon(NotificationType type) => switch (type) {
   NotificationType.applicationUpdate => Icons.work_outline_rounded,
+  NotificationType.newApplicant => Icons.person_add_alt_rounded,
   NotificationType.message => Icons.chat_bubble_outline_rounded,
   NotificationType.jobMatch => Icons.work_outline_rounded,
   NotificationType.review => Icons.star_outline_rounded,
@@ -127,6 +152,10 @@ String? notificationDestination(AppNotification n) {
       'application_id',
       Routes.applicationStatus,
     ),
+    NotificationType.newApplicant =>
+      nav('application_id', Routes.employerApplicant) ??
+          nav('job_id', Routes.employerJobApplicants) ??
+          Routes.employerApplicants,
     NotificationType.review || NotificationType.system => null,
   };
 }

@@ -97,6 +97,8 @@ interface Strings {
   applicationSubject: string;
   jobClosedSubject: string;
   applicationCta: string;
+  newApplicantSubject: string;
+  newApplicantCta: string;
   inviteSubject: string;
   inviteCta: string;
   reviewCta: string;
@@ -150,6 +152,8 @@ const COPY: Record<Loc, Strings> = {
     applicationSubject: "Ariza holati yangilandi",
     jobClosedSubject: "Vakansiya yopildi",
     applicationCta: "Arizani ko'rish",
+    newApplicantSubject: "Vakansiyangizga yangi ariza keldi",
+    newApplicantCta: "Nomzodni ko'rish",
     inviteSubject: "Sizga ish taklifi bor",
     inviteCta: "Taklifni ko'rish",
     reviewCta: "Sharhni ko'rish",
@@ -202,6 +206,8 @@ const COPY: Record<Loc, Strings> = {
     applicationSubject: "Статус отклика обновлён",
     jobClosedSubject: "Вакансия закрыта",
     applicationCta: "Открыть отклик",
+    newApplicantSubject: "Новый отклик на вашу вакансию",
+    newApplicantCta: "Посмотреть кандидата",
     inviteSubject: "Вас приглашают на работу",
     inviteCta: "Посмотреть приглашение",
     reviewCta: "Посмотреть отзыв",
@@ -254,6 +260,8 @@ const COPY: Record<Loc, Strings> = {
     applicationSubject: "Your application was updated",
     jobClosedSubject: "Vacancy closed",
     applicationCta: "Open application",
+    newApplicantSubject: "New application for your vacancy",
+    newApplicantCta: "View the candidate",
     inviteSubject: "You've been invited to apply",
     inviteCta: "See the invitation",
     reviewCta: "See the review",
@@ -665,6 +673,7 @@ export function jobAlertEmail(
 export type NotificationEmailKind =
   | "message"
   | "application_update"
+  | "new_applicant"
   | "invite"
   | "review"
   | "marketing";
@@ -683,6 +692,9 @@ export interface NotificationEmailInput {
 const KIND_SCOPE: Record<NotificationEmailKind, string> = {
   message: "messages",
   application_update: "application",
+  // An employer's applicants are mail about their own vacancies, under the
+  // same switch (email_application) a seeker uses for their applications.
+  new_applicant: "application",
   invite: "job_match",
   review: "reviews",
   marketing: "marketing",
@@ -718,6 +730,8 @@ export function notificationEmail(
     ? s.jobClosedSubject
     : kind === "application_update"
     ? s.applicationSubject
+    : kind === "new_applicant"
+    ? s.newApplicantSubject
     : kind === "invite"
     ? s.inviteSubject
     : text.title || s.openApp;
@@ -726,6 +740,8 @@ export function notificationEmail(
     ? s.messageCta
     : kind === "application_update"
     ? s.applicationCta
+    : kind === "new_applicant"
+    ? s.newApplicantCta
     : kind === "invite"
     ? s.inviteCta
     : kind === "review"

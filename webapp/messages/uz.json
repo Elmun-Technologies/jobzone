@@ -340,7 +340,10 @@
     "bodyJobClosed": "«{title}» endi ariza qabul qilmayapti.",
     "typeJobInvite": "Ish taklifi",
     "bodyJobInvite": "{company} sizni «{title}» lavozimiga taklif qilmoqda.",
-    "bodyApplicationUpdate": "Arizangiz holati: {status}"
+    "bodyApplicationUpdate": "Arizangiz holati: {status}",
+    "typeNewApplicant": "Yangi ariza",
+    "bodyNewApplicant": "{name} «{title}» vakansiyasiga ariza topshirdi.",
+    "bodyNewApplicantPlain": "«{title}» vakansiyasiga yangi ariza keldi."
   },
   "employer": {
     "dashboard": "Boshqaruv paneli",

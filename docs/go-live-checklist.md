@@ -25,7 +25,7 @@ WEB_URL=https://<your domain> bash scripts/smoke-test.sh
 ## 1. Database — apply migrations
 
 ```bash
-supabase db push        # applies all pending migrations (currently through 0101)
+supabase db push        # applies all pending migrations (currently through 0103)
 ```
 
 > ⚠️ **If you already ran `db push` before this checklist mentioned 0074:**
@@ -94,6 +94,8 @@ Most recent, most likely un-applied:
 | `0099_feed_aggregates` | `feed_category_counts()`, `feed_marketplace_stats()`, `feed_city_counts()` — the live counts on both home pages, counted in Postgres instead of past PostgREST's 1000-row cap |
 | `0100_free_listings` | posting is free: `guard_job_publish()` / `publish_due_jobs()` apply the paid-listing rule only while `platform_settings['listing_payment'].required` is true (default false); adds `listing_payment_required()`, which both clients call |
 | `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` now posts a vacancy to main + trade + region |
+| `0102_application_owner_notify_and_lock` | the employer gets a `new_applicant` notification (Telegram / push / email, under the same `push_application` / `email_application` switches) the moment someone applies; the unused "applications update by job owner" policy is dropped, so an employer can no longer rewrite an application's applicant, job, cover letter or answers, and `guard_application_identity` keeps those fields fixed for the API roles |
+| `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
 | `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
 | `0084_email_channel` | the email channel: per-category email switches + unsubscribe token, `email_deliveries` send log, `set_email_pref_by_token()`, alert payloads for the digest, `run_company_follow_alerts()`, welcome-mail triggers on `auth.users`, `admin_broadcast(… p_send_email)` |
@@ -103,7 +105,15 @@ Most recent, most likely un-applied:
 `select count(*) from job_feed;` returns only open, non-expired jobs.
 0101 landed when
 `select is_nullable from information_schema.columns where table_name = 'telegram_channels' and column_name = 'category_id';`
-returns `YES`.
+returns `YES`; 0102 when
+`select count(*) from pg_trigger where tgname = 'trg_guard_application_identity';`
+returns `1`.
+
+The same migrations are exercised on every PR that touches
+`supabase/migrations/**`: `.github/workflows/db-tests.yml` applies 0001→latest
+to an empty Postgres and runs `supabase/tests/db/*.test.sql` (privileges,
+feed and posting, applications, chat and storage). Locally:
+`bash supabase/tests/db/run.sh`.
 
 ---
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   inviteParts,
   isJobClosed,
+  newApplicantBody,
   notificationHref,
   notificationStatus,
   notificationTitleKey,
@@ -115,5 +116,44 @@ describe("toNotificationKind", () => {
     expect(toNotificationKind("wat")).toBe("system");
     expect(toNotificationKind(null)).toBe("system");
     expect(toNotificationKind(undefined)).toBe("system");
+  });
+});
+
+describe("new_applicant (0102)", () => {
+  const data = {
+    application_id: "a1",
+    job_id: "j1",
+    job_title: "Omborchi",
+    applicant_name: "Aziz Karimov",
+  };
+
+  it("is a known kind with its own localized title", () => {
+    expect(toNotificationKind("new_applicant")).toBe("new_applicant");
+    expect(notificationTitleKey("new_applicant", data)).toBe(
+      "typeNewApplicant",
+    );
+  });
+
+  it("opens the vacancy's applicants", () => {
+    expect(notificationHref("new_applicant", data)).toBe(
+      "/employer/jobs/j1/applicants",
+    );
+    expect(notificationHref("new_applicant", {})).toBe("/employer");
+  });
+
+  it("rebuilds the sentence from the payload in the reader's language", () => {
+    expect(newApplicantBody("new_applicant", data)).toEqual({
+      key: "bodyNewApplicant",
+      values: { name: "Aziz Karimov", title: "Omborchi" },
+    });
+    expect(
+      newApplicantBody("new_applicant", { ...data, applicant_name: null }),
+    ).toEqual({ key: "bodyNewApplicantPlain", values: { title: "Omborchi" } });
+  });
+
+  it("keeps the stored body without a title, and ignores other kinds", () => {
+    expect(newApplicantBody("new_applicant", { job_id: "j1" })).toBeNull();
+    expect(newApplicantBody("application_update", data)).toBeNull();
+    expect(notificationStatus("new_applicant", { status: "hired" })).toBeNull();
   });
 });
