@@ -519,6 +519,8 @@
       "aiOverwriteConfirm": "Yes, rewrite",
       "aiOverwriteCancel": "No, keep mine",
       "whyLabel": "Why we ask",
+      "inviteTitle": "The Yollla team filled in this vacancy for you",
+      "inviteBody": "We wrote it from our conversation. Check it, change anything you need and publish — posting is free, and the vacancy goes out under your company's name.",
       "stepCounter": "Step {n} of {total}",
       "whyBasic": "A precise title and trade put the vacancy in the right section and in the trade's Telegram channel. Listing requirements lets candidates who don't fit filter themselves out.",
       "whySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",

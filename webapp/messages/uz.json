@@ -519,6 +519,8 @@
       "aiOverwriteConfirm": "Ha, qayta yozilsin",
       "aiOverwriteCancel": "Yo'q, qolsin",
       "whyLabel": "Nega soʻraymiz?",
+      "inviteTitle": "Bu vakansiyani siz uchun Yollla jamoasi to'ldirdi",
+      "inviteBody": "Suhbatimiz asosida yozdik. Tekshiring, kerak bo'lsa o'zgartiring va e'lon qiling — joylash bepul, e'lon sizning kompaniyangiz nomidan chiqadi.",
       "stepCounter": "{n}-qadam, jami {total} ta",
       "whyBasic": "Aniq lavozim va soha eʼlonni oʻz boʻlimiga va Telegramʼdagi soha kanaliga olib boradi. Talablarni yozsangiz, mos kelmaydigan nomzodlar oldindan oʻzi ajraladi.",
       "whySalary": "Maosh — izlovchi birinchi qaraydigan narsa. Maoshi yozilgan eʼlon maosh boʻyicha filtrlarda ham chiqadi.",

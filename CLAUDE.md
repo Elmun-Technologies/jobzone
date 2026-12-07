@@ -150,7 +150,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 - **Admin panel (`/admin`, web-only):** dashboard (aggregate stats RPC), jobs /
   companies / reviews moderation, users, orders, finance (top-ups, promotion
   orders, pricing), category CMS, broadcast (one notification to an audience),
-  audit log, platform settings + site-wide banner. Gated by `is_admin()`
+  audit log, platform settings + site-wide banner, and **vacancy invite
+  links** (`/admin/invite`, `src/lib/job-invite.ts`): the team fills in a
+  vacancy for an employer it talked to (one, or many rows pasted from a
+  sheet) and sends a link that opens the post form pre-filled at the
+  preview; the employer signs in and publishes under their own company.
+  The link carries no privilege — it only fills form fields. Gated by `is_admin()`
   (JWT `app_metadata.role='admin'`); every write goes through an admin definer
   RPC that calls `admin_audit()`. Cross-owner reads need a server-only
   `SUPABASE_SERVICE_ROLE_KEY` (`hasAdminSupabase()`); without it the panel runs

@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { generateJobContent } from "@/lib/actions/ai-content";
 import { track } from "@/lib/analytics/track";
+import type { JobInvite } from "@/lib/job-invite";
 import {
   createJob,
   updateJob,
@@ -149,6 +150,39 @@ function draftFromFormData(data: FormData): JobDraft {
     womenFriendly: bool("womenFriendly"),
     disabilityFriendly: bool("disabilityFriendly"),
     screeningQuestions,
+  };
+}
+
+/** A vacancy invite link (admin → "Vakansiya havolasi") → a form draft. */
+function draftFromInvite(invite: JobInvite): JobDraft {
+  return {
+    title: invite.title,
+    aiNotes: "",
+    description: invite.description ?? "",
+    requirements: invite.requirements ?? "",
+    responsibilities: "",
+    benefits: "",
+    categoryId: invite.categoryId ?? "",
+    salaryMin: invite.salaryMin ?? "",
+    salaryMax: invite.salaryMax ?? "",
+    currency: "UZS",
+    salaryPeriod: invite.salaryPeriod ?? "month",
+    salaryGross: "0",
+    city: invite.city ?? "",
+    addressText: invite.addressText ?? "",
+    lat: null,
+    lng: null,
+    jobType: invite.jobType ?? "full_time",
+    workingModel: "onsite",
+    experienceLevel: "",
+    schedulePattern: invite.schedulePattern ?? "",
+    nightShift: invite.nightShift ?? false,
+    contactPhone: invite.contactPhone ?? "",
+    showPhone: Boolean(invite.contactPhone),
+    requireCoverLetter: false,
+    womenFriendly: false,
+    disabilityFriendly: false,
+    screeningQuestions: [],
   };
 }
 
@@ -295,6 +329,7 @@ export function PostJobForm({
   categories,
   paymentDue,
   editJob = null,
+  invite = null,
 }: {
   companyId: string | null;
   companyName?: string | null;
@@ -304,6 +339,9 @@ export function PostJobForm({
   /** Edit mode: the job's id + its current values to pre-fill; submits to
    * updateJob (free, keeps status) instead of createJob. */
   editJob?: { id: string; draft: JobDraft } | null;
+  /** Opened from a vacancy invite link: the draft someone filled in for
+   * this employer. A stash (a return from sign-in) still wins over it. */
+  invite?: JobInvite | null;
 }) {
   const t = useTranslations("employer");
   const tp = useTranslations("employer.post");
@@ -348,6 +386,7 @@ export function PostJobForm({
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [cityText, setCityText] = useState("");
   const [addressText, setAddressText] = useState("");
+  const [fromInvite, setFromInvite] = useState(false);
 
   useEffect(() => {
     // Only fire the "started composing a vacancy" event on new-post loads.
@@ -362,9 +401,15 @@ export function PostJobForm({
     // Restoring client-only storage after mount is intentional here (a lazy
     // initializer would desync SSR hydration).
     const saved = sessionStorage.getItem(STASH_KEY);
-    if (!saved) return;
+    if (!saved) {
+      if (invite) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setRestored(draftFromInvite(invite));
+        setFromInvite(true);
+      }
+      return;
+    }
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRestored(JSON.parse(saved) as JobDraft);
     } catch {
       return;
@@ -378,6 +423,8 @@ export function PostJobForm({
     return () => clearTimeout(t);
     // isEdit is derived from a prop and stable for the form's lifetime, so this
     // still runs once on mount (the guard just skips the stash in edit mode).
+    // `invite` comes from the URL and is fixed for the page's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit]);
 
   // Changing language rebuilds this form and empties every field, so park the
@@ -662,6 +709,13 @@ export function PostJobForm({
         <input type="hidden" name="companyId" value={companyId} />
       ) : null}
       {editJob ? <input type="hidden" name="jobId" value={editJob.id} /> : null}
+
+      {fromInvite ? (
+        <div className="border-primary/40 bg-primary/10 text-foreground mb-5 rounded-xl border p-4 text-sm">
+          <p className="font-medium">{tp("inviteTitle")}</p>
+          <p className="text-muted-foreground mt-1">{tp("inviteBody")}</p>
+        </div>
+      ) : null}
 
       {/* Stepper — labels show from sm up; on a phone the counter names the
           step so the employer always knows where they are and what is left. */}
