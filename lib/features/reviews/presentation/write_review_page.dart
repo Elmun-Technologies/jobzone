@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
@@ -24,18 +23,12 @@ class WriteReviewPage extends ConsumerStatefulWidget {
 class _WriteReviewPageState extends ConsumerState<WriteReviewPage> {
   final _body = TextEditingController();
   int _rating = 5;
-  int _photos = 0;
   bool _submitting = false;
 
   @override
   void dispose() {
     _body.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickPhotos() async {
-    final imgs = await ImagePicker().pickMultiImage();
-    if (imgs.isNotEmpty) setState(() => _photos += imgs.length);
   }
 
   Future<void> _submit() async {
@@ -153,25 +146,6 @@ class _WriteReviewPageState extends ConsumerState<WriteReviewPage> {
                     hint: l.reviewBodyHint,
                     maxLines: 5,
                     minLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _pickPhotos,
-                      icon: Icon(
-                        Icons.camera_alt_outlined,
-                        color: colors.primary,
-                        size: 20,
-                      ),
-                      label: Text(
-                        _photos == 0 ? l.addPhoto : '$_photos',
-                        style: context.text.bodyMedium?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),

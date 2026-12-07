@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
@@ -172,10 +171,6 @@ class _AboutTab extends ConsumerWidget {
           _ContactRow(person: contact),
           const SizedBox(height: AppSpacing.lg),
         ],
-        Text(l.workingHours, style: _h(context)),
-        const SizedBox(height: AppSpacing.sm),
-        const _WorkingHours(),
-        const SizedBox(height: AppSpacing.lg),
         if (company.headquarters != null &&
             company.headquarters!.isNotEmpty) ...[
           // "View on map" link removed — companies carry no coordinates and
@@ -197,8 +192,6 @@ class _AboutTab extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          const _MapPlaceholder(),
           const SizedBox(height: AppSpacing.lg),
         ],
         Text(l.companySummary, style: _h(context)),
@@ -318,60 +311,6 @@ class _ContactRow extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _WorkingHours extends StatelessWidget {
-  const _WorkingHours();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final locale = Localizations.localeOf(context).toString();
-    // Jan 1 2024 is a Monday — render Mon→Sun localized.
-    final days = [
-      for (var i = 0; i < 7; i++)
-        DateFormat.EEEE(
-          locale,
-        ).format(DateTime(2024, 1, 1).add(Duration(days: i))),
-    ];
-    return Column(
-      children: [
-        for (final d in days)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  d,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                Text('09:00 - 18:00', style: context.text.bodyMedium),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _MapPlaceholder extends StatelessWidget {
-  const _MapPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      height: 150,
-      decoration: BoxDecoration(
-        color: colors.surfaceVariant,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Icon(Icons.location_on_rounded, color: colors.primary, size: 40),
     );
   }
 }
