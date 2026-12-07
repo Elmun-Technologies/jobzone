@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import { groupNumber } from "@/lib/format";
+import { groupNumber, uzsLabel } from "@/lib/format";
 import type { RequirementMatch } from "@/lib/requirement-match";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +17,9 @@ export async function RequirementMatchCard({
   if (match.total === 0) return null;
   const t = await getTranslations("employer.match");
   const tr = await getTranslations("resume");
+  const locale = await getLocale();
   const money = (n: number, cur: string) =>
-    `${groupNumber(n)} ${cur === "UZS" ? "so'm" : cur}`;
+    `${groupNumber(n)} ${cur === "UZS" ? uzsLabel(locale) : cur}`;
 
   return (
     <section className="border-border bg-card rounded-2xl border p-5">

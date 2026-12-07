@@ -25,7 +25,7 @@ import {
 } from "@/lib/actions/employer";
 import type { JobCategory } from "@/lib/data/types";
 import { registerDraftCapture } from "@/lib/draft-stash";
-import { groupNumber } from "@/lib/format";
+import { groupNumber, uzsLabel } from "@/lib/format";
 import { LISTING_TIERS } from "@/lib/listing-tiers";
 import { suggestCategorySlug, suggestProfessions } from "@/lib/professions";
 import { cn } from "@/lib/utils";
@@ -531,7 +531,7 @@ export function PostJobForm({
         .filter(Boolean)
         .map((n) => groupNumber(Number(n)))
         .join(" – ");
-      const unit = cur === "UZS" ? "so'm" : cur;
+      const unit = cur === "UZS" ? uzsLabel(locale) : cur;
       salary = `${amounts} ${unit}${per ? ` / ${tp(`period.${per}`)}` : ""}`;
     }
     const employment = [
@@ -1463,6 +1463,7 @@ function ReachPanel() {
 }
 
 function PaymentPanel({ willCharge }: { willCharge: boolean }) {
+  const locale = useLocale();
   const tp = useTranslations("employer.post");
 
   if (!willCharge) {
@@ -1478,7 +1479,7 @@ function PaymentPanel({ willCharge }: { willCharge: boolean }) {
   return (
     <div className="border-border bg-muted mt-4 rounded-2xl border p-4 text-sm">
       <p className="text-accent-foreground font-medium">
-        {tp("paymentTierNext", { price: `${groupNumber(fromUzs)} so'm` })}
+        {tp("paymentTierNext", { price: `${groupNumber(fromUzs)} ${uzsLabel(locale)}` })}
       </p>
     </div>
   );

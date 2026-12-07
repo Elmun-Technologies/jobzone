@@ -1,3 +1,4 @@
+import '../../../core/utils/money.dart';
 import 'job_language.dart';
 import 'screening_question.dart';
 
@@ -204,9 +205,11 @@ class Job {
     final max = salaryMax;
     if (currency == 'UZS') {
       String g(num v) => _groupDigits(v.round());
-      if (min != null && max != null) return "${g(min)} - ${g(max)} so'm";
+      if (min != null && max != null) {
+        return '${g(min)} - ${g(max)} ${uzsLabel()}';
+      }
       final one = min ?? max;
-      return one == null ? null : "${g(one)} so'm";
+      return one == null ? null : '${g(one)} ${uzsLabel()}';
     }
     final s = _currencySymbol;
     String fmt(num v) => v >= 1000
@@ -228,13 +231,7 @@ class Job {
     final v = salaryMax ?? salaryMin;
     if (v == null) return null;
     if (currency == 'UZS') {
-      if (v >= 1000000) {
-        final m = v / 1000000;
-        final s = v % 1000000 == 0
-            ? m.toStringAsFixed(0)
-            : m.toStringAsFixed(1).replaceAll('.', ',');
-        return '$s mln';
-      }
+      if (v >= 1000000) return '${compactMillions(v)} ${mlnLabel()}';
       return _groupDigits(v.round());
     }
     final s = _currencySymbol;

@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../design_system/design_system.dart';
 import '../../../../../localization/l10n_extension.dart';
+import '../../../../../core/utils/money.dart';
 import '../../../../monetization/domain/promotion.dart' show formatUzs;
 import '../../../data/applicants_repository.dart';
 import '../../../domain/requirement_match.dart';
 
 String _money(num n, String currency) {
   if (currency.toUpperCase() == 'UZS') return formatUzs(n);
-  return '${formatUzs(n).replaceAll(" so'm", '')} $currency';
+  return '${groupDigits(n)} $currency';
 }
 
 /// "Match with your requirements · 2 / 3": one row per requirement the

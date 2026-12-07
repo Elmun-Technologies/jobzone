@@ -74,7 +74,7 @@ export async function generateMetadata({
   const loc = locationText(job);
   const tj = await getTranslations({ locale, namespace: "jobs" });
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null);
+  const salary = salaryText(job, tj.has(perKey) ? tj(perKey) : null, locale);
   // "Kassir — Toshkent | 4 000 000 so'm | Yolla" — the exact query shape
   // seekers type into Google. City goes right after the job title so the
   // "toshkentda kassir" tail matches; salary joins when we have it. Yolla
@@ -133,7 +133,7 @@ export default async function JobDetailsPage({
   // `per.*` covers the known periods only; anything else degrades to a bare
   // amount rather than throwing on a missing key.
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
+  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null, locale);
   const photo = tradePhoto(job.categoryName);
   const loc = locationText(job);
 

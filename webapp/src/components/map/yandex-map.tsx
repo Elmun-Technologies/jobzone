@@ -129,7 +129,7 @@ export function YandexMap({
           const pm = new ymaps.Placemark(
             [job.lat, job.lng],
             {
-              pill: salaryPill(job) ?? negotiable,
+              pill: salaryPill(job, locale) ?? negotiable,
               jobId: job.id,
               pinClass: pinClass(mapTier(job.boostKind)),
             },
@@ -184,7 +184,17 @@ export function YandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, loc, home, homeLabel, lang, negotiable, youAreHere, wheelZoom]);
+  }, [
+    jobs,
+    loc,
+    home,
+    homeLabel,
+    lang,
+    locale,
+    negotiable,
+    youAreHere,
+    wheelZoom,
+  ]);
 
   useEffect(() => {
     return () => {

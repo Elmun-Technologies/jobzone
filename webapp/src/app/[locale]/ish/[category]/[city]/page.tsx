@@ -214,7 +214,7 @@ export default async function CategoryCityLandingPage({
                 {
                   label: t("factSalaryRange"),
                   value: range
-                    ? salaryRangeUzsText(range.low, range.high)
+                    ? salaryRangeUzsText(range.low, range.high, locale)
                     : t("factSalaryNa"),
                 },
                 { label: t("factCities"), value: cityName },

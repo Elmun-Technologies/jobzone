@@ -152,48 +152,162 @@ export async function jobCreative(
   // set of proportions.
   const u = size.width / 1080;
   const isOg = format === "og";
-  const pay = salaryText(job, L.per[job.salaryPeriod]) ?? L.negotiable;
+  const pay = salaryText(job, L.per[job.salaryPeriod], locale) ?? L.negotiable;
   const loc = creativeLocation(job);
 
   const pad = (isOg ? 64 : 88) * (isOg ? 1 : u);
   const circle = (isOg ? 320 : 520) * (isOg ? 1 : u);
 
   return new ImageResponse(
-    (
+    <div
+      style={{
+        width: size.width,
+        height: size.height,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        position: "relative",
+        backgroundColor: WHITE,
+        color: INK,
+        padding: pad,
+        fontFamily: "Archivo",
+        overflow: "hidden",
+      }}
+    >
+      {/* Volt accent — a large circle anchored off the bottom-right corner. */}
       <div
         style={{
-          width: size.width,
-          height: size.height,
+          position: "absolute",
+          right: -circle * 0.28,
+          bottom: -circle * 0.28,
+          width: circle,
+          height: circle,
+          borderRadius: circle,
+          backgroundColor: VOLT,
           display: "flex",
-          flexDirection: "column",
+        }}
+      />
+
+      {/* Brand row */}
+      <div
+        style={{
+          display: "flex",
           justifyContent: "space-between",
+          alignItems: "center",
           position: "relative",
-          backgroundColor: WHITE,
-          color: INK,
-          padding: pad,
-          fontFamily: "Archivo",
-          overflow: "hidden",
         }}
       >
-        {/* Volt accent — a large circle anchored off the bottom-right corner. */}
         <div
           style={{
-            position: "absolute",
-            right: -circle * 0.28,
-            bottom: -circle * 0.28,
-            width: circle,
-            height: circle,
-            borderRadius: circle,
-            backgroundColor: VOLT,
             display: "flex",
+            fontSize: 44 * u,
+            fontWeight: 800,
+            letterSpacing: -2 * u,
+            color: INK,
           }}
-        />
-
-        {/* Brand row */}
+        >
+          yollla
+        </div>
+        {/* Company name as a soft "kicker" chip — reads as a label, not body
+              text, so it doesn't compete with the job title below it. */}
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
+            alignItems: "center",
+            backgroundColor: CHIP_BG,
+            borderRadius: 999,
+            padding: `${8 * u}px ${20 * u}px`,
+            fontSize: 24 * u,
+            fontWeight: 700,
+            letterSpacing: 0.5 * u,
+            color: INK,
+            maxWidth: size.width * 0.42,
+            overflow: "hidden",
+          }}
+        >
+          {job.companyName}
+        </div>
+      </div>
+
+      {/* Content block */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          position: "relative",
+          maxWidth: isOg ? size.width * 0.72 : size.width * 0.86,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            fontSize: (isOg ? 60 : 84) * (isOg ? 1 : u),
+            fontWeight: 900,
+            letterSpacing: -2 * u,
+            lineHeight: 1.02,
+            color: INK,
+          }}
+        >
+          {job.title}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 20 * u,
+            fontSize: 30 * u,
+            fontWeight: 500,
+            color: GREY,
+          }}
+        >
+          {loc}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginTop: 44 * u,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              fontSize: 26 * u,
+              fontWeight: 600,
+              color: FAINT,
+            }}
+          >
+            {L.pay}
+          </div>
+          {/* Salary as a volt-on-ink badge — the same treatment as the CTA
+                pill below, so the number reads as the headline stat it is
+                rather than another line of plain body text. */}
+          <div
+            style={{
+              display: "flex",
+              marginTop: 12 * u,
+              alignItems: "center",
+              alignSelf: "flex-start",
+              backgroundColor: INK,
+              borderRadius: 999,
+              padding: `${10 * u}px ${24 * u}px`,
+              fontSize: (isOg ? 40 : 48) * (isOg ? 1 : u),
+              fontWeight: 800,
+              letterSpacing: -1 * u,
+              color: VOLT,
+            }}
+          >
+            {pay}
+          </div>
+        </div>
+      </div>
+
+      {/* CTA — only on the shareable creatives, not the compact OG card */}
+      {isOg ? (
+        <div style={{ display: "flex" }} />
+      ) : (
+        <div
+          style={{
+            display: "flex",
             alignItems: "center",
             position: "relative",
           }}
@@ -201,147 +315,31 @@ export async function jobCreative(
           <div
             style={{
               display: "flex",
-              fontSize: 44 * u,
-              fontWeight: 800,
-              letterSpacing: -2 * u,
-              color: INK,
-            }}
-          >
-            yollla
-          </div>
-          {/* Company name as a soft "kicker" chip — reads as a label, not body
-              text, so it doesn't compete with the job title below it. */}
-          <div
-            style={{
-              display: "flex",
               alignItems: "center",
-              backgroundColor: CHIP_BG,
+              backgroundColor: INK,
+              color: VOLT,
               borderRadius: 999,
-              padding: `${8 * u}px ${20 * u}px`,
-              fontSize: 24 * u,
+              padding: `${18 * u}px ${28 * u}px`,
+              fontSize: 28 * u,
               fontWeight: 700,
-              letterSpacing: 0.5 * u,
-              color: INK,
-              maxWidth: size.width * 0.42,
-              overflow: "hidden",
             }}
           >
-            {job.companyName}
-          </div>
-        </div>
-
-        {/* Content block */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            position: "relative",
-            maxWidth: isOg ? size.width * 0.72 : size.width * 0.86,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              fontSize: (isOg ? 60 : 84) * (isOg ? 1 : u),
-              fontWeight: 900,
-              letterSpacing: -2 * u,
-              lineHeight: 1.02,
-              color: INK,
-            }}
-          >
-            {job.title}
+            {`${L.cta} →`}
           </div>
           <div
             style={{
               display: "flex",
-              marginTop: 20 * u,
-              fontSize: 30 * u,
-              fontWeight: 500,
+              marginLeft: 24 * u,
+              fontSize: 26 * u,
+              fontWeight: 600,
               color: GREY,
             }}
           >
-            {loc}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              marginTop: 44 * u,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                fontSize: 26 * u,
-                fontWeight: 600,
-                color: FAINT,
-              }}
-            >
-              {L.pay}
-            </div>
-            {/* Salary as a volt-on-ink badge — the same treatment as the CTA
-                pill below, so the number reads as the headline stat it is
-                rather than another line of plain body text. */}
-            <div
-              style={{
-                display: "flex",
-                marginTop: 12 * u,
-                alignItems: "center",
-                alignSelf: "flex-start",
-                backgroundColor: INK,
-                borderRadius: 999,
-                padding: `${10 * u}px ${24 * u}px`,
-                fontSize: (isOg ? 40 : 48) * (isOg ? 1 : u),
-                fontWeight: 800,
-                letterSpacing: -1 * u,
-                color: VOLT,
-              }}
-            >
-              {pay}
-            </div>
+            {shortHost(siteUrl)}
           </div>
         </div>
-
-        {/* CTA — only on the shareable creatives, not the compact OG card */}
-        {isOg ? (
-          <div style={{ display: "flex" }} />
-        ) : (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              position: "relative",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                backgroundColor: INK,
-                color: VOLT,
-                borderRadius: 999,
-                padding: `${18 * u}px ${28 * u}px`,
-                fontSize: 28 * u,
-                fontWeight: 700,
-              }}
-            >
-              {`${L.cta} →`}
-            </div>
-            <div
-              style={{
-                display: "flex",
-                marginLeft: 24 * u,
-                fontSize: 26 * u,
-                fontWeight: 600,
-                color: GREY,
-              }}
-            >
-              {shortHost(siteUrl)}
-            </div>
-          </div>
-        )}
-      </div>
-    ),
+      )}
+    </div>,
     { width: size.width, height: size.height, fonts: await loadFonts() },
   );
 }

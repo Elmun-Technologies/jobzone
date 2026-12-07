@@ -2,7 +2,7 @@
 
 import { BadgeCheck } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { CommuteBadge } from "@/components/commute/commute-badge";
 import { Link } from "@/i18n/navigation";
@@ -37,11 +37,12 @@ export function JobCard({
   archived?: boolean;
 }) {
   const t = useTranslations("jobs");
+  const locale = useLocale();
   const nowMs = useNow();
   // `per.*` is only defined for the known periods; a row carrying anything
   // else falls back to a bare amount rather than throwing on a missing key.
   const perKey = `per.${job.salaryPeriod}`;
-  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null);
+  const salary = salaryText(job, t.has(perKey) ? t(perKey) : null, locale);
   const loc = locationText(job);
   // Listing-tier visuals from boostKind (legacy boosts map to the nearest tier).
   const glow =

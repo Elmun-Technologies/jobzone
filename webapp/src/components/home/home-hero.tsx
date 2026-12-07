@@ -67,7 +67,7 @@ export async function HomeHero({
         />
         <div
           aria-hidden
-          className="from-background via-background/80 absolute inset-0 -z-10 bg-gradient-to-t to-black/10 lg:bg-gradient-to-r lg:via-background/70 lg:to-transparent"
+          className="from-background via-background/80 lg:via-background/70 absolute inset-0 -z-10 bg-gradient-to-t to-black/10 lg:bg-gradient-to-r lg:to-transparent"
         />
         <div
           aria-hidden
@@ -183,6 +183,7 @@ export async function HomeHero({
                 const salary = salaryText(
                   job,
                   tj.has(perKey) ? tj(perKey) : null,
+                  locale,
                 );
                 return (
                   <Link

@@ -673,7 +673,7 @@ export default function JobsMapInner({
                     zoom < DOT_ZOOM
                       ? dotPinIcon(lead.id, mapTier(lead.boostKind))
                       : salaryPinIcon(
-                          salaryPill(lead) ?? tj("negotiable"),
+                          salaryPill(lead, locale) ?? tj("negotiable"),
                           lead.id,
                           mapTier(lead.boostKind),
                           also,

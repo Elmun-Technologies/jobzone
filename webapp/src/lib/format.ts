@@ -7,10 +7,30 @@ function groupDigits(n: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-function currencyLabel(currency: string): string {
+/**
+ * The som's name in the reader's language: "so'm" (uz), "сум" (ru), "UZS"
+ * (en). A Russian page that wrote "so'm" read as a typo to its audience.
+ */
+export function uzsLabel(locale?: string): string {
+  return locale === "ru" ? "сум" : locale === "en" ? "UZS" : "so'm";
+}
+
+/** "mln" / "млн" — the million abbreviation for compact amounts. */
+export function mlnLabel(locale?: string): string {
+  return locale === "ru" ? "млн" : "mln";
+}
+
+/** One decimal for small millions, with the locale's decimal mark. */
+function compactMillions(n: number, locale?: string): string {
+  const mln = n / 1_000_000;
+  const v = (mln < 10 ? Math.round(mln * 10) / 10 : Math.round(mln)).toString();
+  return locale === "en" ? v : v.replace(".", ",");
+}
+
+function currencyLabel(currency: string, locale?: string): string {
   switch (currency.toUpperCase()) {
     case "UZS":
-      return "so'm";
+      return uzsLabel(locale);
     case "USD":
       return "$";
     default:
@@ -29,10 +49,14 @@ function currencyLabel(currency: string): string {
  * page. Monthly stays bare: it is the market default and the suffix on every
  * listing would be noise that hides the exceptions.
  */
-export function salaryText(job: Job, perLabel?: string | null): string | null {
+export function salaryText(
+  job: Job,
+  perLabel?: string | null,
+  locale?: string,
+): string | null {
   const { salaryMin: min, salaryMax: max, currency } = job;
   if (min == null && max == null) return null;
-  const cur = currencyLabel(currency);
+  const cur = currencyLabel(currency, locale);
   const isUsd = currency.toUpperCase() === "USD";
   const fmt = (n: number) =>
     isUsd ? `${cur}${groupDigits(n)}` : groupDigits(n);
@@ -144,21 +168,19 @@ export function groupNumber(n: number): string {
  * landing "quick facts" strip, where fitting the range on one line
  * matters more than absolute precision.
  */
-export function salaryRangeUzsText(low: number, high: number): string {
-  const fmt = (n: number) => {
-    const mln = n / 1_000_000;
-    return (mln < 10 ? Math.round(mln * 10) / 10 : Math.round(mln))
-      .toString()
-      .replace(".", ",");
-  };
-  return `${fmt(low)} – ${fmt(high)} mln so'm`;
+export function salaryRangeUzsText(
+  low: number,
+  high: number,
+  locale?: string,
+): string {
+  return `${compactMillions(low, locale)} – ${compactMillions(high, locale)} ${mlnLabel(locale)} ${uzsLabel(locale)}`;
 }
 
 /**
  * Compact salary for a map marker: "4 mln" / "4,2 mln" (UZS) or "$1.5k" (USD);
  * null when no salary is set. Uses the upper bound (or the min if that's all).
  */
-export function salaryPill(job: Job): string | null {
+export function salaryPill(job: Job, locale?: string): string | null {
   const top = job.salaryMax ?? job.salaryMin;
   if (top == null) return null;
   if (job.currency.toUpperCase() === "USD") {
@@ -171,10 +193,7 @@ export function salaryPill(job: Job): string | null {
     return `$${Math.round(top)}`;
   }
   if (top >= 1_000_000) {
-    const mln = top / 1_000_000;
-    return `${(mln < 10 ? Math.round(mln * 10) / 10 : Math.round(mln))
-      .toString()
-      .replace(".", ",")} mln`;
+    return `${compactMillions(top, locale)} ${mlnLabel(locale)}`;
   }
   return groupNumber(top);
 }

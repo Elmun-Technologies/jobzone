@@ -49,7 +49,7 @@ export function JobPinCard({
 }) {
   const locale = useLocale();
   const t = useTranslations("apply");
-  const salary = salaryPill(job);
+  const salary = salaryPill(job, locale);
   const tier = mapTier(job.boostKind);
   const excerpt = plainExcerpt(job.description);
   const meta = [

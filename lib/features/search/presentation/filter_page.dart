@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/money.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/enums/enums.dart';
@@ -131,10 +132,10 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     max: salaryMax,
                     divisions: 6,
                     labels: RangeLabels(
-                      '${(salary.start / 1000000).round()} mln',
+                      '${(salary.start / 1000000).round()} ${mlnLabel()}',
                       salary.end >= salaryMax
-                          ? '${(salaryMax / 1000000).round()} mln+'
-                          : '${(salary.end / 1000000).round()} mln',
+                          ? '${(salaryMax / 1000000).round()} ${mlnLabel()}+'
+                          : '${(salary.end / 1000000).round()} ${mlnLabel()}',
                     ),
                     onChanged: (v) => setState(
                       () => _draft = _draft.copyWith(
@@ -151,7 +152,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                       for (final k in const [0, 10, 20, 30])
                         Flexible(
                           child: Text(
-                            k == 30 ? '30 mln+' : '$k mln',
+                            k == 30 ? '30 ${mlnLabel()}+' : '$k ${mlnLabel()}',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.fade,

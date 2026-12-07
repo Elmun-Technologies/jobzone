@@ -2,7 +2,7 @@
 
 import { BadgeCheck } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { CommuteBadge } from "@/components/commute/commute-badge";
 import { Link } from "@/i18n/navigation";
@@ -35,7 +35,8 @@ export function MapListRow({
   onHover?: (jobId: string | null) => void;
 }) {
   const t = useTranslations("jobs");
-  const pill = salaryPill(job);
+  const locale = useLocale();
+  const pill = salaryPill(job, locale);
   const type =
     job.jobType && t.has(`type.${job.jobType}`)
       ? t(`type.${job.jobType}`)
