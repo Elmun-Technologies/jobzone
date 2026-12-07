@@ -171,6 +171,9 @@ export default async function JobsPage({
             total={count}
             pageSize={PAGE_SIZE}
             view={view}
+            filtered={Object.entries(query).some(
+              ([k, v]) => k !== "limit" && k !== "sort" && v !== undefined,
+            )}
           />
         </main>
       </div>

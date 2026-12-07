@@ -992,7 +992,11 @@
     "verifiedOnly": "Verified companies",
     "salaryShownOnly": "Salary stated",
     "category": "Field",
-    "resultsZeroHint": "Try removing some filters or searching with other words."
+    "resultsZeroHint": "Try removing some filters or searching with other words.",
+    "marketEmptyTitle": "Vacancies are on their way",
+    "marketEmptyBody": "Yollla has just launched — the first listings will appear here. Make your résumé now and employers will find you.",
+    "marketEmptyResume": "Create a résumé",
+    "marketEmptyPost": "Post a vacancy — free"
   },
   "company": {
     "about": "About",
@@ -1004,7 +1008,10 @@
     "directoryTitle": "Companies",
     "searchPlaceholder": "Company name",
     "openJobsCount": "{count} open jobs",
-    "none": "No companies found"
+    "none": "No companies found",
+    "emptyTitle": "The company directory is filling up",
+    "emptyBody": "A company appears here as soon as it posts its first vacancy. Hiring? Be one of the first.",
+    "emptyCta": "Post a vacancy — free"
   },
   "footer": {
     "tagline": "The trusted job marketplace.",

@@ -27,6 +27,10 @@ class HomePage extends ConsumerWidget {
     final l = context.l10n;
     final forYou = ref.watch(forYouJobsProvider);
     final recent = ref.watch(recentJobsProvider);
+    // Loaded, and not one open vacancy anywhere (launch week). Then the
+    // shortcuts, the map and two "no vacancies" boxes would all be empty
+    // promises — one honest card replaces them.
+    final marketEmpty = recent.hasValue && recent.value!.isEmpty;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -61,86 +65,92 @@ class HomePage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SectionHeader(title: l.quickFindTitle),
-                  const SizedBox(height: AppSpacing.md),
-                  const JobCollectionsRow(),
-                  const SizedBox(height: AppSpacing.xl),
-                  const _HomeMapPreview(),
-                  const SizedBox(height: AppSpacing.xl),
-                  const _RecommendedForYou(),
-                  // "Siz uchun": ranked by interest, distance and freshness,
-                  // reshuffled every visit (feed/domain/for_you.dart).
-                  SectionHeader(
-                    title: l.forYouTitle,
-                    actionLabel: l.seeAll,
-                    onAction: () => context.push(Routes.suggestedJobs),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    l.forYouSubtitle,
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.textSecondary,
+                  if (marketEmpty) ...[
+                    const _LaunchCard(),
+                    const SizedBox(height: AppSpacing.xl),
+                    const _TelegramBanner(),
+                  ] else ...[
+                    SectionHeader(title: l.quickFindTitle),
+                    const SizedBox(height: AppSpacing.md),
+                    const JobCollectionsRow(),
+                    const SizedBox(height: AppSpacing.xl),
+                    const _HomeMapPreview(),
+                    const SizedBox(height: AppSpacing.xl),
+                    const _RecommendedForYou(),
+                    // "Siz uchun": ranked by interest, distance and freshness,
+                    // reshuffled every visit (feed/domain/for_you.dart).
+                    SectionHeader(
+                      title: l.forYouTitle,
+                      actionLabel: l.seeAll,
+                      onAction: () => context.push(Routes.suggestedJobs),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  forYou.when(
-                    loading: () => SizedBox(
-                      height: 220,
-                      child: Shimmer(
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: 3,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: AppSpacing.md),
-                          itemBuilder: (_, _) =>
-                              const JobCardSkeleton(width: 300),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l.forYouSubtitle,
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    forYou.when(
+                      loading: () => SizedBox(
+                        height: 220,
+                        child: Shimmer(
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: 3,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: AppSpacing.md),
+                            itemBuilder: (_, _) =>
+                                const JobCardSkeleton(width: 300),
+                          ),
                         ),
                       ),
-                    ),
-                    error: (_, _) => SizedBox(
-                      height: 220,
-                      child: _ErrorBox(
-                        message: l.errUnknown,
-                        onRetry: () => ref.invalidate(forYouPoolProvider),
+                      error: (_, _) => SizedBox(
+                        height: 220,
+                        child: _ErrorBox(
+                          message: l.errUnknown,
+                          onRetry: () => ref.invalidate(forYouPoolProvider),
+                        ),
                       ),
-                    ),
-                    data: (jobs) => jobs.isEmpty
-                        ? SizedBox(
-                            height: 220,
-                            child: _EmptyBox(message: l.noJobsTitle),
-                          )
-                        // Keyed by the draw, so a new visit's order fades in
-                        // rather than snapping.
-                        : AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 320),
-                            child: JobCardCarousel(
-                              key: ValueKey(jobs.map((j) => j.id).join()),
-                              jobs: jobs,
+                      data: (jobs) => jobs.isEmpty
+                          ? SizedBox(
+                              height: 220,
+                              child: _EmptyBox(message: l.noJobsTitle),
+                            )
+                          // Keyed by the draw, so a new visit's order fades in
+                          // rather than snapping.
+                          : AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 320),
+                              child: JobCardCarousel(
+                                key: ValueKey(jobs.map((j) => j.id).join()),
+                                jobs: jobs,
+                              ),
                             ),
-                          ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  const _TelegramBanner(),
-                  const SizedBox(height: AppSpacing.xl),
-                  SectionHeader(
-                    title: l.recentJobs,
-                    actionLabel: l.seeAll,
-                    onAction: () => context.push(Routes.recentJobs),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  recent.when(
-                    loading: () => const JobListSkeleton(
-                      count: 3,
-                      padding: EdgeInsets.zero,
                     ),
-                    error: (_, _) => _ErrorBox(
-                      message: l.errUnknown,
-                      onRetry: () => ref.invalidate(recentJobsProvider),
+                    const SizedBox(height: AppSpacing.xl),
+                    const _TelegramBanner(),
+                    const SizedBox(height: AppSpacing.xl),
+                    SectionHeader(
+                      title: l.recentJobs,
+                      actionLabel: l.seeAll,
+                      onAction: () => context.push(Routes.recentJobs),
                     ),
-                    data: (jobs) => jobs.isEmpty
-                        ? _EmptyBox(message: l.noJobsTitle)
-                        : _RecentSection(jobs: jobs),
-                  ),
+                    const SizedBox(height: AppSpacing.md),
+                    recent.when(
+                      loading: () => const JobListSkeleton(
+                        count: 3,
+                        padding: EdgeInsets.zero,
+                      ),
+                      error: (_, _) => _ErrorBox(
+                        message: l.errUnknown,
+                        onRetry: () => ref.invalidate(recentJobsProvider),
+                      ),
+                      data: (jobs) => jobs.isEmpty
+                          ? _EmptyBox(message: l.noJobsTitle)
+                          : _RecentSection(jobs: jobs),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -837,6 +847,46 @@ class _CategoryChip extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What a seeker sees while there is not one open vacancy yet: say so, and
+/// point at the one thing worth doing now — a filled-in profile, which is
+/// what employers search and what the first matches are made from.
+class _LaunchCard extends StatelessWidget {
+  const _LaunchCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.auto_awesome_rounded, color: colors.accent, size: 28),
+          const SizedBox(height: AppSpacing.md),
+          Text(l.launchEmptyTitle, style: context.text.titleLarge),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l.launchEmptyBody,
+            style: context.text.bodyMedium?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          JzPrimaryButton(
+            label: l.launchEmptyCta,
+            onPressed: () => context.push(Routes.yourProfile),
+          ),
+        ],
       ),
     );
   }

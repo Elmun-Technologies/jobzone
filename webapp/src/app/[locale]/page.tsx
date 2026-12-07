@@ -89,7 +89,10 @@ export default async function HomePage({
   const hasCategories = categories.some((c) => c.count > 0);
   const categoriesIndex = hasCategories ? next() : "";
   const recentIndex = recent.length > 0 ? next() : "";
-  const mapIndex = next();
+  // No pins (launch week, nothing with an address yet): an empty map reading
+  // "0 vacancies" is the worst first impression — leave the section out, the
+  // way the category and recent sections drop out when they have nothing.
+  const mapIndex = pinned.length > 0 ? next() : "";
   const whereIndex = next();
   const appsIndex = hasAnyAppLink(appLinks()) ? next() : "";
   const whyIndex = next();
@@ -147,39 +150,43 @@ export default async function HomePage({
       ) : null}
 
       {/* The map — every vacancy with an address, around you. */}
-      <Panel id="map">
-        <SectionHeading
-          index={mapIndex}
-          eyebrow={t("mapTitle")}
-          title={t("mapLead")}
-          action={
-            <Link
-              href="/explore"
-              className={cn(buttonVariants({ variant: "outline", size: "md" }))}
-            >
-              {t("exploreCta")}
-            </Link>
-          }
-        />
-        <div className="mt-8">
-          <LandingMap
-            jobs={pinned}
-            ratings={ratings}
-            labels={{
-              chipNearMe: tm("nearMe"),
-              chipSalary: tm("salaryFrom"),
-              chipSchedule: tm("schedule22"),
-              results: tm("results", { count: pinned.length }),
-              nearMeCta: tm("nearMe"),
-              youAreHere: tm("youAreHere"),
-              pinHint: t("mapLead"),
-              negotiable: tj("negotiable"),
-              zoomIn: t("map.zoomIn"),
-              zoomOut: t("map.zoomOut"),
-            }}
+      {mapIndex ? (
+        <Panel id="map">
+          <SectionHeading
+            index={mapIndex}
+            eyebrow={t("mapTitle")}
+            title={t("mapLead")}
+            action={
+              <Link
+                href="/explore"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "md" }),
+                )}
+              >
+                {t("exploreCta")}
+              </Link>
+            }
           />
-        </div>
-      </Panel>
+          <div className="mt-8">
+            <LandingMap
+              jobs={pinned}
+              ratings={ratings}
+              labels={{
+                chipNearMe: tm("nearMe"),
+                chipSalary: tm("salaryFrom"),
+                chipSchedule: tm("schedule22"),
+                results: tm("results", { count: pinned.length }),
+                nearMeCta: tm("nearMe"),
+                youAreHere: tm("youAreHere"),
+                pinHint: t("mapLead"),
+                negotiable: tj("negotiable"),
+                zoomIn: t("map.zoomIn"),
+                zoomOut: t("map.zoomOut"),
+              }}
+            />
+          </div>
+        </Panel>
+      ) : null}
 
       <WhereSection index={whereIndex} />
 

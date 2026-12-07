@@ -992,7 +992,11 @@
     "verifiedOnly": "Tekshirilgan kompaniyalar",
     "salaryShownOnly": "Maoshi ko'rsatilgan",
     "category": "Soha",
-    "resultsZeroHint": "Filtrlarni kamaytirib yoki boshqa so'z bilan qidirib ko'ring."
+    "resultsZeroHint": "Filtrlarni kamaytirib yoki boshqa so'z bilan qidirib ko'ring.",
+    "marketEmptyTitle": "Vakansiyalar tez orada",
+    "marketEmptyBody": "Yollla endi ishga tushdi — birinchi e'lonlar shu yerda paydo bo'ladi. Hozirdan rezyume tuzib qo'ying: ish beruvchilar sizni o'zlari topadi.",
+    "marketEmptyResume": "Rezyume yaratish",
+    "marketEmptyPost": "Vakansiya joylash — bepul"
   },
   "company": {
     "about": "Kompaniya haqida",
@@ -1004,7 +1008,10 @@
     "directoryTitle": "Kompaniyalar",
     "searchPlaceholder": "Kompaniya nomi",
     "openJobsCount": "{count} ochiq ish o'rni",
-    "none": "Kompaniya topilmadi"
+    "none": "Kompaniya topilmadi",
+    "emptyTitle": "Kompaniyalar ro'yxati to'lib bormoqda",
+    "emptyBody": "Kompaniya birinchi vakansiyasini joylagan zahoti shu yerda chiqadi. Ish beruvchimisiz? Birinchilardan bo'ling.",
+    "emptyCta": "Vakansiya joylash — bepul"
   },
   "footer": {
     "tagline": "Ishonchli ish bozori.",
