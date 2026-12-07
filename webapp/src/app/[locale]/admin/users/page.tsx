@@ -66,7 +66,7 @@ export default async function AdminUsersPage({
     },
     {
       key: "created",
-      header: "Ro'yxatdan",
+      header: "Roʻyxatdan",
       className: "whitespace-nowrap",
       render: (u) => formatDate(u.createdAt),
     },

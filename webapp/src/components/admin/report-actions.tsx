@@ -14,9 +14,9 @@ export function ReportActions({ reportId }: { reportId: number }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const s = {
-    review: "Ko'rildi",
+    review: "Koʻrildi",
     dismiss: "Rad etish",
-    actionTaken: "Chora ko'rildi",
+    actionTaken: "Chora koʻrildi",
   };
 
   function handle(status: "reviewed" | "dismissed" | "action_taken") {
