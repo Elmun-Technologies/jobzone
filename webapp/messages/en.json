@@ -914,6 +914,9 @@
       "senior": "Senior",
       "lead": "Lead"
     },
+    "heroOpen": "Open vacancy",
+    "closerTitle": "Is this the job for you?",
+    "applicantsStat": "applied",
     "aboutRole": "About the role",
     "aboutCompany": "About the company",
     "viewCompany": "View company page",

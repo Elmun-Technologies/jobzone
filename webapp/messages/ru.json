@@ -914,6 +914,9 @@
       "senior": "Старший",
       "lead": "Ведущий"
     },
+    "heroOpen": "Открытая вакансия",
+    "closerTitle": "Подходит эта работа?",
+    "applicantsStat": "откликнулись",
     "aboutRole": "О вакансии",
     "aboutCompany": "О компании",
     "viewCompany": "Страница компании",
