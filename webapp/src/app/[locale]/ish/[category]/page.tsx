@@ -20,6 +20,7 @@ import {
   breadcrumbJsonLd,
   collectionPageJsonLd,
   jobsItemListJsonLd,
+  landingRobots,
   localeAlternates,
   siteUrl,
 } from "@/lib/seo";
@@ -72,9 +73,11 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "landingPage" });
   const title = t("metaTitleCategory", { category: cat.name });
   const description = t("metaDescriptionCategory", { category: cat.name });
+  const count = await getPublicJobCount({ category: cat.name });
   return {
     title,
     description,
+    robots: landingRobots(count),
     alternates: localeAlternates(locale, `ish/${category}`),
     openGraph: { title, description, type: "website" },
   };

@@ -11,6 +11,34 @@ import { withoutApostrophes } from "@/lib/search-term";
  * a domain change is a single-file swap. Vercel Production/Preview MUST set
  * NEXT_PUBLIC_SITE_URL for the correct origin; the default is the brand
  * apex used at launch and is what the sitemap serves when the env is unset. */
+/**
+ * `robots` for a listing landing page: an empty one (no open vacancy yet) is
+ * kept out of the index — search engines read a page of nothing as thin
+ * content — but its links are still followed. It opens normally for people
+ * and becomes indexable as soon as a vacancy appears.
+ */
+export function landingRobots(count: number): Metadata["robots"] {
+  return count > 0 ? undefined : { index: false, follow: true };
+}
+
+/**
+ * Whether a company profile is worth indexing: it has an open vacancy or
+ * says something about itself. A bare name with nothing open is thin
+ * content; the sitemap leaves it out and the page renders noindex, follow
+ * until either changes.
+ */
+export function companyIndexable(hasAbout: boolean, openJobs: number): boolean {
+  return hasAbout || openJobs > 0;
+}
+
+/** A company's `about` as a meta description: one line, at most 155
+ * characters, or null when it says nothing. */
+export function companyMetaDescription(about: string | null): string | null {
+  const text = (about ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length > 155 ? `${text.slice(0, 154).trimEnd()}…` : text;
+}
+
 export function siteUrl(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??

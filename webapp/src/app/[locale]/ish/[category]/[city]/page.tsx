@@ -24,6 +24,7 @@ import {
   breadcrumbJsonLd,
   collectionPageJsonLd,
   jobsItemListJsonLd,
+  landingRobots,
   localeAlternates,
   siteUrl,
 } from "@/lib/seo";
@@ -99,6 +100,11 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: landingRobots(
+      place.region
+        ? await getRegionCategoryCount(cityName, cat.name)
+        : await getPublicJobCount({ category: cat.name, city: cityName }),
+    ),
     alternates: localeAlternates(locale, `ish/${category}/${city}`),
     openGraph: { title, description, type: "website" },
   };
