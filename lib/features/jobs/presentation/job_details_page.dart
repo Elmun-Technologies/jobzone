@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/router/routes.dart';
-import '../../../core/config/env.dart';
 import '../../../core/utils/figures.dart';
+import '../../../core/utils/web_links.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/report_content_dialog.dart';
@@ -212,7 +212,10 @@ class _Header extends ConsumerWidget {
                 // Uzbek app UX (Telegram / OLX / hh.uz all do this) and works
                 // identically on iOS + Android + web.
                 onTap: () async {
-                  final url = '${Env.webBaseUrl}/uz/jobs/${job.id}';
+                  final url = jobWebUrl(
+                    job.id,
+                    Localizations.localeOf(context).languageCode,
+                  );
                   await Clipboard.setData(ClipboardData(text: url));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context)

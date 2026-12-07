@@ -53,12 +53,14 @@ class Env {
     defaultValue: 'dev',
   );
 
-  /// Public web origin the mobile pay flow sends the gateway back to (the Payme/
-  /// Click `return_url` lands on the web `/employer/jobs/:id/paid` page). Only
-  /// the landing page differs by build; the app polls the order itself.
+  /// Public web origin: copied job links, the terms page, and the page the
+  /// Payme/Click `return_url` lands on (`/employer/jobs/:id/paid`; the app
+  /// polls the order itself). Defaults to the site's canonical host — the one
+  /// its sitemap and `<link rel=canonical>` use — so a shared link needs no
+  /// redirect and is the same URL search engines index.
   static const String webBaseUrl = String.fromEnvironment(
     'WEB_BASE_URL',
-    defaultValue: 'https://yollla.uz',
+    defaultValue: 'https://www.yollla.uz',
   );
 
   /// Direct pay-per-listing (Payme/Click) merchant ids. PUBLIC — they only
