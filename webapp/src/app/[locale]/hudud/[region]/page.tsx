@@ -7,7 +7,11 @@ import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { categoryEmoji } from "@/lib/categories-meta";
-import { getRegionJobs, getRegionSnapshot } from "@/lib/data/regions";
+import {
+  getRegionJobs,
+  getRegionSnapshot,
+  regionBySlug,
+} from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
 import { groupNumber } from "@/lib/format";
 import { latestPostedAt } from "@/lib/geo-stats";
@@ -38,7 +42,7 @@ const LANDING_LIMIT = 24;
 
 /** Region name from a URL slug ("toshkent-shahri" → "Toshkent shahri"). */
 function resolveRegion(slug: string): string | null {
-  return UZ_REGION_NAMES.find((r) => slugify(r) === slug) ?? null;
+  return regionBySlug(slug);
 }
 
 /**

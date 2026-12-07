@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { slugify } from "@/lib/slug";
 import { createPublicClient } from "@/lib/supabase/server";
 import { regionMatchValues, UZ_REGION_NAMES } from "@/lib/uz-districts";
 
@@ -133,6 +134,78 @@ export async function getRegionJobs(
   } catch (e) {
     console.error("getRegionJobs failed", e);
     return [];
+  }
+}
+
+/** The canonical viloyat name a `/hudud/…` or `/ish/…/…` URL segment names. */
+export function regionBySlug(slug: string): string | null {
+  return UZ_REGION_NAMES.find((r) => slugify(r) === slug) ?? null;
+}
+
+// One trade inside one region: the page each trade card on a region page
+// links to (/ish/[category]/[region]). Same place filter as the region page,
+// so the card's count and the list it opens agree.
+const _getRegionCategoryJobs = unstable_cache(
+  async (region: string, category: string, limit: number): Promise<Job[]> => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("job_feed")
+      .select("*")
+      .eq("status", "open")
+      .eq("category_name", category)
+      .or(regionFilter(region))
+      .order("boost_active", { ascending: false })
+      .order("posted_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map(toJob);
+  },
+  ["region-category-jobs"],
+  { tags: ["jobs"], revalidate: REVALIDATE },
+);
+
+const _getRegionCategoryCount = unstable_cache(
+  async (region: string, category: string): Promise<number> => {
+    const supabase = createPublicClient();
+    const { count, error } = await supabase
+      .from("job_feed")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open")
+      .eq("category_name", category)
+      .or(regionFilter(region));
+    if (error) throw error;
+    return count ?? 0;
+  },
+  ["region-category-count"],
+  { tags: ["jobs"], revalidate: REVALIDATE },
+);
+
+/** The newest open vacancies of one trade anywhere in a region. */
+export async function getRegionCategoryJobs(
+  region: string,
+  category: string,
+  limit = 24,
+): Promise<Job[]> {
+  if (!hasSupabase()) return [];
+  try {
+    return await _getRegionCategoryJobs(region, category, limit);
+  } catch (e) {
+    console.error("getRegionCategoryJobs failed", e);
+    return [];
+  }
+}
+
+/** How many open vacancies one trade has anywhere in a region. */
+export async function getRegionCategoryCount(
+  region: string,
+  category: string,
+): Promise<number> {
+  if (!hasSupabase()) return 0;
+  try {
+    return await _getRegionCategoryCount(region, category);
+  } catch (e) {
+    console.error("getRegionCategoryCount failed", e);
+    return 0;
   }
 }
 
