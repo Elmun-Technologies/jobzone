@@ -109,6 +109,9 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
                 children: [
                   JzCircleButton(
                     icon: Icons.arrow_back_rounded,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(

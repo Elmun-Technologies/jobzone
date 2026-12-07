@@ -142,7 +142,7 @@ class HomePointChip extends ConsumerWidget {
         customBorder: const StadiumBorder(),
         onTap: () => showHomePointSheet(context),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Row(

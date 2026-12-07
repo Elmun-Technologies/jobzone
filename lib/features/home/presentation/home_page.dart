@@ -237,33 +237,36 @@ class _HomeHeader extends ConsumerWidget {
                         onTap: () =>
                             context.push('${Routes.permLocationManual}?pick=1'),
                         borderRadius: BorderRadius.circular(AppRadius.sm),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.locationLabel,
-                              style: context.text.labelSmall?.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    location,
-                                    style: context.text.titleSmall,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.keyboard_arrow_down_rounded,
+                        child: JzTapTarget(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.locationLabel,
+                                style: context.text.labelSmall?.copyWith(
                                   color: colors.textSecondary,
-                                  size: 18,
                                 ),
-                              ],
-                            ),
-                          ],
+                              ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      location,
+                                      style: context.text.titleSmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    color: colors.textSecondary,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

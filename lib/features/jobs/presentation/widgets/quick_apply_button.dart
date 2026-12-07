@@ -188,6 +188,9 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
         label: l.quickApplied,
         child: Container(
           height: 40,
+          // Same outer height as the tappable pill it replaces, so the card
+          // does not shift when the state flips.
+          margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: ShapeDecoration(
             color: colors.surfaceVariant,
@@ -213,47 +216,58 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
     }
 
     final pending = state == _ApplyState.pending;
+    // The pill is drawn 40 high; the transparent band above and below it
+    // takes the tap too, so the target is the platforms' 48dp minimum.
     return Semantics(
       button: true,
       label: l.quickApply,
-      child: Material(
-        color: colors.textPrimary,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: pending ? null : _onTap,
-          child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: pending
-                    ? [
-                        SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.surface,
-                          ),
-                        ),
-                      ]
-                    : [
-                        Icon(
-                          Icons.bolt_rounded,
-                          size: 18,
-                          color: colors.surface,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          l.applyShort,
-                          style: context.text.labelLarge?.copyWith(
-                            color: colors.surface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+      onTap: pending ? null : _onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: pending ? null : _onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Material(
+            color: colors.textPrimary,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: pending ? null : _onTap,
+              child: SizedBox(
+                height: 40,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: pending
+                        ? [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colors.surface,
+                              ),
+                            ),
+                          ]
+                        : [
+                            Icon(
+                              Icons.bolt_rounded,
+                              size: 18,
+                              color: colors.surface,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l.applyShort,
+                              style: context.text.labelLarge?.copyWith(
+                                color: colors.surface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                  ),
+                ),
               ),
             ),
           ),

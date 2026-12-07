@@ -35,6 +35,7 @@ class MyApplicationsPage extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.sm),
                   JzCircleButton(
                     icon: Icons.search_rounded,
+                    semanticLabel: l.search,
                     onTap: () => context.push(Routes.search),
                   ),
                 ],

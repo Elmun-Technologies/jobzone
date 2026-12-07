@@ -109,7 +109,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   0,
                 ),
                 child: SizedBox(
-                  height: 44,
+                  height: 48,
                   child: Row(
                     children: [
                       StepCounter(index: _index, count: slides.length),

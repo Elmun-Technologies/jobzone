@@ -146,43 +146,50 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
               ),
               const SizedBox(height: AppSpacing.xl),
               Center(
-                child: GestureDetector(
-                  onTap: _pickAvatar,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      CircleAvatar(
-                        radius: 52,
-                        backgroundColor: colors.chipBackground,
-                        backgroundImage: _avatar == null
-                            ? null
-                            : MemoryImage(_avatar!),
-                        child: _avatar != null
-                            ? null
-                            : Icon(
-                                Icons.person_rounded,
-                                size: 52,
-                                color: colors.primary,
+                child: Semantics(
+                  button: true,
+                  label: l.chooseProfilePhoto,
+                  child: GestureDetector(
+                    onTap: _pickAvatar,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        CircleAvatar(
+                          radius: 52,
+                          backgroundColor: colors.chipBackground,
+                          backgroundImage: _avatar == null
+                              ? null
+                              : MemoryImage(_avatar!),
+                          child: _avatar != null
+                              ? null
+                              : Icon(
+                                  Icons.person_rounded,
+                                  size: 52,
+                                  color: colors.primary,
+                                ),
+                        ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.surface,
+                                width: 2,
                               ),
-                      ),
-                      Positioned(
-                        right: -2,
-                        bottom: -2,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.surface, width: 2),
-                          ),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            size: 16,
-                            color: colors.onPrimary,
+                            ),
+                            child: Icon(
+                              Icons.edit_outlined,
+                              size: 16,
+                              color: colors.onPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

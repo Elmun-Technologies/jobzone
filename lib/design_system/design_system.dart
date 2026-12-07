@@ -14,6 +14,7 @@ export 'widgets/feedback/jz_error_state.dart';
 export 'widgets/feedback/jz_loader.dart';
 export 'widgets/feedback/jz_skeleton.dart';
 export 'widgets/buttons/jz_circle_button.dart';
+export 'widgets/buttons/jz_tap_target.dart';
 export 'widgets/inputs/jz_password_field.dart';
 export 'widgets/inputs/jz_radio.dart';
 export 'widgets/inputs/jz_text_field.dart';
