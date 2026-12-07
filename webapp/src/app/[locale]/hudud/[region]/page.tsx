@@ -19,6 +19,7 @@ import {
   breadcrumbJsonLd,
   collectionPageJsonLd,
   jobsItemListJsonLd,
+  landingRobots,
   localeAlternates,
   siteUrl,
 } from "@/lib/seo";
@@ -77,6 +78,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: landingRobots((await getRegionSnapshot(name)).total),
     alternates: localeAlternates(locale, `hudud/${region}`),
     openGraph: { title, description, type: "website" },
   };

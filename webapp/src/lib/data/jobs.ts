@@ -446,6 +446,8 @@ export interface SitemapJob {
   postedAt: string | null;
   categoryName: string | null;
   city: string | null;
+  region: string | null;
+  district: string | null;
 }
 
 /** All open job (id, postedAt, category, city) tuples — for sitemap
@@ -459,7 +461,7 @@ export async function getAllJobsForSitemap(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("job_feed")
-      .select("id, posted_at, category_name, city")
+      .select("id, posted_at, category_name, city, region, district")
       .eq("status", "open")
       .order("posted_at", { ascending: false })
       .limit(limit);
@@ -470,6 +472,8 @@ export async function getAllJobsForSitemap(
         posted_at: unknown;
         category_name: unknown;
         city: unknown;
+        region: unknown;
+        district: unknown;
       };
       return {
         id: String(row.id),
@@ -477,6 +481,8 @@ export async function getAllJobsForSitemap(
         categoryName:
           row.category_name == null ? null : String(row.category_name),
         city: row.city == null ? null : String(row.city),
+        region: row.region == null ? null : String(row.region),
+        district: row.district == null ? null : String(row.district),
       };
     });
   } catch (e) {
