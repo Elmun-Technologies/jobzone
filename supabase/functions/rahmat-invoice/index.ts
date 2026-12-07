@@ -36,7 +36,14 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 import { corsHeaders, json } from "../_shared/cors.ts";
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient(url: string, serviceKey: string) {
+  return createClient(url, serviceKey);
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() on it a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,7 +127,7 @@ Deno.serve(async (req) => {
 
   // All ownership + price checks run on the service-role client so we never
   // rely on RLS to keep an employer from paying another employer's order.
-  const supa = createClient(env.supabaseUrl, env.supabaseServiceKey);
+  const supa = serviceClient(env.supabaseUrl, env.supabaseServiceKey);
   const order = await resolveOrder(supa, rawOrderId, user.id);
   if ("error" in order) return json({ ok: false, error: order.error }, 400);
 

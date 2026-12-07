@@ -37,10 +37,16 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check the functions whose checks live in shared modules
+      # The functions that guard a secret or move money. Supabase deploys
+      # without type-checking, so this is the only place a type error in
+      # them shows up.
+      - name: Type-check the webhook and payment functions
         run: >-
           deno check
+          supabase/functions/_shared/auth.ts
           supabase/functions/send-sms-hook/index.ts
           supabase/functions/click-merchant/index.ts
-          supabase/functions/_shared/auth.ts
+          supabase/functions/payme-merchant/index.ts
+          supabase/functions/rahmat-merchant/index.ts
+          supabase/functions/rahmat-invoice/index.ts
       - run: deno test supabase/functions/

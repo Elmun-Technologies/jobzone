@@ -60,10 +60,7 @@ Deno.serve(async (req) => {
   }
   const { method, params = {}, id = null } = body;
 
-  const supa = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supa = serviceClient();
 
   try {
     switch (method) {
@@ -275,7 +272,17 @@ async function getStatement(supa: Supa, params: P, id: unknown) {
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() on it a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 type P = Record<string, unknown>;
 
 /** Resolve + validate the order named by `account.order_id`. `gateway_order`

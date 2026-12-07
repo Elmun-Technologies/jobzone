@@ -81,10 +81,7 @@ Deno.serve(async (req) => {
     return json({ ...echo, error: ERR.SIGN, error_note: "Sign check failed" });
   }
 
-  const supa = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supa = serviceClient();
 
   try {
     if (action === "0") return await prepare(supa, { clickTransId, merchantTransId, amount, echo });
@@ -188,7 +185,17 @@ async function complete(
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-type Supa = ReturnType<typeof createClient>;
+function serviceClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+}
+
+// The client as serviceClient() builds it. `ReturnType<typeof createClient>`
+// resolves createClient's generics to their bare defaults (a `never` schema),
+// which made every .from()/.rpc() below a type error under `deno check`.
+type Supa = ReturnType<typeof serviceClient>;
 type Echo = { click_trans_id: string; merchant_trans_id: string };
 
 const UUID_RE =
