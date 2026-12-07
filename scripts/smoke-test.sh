@@ -71,6 +71,22 @@ else
     "run: supabase db push"
 fi
 
+# The newest migration a client depends on: the shared skills catalog is
+# written only through ensure_skills() (0104), which signed-in users alone may
+# call. Missing → 404; present and locked → 401/403; callable with the bare
+# anon key → the grant is wrong.
+code=$(status -X POST -H 'Content-Type: application/json' \
+  -d '{"p_names":[]}' "$URL/rest/v1/rpc/ensure_skills")
+case "$code" in
+  401 | 403) ok "0104 skills RPC is in place and refuses anonymous calls" ;;
+  404) bad "ensure_skills() is missing (0104 not applied)" \
+    "run: supabase db push" ;;
+  200 | 204) bad "ensure_skills() answers the anon key" \
+    "re-run 0104: it must be granted to authenticated only" ;;
+  *) bad "ensure_skills() returned HTTP $code" \
+    "check the database logs; expected 401 for the anon key" ;;
+esac
+
 code=$(status "$URL/rest/v1/job_categories?select=id&limit=1")
 if [[ "$code" == 200 ]] && grep -q '"id"' "$BODY"; then
   ok "job categories are seeded"
