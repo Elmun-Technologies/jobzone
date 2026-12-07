@@ -236,7 +236,13 @@ export default async function JobDetailsPage({
 
   return (
     <>
-      <JsonLd data={jobPostingJsonLd(job)} />
+      <JsonLd
+        data={jobPostingJsonLd(job, {
+          responsibilities: t("responsibilities"),
+          requirements: t("requirements"),
+          benefits: t("benefits"),
+        })}
+      />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: tb("breadcrumbHome"), url: localePath },

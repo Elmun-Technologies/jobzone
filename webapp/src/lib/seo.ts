@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { routing } from "@/i18n/routing";
 import type { Company, Job } from "@/lib/data/types";
+import { richTextToHtml } from "@/lib/rich-text-html";
+import { withoutApostrophes } from "@/lib/search-term";
 
 /** Canonical site origin, e.g. https://www.yollla.uz (no trailing slash).
  * Every absolute URL the crawler sees — metadataBase, canonical, og:url,
@@ -33,27 +35,105 @@ const SALARY_UNIT: Record<string, string> = {
   year: "YEAR",
 };
 
-function descriptionHtml(job: Job): string {
-  const parts = [
-    job.description,
-    job.responsibilities &&
-      `<h3>Responsibilities</h3><p>${job.responsibilities}</p>`,
-    job.requirements && `<h3>Requirements</h3><p>${job.requirements}</p>`,
-    job.benefits && `<h3>Benefits</h3><p>${job.benefits}</p>`,
-  ].filter(Boolean);
-  return parts.length ? parts.join("\n") : job.title;
+/** Section headings for the JobPosting description, in the page's language. */
+export interface JobSectionLabels {
+  responsibilities: string;
+  requirements: string;
+  benefits: string;
+}
+
+const ENGLISH_LABELS: JobSectionLabels = {
+  responsibilities: "Responsibilities",
+  requirements: "Requirements",
+  benefits: "Benefits",
+};
+
+function descriptionHtml(job: Job, labels: JobSectionLabels): string {
+  const section = (title: string, body: string | null | undefined) =>
+    body ? `<h3>${escapeHeading(title)}</h3>${richTextToHtml(body)}` : "";
+  const html = [
+    job.description ? richTextToHtml(job.description) : "",
+    section(labels.responsibilities, job.responsibilities),
+    section(labels.requirements, job.requirements),
+    section(labels.benefits, job.benefits),
+  ].join("");
+  return html || `<p>${escapeHeading(job.title)}</p>`;
+}
+
+function escapeHeading(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// `jobs.country` is free text (usually empty, meaning Uzbekistan). Google
+// asks for an ISO 3166-1 alpha-2 code; the names people actually type for
+// the countries Uzbek workers go to map to theirs, anything else is passed on
+// as written (a country name is still accepted).
+const COUNTRY_CODES: Record<string, string> = {
+  ozbekiston: "UZ",
+  uzbekistan: "UZ",
+  узбекистан: "UZ",
+  rossiya: "RU",
+  russia: "RU",
+  россия: "RU",
+  qozogiston: "KZ",
+  kazakhstan: "KZ",
+  казахстан: "KZ",
+  koreya: "KR",
+  "janubiy koreya": "KR",
+  "south korea": "KR",
+  korea: "KR",
+  корея: "KR",
+  "южная корея": "KR",
+  turkiya: "TR",
+  turkey: "TR",
+  turkiye: "TR",
+  турция: "TR",
+  baa: "AE",
+  uae: "AE",
+  "united arab emirates": "AE",
+  оаэ: "AE",
+  polsha: "PL",
+  poland: "PL",
+  польша: "PL",
+  germaniya: "DE",
+  germany: "DE",
+  германия: "DE",
+  "buyuk britaniya": "GB",
+  "united kingdom": "GB",
+  uk: "GB",
+  великобритания: "GB",
+  yaponiya: "JP",
+  japan: "JP",
+  япония: "JP",
+  aqsh: "US",
+  usa: "US",
+  "united states": "US",
+  сша: "US",
+};
+
+export function countryCode(raw: string | null | undefined): string {
+  const name = (raw ?? "").trim();
+  if (!name) return "UZ";
+  if (/^[A-Za-z]{2}$/.test(name)) return name.toUpperCase();
+  return COUNTRY_CODES[withoutApostrophes(name)] ?? name;
 }
 
 /**
  * schema.org JobPosting structured data — makes a job eligible for the Google
  * Jobs widget. Embed via a <script type="application/ld+json"> on the job page.
  */
-export function jobPostingJsonLd(job: Job): Record<string, unknown> {
+export function jobPostingJsonLd(
+  job: Job,
+  labels: JobSectionLabels = ENGLISH_LABELS,
+): Record<string, unknown> {
   const data: Record<string, unknown> = {
     "@context": "https://schema.org/",
     "@type": "JobPosting",
     title: job.title,
-    description: descriptionHtml(job),
+    description: descriptionHtml(job, labels),
     datePosted: job.postedAt ?? undefined,
     validThrough: job.expiresAt ?? undefined,
     employmentType: (job.jobType && EMPLOYMENT_TYPE[job.jobType]) ?? undefined,
@@ -67,7 +147,7 @@ export function jobPostingJsonLd(job: Job): Record<string, unknown> {
       address: {
         "@type": "PostalAddress",
         addressLocality: job.city ?? undefined,
-        addressCountry: job.country ?? "UZ",
+        addressCountry: countryCode(job.country),
       },
     },
   };
@@ -80,7 +160,7 @@ export function jobPostingJsonLd(job: Job): Record<string, unknown> {
     // country (defaults to UZ, matching jobLocation.addressCountry above).
     data.applicantLocationRequirements = {
       "@type": "Country",
-      name: job.country ?? "UZ",
+      name: countryCode(job.country),
     };
   }
 
