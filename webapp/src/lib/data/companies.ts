@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { apostrophesAsWildcard } from "@/lib/search-term";
 import { createPublicClient } from "@/lib/supabase/server";
 
 import { getOpenJobs } from "./jobs";
@@ -108,7 +109,11 @@ export async function getCompanies(opts?: {
       .order("is_verified", { ascending: false })
       .order("name", { ascending: true })
       .limit(limit);
-    if (needle) req = req.ilike("name", `%${escapeIlike(needle)}%`);
+    if (needle)
+      req = req.ilike(
+        "name",
+        `%${apostrophesAsWildcard(escapeIlike(needle))}%`,
+      );
 
     const { data, error } = await req;
     if (error) throw error;

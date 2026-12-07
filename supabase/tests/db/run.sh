@@ -31,7 +31,9 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
     if [[ "$(id -u)" == 0 ]]; then runuser -u postgres -- "$@"; else "$@"; fi
   }
   [[ "$(id -u)" == 0 ]] && chown postgres "$DATA"
-  as_pg "$PGBIN/initdb" -D "$DATA" -U postgres -A trust >/dev/null
+  # UTF8 like Supabase and the CI image: with the shell's empty locale initdb
+  # would pick SQL_ASCII, where ILIKE's `_` matches one BYTE, not one letter.
+  as_pg "$PGBIN/initdb" -D "$DATA" -U postgres -A trust -E UTF8 --locale=C >/dev/null
   as_pg "$PGBIN/pg_ctl" -D "$DATA" -o "-p $PORT -k /tmp -c listen_addresses='' -c wal_level=logical" \
     -l "$DATA/log" -w start >/dev/null
   if [[ -z "${KEEP:-}" ]]; then

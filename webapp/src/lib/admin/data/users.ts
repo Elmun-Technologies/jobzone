@@ -1,11 +1,16 @@
 import "server-only";
 
+import { ilikeSearchTerm } from "@/lib/search-term";
+
 import type { AdminList, AdminUserRow } from "../types";
 import { adminReadClient, pageRange, toPage } from "./shared";
 
-/** ilike-safe: strip PostgREST or() separators from the raw query. */
+/**
+ * ilike-safe: strip PostgREST or() separators and wildcards from the raw
+ * query, and let every apostrophe variant match the others.
+ */
 export function sanitizeQuery(q: string): string {
-  return q.replace(/[,()%]/g, " ").trim();
+  return ilikeSearchTerm(q);
 }
 
 export async function getAdminUsers(

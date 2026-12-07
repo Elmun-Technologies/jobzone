@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
+import '../../../core/utils/search_term.dart';
 import '../../commute/application/home_point_controller.dart';
 import '../../jobs/application/dismissed_controller.dart';
 import '../../jobs/data/mock_jobs.dart';
@@ -117,8 +118,9 @@ class SearchRepository {
     final text = f.query.trim();
     if (text.isNotEmpty) {
       // Strip PostgREST filter delimiters so the term can't break out of the
-      // or() grammar; a plain substring match across the key text columns.
-      final safe = text.replaceAll(RegExp(r'[,%()]'), ' ').trim();
+      // or() grammar, and let every apostrophe variant match the others; a
+      // plain substring match across the key text columns.
+      final safe = ilikeSearchTerm(text);
       if (safe.isNotEmpty) {
         q = q.or(
           'title.ilike.%$safe%,company_name.ilike.%$safe%,'
@@ -131,7 +133,7 @@ class SearchRepository {
     // applied it — so the facet did nothing against Supabase.
     if (f.titles.isNotEmpty) {
       final clauses = f.titles
-          .map((t) => t.replaceAll(RegExp(r'[,%()]'), ' ').trim())
+          .map(ilikeSearchTerm)
           .where((t) => t.isNotEmpty)
           .map((t) => 'title.ilike.%$t%')
           .toList();
