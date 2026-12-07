@@ -293,7 +293,19 @@ type P = Record<string, unknown>;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function resolveOrder(supa: Supa, params: P) {
+// Spelled out: inferred, the union of literals gives the success branch an
+// `error?: undefined`, so `"error" in order` would not narrow `order.error`
+// to a number for rpcError().
+type OrderCheck =
+  | { error: number; message: ReturnType<typeof MSG> }
+  | {
+    orderId: string;
+    orderKind: "topup" | "promotion";
+    expectedUzs: number;
+    expectedTiyin: number;
+  };
+
+async function resolveOrder(supa: Supa, params: P): Promise<OrderCheck> {
   const account = (params.account ?? {}) as Record<string, unknown>;
   const orderId = String(account.order_id ?? "").trim();
   if (!UUID_RE.test(orderId)) {
