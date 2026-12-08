@@ -831,7 +831,7 @@
     "heading": "About {category} jobs",
     "q1": "How do I find the best {category} openings?",
     "a1": "The list on this page is the current set of open {category} vacancies. Each card shows salary, schedule, and contract type — pick one and use \"Apply — 2 clicks\".",
-    "q2": "What's the average salary for a {category}?",
+    "q2": "What's the average salary in {category}?",
     "a2": "Pay varies by experience, city, and employer. See the exact numbers on each posting above — every card carries a real range.",
     "q3": "Can I get a {category} job without prior experience?",
     "a3": "Yes — many postings are open to \"no experience\" and entry-level candidates. Filter by \"Experience: none\" or \"Entry\" to see only those.",

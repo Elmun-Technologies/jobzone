@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
+import { categoryLabel } from "@/lib/category-label";
 import { categoryEmoji, categoryImage } from "@/lib/categories-meta";
 import type { CategoryWithCount } from "@/lib/data/categories";
 import { groupNumber } from "@/lib/format";
@@ -26,6 +27,7 @@ export async function CategoryCards({
   index: string;
   categories: CategoryWithCount[];
 }) {
+  const locale = await getLocale();
   const t = await getTranslations("home");
   const active = categories.filter((c) => c.count > 0);
   if (active.length === 0) return null;
@@ -97,7 +99,7 @@ export async function CategoryCards({
                   <span
                     className={`block text-[15px] leading-tight font-semibold [overflow-wrap:break-word] min-[400px]:text-lg sm:text-xl ${photo ? "text-white" : "text-foreground"}`}
                   >
-                    {c.name}
+                    {categoryLabel(locale, c)}
                   </span>
                   <span
                     className={`mt-1 block text-sm ${photo ? "text-white/80" : "text-muted-foreground"}`}
@@ -123,7 +125,7 @@ export async function CategoryCards({
                   href={`/ish/${c.slug}`}
                   className="border-border text-foreground hover:bg-muted inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors"
                 >
-                  {c.name}
+                  {categoryLabel(locale, c)}
                   <span className="text-muted-foreground">
                     {groupNumber(c.count)}
                   </span>

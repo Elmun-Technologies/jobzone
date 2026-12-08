@@ -7,6 +7,7 @@ import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { categoryEmoji } from "@/lib/categories-meta";
+import { categoryLabel } from "@/lib/category-label";
 import {
   getRegionJobs,
   getRegionSnapshot,
@@ -185,7 +186,7 @@ export default async function RegionLandingPage({
                       {categoryEmoji({ slug: c.slug, name: c.name })}
                     </span>
                     <span className="text-foreground leading-snug font-semibold">
-                      {c.name}
+                      {categoryLabel(locale, c)}
                     </span>
                     <span className="text-muted-foreground mt-auto text-sm">
                       {t("vacancyCount", { count: groupNumber(c.count) })}

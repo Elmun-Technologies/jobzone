@@ -1,7 +1,8 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { CookieSettingsButton } from "@/components/consent/cookie-settings-button";
 import { SoundToggle } from "@/components/ui/sound-toggle";
+import { categoryLabel } from "@/lib/category-label";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { regionNames } from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
@@ -27,6 +28,7 @@ const FOOTER_CATEGORIES = 12;
  * the home grid), so this costs no extra database work per page.
  */
 export async function SiteFooter() {
+  const locale = await getLocale();
   const t = await getTranslations("footer");
   const tn = await getTranslations("nav");
   const year = new Date().getFullYear();
@@ -74,7 +76,7 @@ export async function SiteFooter() {
                 {categories.map((c) => (
                   <li key={c.id}>
                     <Link href={`/ish/${c.slug}`} className={linkClass}>
-                      {c.name}
+                      {categoryLabel(locale, c)}
                     </Link>
                   </li>
                 ))}

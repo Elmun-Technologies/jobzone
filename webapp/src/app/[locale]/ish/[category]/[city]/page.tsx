@@ -18,6 +18,7 @@ import {
   regionBySlug,
 } from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
+import { categoryLabel } from "@/lib/category-label";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
 import { latestPostedAt, uzsSalaryRange } from "@/lib/geo-stats";
 import {
@@ -88,15 +89,16 @@ export async function generateMetadata({
   const cat = await getCategoryBySlug(category);
   const place = await resolvePlace(city);
   if (!cat || !place) return { title: "404" };
+  const label = categoryLabel(locale, cat);
   const cityName = place.name;
   const t = await getTranslations({ locale, namespace: "landingPage" });
   const title = t("metaTitleCategoryCity", {
     city: cityName,
-    category: cat.name,
+    category: label,
   });
   const description = t("metaDescriptionCategoryCity", {
     city: cityName,
-    category: cat.name,
+    category: label,
   });
   return {
     title,
@@ -131,6 +133,7 @@ export default async function CategoryCityLandingPage({
     }
     notFound();
   }
+  const label = categoryLabel(locale, cat);
 
   const t = await getTranslations("landingPage");
   const tfaq = await getTranslations("landingFaq");
@@ -139,10 +142,10 @@ export default async function CategoryCityLandingPage({
   // surrounding page copy (H1 / intro), which is what an LLM will
   // read alongside the FAQ answer.
   const faqItems = Array.from({ length: 7 }, (_, i) => ({
-    question: tfaq(`q${i + 1}`, { category: cat.name }),
-    answer: tfaq(`a${i + 1}`, { category: cat.name }),
+    question: tfaq(`q${i + 1}`, { category: label }),
+    answer: tfaq(`a${i + 1}`, { category: label }),
   }));
-  const faqHeading = tfaq("heading", { category: cat.name });
+  const faqHeading = tfaq("heading", { category: label });
 
   const [jobs, count, cities] = await Promise.all([
     place.region
@@ -168,7 +171,7 @@ export default async function CategoryCityLandingPage({
         data={breadcrumbJsonLd([
           { name: t("breadcrumbHome"), url: `${localePath}` },
           { name: t("breadcrumbJobs"), url: `${localePath}/jobs` },
-          { name: cat.name, url: `${localePath}/ish/${category}` },
+          { name: label, url: `${localePath}/ish/${category}` },
           { name: cityName, url: canonicalUrl },
         ])}
       />
@@ -177,13 +180,13 @@ export default async function CategoryCityLandingPage({
           url: canonicalUrl,
           name: t("titleCategoryCity", {
             city: cityName,
-            category: cat.name,
+            category: label,
           }),
           description: t("introCategoryCity", {
             city: cityName,
-            category: cat.name,
+            category: label,
           }),
-          categoryName: cat.name,
+          categoryName: label,
           city: cityName,
           inLanguage: locale,
           itemCount: count,
@@ -208,19 +211,19 @@ export default async function CategoryCityLandingPage({
           </Link>
           <span aria-hidden>/</span>
           <Link href={`/ish/${category}`} className="hover:text-foreground">
-            {cat.name}
+            {label}
           </Link>
           <span aria-hidden>/</span>
           <span className="text-foreground font-medium">{cityName}</span>
         </nav>
 
         <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
-          {t("titleCategoryCity", { city: cityName, category: cat.name })}
+          {t("titleCategoryCity", { city: cityName, category: label })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">
           {t("introCategoryCity", {
             city: cityName,
-            category: cat.name,
+            category: label,
           })}
         </p>
 
@@ -279,7 +282,7 @@ export default async function CategoryCityLandingPage({
                     >
                       {t("titleCategoryCity", {
                         city: c,
-                        category: cat.name,
+                        category: label,
                       })}
                     </Link>
                   </li>
@@ -290,10 +293,10 @@ export default async function CategoryCityLandingPage({
 
         <section className="mt-14 max-w-3xl">
           <h2 className="text-foreground text-xl font-bold">
-            {t("seoBlockTitle", { category: cat.name })}
+            {t("seoBlockTitle", { category: label })}
           </h2>
           <p className="text-muted-foreground mt-3 text-pretty">
-            {t("seoBlockBody", { category: cat.name })}
+            {t("seoBlockBody", { category: label })}
           </p>
         </section>
       </Container>

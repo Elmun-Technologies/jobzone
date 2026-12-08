@@ -313,8 +313,9 @@ marketplace with auth-last flows, Telegram OTP + Google + email auth,
 screening questions, wallet, promotions/TOP, verification & reliability
 layers, chat, saved searches **with alerts**, category pipeline, filters with
 live counts, real AI on `generate-job-content` and the résumé "About me"
-assist, web in-app notifications, mobile category-label localization
-(uz/ru/en), the two-way résumé match (employer sees candidates for a new
+assist, web in-app notifications, category-label localization (uz/ru/en)
+on both clients (`category_label.dart` ⇄ `webapp/src/lib/category-label.ts`,
+the same words; the stored name is English, never render it raw), the two-way résumé match (employer sees candidates for a new
 posting via `recommended_candidates`, seeker sees jobs matched to their résumé
 via `recommended_jobs` — one shared scoring algorithm per side, both clients
 call the same RPC), one-tap apply from any job card (web + mobile), a seeker's
