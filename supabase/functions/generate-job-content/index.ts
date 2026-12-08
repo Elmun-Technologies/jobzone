@@ -16,12 +16,9 @@
 import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
+import { callClaudeJson } from "../_shared/claude.ts";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-// Currently issued Anthropic model id. `claude-opus-4-8` was a placeholder
-// that would 400 at runtime — pinned to the current opus point release.
-// Bump on Anthropic model refresh (see claude-api skill).
-const CLAUDE_MODEL = "claude-opus-4-5";
 
 interface Draft {
   description: string;
@@ -89,66 +86,37 @@ async function claudeDraft(input: Record<string, unknown>): Promise<Draft> {
     "contact details. Do NOT state gender, age, race, religion, or " +
     "nationality requirements (it is illegal and against our policy).";
 
-  // Force a single tool call so the model returns clean, structured sections.
-  const tool = {
-    name: "emit_job_post",
-    description: "Return the drafted job-post sections.",
-    input_schema: {
-      type: "object",
-      properties: {
-        description: {
-          type: "string",
-          description: "2-4 sentence overview of the role.",
-        },
-        responsibilities: {
-          type: "string",
-          description: "What the worker does; short newline-separated lines.",
-        },
-        requirements: {
-          type: "string",
-          description: "What the worker needs; short newline-separated lines.",
-        },
-        benefits: {
-          type: "string",
-          description: "What the employer offers; short newline-separated lines.",
-        },
+  // Structured output: the reply is exactly these four sections.
+  const schema = {
+    type: "object",
+    properties: {
+      description: {
+        type: "string",
+        description: "2-4 sentence overview of the role.",
       },
-      required: ["description", "responsibilities", "requirements", "benefits"],
+      responsibilities: {
+        type: "string",
+        description: "What the worker does; short newline-separated lines.",
+      },
+      requirements: {
+        type: "string",
+        description: "What the worker needs; short newline-separated lines.",
+      },
+      benefits: {
+        type: "string",
+        description: "What the employer offers; short newline-separated lines.",
+      },
     },
+    required: ["description", "responsibilities", "requirements", "benefits"],
+    additionalProperties: false,
   };
 
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: CLAUDE_MODEL,
-      max_tokens: 1024,
-      system,
-      tools: [tool],
-      tool_choice: { type: "tool", name: "emit_job_post" },
-      messages: [
-        {
-          role: "user",
-          content: `Draft a job posting from these facts:\n${facts}`,
-        },
-      ],
-    }),
-  });
-
-  if (!resp.ok) {
-    throw new Error(`anthropic ${resp.status}: ${await resp.text()}`);
-  }
-  const data = await resp.json();
-  const block = Array.isArray(data?.content)
-    ? data.content.find(
-      (b: Record<string, unknown>) => b?.type === "tool_use",
-    )
-    : null;
-  const out = (block?.input ?? {}) as Partial<Draft>;
+  const out = await callClaudeJson(ANTHROPIC_API_KEY!, {
+    system,
+    content: `Draft a job posting from these facts:\n${facts}`,
+    schema,
+    effort: "low",
+  }) as Partial<Draft>;
   return {
     description: String(out.description ?? ""),
     responsibilities: String(out.responsibilities ?? ""),
@@ -225,46 +193,27 @@ async function claudeMatch(input: Record<string, unknown>) {
     "the candidate clearly meets). strengths = the candidate's relevant skills; " +
     "gaps = important job skills they appear to lack. Use the facts only.";
 
-  const tool = {
-    name: "emit_match",
-    description: "Return the candidate-job fit assessment.",
-    input_schema: {
-      type: "object",
-      properties: {
-        score: { type: "integer", description: "0-100 fit score." },
-        summary: {
-          type: "string",
-          description: "2-3 sentence assessment addressed to the candidate.",
-        },
-        strengths: { type: "array", items: { type: "string" } },
-        gaps: { type: "array", items: { type: "string" } },
+  const schema = {
+    type: "object",
+    properties: {
+      score: { type: "integer", description: "0-100 fit score." },
+      summary: {
+        type: "string",
+        description: "2-3 sentence assessment addressed to the candidate.",
       },
-      required: ["score", "summary", "strengths", "gaps"],
+      strengths: { type: "array", items: { type: "string" } },
+      gaps: { type: "array", items: { type: "string" } },
     },
+    required: ["score", "summary", "strengths", "gaps"],
+    additionalProperties: false,
   };
 
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: CLAUDE_MODEL,
-      max_tokens: 1024,
-      system,
-      tools: [tool],
-      tool_choice: { type: "tool", name: "emit_match" },
-      messages: [{ role: "user", content: `Assess the fit:\n${facts}` }],
-    }),
+  const out = await callClaudeJson(ANTHROPIC_API_KEY!, {
+    system,
+    content: `Assess the fit:\n${facts}`,
+    schema,
+    effort: "low",
   });
-  if (!resp.ok) throw new Error(`anthropic ${resp.status}: ${await resp.text()}`);
-  const data = await resp.json();
-  const block = Array.isArray(data?.content)
-    ? data.content.find((b: Record<string, unknown>) => b?.type === "tool_use")
-    : null;
-  const out = (block?.input ?? {}) as Record<string, unknown>;
   return {
     score: Math.max(0, Math.min(100, Number(out.score) || 0)),
     summary: String(out.summary ?? ""),

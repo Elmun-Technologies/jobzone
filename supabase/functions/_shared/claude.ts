@@ -1,0 +1,113 @@
+// One Claude call that returns JSON, shared by generate-job-content and
+// parse-resume.
+//
+// The model always thinks (adaptive thinking cannot be switched off), and it
+// does not take a forced `tool_choice`. So the JSON comes from structured
+// outputs (`output_config.format`), with the effort level set per call. That
+// level is the main control for latency and cost.
+//
+// Server-side fallbacks are on. If the model declines a request, the API
+// re-runs it on the model Anthropic recommends for that case and returns that
+// answer. A refusal that still comes back (the whole chain declined), a reply
+// cut off at max_tokens, or a reply that is not JSON throws. Every caller
+// already catches that and falls back to its template or rule-based answer, so
+// a user never hits a dead end.
+//
+// Plain fetch rather than the SDK, like the rest of these Deno functions.
+
+export const CLAUDE_MODEL = "claude-opus-5-5";
+export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+export interface ClaudeJsonOptions {
+  system: string;
+  /** The user turn: plain text, or content blocks (document, image, text). */
+  content: string | Record<string, unknown>[];
+  /** JSON schema of the reply. Every object needs additionalProperties: false. */
+  schema: Record<string, unknown>;
+  effort: Effort;
+  /** Covers the thinking as well as the reply. */
+  maxTokens?: number;
+}
+
+/** The Messages API request body for [opts]. */
+export function claudeJsonBody(opts: ClaudeJsonOptions): Record<string, unknown> {
+  return {
+    model: CLAUDE_MODEL,
+    max_tokens: opts.maxTokens ?? 16000,
+    system: opts.system,
+    output_config: {
+      effort: opts.effort,
+      format: { type: "json_schema", schema: opts.schema },
+    },
+    fallbacks: "default",
+    messages: [{ role: "user", content: opts.content }],
+  };
+}
+
+export class ClaudeReplyError extends Error {
+  readonly reason: "refusal" | "max_tokens" | "no_json";
+  constructor(reason: "refusal" | "max_tokens" | "no_json") {
+    super(`claude: ${reason}`);
+    this.reason = reason;
+  }
+}
+
+/**
+ * The JSON object in a Messages API response. Reads the text blocks after the
+ * last `fallback` block (the answering model's reply), skipping thinking.
+ */
+export function readClaudeJson(data: unknown): Record<string, unknown> {
+  const msg = (data ?? {}) as Record<string, unknown>;
+  if (msg.stop_reason === "refusal") throw new ClaudeReplyError("refusal");
+  if (msg.stop_reason === "max_tokens") throw new ClaudeReplyError("max_tokens");
+  const blocks = Array.isArray(msg.content)
+    ? (msg.content as Record<string, unknown>[])
+    : [];
+  let start = 0;
+  blocks.forEach((b, i) => {
+    if (b?.type === "fallback") start = i + 1;
+  });
+  const text = blocks
+    .slice(start)
+    .filter((b) => b?.type === "text" && typeof b.text === "string")
+    .map((b) => b.text as string)
+    .join("");
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // fall through
+  }
+  throw new ClaudeReplyError("no_json");
+}
+
+/** Sends [opts] and returns the reply's JSON object; throws on any failure. */
+export async function callClaudeJson(
+  apiKey: string,
+  opts: ClaudeJsonOptions,
+  { fetchFn = fetch, timeoutMs = 60_000 }: {
+    fetchFn?: typeof fetch;
+    timeoutMs?: number;
+  } = {},
+): Promise<Record<string, unknown>> {
+  const resp = await fetchFn(CLAUDE_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": FALLBACK_BETA,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(claudeJsonBody(opts)),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!resp.ok) {
+    throw new Error(`anthropic ${resp.status}: ${await resp.text()}`);
+  }
+  return readClaudeJson(await resp.json());
+}

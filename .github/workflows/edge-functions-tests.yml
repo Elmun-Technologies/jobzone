@@ -37,13 +37,16 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      # The functions that guard a secret or move money. Supabase deploys
-      # without type-checking, so this is the only place a type error in
-      # them shows up.
-      - name: Type-check the webhook and payment functions
+      # The functions that guard a secret, move money or call a paid API.
+      # Supabase deploys without type-checking, so this is the only place a
+      # type error in them shows up.
+      - name: Type-check the webhook, payment and AI functions
         run: >-
           deno check
           supabase/functions/_shared/auth.ts
+          supabase/functions/_shared/claude.ts
+          supabase/functions/generate-job-content/index.ts
+          supabase/functions/parse-resume/index.ts
           supabase/functions/send-sms-hook/index.ts
           supabase/functions/click-merchant/index.ts
           supabase/functions/payme-merchant/index.ts

@@ -137,7 +137,7 @@ Set with `supabase secrets set NAME=…` (values are yours — never commit them
 | `EMAIL_FROM` | the same three | `Yolla <bildirishnoma@yollla.uz>` — the domain must be verified at the provider (SPF + DKIM + DMARC), see §4b |
 | `EMAIL_REPLY_TO` | the same three | *optional*, e.g. `yordam@yollla.uz` |
 | `EMAIL_API_BASE` | the same three | *optional* override for a Resend-compatible API (default `https://api.resend.com`) |
-| `ANTHROPIC_API_KEY` | generate-job-content | *optional, only to enable real AI job-text generation* |
+| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume | *optional: real AI job text, fit check and résumé parsing (model: `CLAUDE_MODEL` in `_shared/claude.ts`); without it both fall back to templates / manual entry* |
 
 **DB-side secrets** (read by the `notify_dispatch` trigger and the
 `send_sms_telegram` hook) go into `private.app_secrets` (0038) via the SQL

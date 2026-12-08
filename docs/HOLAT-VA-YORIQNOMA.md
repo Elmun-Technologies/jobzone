@@ -136,7 +136,7 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 
 **E'tibor bering:**
 
-1. Edge function'lardagi model nomi `claude-opus-4-5` (eski). Kalitni qo'yishdan oldin uni joriy modelga yangilashni so'rang; bu bitta qator.
+1. Edge function'lar joriy Opus modelida ishlaydi (`CLAUDE_MODEL`, `supabase/functions/_shared/claude.ts`). Javob JSON sxema boʻyicha keladi (structured outputs). Model soʻrovni rad etsa, API uni Anthropic tavsiya qilgan zaxira modelda qayta bajaradi (server-side fallbacks, beta). Baribir rad etilsa yoki xato boʻlsa, shablon yoki qoidaga asoslangan javob qaytadi, foydalanuvchi boshi berk koʻchaga kirmaydi. Effort: vakansiya matni va moslik `low` (tez), rezyume oʻqish `medium`. Kalitni qoʻygach bir necha haqiqiy soʻrov bilan sifat va tezlikni tekshiring; kerak boʻlsa darajani oʻzgartiraman.
 2. Web AI (vakansiya va "O'zim haqimda") hozir GLM'da, mobil esa Claude'da. Bitta provayderga birlashtirish mumkin, bu sizning qaroringiz.
 
 ### 3.2 Keyin AI'ga qilish mumkin bo'lgan ishlar
@@ -210,6 +210,6 @@ Qiymati bo'yicha tartiblangan:
 
 ### Menga beriladigan keyingi vazifalar (tavsiya tartibi)
 
-1. Edge function'lardagi Claude modelini yangilash; web AI'ni bitta provayderga o'tkazish (qaroringizga ko'ra).
-2. AI moderatsiya bayrog'i (firibgar vakansiyalar).
-3. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.
+1. AI moderatsiya bayrog'i (firibgar vakansiyalar).
+2. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.
+3. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.
