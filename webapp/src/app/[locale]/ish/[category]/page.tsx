@@ -28,6 +28,7 @@ import {
   socialMetadata,
 } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
+import { tradeGuide } from "@/lib/trade-guides";
 
 // This page reads only cached public data — `getPublicJobs`/`getPublicJobCount`
 // go through the anon client, carry a short window and are flushed by the
@@ -76,7 +77,11 @@ export async function generateMetadata({
   const label = categoryLabel(locale, cat);
   const t = await getTranslations({ locale, namespace: "landingPage" });
   const title = t("metaTitleCategory", { category: label });
-  const description = t("metaDescriptionCategory", { category: label });
+  // The trade's own summary when it has one: 22 pages sharing one templated
+  // description read as near-duplicates to a search engine.
+  const description =
+    tradeGuide(locale, cat.slug)?.summary ??
+    t("metaDescriptionCategory", { category: label });
   const count = await getPublicJobCount({ category: cat.name });
   return {
     title,
@@ -105,6 +110,7 @@ export default async function CategoryLandingPage({
     notFound();
   }
   const label = categoryLabel(locale, cat);
+  const guide = tradeGuide(locale, cat.slug);
 
   const t = await getTranslations("landingPage");
   const tfaq = await getTranslations("landingFaq");
@@ -146,7 +152,8 @@ export default async function CategoryLandingPage({
         data={collectionPageJsonLd({
           url: canonicalUrl,
           name: t("titleCategory", { category: label }),
-          description: t("introCategory", { category: label }),
+          description:
+            guide?.summary ?? t("introCategory", { category: label }),
           categoryName: label,
           inLanguage: locale,
           itemCount: count,
@@ -249,6 +256,41 @@ export default async function CategoryLandingPage({
                     })}
                   </Link>
                 </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {/* What the trade is, its usual positions and what to put in an
+            application: written per trade and language (lib/trade-guides),
+            so each landing carries text of its own. */}
+        {guide ? (
+          <section className="mt-14 max-w-3xl">
+            <h2 className="text-foreground text-xl font-bold">
+              {t("guideTitle", { category: label })}
+            </h2>
+            <p className="text-muted-foreground mt-3 text-pretty">
+              {guide.summary}
+            </p>
+            <h3 className="text-foreground mt-6 text-base font-semibold">
+              {t("guideRoles")}
+            </h3>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {guide.roles.map((role) => (
+                <li
+                  key={role}
+                  className="border-border bg-card rounded-full border px-3 py-1.5 text-sm"
+                >
+                  {role}
+                </li>
+              ))}
+            </ul>
+            <h3 className="text-foreground mt-6 text-base font-semibold">
+              {t("guideTips")}
+            </h3>
+            <ul className="text-muted-foreground mt-3 list-disc space-y-1.5 pl-5 text-pretty">
+              {guide.tips.map((tip) => (
+                <li key={tip}>{tip}</li>
               ))}
             </ul>
           </section>
