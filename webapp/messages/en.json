@@ -1226,6 +1226,9 @@
     "metaDescription": "Open vacancies in {region}: pay, schedule and employer details on every listing. Apply without signing up first — Yollla.",
     "intro": "Every open vacancy in {region}, in one place. Pick an industry or browse the newest postings — pay and schedule are on the card, and applying takes two taps.",
     "latest": "Newest vacancies in {region}",
+    "guideTitle": "{region} at a glance",
+    "guideIndustries": "Main industries",
+    "guidePlaces": "Main towns and districts",
     "otherRegions": "Other regions",
     "allCategories": "All industries",
     "vacancyCount": "{count} vacancies"
