@@ -143,7 +143,7 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 
 Qiymati bo'yicha tartiblangan:
 
-1. **SEO matnlari:** 22 ta kasb sahifasining har biriga oʻz matni yozildi (uz/ru/en): ish nima, odatiy lavozimlar, arizada nima koʻrsatish kerak. U meta description ham boʻladi (`webapp/src/lib/trade-guides.ts`). Viloyat sahifalari hali shablonda.
+1. **SEO matnlari:** 22 ta kasb sahifasining har biriga oʻz matni yozildi (uz/ru/en): ish nima, odatiy lavozimlar, arizada nima koʻrsatish kerak. U meta description ham boʻladi (`webapp/src/lib/trade-guides.ts`). 14 ta viloyat sahifasida ham oʻz matni bor: markaz, asosiy tarmoqlar, yirik shaharlar (`webapp/src/lib/region-guides.ts`).
 2. **Moderatsiya:** yangi vakansiyada firibgarlik belgilarini tekshirish (oldindan pul so'rash, "chet elda oson ish"). Natija admin panelga bayroq bo'lib tushadi.
 3. **Telegram post matni:** kanalga ketadigan vakansiya qisqa va o'qiladigan bo'lsin.
 4. **Ovozli vakansiya:** ish beruvchi ovoz yozadi, AI uni formaga aylantiradi. Ko'k yoqali ish beruvchilar uchun qulay.
@@ -210,7 +210,6 @@ Qiymati bo'yicha tartiblangan:
 
 ### Menga beriladigan keyingi vazifalar (tavsiya tartibi)
 
-1. Viloyat sahifalari uchun noyob matnlar (kasb sahifalari tayyor).
-2. Edge function'lardagi Claude modelini yangilash; web AI'ni bitta provayderga o'tkazish (qaroringizga ko'ra).
-3. AI moderatsiya bayrog'i (firibgar vakansiyalar).
-4. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.
+1. Edge function'lardagi Claude modelini yangilash; web AI'ni bitta provayderga o'tkazish (qaroringizga ko'ra).
+2. AI moderatsiya bayrog'i (firibgar vakansiyalar).
+3. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.

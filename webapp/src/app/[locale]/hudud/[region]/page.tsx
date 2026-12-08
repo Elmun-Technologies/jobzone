@@ -26,6 +26,7 @@ import {
   siteUrl,
   socialMetadata,
 } from "@/lib/seo";
+import { regionGuide } from "@/lib/region-guides";
 import { slugify } from "@/lib/slug";
 import { UZ_REGION_NAMES } from "@/lib/uz-districts";
 
@@ -78,10 +79,11 @@ export async function generateMetadata({
   const place = placeLabel(locale, name);
   const t = await getTranslations({ locale, namespace: "regionPage" });
   const title = t("metaTitle", { region: place.name, regionIn: place.in });
-  const description = t("metaDescription", {
-    region: place.name,
-    regionIn: place.in,
-  });
+  // The region's own summary when it has one: fourteen pages sharing one
+  // templated description read as near-duplicates to a search engine.
+  const description =
+    regionGuide(locale, name)?.summary ??
+    t("metaDescription", { region: place.name, regionIn: place.in });
   return {
     title,
     description,
@@ -101,6 +103,7 @@ export default async function RegionLandingPage({
   const name = resolveRegion(region);
   if (!name) notFound();
   const place = placeLabel(locale, name);
+  const guide = regionGuide(locale, name);
 
   const t = await getTranslations("regionPage");
   const tl = await getTranslations("landingPage");
@@ -133,7 +136,9 @@ export default async function RegionLandingPage({
         data={collectionPageJsonLd({
           url: canonicalUrl,
           name: t("title", { region: place.name, regionIn: place.in }),
-          description: t("intro", { region: place.name, regionIn: place.in }),
+          description:
+            guide?.summary ??
+            t("intro", { region: place.name, regionIn: place.in }),
           categoryName: t("allCategories"),
           city: place.name,
           inLanguage: locale,
@@ -220,6 +225,38 @@ export default async function RegionLandingPage({
             <p className="text-muted-foreground">{tl("empty")}</p>
           )}
         </section>
+
+        {/* The region's own profile (lib/region-guides): its economy and
+            main towns, so each of the fourteen pages has text of its own. */}
+        {guide ? (
+          <section className="mt-10 max-w-3xl">
+            <h2 className="text-foreground text-xl font-bold">
+              {t("guideTitle", { region: place.name, regionIn: place.in })}
+            </h2>
+            <p className="text-muted-foreground mt-3 text-pretty">
+              {guide.summary}
+            </p>
+            <h3 className="text-foreground mt-6 text-base font-semibold">
+              {t("guideIndustries")}
+            </h3>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {guide.industries.map((item) => (
+                <li
+                  key={item}
+                  className="border-border bg-card rounded-full border px-3 py-1.5 text-sm"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <h3 className="text-foreground mt-6 text-base font-semibold">
+              {t("guidePlaces")}
+            </h3>
+            <p className="text-muted-foreground mt-2 text-pretty">
+              {guide.places.join(" · ")}
+            </p>
+          </section>
+        ) : null}
 
         {/* Sideways links: the other thirteen regions, so a visitor (and a
             crawler) can move across the whole set from any one of them. */}

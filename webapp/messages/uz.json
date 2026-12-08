@@ -1226,6 +1226,9 @@
     "metaDescription": "{region}dagi ochiq vakansiyalar: maosh, jadval va ish beruvchi haqida toʻliq maʼlumot. Roʻyxatdan oʻtmasdan ariza topshiring — Yollla.",
     "intro": "{region}dagi barcha ochiq vakansiyalar bir joyda. Soha boʻyicha tanlang yoki eng yangi eʼlonlarni koʻring — maosh va jadval kartaning ustida, ariza esa ikki bosishda.",
     "latest": "{region}dagi eng yangi vakansiyalar",
+    "guideTitle": "{region}: hudud haqida qisqacha",
+    "guideIndustries": "Asosiy tarmoqlar",
+    "guidePlaces": "Asosiy shahar va tumanlar",
     "otherRegions": "Boshqa hududlar",
     "allCategories": "Barcha sohalar",
     "vacancyCount": "{count} ta vakansiya"
