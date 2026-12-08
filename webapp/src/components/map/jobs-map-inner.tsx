@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
+import { categoryLabel } from "@/lib/category-label";
 import { useDocumentDark } from "@/lib/use-document-dark";
 
 import { HomePointButton } from "@/components/commute/home-point-button";
@@ -228,12 +229,20 @@ export default function JobsMapInner({
     [jobs, loc, home],
   );
 
+  // Stored names (what the filter compares), in the order of their labels.
   const categories = useMemo(
     () =>
-      [
-        ...new Set(located.map((j) => j.categoryName).filter(Boolean)),
-      ].sort() as string[],
-    [located],
+      (
+        [
+          ...new Set(located.map((j) => j.categoryName).filter(Boolean)),
+        ] as string[]
+      ).sort((a, b) =>
+        categoryLabel(locale, { name: a }).localeCompare(
+          categoryLabel(locale, { name: b }),
+          locale,
+        ),
+      ),
+    [located, locale],
   );
   const companies = useMemo(() => {
     const seen = new Map<string, string>();
@@ -477,7 +486,7 @@ export default function JobsMapInner({
             <option value="">{t("map.allCategories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {categoryLabel(locale, { name: c })}
               </option>
             ))}
           </select>

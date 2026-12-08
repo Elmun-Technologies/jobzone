@@ -25,6 +25,7 @@ import {
 } from "@/lib/actions/employer";
 import type { JobCategory } from "@/lib/data/types";
 import { registerDraftCapture } from "@/lib/draft-stash";
+import { categoryLabel } from "@/lib/category-label";
 import { groupNumber, uzsLabel } from "@/lib/format";
 import { LISTING_TIERS } from "@/lib/listing-tiers";
 import { suggestCategorySlug, suggestProfessions } from "@/lib/professions";
@@ -912,7 +913,7 @@ export function PostJobForm({
                 <option value="">—</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {categoryLabel(locale, c)}
                   </option>
                 ))}
               </select>

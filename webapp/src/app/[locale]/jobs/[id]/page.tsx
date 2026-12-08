@@ -17,6 +17,7 @@ import { RichText } from "@/components/jobs/rich-text";
 import { ShareCreative } from "@/components/jobs/share-creative";
 import { ReportButton } from "@/components/reports/report-button";
 import { tradePhoto } from "@/lib/categories-meta";
+import { categoryNameLabel } from "@/lib/category-label";
 import { getCompanyById } from "@/lib/data/companies";
 import { getPublicJobById } from "@/lib/data/jobs";
 import {
@@ -303,7 +304,7 @@ export default async function JobDetailsPage({
                   <span className="bg-primary relative inline-flex size-2 rounded-full" />
                 </span>
                 <span className="truncate">
-                  {job.categoryName ?? t("heroOpen")}
+                  {categoryNameLabel(locale, job.categoryName) ?? t("heroOpen")}
                 </span>
               </span>
 

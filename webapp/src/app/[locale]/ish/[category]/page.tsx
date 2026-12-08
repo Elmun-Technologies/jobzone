@@ -12,8 +12,10 @@ import {
   getCategoryByHistoricalSlug,
   getCategoryBySlug,
 } from "@/lib/data/categories";
+import { placeLabel } from "@/lib/place-label";
 import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import { Link } from "@/i18n/navigation";
+import { categoryLabel } from "@/lib/category-label";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
 import { latestPostedAt, uzsSalaryRange } from "@/lib/geo-stats";
 import {
@@ -71,9 +73,10 @@ export async function generateMetadata({
   const { locale, category } = await params;
   const cat = await getCategoryBySlug(category);
   if (!cat) return { title: "404" };
+  const label = categoryLabel(locale, cat);
   const t = await getTranslations({ locale, namespace: "landingPage" });
-  const title = t("metaTitleCategory", { category: cat.name });
-  const description = t("metaDescriptionCategory", { category: cat.name });
+  const title = t("metaTitleCategory", { category: label });
+  const description = t("metaDescriptionCategory", { category: label });
   const count = await getPublicJobCount({ category: cat.name });
   return {
     title,
@@ -101,6 +104,7 @@ export default async function CategoryLandingPage({
     if (historical) permanentRedirect(`/${locale}/ish/${historical.slug}`);
     notFound();
   }
+  const label = categoryLabel(locale, cat);
 
   const t = await getTranslations("landingPage");
   const tfaq = await getTranslations("landingFaq");
@@ -108,10 +112,10 @@ export default async function CategoryLandingPage({
   // on the server so the visible text and the FAQPage JSON-LD say the
   // same thing — Google's rich-results policy requires the two to match.
   const faqItems = Array.from({ length: 7 }, (_, i) => ({
-    question: tfaq(`q${i + 1}`, { category: cat.name }),
-    answer: tfaq(`a${i + 1}`, { category: cat.name }),
+    question: tfaq(`q${i + 1}`, { category: label }),
+    answer: tfaq(`a${i + 1}`, { category: label }),
   }));
-  const faqHeading = tfaq("heading", { category: cat.name });
+  const faqHeading = tfaq("heading", { category: label });
 
   const [jobs, count, cities] = await Promise.all([
     getPublicJobs({ category: cat.name, limit: LANDING_LIMIT }),
@@ -135,15 +139,15 @@ export default async function CategoryLandingPage({
         data={breadcrumbJsonLd([
           { name: t("breadcrumbHome"), url: `${localePath}` },
           { name: t("breadcrumbJobs"), url: `${localePath}/jobs` },
-          { name: cat.name, url: canonicalUrl },
+          { name: label, url: canonicalUrl },
         ])}
       />
       <JsonLd
         data={collectionPageJsonLd({
           url: canonicalUrl,
-          name: t("titleCategory", { category: cat.name }),
-          description: t("introCategory", { category: cat.name }),
-          categoryName: cat.name,
+          name: t("titleCategory", { category: label }),
+          description: t("introCategory", { category: label }),
+          categoryName: label,
           inLanguage: locale,
           itemCount: count,
           dateModified: latestPostedAt(jobs) ?? undefined,
@@ -168,14 +172,14 @@ export default async function CategoryLandingPage({
             {t("breadcrumbJobs")}
           </Link>
           <span aria-hidden>/</span>
-          <span className="text-foreground font-medium">{cat.name}</span>
+          <span className="text-foreground font-medium">{label}</span>
         </nav>
 
         <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
-          {t("titleCategory", { category: cat.name })}
+          {t("titleCategory", { category: label })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">
-          {t("introCategory", { category: cat.name })}
+          {t("introCategory", { category: label })}
         </p>
 
         {/* GEO quick-facts strip — concrete numbers an LLM will quote
@@ -238,7 +242,11 @@ export default async function CategoryLandingPage({
                     href={`/ish/${category}/${slugify(c)}`}
                     className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                   >
-                    {t("titleCategoryCity", { city: c, category: cat.name })}
+                    {t("titleCategoryCity", {
+                      city: placeLabel(locale, c).name,
+                      cityIn: placeLabel(locale, c).in,
+                      category: label,
+                    })}
                   </Link>
                 </li>
               ))}
@@ -248,10 +256,10 @@ export default async function CategoryLandingPage({
 
         <section className="mt-14 max-w-3xl">
           <h2 className="text-foreground text-xl font-bold">
-            {t("seoBlockTitle", { category: cat.name })}
+            {t("seoBlockTitle", { category: label })}
           </h2>
           <p className="text-muted-foreground mt-3 text-pretty">
-            {t("seoBlockBody", { category: cat.name })}
+            {t("seoBlockBody", { category: label })}
           </p>
         </section>
       </Container>

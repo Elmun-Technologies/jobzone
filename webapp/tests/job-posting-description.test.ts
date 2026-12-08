@@ -58,3 +58,21 @@ describe("countryCode", () => {
     expect(countryCode("Atlantida")).toBe("Atlantida");
   });
 });
+
+describe("jobPostingJsonLd for Google for Jobs", () => {
+  it("says applications are taken here and names the job and its region", () => {
+    const ld = jobPostingJsonLd(makeJob({ id: "j-1", city: "Chilonzor" }));
+    expect(ld.directApply).toBe(true);
+    expect(ld.identifier).toEqual({
+      "@type": "PropertyValue",
+      name: "Yollla",
+      value: "j-1",
+    });
+    expect(ld.jobLocation).toMatchObject({
+      address: {
+        addressLocality: "Chilonzor",
+        addressRegion: "Toshkent shahri",
+      },
+    });
+  });
+});

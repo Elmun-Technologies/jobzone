@@ -7,6 +7,7 @@ import { ApplyForm } from "@/components/jobs/apply-form";
 import { QuickApplyButton } from "@/components/jobs/quick-apply-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { categoryLabel } from "@/lib/category-label";
 import { hasApplied } from "@/lib/data/applications";
 import { getJobById } from "@/lib/data/jobs";
 import { locationText, salaryText, schedulePatternLabel } from "@/lib/format";
@@ -58,7 +59,9 @@ export default async function ApplyPage({
     salary ? { Icon: null, text: salary } : null,
     location ? { Icon: MapPin, text: location } : null,
     schedule ? { Icon: Clock, text: schedule } : null,
-    job.categoryName ? { Icon: null, text: job.categoryName } : null,
+    job.categoryName
+      ? { Icon: null, text: categoryLabel(locale, { name: job.categoryName }) }
+      : null,
   ].filter((c): c is { Icon: typeof MapPin | null; text: string } => c != null);
 
   return (

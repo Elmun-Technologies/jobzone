@@ -1,9 +1,10 @@
 import { ArrowUpRight, BellRing, Send, Users } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { FaqSection } from "@/components/seo/faq-section";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { categoryNameLabel } from "@/lib/category-label";
 import { getMarketplaceStats } from "@/lib/data/regions";
 import { getPublicTelegramChannels } from "@/lib/data/telegram-channels";
 import { groupNumber } from "@/lib/format";
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
  * the live feed rather than written into the copy.
  */
 export async function EmployerLanding() {
+  const locale = await getLocale();
   const t = await getTranslations("employerLanding");
   const tfaq = await getTranslations("employerFaq");
 
@@ -179,7 +181,10 @@ export async function EmployerLanding() {
                     </p>
                   ) : null}
                   <p className="text-muted-foreground mt-2 text-sm">
-                    {[c.categoryName, c.region ?? t("channelAllRegions")]
+                    {[
+                      categoryNameLabel(locale, c.categoryName),
+                      c.region ?? t("channelAllRegions"),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>

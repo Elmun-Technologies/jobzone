@@ -15,6 +15,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Panel, SectionHeading } from "@/components/home/section-heading";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { categoryNameLabel } from "@/lib/category-label";
 import { appLinks } from "@/lib/app-links";
 import {
   getPublicTelegramChannels,
@@ -286,6 +287,7 @@ export default async function TelegramChannelsPage({
             channels={trades}
             join={t("join")}
             fallback={t("allRegions")}
+            locale={locale}
           />
         </Panel>
       ) : null}
@@ -302,6 +304,7 @@ export default async function TelegramChannelsPage({
             channels={regions}
             join={t("join")}
             fallback={t("allTrades")}
+            locale={locale}
             compact
           />
         </Panel>
@@ -411,11 +414,13 @@ function ChannelGrid({
   channels,
   join,
   fallback,
+  locale,
   compact = false,
 }: {
   channels: PublicTelegramChannel[];
   join: string;
   fallback: string;
+  locale: string;
   compact?: boolean;
 }) {
   return (
@@ -429,7 +434,9 @@ function ChannelGrid({
     >
       {channels.map((c) => {
         const scope =
-          [c.categoryName, c.region].filter(Boolean).join(" · ") || fallback;
+          [categoryNameLabel(locale, c.categoryName), c.region]
+            .filter(Boolean)
+            .join(" · ") || fallback;
         const inner = (
           <>
             <div className="flex items-start justify-between gap-3">

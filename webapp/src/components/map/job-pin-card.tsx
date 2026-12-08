@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { QuickApplyButton } from "@/components/jobs/quick-apply-button";
+import { categoryNameLabel } from "@/lib/category-label";
 import type { Job } from "@/lib/data/types";
 import {
   formatDistanceMeters,
@@ -53,7 +54,7 @@ export function JobPinCard({
   const tier = mapTier(job.boostKind);
   const excerpt = plainExcerpt(job.description);
   const meta = [
-    job.categoryName,
+    categoryNameLabel(locale, job.categoryName),
     distance != null ? formatDistanceMeters(distance) : null,
     schedulePatternLabel(job.schedulePattern),
   ]
