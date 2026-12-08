@@ -22,3 +22,24 @@ Future<void> applyRole(WidgetRef ref, UserRole role) async {
     }
   }
 }
+
+/// Turns a job seeker's account into an employer account, once they own a
+/// company — the same rule as the web, where creating a company is what
+/// makes an account an employer.
+///
+/// Unlike [applyRole] the server write is not best-effort: the role decides
+/// which app every later sign-in opens, so if `profiles.role` can't be saved
+/// this throws and the local flag stays as it was (the caller shows the
+/// error and the person can retry).
+Future<void> becomeEmployer(WidgetRef ref) async {
+  if (Env.hasSupabase) {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Not authenticated');
+    await client
+        .from('profiles')
+        .update({'role': UserRole.employer.wire})
+        .eq('id', uid);
+  }
+  await ref.read(appFlagsProvider.notifier).setRole(UserRole.employer);
+}

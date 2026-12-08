@@ -104,7 +104,14 @@ String? resolveRedirect({
     }
     return Routes.employerDashboard;
   }
-  if (inAuth || inOnboarding || inChooseLanguage || inEmployerArea) {
+  // A seeker may open the create-company page — creating a company is how
+  // an account becomes an employer (Profile → "Become an employer"). The
+  // rest of the employer area stays closed until the role has changed.
+  final becomingEmployer = location == Routes.employerOnboard;
+  if (inAuth ||
+      inOnboarding ||
+      inChooseLanguage ||
+      (inEmployerArea && !becomingEmployer)) {
     return Routes.home;
   }
   return null;
