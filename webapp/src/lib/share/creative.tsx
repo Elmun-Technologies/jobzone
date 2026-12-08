@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import type { Job } from "@/lib/data/types";
 import { salaryText } from "@/lib/format";
+import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
 /**
  * One shared renderer for a vacancy's share creative, in the Yolla brand
@@ -105,37 +103,6 @@ function shortHost(siteUrl: string): string {
 }
 
 /**
- * The Archivo weights the creative uses, read once per server instance and
- * reused across requests — Satori (unlike the browser) can't pull the CSS
- * `next/font` variables the rest of the site uses, it needs raw font buffers
- * passed explicitly. `process.cwd()` is the webapp project root, so these
- * live at `webapp/assets/fonts` (a copy of the Flutter app's font files —
- * they're the same OFL-licensed Archivo, just needed on both sides).
- */
-type FontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
-
-let fontsPromise: Promise<
-  { name: string; data: Buffer; weight: FontWeight; style: "normal" }[]
-> | null = null;
-
-function loadFonts() {
-  if (!fontsPromise) {
-    const weights = [500, 600, 700, 800, 900] as const;
-    fontsPromise = Promise.all(
-      weights.map(async (weight) => ({
-        name: "Archivo",
-        data: await readFile(
-          join(process.cwd(), "assets", "fonts", `Archivo-${weight}.ttf`),
-        ),
-        weight,
-        style: "normal" as const,
-      })),
-    );
-  }
-  return fontsPromise;
-}
-
-/**
  * Build the creative for a job in a given format. Returns an `ImageResponse`
  * (a `Response`), so both the `opengraph-image` file convention and the
  * download route handlers can just return it.
@@ -170,7 +137,7 @@ export async function jobCreative(
         backgroundColor: WHITE,
         color: INK,
         padding: pad,
-        fontFamily: "Archivo",
+        fontFamily: SHARE_FONT_FAMILY,
         overflow: "hidden",
       }}
     >
@@ -340,6 +307,6 @@ export async function jobCreative(
         </div>
       )}
     </div>,
-    { width: size.width, height: size.height, fonts: await loadFonts() },
+    { width: size.width, height: size.height, fonts: await loadShareFonts() },
   );
 }

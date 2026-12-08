@@ -1,11 +1,9 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import { getJobById } from "@/lib/data/jobs";
 import { siteUrl } from "@/lib/seo";
 import { CREATIVE_SIZES, jobCreative } from "@/lib/share/creative";
+import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
 // The link-preview image for a vacancy. As a file-convention `opengraph-image`,
 // Next wires the result into the page's `og:image` / `twitter:image`
@@ -23,10 +21,6 @@ export default async function Image({
   const job = await getJobById(id);
   if (job) return await jobCreative(job, "og", locale, siteUrl());
 
-  const archivo900 = await readFile(
-    join(process.cwd(), "assets", "fonts", "Archivo-900.ttf"),
-  );
-
   // Branded fallback when the job can't be loaded (deleted, or hit directly).
   return new ImageResponse(
     (
@@ -42,7 +36,7 @@ export default async function Image({
           fontSize: 96,
           fontWeight: 900,
           letterSpacing: -4,
-          fontFamily: "Archivo",
+          fontFamily: SHARE_FONT_FAMILY,
         }}
       >
         yollla
@@ -50,9 +44,7 @@ export default async function Image({
     ),
     {
       ...size,
-      fonts: [
-        { name: "Archivo", data: archivo900, weight: 900, style: "normal" },
-      ],
+      fonts: await loadShareFonts(),
     },
   );
 }

@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
 import { CREATIVE_SIZES } from "@/lib/share/creative";
+import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
 // The site's link-preview card: every page shared without one of its own (a
 // trade or region landing, the company directory, the Telegram page…) shows
@@ -21,12 +19,6 @@ export default async function Image({
 }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
-  const [archivo900, archivo600] = await Promise.all(
-    ["Archivo-900.ttf", "Archivo-600.ttf"].map((f) =>
-      readFile(join(process.cwd(), "assets", "fonts", f)),
-    ),
-  );
-
   return new ImageResponse(
     <div
       style={{
@@ -38,7 +30,7 @@ export default async function Image({
         padding: 80,
         backgroundColor: "#0A0A0A",
         color: "#F3F3F1",
-        fontFamily: "Archivo",
+        fontFamily: SHARE_FONT_FAMILY,
       }}
     >
       <div
@@ -67,10 +59,7 @@ export default async function Image({
     </div>,
     {
       ...size,
-      fonts: [
-        { name: "Archivo", data: archivo900, weight: 900, style: "normal" },
-        { name: "Archivo", data: archivo600, weight: 600, style: "normal" },
-      ],
+      fonts: await loadShareFonts(),
     },
   );
 }

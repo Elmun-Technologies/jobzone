@@ -116,8 +116,8 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 ### Kod tomonida qolgan kichik ishlar (ixtiyoriy)
 
 - **IndexNow — qilindi.** Vakansiya ochilgan zahoti uning 3 tildagi sahifasi Yandex va Bing'ga yuboriladi. Buning uchun bitta kalit kerak (pastdagi 5a-qadam).
-- **`/companies` ro'yxati:** `ItemList` JSON-LD yo'q, bu kichik ish.
-- **Open Graph rasmi:** kirill harflar zaxira shriftda chiqadi. Ko'rinish masalasi, reytingga ta'siri yo'q.
+- **`/companies` roʻyxati — qilindi.** Sahifada `CollectionPage` + `ItemList` JSON-LD bor. Unga faqat indekslanadigan kompaniyalar kiradi (ochiq vakansiyasi yoki oʻzi haqida matni borlar). Breadcrumb ham qoʻshildi.
+- **Open Graph rasmi — qilindi.** Archivo shriftida kirill harflar yoʻq. Endi rasmlarga Manrope ham yuklanadi: lotin va oʻzbekcha matn Archivo'da, kirill matn Manrope'da chiqadi.
 
 ---
 
@@ -211,5 +211,4 @@ Qiymati bo'yicha tartiblangan:
 ### Menga beriladigan keyingi vazifalar (tavsiya tartibi)
 
 1. AI moderatsiya bayrog'i (firibgar vakansiyalar).
-2. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.
-3. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.
+2. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.

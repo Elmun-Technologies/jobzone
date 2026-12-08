@@ -3,12 +3,19 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompanyCard } from "@/components/companies/company-card";
+import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { Link } from "@/i18n/navigation";
 import { getCompanies } from "@/lib/data/companies";
-import { localeAlternates, socialMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  companiesItemListJsonLd,
+  localeAlternates,
+  siteUrl,
+  socialMetadata,
+} from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -44,9 +51,26 @@ export default async function CompaniesPage({
   const q = Array.isArray(sp.q) ? sp.q[0] : sp.q;
 
   const companies = await getCompanies({ q });
+  // The directory itself, not a search within it, is what gets described.
+  const listLd = q
+    ? null
+    : companiesItemListJsonLd(companies, locale, t("directoryTitle"));
+  const tb = await getTranslations("landingPage");
 
   return (
     <Container className="py-8">
+      {listLd ? <JsonLd data={listLd} /> : null}
+      {q ? null : (
+        <JsonLd
+          data={breadcrumbJsonLd([
+            { name: tb("breadcrumbHome"), url: `${siteUrl()}/${locale}` },
+            {
+              name: t("directoryTitle"),
+              url: `${siteUrl()}/${locale}/companies`,
+            },
+          ])}
+        />
+      )}
       <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {t("directoryTitle")}
       </h1>
