@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { routing } from "@/i18n/routing";
+import { regionOfJob } from "@/lib/landing-places";
 import type { Company, Job } from "@/lib/data/types";
 import { richTextToHtml } from "@/lib/rich-text-html";
 import { withoutApostrophes } from "@/lib/search-term";
@@ -229,6 +230,10 @@ export function jobPostingJsonLd(
     datePosted: job.postedAt ?? undefined,
     validThrough: job.expiresAt ?? undefined,
     employmentType: (job.jobType && EMPLOYMENT_TYPE[job.jobType]) ?? undefined,
+    // Applications are taken on Yollla itself (the apply form / one tap), so
+    // Google may show its "Apply directly" label.
+    directApply: true,
+    identifier: { "@type": "PropertyValue", name: "Yollla", value: job.id },
     hiringOrganization: {
       "@type": "Organization",
       name: job.companyName,
@@ -239,6 +244,14 @@ export function jobPostingJsonLd(
       address: {
         "@type": "PostalAddress",
         addressLocality: job.city ?? undefined,
+        addressRegion:
+          regionOfJob({
+            city: job.city,
+            region: null,
+            district: null,
+            postedAt: null,
+            categoryName: null,
+          }) ?? undefined,
         addressCountry: countryCode(job.country),
       },
     },
