@@ -12,6 +12,9 @@ import '../../../../localization/l10n_extension.dart';
 Future<void> showBecomeEmployerSheet(BuildContext context) async {
   final go = await showModalBottomSheet<bool>(
     context: context,
+    // Above the bottom nav, like any decision sheet. The theme draws the
+    // drag handle.
+    useRootNavigator: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
@@ -37,7 +40,7 @@ class BecomeEmployerSheet extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
-          AppSpacing.sm,
+          0,
           AppSpacing.xl,
           AppSpacing.xl,
         ),
@@ -45,17 +48,6 @@ class BecomeEmployerSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
             Text(
               l.becomeEmployerTitle,
               style: context.text.titleLarge?.copyWith(
