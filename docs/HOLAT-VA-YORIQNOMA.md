@@ -115,7 +115,7 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 
 ### Kod tomonida qolgan kichik ishlar (ixtiyoriy)
 
-- **IndexNow:** Yandex va Bing'ga yangi vakansiyani darhol xabar qilish. Yandex O'zbekistonda muhim bo'lgani uchun foydali. Kalit fayl va bitta server chaqiruvi kerak.
+- **IndexNow — qilindi.** Vakansiya ochilgan zahoti uning 3 tildagi sahifasi Yandex va Bing'ga yuboriladi. Buning uchun bitta kalit kerak (pastdagi 5a-qadam).
 - **`/companies` ro'yxati:** `ItemList` JSON-LD yo'q, bu kichik ish.
 - **Open Graph rasmi:** kirill harflar zaxira shriftda chiqadi. Ko'rinish masalasi, reytingga ta'siri yo'q.
 
@@ -187,6 +187,12 @@ Qiymati bo'yicha tartiblangan:
    3. "Sitemap files" → `https://<domen>/sitemap.xml`.
    4. "Region" → O'zbekiston.
 5. **Bing Webmaster Tools:** Search Console'dan import qiling (bir tugma).
+5a. **IndexNow kaliti** (Yandex va Bing yangi vakansiyani bir necha daqiqada ko'radi):
+   1. Istalgan kalit yarating, masalan `uuidgen` buyrug'i bilan.
+   2. O'sha qiymatni ikki joyga qo'ying:
+      - Supabase: `supabase secrets set INDEXNOW_KEY=...`;
+      - Vercel: `INDEXNOW_KEY` env → Redeploy.
+   3. `https://<domen>/indexnow-key.txt` aynan kalitni ko'rsatishi kerak.
 
 ### 1-oy: kontent
 
@@ -204,8 +210,7 @@ Qiymati bo'yicha tartiblangan:
 
 ### Menga beriladigan keyingi vazifalar (tavsiya tartibi)
 
-1. IndexNow: Yandex va Bing'ga tez indekslash.
-2. Kasb va viloyat sahifalari uchun noyob AI kirish matnlari (uz/ru/en).
-3. Edge function'lardagi Claude modelini yangilash; web AI'ni bitta provayderga o'tkazish (qaroringizga ko'ra).
-4. AI moderatsiya bayrog'i (firibgar vakansiyalar).
-5. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.
+1. Kasb va viloyat sahifalari uchun noyob AI kirish matnlari (uz/ru/en).
+2. Edge function'lardagi Claude modelini yangilash; web AI'ni bitta provayderga o'tkazish (qaroringizga ko'ra).
+3. AI moderatsiya bayrog'i (firibgar vakansiyalar).
+4. `/companies` ro'yxatiga JSON-LD va Open Graph rasmida kirill shrift.

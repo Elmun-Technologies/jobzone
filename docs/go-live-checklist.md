@@ -131,6 +131,7 @@ Set with `supabase secrets set NAME=…` (values are yours — never commit them
 | `TELEGRAM_BOT_TOKEN` | notify-dispatch, telegram-webhook, telegram-channel-post | @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | telegram-webhook | any strong random string — also passed as `secret_token` when you register the webhook (below), so Telegram echoes it back on every update and forged calls are rejected |
 | `WEBAPP_URL` | telegram-channel-post (job link in channel posts) | your production web domain, e.g. `https://www.yollla.uz` — *optional, defaults to that* |
+| `INDEXNOW_KEY` | telegram-channel-post (tells Yandex/Bing a vacancy opened) | any 8–128 characters of `a-z A-Z 0-9 -`, e.g. `uuidgen` — set the **same value** as the Vercel env `INDEXNOW_KEY` (§7). *Optional: unset, no pings are sent* |
 | `FCM_SERVICE_ACCOUNT` | push-dispatch, notify-dispatch (push) | Firebase service-account JSON — *optional, only when push is provisioned* |
 | `RESEND_API_KEY` | notify-dispatch, saved-search-alerts, lifecycle-email | https://resend.com → API Keys. **Without it no email is ever sent** (each send is logged as `skipped` in `email_deliveries`) |
 | `EMAIL_FROM` | the same three | `Yolla <bildirishnoma@yollla.uz>` — the domain must be verified at the provider (SPF + DKIM + DMARC), see §4b |
@@ -303,6 +304,12 @@ it.
 - Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the
   Vercel project env (Production + Preview).
 - Attach the production domain.
+- *Optional, for fast Yandex/Bing indexing:* set `INDEXNOW_KEY` (the same
+  value as the Supabase secret, §2). Check that
+  `https://<domain>/indexnow-key.txt` returns exactly the key. Pings start
+  with the next vacancy that opens; each call's response from
+  `telegram-channel-post` carries `indexnow: 200|202` when accepted (a
+  `403` means the two values differ).
 
 ---
 
