@@ -6,6 +6,7 @@ import { JobCard } from "@/components/jobs/job-card";
 import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
+import { placeLabel } from "@/lib/place-label";
 import { categoryEmoji } from "@/lib/categories-meta";
 import { categoryLabel } from "@/lib/category-label";
 import {
@@ -74,9 +75,13 @@ export async function generateMetadata({
   const { locale, region } = await params;
   const name = resolveRegion(region);
   if (!name) return { title: "404" };
+  const place = placeLabel(locale, name);
   const t = await getTranslations({ locale, namespace: "regionPage" });
-  const title = t("metaTitle", { region: name });
-  const description = t("metaDescription", { region: name });
+  const title = t("metaTitle", { region: place.name, regionIn: place.in });
+  const description = t("metaDescription", {
+    region: place.name,
+    regionIn: place.in,
+  });
   return {
     title,
     description,
@@ -95,6 +100,7 @@ export default async function RegionLandingPage({
   setRequestLocale(locale);
   const name = resolveRegion(region);
   if (!name) notFound();
+  const place = placeLabel(locale, name);
 
   const t = await getTranslations("regionPage");
   const tl = await getTranslations("landingPage");
@@ -106,8 +112,8 @@ export default async function RegionLandingPage({
   ]);
 
   const faqItems = Array.from({ length: 5 }, (_, i) => ({
-    question: tfaq(`q${i + 1}`, { region: name }),
-    answer: tfaq(`a${i + 1}`, { region: name }),
+    question: tfaq(`q${i + 1}`, { region: place.name, regionIn: place.in }),
+    answer: tfaq(`a${i + 1}`, { region: place.name, regionIn: place.in }),
   }));
 
   const base = siteUrl();
@@ -120,16 +126,16 @@ export default async function RegionLandingPage({
         data={breadcrumbJsonLd([
           { name: tl("breadcrumbHome"), url: localePath },
           { name: tl("breadcrumbJobs"), url: `${localePath}/jobs` },
-          { name: name, url: canonicalUrl },
+          { name: place.name, url: canonicalUrl },
         ])}
       />
       <JsonLd
         data={collectionPageJsonLd({
           url: canonicalUrl,
-          name: t("title", { region: name }),
-          description: t("intro", { region: name }),
+          name: t("title", { region: place.name, regionIn: place.in }),
+          description: t("intro", { region: place.name, regionIn: place.in }),
           categoryName: t("allCategories"),
-          city: name,
+          city: place.name,
           inLanguage: locale,
           itemCount: snapshot.total,
           dateModified: latestPostedAt(jobs) ?? undefined,
@@ -152,14 +158,14 @@ export default async function RegionLandingPage({
             {tl("breadcrumbJobs")}
           </Link>
           <span aria-hidden>/</span>
-          <span className="text-foreground">{name}</span>
+          <span className="text-foreground">{place.name}</span>
         </nav>
 
         <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
-          {t("title", { region: name })}
+          {t("title", { region: place.name, regionIn: place.in })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-pretty">
-          {t("intro", { region: name })}
+          {t("intro", { region: place.name, regionIn: place.in })}
         </p>
         {snapshot.total > 0 ? (
           <p className="text-muted-foreground mt-2 text-sm tabular-nums">
@@ -200,7 +206,7 @@ export default async function RegionLandingPage({
 
         <section className="mt-10">
           <h2 className="text-foreground mb-4 text-xl font-bold">
-            {t("latest", { region: name })}
+            {t("latest", { region: place.name, regionIn: place.in })}
           </h2>
           {jobs.length > 0 ? (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -228,7 +234,7 @@ export default async function RegionLandingPage({
                   href={`/hudud/${slugify(r)}`}
                   className="border-border bg-card hover:border-foreground/25 inline-block rounded-full border px-3 py-1.5 text-sm transition-colors"
                 >
-                  {r}
+                  {placeLabel(locale, r).name}
                 </Link>
               </li>
             ))}
@@ -237,7 +243,7 @@ export default async function RegionLandingPage({
       </Container>
 
       <FaqSection
-        heading={tfaq("heading", { region: name })}
+        heading={tfaq("heading", { region: place.name, regionIn: place.in })}
         items={faqItems}
       />
     </>

@@ -11,6 +11,7 @@ import {
   getCategoryByHistoricalSlug,
   getCategoryBySlug,
 } from "@/lib/data/categories";
+import { placeLabel } from "@/lib/place-label";
 import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import {
   getRegionCategoryCount,
@@ -91,13 +92,16 @@ export async function generateMetadata({
   if (!cat || !place) return { title: "404" };
   const label = categoryLabel(locale, cat);
   const cityName = place.name;
+  const where = placeLabel(locale, cityName);
   const t = await getTranslations({ locale, namespace: "landingPage" });
   const title = t("metaTitleCategoryCity", {
-    city: cityName,
+    city: where.name,
+    cityIn: where.in,
     category: label,
   });
   const description = t("metaDescriptionCategoryCity", {
-    city: cityName,
+    city: where.name,
+    cityIn: where.in,
     category: label,
   });
   return {
@@ -126,6 +130,7 @@ export default async function CategoryCityLandingPage({
   ]);
   if (!place) notFound();
   const cityName = place.name;
+  const where = placeLabel(locale, cityName);
   if (!cat) {
     const historical = await getCategoryByHistoricalSlug(category);
     if (historical) {
@@ -172,22 +177,24 @@ export default async function CategoryCityLandingPage({
           { name: t("breadcrumbHome"), url: `${localePath}` },
           { name: t("breadcrumbJobs"), url: `${localePath}/jobs` },
           { name: label, url: `${localePath}/ish/${category}` },
-          { name: cityName, url: canonicalUrl },
+          { name: where.name, url: canonicalUrl },
         ])}
       />
       <JsonLd
         data={collectionPageJsonLd({
           url: canonicalUrl,
           name: t("titleCategoryCity", {
-            city: cityName,
+            city: where.name,
+            cityIn: where.in,
             category: label,
           }),
           description: t("introCategoryCity", {
-            city: cityName,
+            city: where.name,
+            cityIn: where.in,
             category: label,
           }),
           categoryName: label,
-          city: cityName,
+          city: where.name,
           inLanguage: locale,
           itemCount: count,
           dateModified: latestPostedAt(jobs) ?? undefined,
@@ -214,15 +221,20 @@ export default async function CategoryCityLandingPage({
             {label}
           </Link>
           <span aria-hidden>/</span>
-          <span className="text-foreground font-medium">{cityName}</span>
+          <span className="text-foreground font-medium">{where.name}</span>
         </nav>
 
         <h1 className="text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-light tracking-[-0.045em] text-balance">
-          {t("titleCategoryCity", { city: cityName, category: label })}
+          {t("titleCategoryCity", {
+            city: where.name,
+            cityIn: where.in,
+            category: label,
+          })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">
           {t("introCategoryCity", {
-            city: cityName,
+            city: where.name,
+            cityIn: where.in,
             category: label,
           })}
         </p>
@@ -246,7 +258,7 @@ export default async function CategoryCityLandingPage({
                     ? salaryRangeUzsText(range.low, range.high, locale)
                     : t("factSalaryNa"),
                 },
-                { label: t("factCities"), value: cityName },
+                { label: t("factCities"), value: where.name },
               ]}
               updatedIso={updated}
               updatedLabel={t("factUpdated")}
@@ -281,7 +293,8 @@ export default async function CategoryCityLandingPage({
                       className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                     >
                       {t("titleCategoryCity", {
-                        city: c,
+                        city: placeLabel(locale, c).name,
+                        cityIn: placeLabel(locale, c).in,
                         category: label,
                       })}
                     </Link>

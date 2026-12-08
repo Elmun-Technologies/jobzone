@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { CookieSettingsButton } from "@/components/consent/cookie-settings-button";
 import { SoundToggle } from "@/components/ui/sound-toggle";
+import { placeLabel } from "@/lib/place-label";
 import { categoryLabel } from "@/lib/category-label";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { regionNames } from "@/lib/data/regions";
@@ -57,7 +58,7 @@ export async function SiteFooter() {
               {regions.map((r) => (
                 <li key={r}>
                   <Link href={`/hudud/${slugify(r)}`} className={linkClass}>
-                    {r}
+                    {placeLabel(locale, r).name}
                   </Link>
                 </li>
               ))}

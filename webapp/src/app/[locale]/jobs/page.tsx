@@ -6,6 +6,7 @@ import { JobFilters } from "@/components/jobs/job-filters";
 import { JobResults } from "@/components/jobs/job-results";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
 import { Container } from "@/components/ui/container";
+import { placeNameLabel } from "@/lib/place-label";
 import { categoryNameLabel } from "@/lib/category-label";
 import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
@@ -35,7 +36,11 @@ export async function generateMetadata({
   // Compose a keyword-rich title from the active filters — searchers land on
   // /jobs?category=Kassir&city=Toshkent from a "toshkentda kassir ishi"
   // query, and the tab title should echo it back rather than staying "Ishlar".
-  const filterBits = [q, categoryNameLabel(locale, category), city]
+  const filterBits = [
+    q,
+    categoryNameLabel(locale, category),
+    placeNameLabel(locale, city),
+  ]
     .filter(Boolean)
     .join(" · ");
   const title = filterBits ? `${filterBits} — ${t("title")}` : t("title");

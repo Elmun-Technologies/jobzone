@@ -12,6 +12,7 @@ import {
   getCategoryByHistoricalSlug,
   getCategoryBySlug,
 } from "@/lib/data/categories";
+import { placeLabel } from "@/lib/place-label";
 import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
@@ -241,7 +242,11 @@ export default async function CategoryLandingPage({
                     href={`/ish/${category}/${slugify(c)}`}
                     className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                   >
-                    {t("titleCategoryCity", { city: c, category: label })}
+                    {t("titleCategoryCity", {
+                      city: placeLabel(locale, c).name,
+                      cityIn: placeLabel(locale, c).in,
+                      category: label,
+                    })}
                   </Link>
                 </li>
               ))}
