@@ -6,13 +6,20 @@ import '../../../../app/router/routes.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
+import '../../../../shared/enums/enums.dart';
+import '../../../../shared/providers/app_flags.dart';
 import '../../../../shared/widgets/snackbars.dart';
+import '../../../auth/application/role_controller.dart';
 import '../../../auth/application/session_flags.dart';
 import '../../data/company_admin_repository.dart';
 
 /// Employer onboarding: create the company. Finishing it persists the company
 /// (via [CompanyAdminRepository]), marks the profile complete and enters the
 /// employer shell — the employer's equivalent of the seeker preference chain.
+///
+/// A job seeker reaches it too, from Profile → "Become an employer": for them
+/// the page says the account will turn into an employer account, and only a
+/// created company flips the role (backing out leaves them a seeker).
 class CreateCompanyPage extends ConsumerStatefulWidget {
   const CreateCompanyPage({super.key});
 
@@ -56,6 +63,10 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
             website: _website.text.trim(),
             headquarters: _hq.text.trim(),
           );
+      // A seeker becomes an employer once they own a company (as on the web).
+      if (ref.read(appFlagsProvider).role != UserRole.employer) {
+        await becomeEmployer(ref);
+      }
       // Local flag + profiles.onboarding_complete, so the next sign-in on any
       // device skips the setup chain.
       await completeProfileSetup(ref);
@@ -72,6 +83,7 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final colors = context.colors;
+    final switching = ref.watch(appFlagsProvider).role != UserRole.employer;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -82,6 +94,17 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(AppSpacing.xl),
                   children: [
+                    if (context.canPop())
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: JzCircleButton(
+                          icon: Icons.arrow_back_rounded,
+                          semanticLabel: MaterialLocalizations.of(
+                            context,
+                          ).backButtonTooltip,
+                          onTap: () => context.pop(),
+                        ),
+                      ),
                     Center(
                       child: Container(
                         width: 72,
@@ -114,6 +137,33 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
                         color: colors.textSecondary,
                       ),
                     ),
+                    if (switching) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: colors.accent.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 20,
+                              color: colors.accent,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                l.becomeEmployerCompanyNote,
+                                style: context.text.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.xl),
                     JzTextField(
                       label: l.companyNameLabel,

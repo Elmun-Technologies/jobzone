@@ -329,6 +329,55 @@ void main() {
       );
     });
 
+    test('onboarded job seeker may open create-company to become an '
+        'employer', () {
+      expect(
+        resolveRedirect(
+          hasSupabase: true,
+          signedIn: true,
+          onboardingSeen: true,
+          profileComplete: true,
+          location: Routes.employerOnboard,
+        ),
+        isNull,
+      );
+    });
+
+    test('a seeker mid-setup is not let into create-company', () {
+      expect(
+        resolveRedirect(
+          hasSupabase: true,
+          signedIn: true,
+          onboardingSeen: true,
+          profileComplete: false,
+          roleChosen: true,
+          location: Routes.employerOnboard,
+        ),
+        Routes.completeProfile,
+      );
+    });
+
+    test('the rest of the employer area stays closed to a seeker', () {
+      for (final location in [
+        Routes.employerJobs,
+        Routes.employerPostJob,
+        Routes.employerApplicants,
+        Routes.employerCompany,
+      ]) {
+        expect(
+          resolveRedirect(
+            hasSupabase: true,
+            signedIn: true,
+            onboardingSeen: true,
+            profileComplete: true,
+            location: location,
+          ),
+          Routes.home,
+          reason: location,
+        );
+      }
+    });
+
     test('onboarded employer can reach the shared chat surface', () {
       // Employers message candidates from /chat — they must not be bounced back
       // to the dashboard.

@@ -15,6 +15,7 @@ import '../data/cv_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile_completion.dart';
 import '../domain/user_profile.dart';
+import 'widgets/become_employer_sheet.dart';
 
 /// Profile tab — the account hub.
 class ProfilePage extends ConsumerWidget {
@@ -238,6 +239,19 @@ class ProfilePage extends ConsumerWidget {
                   icon: Icons.person_add_alt_1_outlined,
                   label: l.inviteFriends,
                   onTap: () => context.push(Routes.accountInvite),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // Hiring, not job hunting? An HR person who signed up as a seeker
+            // turns the account into an employer one from here.
+            JzGroup(
+              children: [
+                JzGroupTile(
+                  icon: Icons.business_center_outlined,
+                  label: l.becomeEmployerTile,
+                  subtitle: l.becomeEmployerTileHint,
+                  onTap: () => showBecomeEmployerSheet(context),
                 ),
               ],
             ),

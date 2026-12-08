@@ -87,7 +87,11 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   (`lib/app/router/guards.dart`, truth-table tested).
 - **Roles:** one account = one role (`job_seeker` | `employer`), chosen once at
   registration (`ChooseRolePage`); the router guard enforces the choice for
-  every auth path (email OTP and Google). No role switching.
+  every auth path (email OTP and Google). One way only: a seeker becomes an
+  employer by creating a company (mobile Profile → "Ish beruvchi boʻlish" →
+  `/employer/onboarding`, which the guard opens to seekers; web
+  `/employer/onboarding`). `becomeEmployer()` writes `profiles.role` first,
+  so the role flips only once the company exists. No way back in the apps.
 - **Repositories:** `_live ? supabase : mock` in every feature repo. The mock
   branch (`lib/features/jobs/data/mock_jobs.dart` + per-feature seeds) is the
   unit-test substrate only — `bootstrap()` refuses to boot without Supabase

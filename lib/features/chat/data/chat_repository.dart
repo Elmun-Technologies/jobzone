@@ -115,7 +115,10 @@ class ChatRepository {
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
-        .order('created_at')
+        // Oldest first: the chat list reads top to bottom. The stream's
+        // order() defaults to descending, which put the newest message at
+        // the top and every incoming message above the older ones.
+        .order('created_at', ascending: true)
         .map(
           (rows) => rows
               .where((r) => r['deleted_at'] == null)
