@@ -17,10 +17,11 @@ import { formatDate } from "@/lib/format";
 import {
   breadcrumbJsonLd,
   companyIndexable,
-  companyMetaDescription,
   localeAlternates,
+  metaDescription,
   organizationJsonLd,
   siteUrl,
+  socialMetadata,
 } from "@/lib/seo";
 
 /**
@@ -65,9 +66,8 @@ export async function generateMetadata({
     getTranslations({ locale, namespace: "company" }),
     getCompanyJobs(id),
   ]);
-  const about = companyMetaDescription(company.about);
+  const about = metaDescription(company.about);
   const description = about ?? t("metaDescription", { name: company.name });
-  const url = `${siteUrl()}/${locale}/companies/${id}`;
   return {
     title: company.name,
     description,
@@ -75,7 +75,7 @@ export async function generateMetadata({
       ? undefined
       : { index: false, follow: true },
     alternates: localeAlternates(locale, `companies/${id}`),
-    openGraph: { title: company.name, description, url, type: "website" },
+    ...socialMetadata(locale, `companies/${id}`, company.name, description),
   };
 }
 

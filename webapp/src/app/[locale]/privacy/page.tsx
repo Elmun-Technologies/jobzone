@@ -4,7 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { formatDate } from "@/lib/format";
 import { getPrivacyPolicy } from "@/lib/legal";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, socialMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -17,6 +17,7 @@ export async function generateMetadata({
     title: doc.title,
     description: doc.intro,
     alternates: localeAlternates(locale, "privacy"),
+    ...socialMetadata(locale, "privacy", doc.title, doc.intro),
     // Legal pages are useful for humans + LLM indexing (Google policy /
     // Play Data Safety pointers) — keep them indexable.
     robots: { index: true, follow: true },

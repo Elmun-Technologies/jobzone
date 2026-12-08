@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JobsMap } from "@/components/map/jobs-map";
 import { getCompanyRatings } from "@/lib/data/companies";
 import { getOpenJobs } from "@/lib/data/jobs";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, socialMetadata } from "@/lib/seo";
 
 // The map reads the live open-job feed through the session client (it hides
 // the vacancies this seeker archived), so a static prerender would both freeze
@@ -23,6 +23,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("subtitle"),
     alternates: localeAlternates(locale, "explore"),
+    ...socialMetadata(locale, "explore", t("title"), t("subtitle")),
   };
 }
 

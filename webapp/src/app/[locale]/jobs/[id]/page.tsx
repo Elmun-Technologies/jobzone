@@ -31,7 +31,9 @@ import {
   breadcrumbJsonLd,
   jobPostingJsonLd,
   localeAlternates,
+  metaDescription,
   siteUrl,
+  socialMetadata,
 } from "@/lib/seo";
 
 /**
@@ -84,7 +86,7 @@ export async function generateMetadata({
   // Description leads with the raw posting when we have one; otherwise a
   // synthesized one liner in the seeker's language stays keyword-rich.
   const description = (
-    job.description?.slice(0, 155) ??
+    metaDescription(job.description) ??
     [
       job.title,
       job.companyName,
@@ -95,15 +97,15 @@ export async function generateMetadata({
       .filter(Boolean)
       .join(" · ")
   ).slice(0, 160);
-  const url = `${siteUrl()}/${locale}/jobs/${id}`;
   return {
     title,
     description,
     alternates: localeAlternates(locale, `jobs/${id}`),
     // The `opengraph-image` file in this segment supplies og:image /
-    // twitter:image automatically, so a shared job link renders a branded card.
-    openGraph: { title, description, url, type: "website" },
-    twitter: { card: "summary_large_image", title, description },
+    // twitter:image, so a shared job link renders the vacancy's own card.
+    ...socialMetadata(locale, `jobs/${id}`, title, description, {
+      ownImage: true,
+    }),
   };
 }
 

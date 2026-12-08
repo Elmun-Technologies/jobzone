@@ -27,6 +27,7 @@ import {
   landingRobots,
   localeAlternates,
   siteUrl,
+  socialMetadata,
 } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 
@@ -106,7 +107,7 @@ export async function generateMetadata({
         : await getPublicJobCount({ category: cat.name, city: cityName }),
     ),
     alternates: localeAlternates(locale, `ish/${category}/${city}`),
-    openGraph: { title, description, type: "website" },
+    ...socialMetadata(locale, `ish/${category}/${city}`, title, description),
   };
 }
 

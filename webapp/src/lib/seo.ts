@@ -31,12 +31,76 @@ export function companyIndexable(hasAbout: boolean, openJobs: number): boolean {
   return hasAbout || openJobs > 0;
 }
 
-/** A company's `about` as a meta description: one line, at most 155
- * characters, or null when it says nothing. */
-export function companyMetaDescription(about: string | null): string | null {
-  const text = (about ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return null;
-  return text.length > 155 ? `${text.slice(0, 154).trimEnd()}…` : text;
+/** Free text as a meta description: one line, at most 155 characters
+ * (cut with an ellipsis), or null when it says nothing. */
+export function metaDescription(
+  text: string | null | undefined,
+): string | null {
+  const line = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!line) return null;
+  return line.length > 155 ? `${line.slice(0, 154).trimEnd()}…` : line;
+}
+
+/** Open Graph locale per site locale. */
+export const OG_LOCALE: Record<string, string> = {
+  uz: "uz_UZ",
+  ru: "ru_RU",
+  en: "en_US",
+};
+
+/**
+ * `openGraph` + `twitter` for a page, complete.
+ *
+ * Next merges metadata shallowly: a page that sets its own `openGraph`
+ * replaces the layout's whole object — site name, locale and its
+ * alternates go with it — and a page that sets none is shared under the
+ * site's generic title. So every public page builds both here, from its
+ * own title and description. `path` is the one `localeAlternates` takes;
+ * null (the layout's defaults) leaves `og:url` out, so a page that sets
+ * nothing is never shared as the home page. Images come from the
+ * `opengraph-image` files: the site's card from `[locale]/opengraph-image`,
+ * named here because a page's own `openGraph` would otherwise drop it. A
+ * segment with its own image file (a vacancy) passes `ownImage`, or the
+ * named site card would win over it.
+ */
+export function socialMetadata(
+  locale: string,
+  path: string | null,
+  title: string,
+  description: string,
+  { ownImage = false }: { ownImage?: boolean } = {},
+): Pick<Metadata, "openGraph" | "twitter"> {
+  const primary = OG_LOCALE[locale] ?? OG_LOCALE.uz;
+  // A key set to undefined still replaces what the layout's image file
+  // gives, so the image is spread in only when there is one to name.
+  const image =
+    path === null || ownImage
+      ? {}
+      : {
+          images: [
+            {
+              url: `/${locale}/opengraph-image`,
+              width: 1200,
+              height: 630,
+              alt: "Yollla",
+            },
+          ],
+        };
+  return {
+    openGraph: {
+      type: "website",
+      siteName: "Yollla",
+      title,
+      description,
+      ...(path === null
+        ? {}
+        : { url: `${siteUrl()}/${locale}${path ? `/${path}` : ""}` }),
+      locale: primary,
+      alternateLocale: Object.values(OG_LOCALE).filter((l) => l !== primary),
+      ...image,
+    },
+    twitter: { card: "summary_large_image", title, description, ...image },
+  };
 }
 
 export function siteUrl(): string {

@@ -22,6 +22,7 @@ import {
   landingRobots,
   localeAlternates,
   siteUrl,
+  socialMetadata,
 } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 import { UZ_REGION_NAMES } from "@/lib/uz-districts";
@@ -80,7 +81,7 @@ export async function generateMetadata({
     description,
     robots: landingRobots((await getRegionSnapshot(name)).total),
     alternates: localeAlternates(locale, `hudud/${region}`),
-    openGraph: { title, description, type: "website" },
+    ...socialMetadata(locale, `hudud/${region}`, title, description),
   };
 }
 
