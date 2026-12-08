@@ -7,8 +7,9 @@ import {
 } from "@/lib/landing-places";
 import {
   companyIndexable,
-  companyMetaDescription,
   landingRobots,
+  metaDescription,
+  socialMetadata,
 } from "@/lib/seo";
 
 const job = (over: Partial<PlacedJob>): PlacedJob => ({
@@ -66,13 +67,40 @@ describe("company indexability", () => {
   });
 
   it("turns the about text into a one-line description", () => {
-    expect(companyMetaDescription(null)).toBeNull();
-    expect(companyMetaDescription(" \n\t ")).toBeNull();
-    expect(companyMetaDescription("Qurilish\n\nkompaniyasi")).toBe(
+    expect(metaDescription(null)).toBeNull();
+    expect(metaDescription(" \n\t ")).toBeNull();
+    expect(metaDescription("Qurilish\n\nkompaniyasi")).toBe(
       "Qurilish kompaniyasi",
     );
-    const long = companyMetaDescription("a ".repeat(200));
+    const long = metaDescription("a ".repeat(200));
     expect(long?.length).toBeLessThanOrEqual(155);
     expect(long?.endsWith("…")).toBe(true);
+  });
+});
+
+describe("socialMetadata", () => {
+  it("carries site name, locale, url and the site card for a page", () => {
+    const m = socialMetadata("ru", "ish/savdo", "T", "D");
+    expect(m.openGraph).toMatchObject({
+      siteName: "Yollla",
+      title: "T",
+      description: "D",
+      locale: "ru_RU",
+      alternateLocale: ["uz_UZ", "en_US"],
+      url: expect.stringMatching(/\/ru\/ish\/savdo$/),
+      images: [expect.objectContaining({ url: "/ru/opengraph-image" })],
+    });
+    expect(m.twitter).toMatchObject({ title: "T", description: "D" });
+  });
+
+  it("names no image or url where a file or the page should decide", () => {
+    // A key set to undefined would still shadow the image file's tags.
+    const layout = socialMetadata("uz", null, "T", "D");
+    expect(layout.openGraph).not.toHaveProperty("images");
+    expect(layout.openGraph).not.toHaveProperty("url");
+    expect(layout.twitter).not.toHaveProperty("images");
+    const job = socialMetadata("uz", "jobs/1", "T", "D", { ownImage: true });
+    expect(job.openGraph).not.toHaveProperty("images");
+    expect(job.openGraph).toHaveProperty("url");
   });
 });

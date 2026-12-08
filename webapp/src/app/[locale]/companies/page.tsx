@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { Link } from "@/i18n/navigation";
 import { getCompanies } from "@/lib/data/companies";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, socialMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -19,10 +19,13 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "company" });
   const tm = await getTranslations({ locale, namespace: "meta" });
+  const title = t("directoryTitle");
+  const description = `${title} — ${tm("description")}`;
   return {
-    title: t("directoryTitle"),
-    description: `${t("directoryTitle")} — ${tm("description")}`,
+    title,
+    description,
     alternates: localeAlternates(locale, "companies"),
+    ...socialMetadata(locale, "companies", title, description),
   };
 }
 

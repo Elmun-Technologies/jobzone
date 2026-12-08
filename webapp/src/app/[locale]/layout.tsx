@@ -15,7 +15,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/toast";
 import { routing } from "@/i18n/routing";
 import { THEME_COOKIE, themeCookieString } from "@/lib/theme";
-import { localeAlternates, siteUrl } from "@/lib/seo";
+import { localeAlternates, siteUrl, socialMetadata } from "@/lib/seo";
 
 import "@fontsource-variable/archivo/wght.css";
 import "@fontsource-variable/manrope/wght.css";
@@ -38,12 +38,6 @@ export const viewport: Viewport = {
   ],
 };
 
-const OG_LOCALE: Record<string, string> = {
-  uz: "uz_UZ",
-  ru: "ru_RU",
-  en: "en_US",
-};
-
 // Public verification / analytics IDs. All env-only, NO hardcoded fallbacks:
 // a hardcoded default runs on every preview branch too, contaminating the
 // production stream with dev traffic and violating the "dev/preview stays
@@ -62,7 +56,6 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "meta" });
   // metadataBase resolves every relative canonical/og:url/twitter:image below
   // it — without it Next warns and drops relative URLs at build time.
-  const primary = OG_LOCALE[locale] ?? OG_LOCALE.uz;
   return {
     metadataBase: new URL(siteUrl()),
     title: { default: t("title"), template: "%s · Yollla" },
@@ -72,22 +65,7 @@ export async function generateMetadata({
     // Every child page redeclares its own alternates via localeAlternates(...)
     // so canonicals + hreflang are self-referencing on every URL Google finds.
     alternates: localeAlternates(locale, ""),
-    openGraph: {
-      type: "website",
-      siteName: "Yollla",
-      title: t("title"),
-      description: t("description"),
-      // Locale + alternates match how Google/Facebook expect them. Pages that
-      // set their own openGraph.title/description override these; siteName
-      // and locale keep inheriting.
-      locale: primary,
-      alternateLocale: Object.values(OG_LOCALE).filter((l) => l !== primary),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: t("title"),
-      description: t("description"),
-    },
+    ...socialMetadata(locale, null, t("title"), t("description")),
     manifest: "/manifest.webmanifest",
     icons: { icon: "/icon.svg" },
     verification: {

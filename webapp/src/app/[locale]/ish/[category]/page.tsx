@@ -23,6 +23,7 @@ import {
   landingRobots,
   localeAlternates,
   siteUrl,
+  socialMetadata,
 } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 
@@ -79,7 +80,7 @@ export async function generateMetadata({
     description,
     robots: landingRobots(count),
     alternates: localeAlternates(locale, `ish/${category}`),
-    openGraph: { title, description, type: "website" },
+    ...socialMetadata(locale, `ish/${category}`, title, description),
   };
 }
 

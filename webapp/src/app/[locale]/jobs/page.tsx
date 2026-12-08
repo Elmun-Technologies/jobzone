@@ -11,7 +11,7 @@ import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
 import { getCities, getJobCount, getOpenJobs } from "@/lib/data/jobs";
 import type { JobQuery } from "@/lib/data/types";
 import { groupNumber } from "@/lib/format";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, socialMetadata } from "@/lib/seo";
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +43,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: localeAlternates(locale, "jobs"),
+    ...socialMetadata(locale, "jobs", title, description),
   };
 }
 

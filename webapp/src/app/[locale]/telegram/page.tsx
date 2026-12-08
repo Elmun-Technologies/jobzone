@@ -20,7 +20,7 @@ import {
   getPublicTelegramChannels,
   type PublicTelegramChannel,
 } from "@/lib/data/telegram-channels";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, socialMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -34,6 +34,7 @@ export async function generateMetadata({
     title: t("metaTitle"),
     description: t("metaDescription"),
     alternates: localeAlternates(locale, "telegram"),
+    ...socialMetadata(locale, "telegram", t("metaTitle"), t("metaDescription")),
   };
 }
 
