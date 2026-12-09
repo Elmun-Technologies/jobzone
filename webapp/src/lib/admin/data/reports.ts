@@ -1,5 +1,6 @@
 import "server-only";
 
+import { AUTO_REPORTER, autoFlagCodes, autoFlagText } from "../auto-flags";
 import type { AdminList } from "../types";
 import { adminReadClient, pageRange, toPage } from "./shared";
 
@@ -10,6 +11,8 @@ export interface AdminReportRow {
   reason: string;
   details: string | null;
   reporterName: string;
+  /** Filed by the automatic scam check (0106), not by a person. */
+  automatic: boolean;
   status: string;
   adminNote: string | null;
   createdAt: string;
@@ -27,7 +30,7 @@ export async function getAdminReports(
     let q = client
       .from("content_reports")
       .select(
-        "id, target_type, target_id, reason, details, status, admin_note, created_at, resolved_at, reporter:profiles(full_name)",
+        "id, target_type, target_id, reason, details, status, admin_note, created_at, resolved_at, reporter_id, reporter:profiles(full_name)",
       )
       .order("created_at", { ascending: false })
       .range(from, to);
@@ -37,14 +40,18 @@ export async function getAdminReports(
     return toPage(
       (data ?? []).map((row) => {
         const r = row as Record<string, unknown>;
-        const reporter = (r.reporter as { full_name?: unknown } | null)?.full_name;
+        const reporter = (r.reporter as { full_name?: unknown } | null)
+          ?.full_name;
+        const details = r.details ? String(r.details) : null;
+        const codes = autoFlagCodes(details, r.reporter_id != null);
         return {
           id: Number(r.id),
           targetType: String(r.target_type) as AdminReportRow["targetType"],
           targetId: String(r.target_id),
           reason: String(r.reason),
-          details: r.details ? String(r.details) : null,
-          reporterName: String(reporter ?? "—"),
+          details: codes ? autoFlagText(codes) : details,
+          reporterName: codes ? AUTO_REPORTER : String(reporter ?? "—"),
+          automatic: codes !== null,
           status: String(r.status),
           adminNote: r.admin_note ? String(r.admin_note) : null,
           createdAt: String(r.created_at ?? ""),

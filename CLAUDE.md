@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (105 migrations, 0001–0105): profiles/CV (experiences, educations,
+- **Schema domains** (106 migrations, 0001–0106): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -208,7 +208,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   upsert failed for everyone but a skill's first author). **0105** makes
   saved-search alerts match every apostrophe variant (ʻ ʼ ' ‘ ’) as one
   character, like both clients' keyword search (`search-term.ts` ⇄
-  `core/utils/search_term.dart`).
+  `core/utils/search_term.dart`). **0106** files an automatic scam
+  report (`content_reports`, no reporter, reason `scam`, details
+  `auto: <codes>`) when an open vacancy shows a fraud signal
+  (`job_scam_signals()`: upfront fee, abroad guarantee, crypto/MLM,
+  passport kept, easy money, salary outlier; uz/ru/en). It only flags:
+  the admin decides under Reports (`lib/admin/auto-flags.ts`).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -338,7 +343,7 @@ Yandex public-transport route links, and the personal rotating
 **"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
-**Go-live is ops, not code** (user's side): `supabase db push` (→0105), then `scripts/smoke-test.sh`,
+**Go-live is ops, not code** (user's side): `supabase db push` (→0106), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy
