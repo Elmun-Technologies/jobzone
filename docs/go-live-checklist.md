@@ -25,7 +25,7 @@ WEB_URL=https://<your domain> bash scripts/smoke-test.sh
 ## 1. Database — apply migrations
 
 ```bash
-supabase db push        # applies all pending migrations (currently through 0105)
+supabase db push        # applies all pending migrations (currently through 0106)
 ```
 
 > ⚠️ **If you already ran `db push` before this checklist mentioned 0074:**
@@ -97,6 +97,7 @@ Most recent, most likely un-applied:
 | `0102_application_owner_notify_and_lock` | the employer gets a `new_applicant` notification (Telegram / push / email, under the same `push_application` / `email_application` switches) the moment someone applies; the unused "applications update by job owner" policy is dropped, so an employer can no longer rewrite an application's applicant, job, cover letter or answers, and `guard_application_identity` keeps those fields fixed for the API roles |
 | `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
 | `0105_saved_search_apostrophes` | a saved search typed with an ASCII apostrophe ("o'qituvchi") no longer missed vacancies written with the Uzbek letter ʻ ("Oʻqituvchi"), or the other way round: `run_saved_search_alerts()` now treats every apostrophe variant as one character, the same rule the web and the app use for keyword search; a keyword that is nothing but apostrophes no longer counts |
+| `0106_job_scam_flags` | an open vacancy that shows a fraud signal (money asked of the applicant, a guaranteed job abroad, crypto / network marketing, a passport the employer keeps, "easy money", pay far above the work) files a report in the admin Reports queue, marked as an automatic check. Nothing is blocked; the moderator decides. Open vacancies are checked once when the migration runs |
 | `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
 | `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |

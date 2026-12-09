@@ -24,7 +24,7 @@ Oxirida qadamma-qadam yo'riqnoma bor.
   - Ish beruvchi kabineti va admin panel.
   - SEO sahifalari (2-bo'lim).
 - **Backend (Supabase):**
-  - 0001–0105 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
+  - 0001–0106 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
   - 20 ta edge function.
   - Telegram OTP, email kanali, bildirishnomalar quvuri.
 - **Vakansiya joylash bepul** (0100). To'lov kodi saqlangan, lekin o'chiq.
@@ -40,7 +40,7 @@ Oxirida qadamma-qadam yo'riqnoma bor.
 
 | # | Ish | Qayerda |
 |---|-----|---------|
-| 1 | `supabase db push` (0105 gacha) | terminal, `docs/go-live-checklist.md` §1 |
+| 1 | `supabase db push` (0106 gacha) | terminal, `docs/go-live-checklist.md` §1 |
 | 2 | Secret'lar: `EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM`, `ANTHROPIC_API_KEY` | Supabase → Edge Functions → Secrets |
 | 3 | Edge function'larni deploy qilish, Phone auth + Send-SMS hook | Supabase dashboard, checklist §2–4 |
 | 4 | Cron: avval `publish_due_jobs`, keyin `saved-search-alerts` | checklist §5 |
@@ -144,7 +144,7 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 Qiymati bo'yicha tartiblangan:
 
 1. **SEO matnlari:** 22 ta kasb sahifasining har biriga oʻz matni yozildi (uz/ru/en): ish nima, odatiy lavozimlar, arizada nima koʻrsatish kerak. U meta description ham boʻladi (`webapp/src/lib/trade-guides.ts`). 14 ta viloyat sahifasida ham oʻz matni bor: markaz, asosiy tarmoqlar, yirik shaharlar (`webapp/src/lib/region-guides.ts`).
-2. **Moderatsiya:** yangi vakansiyada firibgarlik belgilarini tekshirish (oldindan pul so'rash, "chet elda oson ish"). Natija admin panelga bayroq bo'lib tushadi.
+2. **Moderatsiya — qilindi (AI'siz, qoidalar bilan).** Vakansiya ochilganda yoki tahrirlanganda baza uni tekshiradi: nomzoddan oldindan pul soʻrash, kafolatli "chet elda ish", kripto yoki tarmoq marketingi, pasportni ushlab qolish, "oson pul", haddan tashqari baland maosh (oʻzbekcha lotin/kirill, ruscha, inglizcha). Belgi topilsa, admin panelning "Shikoyatlar" boʻlimiga "Avtomatik tekshiruv" shikoyati tushadi. Vakansiya bloklanmaydi, qarorni moderator qiladi (`0106_job_scam_flags`). Keyinchalik shu joyga AI tekshiruvini ham qoʻshish mumkin.
 3. **Telegram post matni:** kanalga ketadigan vakansiya qisqa va o'qiladigan bo'lsin.
 4. **Ovozli vakansiya:** ish beruvchi ovoz yozadi, AI uni formaga aylantiradi. Ko'k yoqali ish beruvchilar uchun qulay.
 5. **Ishchi uchun chat-yordamchi:** "Chilonzorda kechki smena qidiryapman" kabi so'rovni filtrga aylantiradi.
@@ -210,5 +210,5 @@ Qiymati bo'yicha tartiblangan:
 
 ### Menga beriladigan keyingi vazifalar (tavsiya tartibi)
 
-1. AI moderatsiya bayrog'i (firibgar vakansiyalar).
-2. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.
+1. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.
+2. Moderatsiyaga AI tekshiruvi (kalit qoʻyilgach): qoidalar ushlamaydigan firibgarlik matnlari uchun.

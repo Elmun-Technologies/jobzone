@@ -19,7 +19,10 @@ export const metadata: Metadata = { title: adminStrings.nav.reports };
 // Session-gated admin page — render per request.
 export const dynamic = "force-dynamic";
 
-const TARGET_HREF: Record<AdminReportRow["targetType"], (id: string) => string> = {
+const TARGET_HREF: Record<
+  AdminReportRow["targetType"],
+  (id: string) => string
+> = {
   job: (id) => `/jobs/${id}`,
   company: (id) => `/companies/${id}`,
   // Reviews can be company_reviews or worker_reviews; open the exact row in /admin/reviews.
@@ -90,7 +93,11 @@ export default async function AdminReportsPage({
         </div>
       ),
     },
-    { key: "reason", header: "Sabab", render: (r) => REASON_LABEL[r.reason] ?? r.reason },
+    {
+      key: "reason",
+      header: "Sabab",
+      render: (r) => REASON_LABEL[r.reason] ?? r.reason,
+    },
     {
       key: "details",
       header: "Tafsilotlar",
@@ -101,7 +108,16 @@ export default async function AdminReportsPage({
         </p>
       ),
     },
-    { key: "reporter", header: "Shikoyatchi", render: (r) => r.reporterName },
+    {
+      key: "reporter",
+      header: "Shikoyatchi",
+      render: (r) =>
+        r.automatic ? (
+          <StatusBadge tone="muted">{r.reporterName}</StatusBadge>
+        ) : (
+          r.reporterName
+        ),
+    },
     {
       key: "created",
       header: "Sana",
@@ -120,7 +136,8 @@ export default async function AdminReportsPage({
     {
       key: "actions",
       header: "Amallar",
-      render: (r) => (r.status === "open" ? <ReportActions reportId={r.id} /> : null),
+      render: (r) =>
+        r.status === "open" ? <ReportActions reportId={r.id} /> : null,
     },
   ];
 
