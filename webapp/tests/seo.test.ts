@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { jobPostingJsonLd } from "@/lib/seo";
+import { companiesItemListJsonLd, jobPostingJsonLd } from "@/lib/seo";
 
 import { makeJob } from "./fixtures";
 
@@ -72,5 +72,42 @@ describe("jobPostingJsonLd", () => {
       salaryMax: null,
     });
     expect(noSalary.baseSalary).toBeUndefined();
+  });
+});
+
+describe("companiesItemListJsonLd", () => {
+  const co = (id: string, about: string | null, openJobs: number) => ({
+    id,
+    name: `Co ${id}`,
+    about,
+    openJobs,
+  });
+
+  it("lists only the companies whose page is indexable, in order", () => {
+    const ld = companiesItemListJsonLd(
+      [co("a", null, 2), co("b", null, 0), co("c", "Non va pishiriqlar", 0)],
+      "ru",
+      "Компании",
+    );
+    expect(ld?.["@type"]).toBe("CollectionPage");
+    expect(ld?.inLanguage).toBe("ru");
+    expect(ld?.name).toBe("Компании");
+    const list = ld?.mainEntity as {
+      numberOfItems: number;
+      itemListElement: { position: number; url: string; name: string }[];
+    };
+    expect(list.numberOfItems).toBe(2);
+    expect(list.itemListElement.map((i) => i.name)).toEqual(["Co a", "Co c"]);
+    expect(list.itemListElement.map((i) => i.position)).toEqual([1, 2]);
+    expect(list.itemListElement[0].url).toMatch(
+      /^https?:\/\/.+\/ru\/companies\/a$/,
+    );
+  });
+
+  it("is null when no company is indexable (blank about counts as none)", () => {
+    expect(
+      companiesItemListJsonLd([co("b", "   ", 0)], "uz", "Kompaniyalar"),
+    ).toBeNull();
+    expect(companiesItemListJsonLd([], "uz", "Kompaniyalar")).toBeNull();
   });
 });

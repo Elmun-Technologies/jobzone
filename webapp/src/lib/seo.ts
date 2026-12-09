@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { routing } from "@/i18n/routing";
 import { regionOfJob } from "@/lib/landing-places";
-import type { Company, Job } from "@/lib/data/types";
+import type { Company, CompanyWithJobs, Job } from "@/lib/data/types";
 import { richTextToHtml } from "@/lib/rich-text-html";
 import { withoutApostrophes } from "@/lib/search-term";
 
@@ -462,6 +462,42 @@ export function jobsItemListJsonLd(
       url: `${base}/${locale}/jobs/${j.id}`,
       name: j.title,
     })),
+  };
+}
+
+/** schema.org CollectionPage + ItemList for the company directory. Lists
+ * only the companies whose own page is indexable (companyIndexable): pointing
+ * search engines at a noindex profile would waste the crawl. Null when none
+ * is, so an empty directory carries no list at all. Absolute URLs only. */
+export function companiesItemListJsonLd(
+  companies: Pick<CompanyWithJobs, "id" | "name" | "about" | "openJobs">[],
+  locale: string,
+  name: string,
+): Record<string, unknown> | null {
+  const listed = companies.filter((c) =>
+    companyIndexable(metaDescription(c.about) !== null, c.openJobs),
+  );
+  if (listed.length === 0) return null;
+  const base = siteUrl();
+  const url = `${base}/${locale}/companies`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": url,
+    url,
+    name,
+    inLanguage: locale,
+    isPartOf: { "@type": "WebSite", name: "Yollla", url: base },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: listed.length,
+      itemListElement: listed.map((c, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${base}/${locale}/companies/${c.id}`,
+        name: c.name,
+      })),
+    },
   };
 }
 
