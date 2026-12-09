@@ -24,26 +24,22 @@ Oxirida qadamma-qadam yo'riqnoma bor.
   - Ish beruvchi kabineti va admin panel.
   - SEO sahifalari (2-bo'lim).
 - **Backend (Supabase):**
-  - 0001–0106 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
-  - 20 ta edge function.
+  - 0001–0107 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
+  - 21 ta edge function.
   - Telegram OTP, email kanali, bildirishnomalar quvuri.
 - **Vakansiya joylash bepul** (0100). To'lov kodi saqlangan, lekin o'chiq.
 - **Lokalizatsiya:** uz/ru/en. Kasb va joy nomlari ham o'quvchi tilida, masalan "Работа в Ташкенте" yoki "Jobs in Bukhara".
 
-### Ochiq PR
-
-- **PR #367** (link preview'lar, Open Graph rasmi) merge qilingan.
-- **PR #368** (draft): kasb va joy nomlarining ru/en tarjimasi, JobPosting maydonlari va shu hujjat. Web tekshiruvlari lokal o'tdi: typecheck, lint, 442 test, build.
-- **Sizdan:** ko'rib chiqib merge qilish.
+- **Eʼlon importi (agent)** (0107): platforma admin koʻrsatgan Telegram kanallar, RSS va saytlardan eʼlonlarni oʻzi yigʻadi va vakansiyaga aylantiradi. Batafsil: 3.3-boʻlim.
 
 ### Sizning tomoningizda qolgan ishlar (kod emas, operatsiya)
 
 | # | Ish | Qayerda |
 |---|-----|---------|
-| 1 | `supabase db push` (0106 gacha) | terminal, `docs/go-live-checklist.md` §1 |
+| 1 | `supabase db push` (0107 gacha) | terminal, `docs/go-live-checklist.md` §1 |
 | 2 | Secret'lar: `EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM`, `ANTHROPIC_API_KEY` | Supabase → Edge Functions → Secrets |
 | 3 | Edge function'larni deploy qilish, Phone auth + Send-SMS hook | Supabase dashboard, checklist §2–4 |
-| 4 | Cron: avval `publish_due_jobs`, keyin `saved-search-alerts` | checklist §5 |
+| 4 | Cron: avval `publish_due_jobs`, keyin `saved-search-alerts`; eʼlon importi uchun `job-import` har 10 daqiqada | checklist §5 |
 | 5 | Vercel env'lar | Vercel → Settings → Environment Variables |
 | 6 | Tekshiruv: `scripts/smoke-test.sh` | terminal |
 | 7 | Do'konlar: Google Play / App Store (matnlar `docs/store/` da tayyor) | Play Console, App Store Connect |
@@ -149,7 +145,55 @@ Qiymati bo'yicha tartiblangan:
 4. **Ovozli vakansiya:** ish beruvchi ovoz yozadi, AI uni formaga aylantiradi. Ko'k yoqali ish beruvchilar uchun qulay.
 5. **Ishchi uchun chat-yordamchi:** "Chilonzorda kechki smena qidiryapman" kabi so'rovni filtrga aylantiradi.
 
-### 3.3 Men (Claude Code agent) nima qila olaman
+### 3.3 Eʼlon importi (agent) — qilindi
+
+**Nima qiladi.** Admin panelda *Eʼlon importi* boʻlimiga manba qoʻshasiz:
+
+- **Telegram kanal** (`@kanal_nomi` yoki `t.me/...` havolasi). Kanalning ochiq sahifasi (`t.me/s/kanal`) oʻqiladi, botni kanalga qoʻshish shart emas. Faqat ochiq kanallar ishlaydi.
+- **RSS lenta**: saytning RSS/Atom manzili.
+- **Sayt sahifasi**: vakansiyalar roʻyxati turgan sahifa. Har vakansiya oʻz sahifasiga havola bilan olinadi. Saytning `robots.txt` qoidasi hurmat qilinadi.
+
+Har manba oʻz oraligʻida (standart: 30 daqiqa) oʻqiladi. Yangi post Claude'ga beriladi va u qaytaradi:
+
+- bu vakansiyami yoki yoʻqmi (rezyume, reklama, kurs, yangilik chiqarib tashlanadi);
+- lavozim, ish beruvchi, viloyat, soha, maosh (raqam bilan), tavsif, talablar;
+- ish beruvchining telefoni va Telegram'i.
+
+Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikki bosqichda tashlanadi:
+
+- bir xil matn boshqa kanaldan kelsa, qayta oʻqilmaydi;
+- bir xil vakansiya (ish beruvchi + lavozim + telefon) 30 kun ichida yana kelsa, yangisi yaratilmaydi.
+
+**Qayerga tushadi.** Vakansiya oddiy vakansiya kabi `jobs` jadvaliga yoziladi. Shuning uchun tasdiqlangach hamma joyda koʻrinadi:
+
+- ikkala ilovada, kategoriya va xaritada;
+- Telegram kanallaringizda;
+- saqlangan qidiruv bildirishnomalarida;
+- Google/Yandex'ga yuboriladi.
+
+Firibgarlik tekshiruvi (0106) bu vakansiyalarga ham ishlaydi.
+
+- Ish beruvchi nomi postda boʻlsa, oʻsha nomda egasiz kompaniya ochiladi: "OOO «Korzinka»" va "Korzinka" bitta boʻladi. Nomi boʻlmasa, manba nomi ishlatiladi.
+- Import qilingan vakansiyaga **ilova yoki sayt orqali ariza yuborilmaydi**: ish beruvchi platformada yoʻq. Uning oʻrnida "Telegramda yozish", telefon va "Eʼlonni manbada ochish" tugmalari chiqadi, manba nomi ham koʻrsatiladi.
+- Hech kim oʻz vakansiyasini "import qilingan" qilib koʻrsata olmaydi: bu maydonlarni faqat import funksiyasi yozadi.
+
+**Tasdiqlash.** Standart holatda har vakansiya admin paneldagi *Tasdiq kutayotgan vakansiyalar* roʻyxatiga tushadi: *Chiqarish* yoki *Rad etish*. Ishonchli manba uchun *Tekshiruvsiz chiqarish*ni yoqsangiz, vakansiya darhol ochiladi. Avval bir necha kun qoʻlda koʻrib, sifatga ishonch hosil qilgach yoqishni tavsiya qilaman.
+
+**Ishga tushirish uchun kerak:**
+
+1. `supabase db push` (0107).
+2. `supabase functions deploy job-import`.
+3. `ANTHROPIC_API_KEY` secret'i. Usiz postlar yigʻiladi, lekin oʻqilmaydi.
+4. Cron, har 10 daqiqada (checklist §5).
+5. Admin panelda manbalarni qoʻshish.
+
+**Xarajat.** Har bir yangi post bitta Claude soʻrovi (`effort: low`). Bitta ishga tushishda oʻqiladigan postlar soni `JOB_IMPORT_BATCH` bilan cheklanadi (standart 25). Kuniga necha post kelishi manbalar soniga bogʻliq, shuning uchun birinchi kunlarda Anthropic Console'da sarfni kuzatib boring.
+
+**Siz hal qiladigan narsa (yuridik):** qaysi manbadan eʼlon olish mumkinligi. Faqat eʼlonlarini olishga ruxsat bor yoki eʼlonlari ochiq boʻlgan manbalarni qoʻshing. Har vakansiyada manba nomi va havolasi koʻrsatiladi. hh.uz kabi saytlarning foydalanish shartlari koʻpincha avtomatik yigʻishni taqiqlaydi.
+
+**Hali yoʻq:** Instagram'ga avtomatik joylash. U Meta biznes hisobi, Facebook ilovasi va Meta'ning ruxsat tekshiruvini talab qiladi. Shular tayyor boʻlgach, kodni qoʻshaman.
+
+### 3.4 Men (Claude Code agent) nima qila olaman
 
 **Qila olaman:**
 
@@ -212,3 +256,5 @@ Qiymati bo'yicha tartiblangan:
 
 1. Web AI'ni (hozir GLM) bitta provayderga o'tkazish, qaroringizga ko'ra.
 2. Moderatsiyaga AI tekshiruvi (kalit qoʻyilgach): qoidalar ushlamaydigan firibgarlik matnlari uchun.
+3. Eʼlon importi ishga tushgach: haqiqiy postlar boʻyicha sifatni tekshirish va kerak boʻlsa koʻrsatmani (prompt) sozlash.
+4. Instagram'ga avtomatik joylash (Meta biznes hisobi tayyor boʻlgach).

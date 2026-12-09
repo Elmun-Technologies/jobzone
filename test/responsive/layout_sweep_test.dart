@@ -8,6 +8,8 @@ import 'package:jobzone/app/app.dart';
 import 'package:jobzone/app/router/app_router.dart';
 import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
+import 'package:jobzone/features/jobs/application/jobs_providers.dart';
+import 'package:jobzone/features/jobs/data/mock_jobs.dart';
 
 /// Every main screen, rendered on the smallest phone we support, a tablet,
 /// and with the large text a lot of older users set. Any RenderFlex overflow
@@ -84,6 +86,10 @@ const _routes = <String>[
   Routes.profileSkills,
   Routes.profileResume,
   '/account/my-applications/app-1',
+  // A vacancy imported from a public source (0107): source note + Telegram
+  // button in place of apply.
+  '/jobs/imported-1',
+  '/jobs/imported-1/apply',
 ];
 
 const _sizes = <String, Size>{
@@ -117,7 +123,17 @@ void main() {
       });
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          jobByIdProvider('imported-1').overrideWith(
+            (ref) async => mockJobs.first.copyWith(
+              id: 'imported-1',
+              sourceName: 'Toshkent ish eʼlonlari kanali',
+              sourceUrl: 'https://t.me/ish_toshkent/41',
+              sourceContact: '@hr_korzinka',
+            ),
+          ),
+        ],
       );
       addTearDown(container.dispose);
 

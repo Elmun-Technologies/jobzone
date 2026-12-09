@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (106 migrations, 0001–0106): profiles/CV (experiences, educations,
+- **Schema domains** (107 migrations, 0001–0107): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -214,6 +214,16 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   (`job_scam_signals()`: upfront fee, abroad guarantee, crypto/MLM,
   passport kept, easy money, salary outlier; uz/ru/en). It only flags:
   the admin decides under Reports (`lib/admin/auto-flags.ts`).
+  **0107 vacancy import:** admin-listed public sources (`import_sources`:
+  Telegram channel via its public t.me/s page, RSS, web listing page) →
+  `job-import` edge fn (cron; Claude structured output reads each post) →
+  `imported_posts` → `import_vacancy()` (service role) files a `jobs` row
+  under an ownerless company keyed by employer name (`companies.import_key`),
+  with `source_name/source_url/source_contact`; draft for review in admin
+  *Eʼlon importi* unless the source auto-publishes. An imported vacancy takes
+  no applications (DB trigger); both clients show the source and the
+  employer's Telegram/phone instead (`source-cta.tsx` ⇄ `job_source.dart`).
+  Clients cannot write the source columns or `import_key`.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -253,7 +263,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   delivery, Standard-Webhooks-verified), `telegram-webhook` (/start link),
   `push-dispatch` (FCM), `payment-webhook` (Click/Payme stub),
   `generate-job-content` (AI seam — templates now, Claude when
-  `ANTHROPIC_API_KEY` set), `lifecycle-email` (welcome mail, fired by the
+  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0107), `lifecycle-email` (welcome mail, fired by the
   `auth.users` triggers), `agora-token` (calls), `send-notification`, and the
   legacy Meili trio (`meili-sync`/`meili-reindex`/`search-jobs`). All
   server-to-server ones are gated by `EDGE_SHARED_SECRET` (fail closed).
@@ -343,7 +353,7 @@ Yandex public-transport route links, and the personal rotating
 **"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
-**Go-live is ops, not code** (user's side): `supabase db push` (→0106), then `scripts/smoke-test.sh`,
+**Go-live is ops, not code** (user's side): `supabase db push` (→0107), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

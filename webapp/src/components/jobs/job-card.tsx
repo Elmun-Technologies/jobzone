@@ -228,7 +228,9 @@ export function JobCard({
             ) : null}
             {timeText}
           </span>
-          {closed ? null : (
+          {/* An imported vacancy (0107) takes no applications here: its page
+              sends the seeker to the source. */}
+          {closed || job.sourceUrl ? null : (
             <div
               className="shrink-0"
               onClick={(e) => {

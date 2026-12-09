@@ -47,6 +47,8 @@ jobs:
           supabase/functions/_shared/claude.ts
           supabase/functions/generate-job-content/index.ts
           supabase/functions/parse-resume/index.ts
+          supabase/functions/_shared/job-import.ts
+          supabase/functions/job-import/index.ts
           supabase/functions/send-sms-hook/index.ts
           supabase/functions/click-merchant/index.ts
           supabase/functions/payme-merchant/index.ts

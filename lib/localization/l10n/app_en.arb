@@ -164,6 +164,14 @@
   "jobCategory": "Job Category",
   "jobPostedOn": "Job Posted On",
   "applyForJob": "Apply for Job",
+  "jobSourceNote": "This listing comes from “{source}”. Contact the employer directly: this vacancy doesn't take applications through the app.",
+  "@jobSourceNote": {
+    "placeholders": {
+      "source": {"type": "String"}
+    }
+  },
+  "jobSourceOpen": "Open the original listing",
+  "jobSourceTelegram": "Message on Telegram",
   "descriptionLabel": "Description",
   "responsibilitiesLabel": "Responsibilities",
   "requirementsLabel": "Requirements",

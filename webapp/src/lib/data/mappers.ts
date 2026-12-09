@@ -68,6 +68,9 @@ export function toJob(r: Row): Job {
     applicantsCount: num(r.applicants_count) ?? 0,
     requireCoverLetter: bool(r.require_cover_letter),
     screeningQuestions: toScreeningQuestions(r.screening_questions),
+    sourceName: str(r.source_name),
+    sourceUrl: str(r.source_url),
+    sourceContact: str(r.source_contact),
   };
 }
 

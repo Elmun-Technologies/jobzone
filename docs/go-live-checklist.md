@@ -25,7 +25,7 @@ WEB_URL=https://<your domain> bash scripts/smoke-test.sh
 ## 1. Database — apply migrations
 
 ```bash
-supabase db push        # applies all pending migrations (currently through 0106)
+supabase db push        # applies all pending migrations (currently through 0107)
 ```
 
 > ⚠️ **If you already ran `db push` before this checklist mentioned 0074:**
@@ -98,6 +98,7 @@ Most recent, most likely un-applied:
 | `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
 | `0105_saved_search_apostrophes` | a saved search typed with an ASCII apostrophe ("o'qituvchi") no longer missed vacancies written with the Uzbek letter ʻ ("Oʻqituvchi"), or the other way round: `run_saved_search_alerts()` now treats every apostrophe variant as one character, the same rule the web and the app use for keyword search; a keyword that is nothing but apostrophes no longer counts |
 | `0106_job_scam_flags` | an open vacancy that shows a fraud signal (money asked of the applicant, a guaranteed job abroad, crypto / network marketing, a passport the employer keeps, "easy money", pay far above the work) files a report in the admin Reports queue, marked as an automatic check. Nothing is blocked; the moderator decides. Open vacancies are checked once when the migration runs |
+| `0107_job_import` | vacancy import: admin-listed public sources (Telegram channels, RSS feeds, web listing pages) in `import_sources`; the posts read from them in `imported_posts`; `import_vacancy()` (service role only) files each vacancy under an ownerless company with `jobs.source_name/source_url/source_contact`, as a draft for review unless the source auto-publishes. Applying to an imported vacancy is refused (the clients show the source and the employer's contact instead); clients cannot write the source columns. Admin: *Eʼlon importi* |
 | `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
 | `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
@@ -138,7 +139,8 @@ Set with `supabase secrets set NAME=…` (values are yours — never commit them
 | `EMAIL_FROM` | the same three | `Yolla <bildirishnoma@yollla.uz>` — the domain must be verified at the provider (SPF + DKIM + DMARC), see §4b |
 | `EMAIL_REPLY_TO` | the same three | *optional*, e.g. `yordam@yollla.uz` |
 | `EMAIL_API_BASE` | the same three | *optional* override for a Resend-compatible API (default `https://api.resend.com`) |
-| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume | *optional: real AI job text, fit check and résumé parsing (model: `CLAUDE_MODEL` in `_shared/claude.ts`); without it both fall back to templates / manual entry* |
+| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume, job-import | *optional: real AI job text, fit check and résumé parsing (model: `CLAUDE_MODEL` in `_shared/claude.ts`); without it both fall back to templates / manual entry. **job-import needs it to read posts**: without it Telegram/RSS posts are collected but wait unread, and web-page sources are not read at all* |
+| `JOB_IMPORT_BATCH` | job-import | *optional*: posts read per run (default 25, max 200). Each post is one model call: this is the cost dial |
 
 **DB-side secrets** (read by the `notify_dispatch` trigger and the
 `send_sms_telegram` hook) go into `private.app_secrets` (0038) via the SQL
@@ -161,7 +163,8 @@ on conflict (name) do update set value = excluded.value;
 
 ```bash
 supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
-  send-sms-hook telegram-webhook telegram-channel-post lifecycle-email
+  send-sms-hook telegram-webhook telegram-channel-post lifecycle-email \
+  generate-job-content parse-resume job-import
 ```
 
 | Function | Purpose | Extra step |
@@ -175,6 +178,7 @@ supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
 | `push-dispatch` | FCM sender | *optional (push)* |
 | `meili-sync` / `meili-reindex` / `search-jobs` | Meilisearch | *optional — search now runs on `job_feed` (Postgres) on both apps* |
 | `generate-job-content` | AI job-text | *optional (`ANTHROPIC_API_KEY`)* |
+| `job-import` | vacancy import (0107): reads the sources listed in admin → *Eʼlon importi*, turns each post into a vacancy (draft for review, or open for an auto-publish source) | `EDGE_SHARED_SECRET`, `ANTHROPIC_API_KEY`; schedule it (§5) |
 
 ---
 
@@ -274,6 +278,26 @@ select cron.schedule(
 Alternative: an external scheduler that `POST`s the `saved-search-alerts` Edge
 Function with an `x-edge-secret: <EDGE_SHARED_SECRET>` header on the same cadence
 (run `publish_due_jobs()` alongside it).
+
+**Vacancy import (0107).** Once sources are listed in admin → *Eʼlon importi*,
+run `job-import` every 10 minutes (each source is read on its own interval;
+the run skips the ones not yet due):
+
+```sql
+select cron.schedule(
+  'yolla-job-import', '*/10 * * * *',
+  $$ select net.http_post(
+       url := 'https://<ref>.functions.supabase.co/job-import',
+       headers := jsonb_build_object('Content-Type','application/json',
+                                     'x-edge-secret','<EDGE_SHARED_SECRET>'),
+       timeout_milliseconds := 120000); $$
+);
+```
+
+**Verify:** add a public Telegram channel (e.g. `@kanal_nomi`) in *Eʼlon importi*,
+POST the function once → the source shows "Oxirgi oʻqish" with a count, its
+posts become drafts under *Tasdiq kutayotgan vakansiyalar*; *Chiqarish* opens
+one, and it appears in both apps and goes to your Telegram channels.
 
 *(Meili users: also schedule `meili-reindex` nightly.)*
 

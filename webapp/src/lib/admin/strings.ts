@@ -78,6 +78,7 @@ export const adminStrings = {
     reports: "Shikoyatlar",
     categories: "Kategoriyalar",
     telegramChannels: "Telegram kanallar",
+    import: "Eʼlon importi",
     invite: "Vakansiya havolasi",
     products: "Mahsulotlar",
     blog: "Blog",
@@ -153,6 +154,62 @@ export const adminStrings = {
       "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal boʻladi. " +
       "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
       "asosiy kanal. Vakansiya asosiy, soha va viloyat kanaliga bir vaqtda chiqadi.",
+  },
+  import: {
+    hint:
+      "Platforma shu yerda koʻrsatilgan ochiq manbalardan (Telegram kanallar, RSS lentalar, " +
+      "saytdagi vakansiyalar roʻyxati) yangi eʼlonlarni oʻzi yigʻadi, matnni oʻqib vakansiyaga " +
+      "aylantiradi va takrorlarini tashlab yuboradi. Import qilingan vakansiya ilovada ham, " +
+      "saytda ham chiqadi; ariza tugmasi oʻrnida manbaga havola va ish beruvchining aloqasi turadi.",
+    keyMissing:
+      "Supabase'da ANTHROPIC_API_KEY qoʻyilmagan boʻlsa, Telegram va RSS postlari yigʻiladi, " +
+      "lekin oʻqilmaydi: «Navbatda» soni oʻsib boradi. Sayt manbalari kalitsiz umuman oʻqilmaydi.",
+    legal:
+      "Faqat eʼlonlarini olishga ruxsat bor manbalarni qoʻshing: bu sizning yuridik qaroringiz. " +
+      "Saytlarda robots.txt hurmat qilinadi, har vakansiyada manba koʻrsatiladi.",
+    newTitle: "Yangi manba",
+    kind: "Turi",
+    kindTelegram: "Telegram kanal",
+    kindRss: "RSS lenta",
+    kindWeb: "Sayt sahifasi",
+    handle: "Kanal (@username) yoki https havola",
+    title: "Nomi (eʼlonda manba sifatida koʻrinadi)",
+    region: "Standart viloyat",
+    category: "Standart soha",
+    none: "Yoʻq",
+    interval: "Har necha daqiqada",
+    autoPublish: "Tekshiruvsiz chiqarish",
+    autoPublishHint:
+      "Yoqilsa, bu manbadan kelgan vakansiya darhol ochiladi. Oʻchiq boʻlsa, pastdagi navbatda " +
+      "sizning tasdigʻingizni kutadi.",
+    add: "Qoʻshish",
+    sources: "Manbalar",
+    lastRun: "Oxirgi oʻqish",
+    never: "Hali oʻqilmagan",
+    found: "yangi post",
+    error: "Xato",
+    on: "Yoqilgan",
+    off: "Oʻchiq",
+    activate: "Yoqish",
+    deactivate: "Toʻxtatish",
+    autoOn: "Avto: yoqish",
+    autoOff: "Avto: oʻchirish",
+    remove: "Oʻchirish",
+    stats: "Soʻnggi 24 soat",
+    statNew: "Navbatda",
+    statImported: "Vakansiya boʻldi",
+    statNotVacancy: "Vakansiya emas",
+    statDuplicate: "Takror",
+    statFailed: "Xato",
+    queue: "Tasdiq kutayotgan vakansiyalar",
+    queueHint:
+      "Chiqarilgan vakansiya hamma joyda koʻrinadi va Telegram kanallaringizga ham joylanadi. " +
+      "Rad etilgani oʻchiriladi.",
+    publish: "Chiqarish",
+    reject: "Rad etish",
+    openSource: "Manba",
+    noSalary: "Maosh koʻrsatilmagan",
+    failedTitle: "Oʻqib boʻlmagan postlar",
   },
   settings: {
     bannerTitle: "Sayt eʼloni (banner)",

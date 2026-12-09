@@ -11,6 +11,7 @@ import { InterestView } from "@/components/jobs/interest-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
+import { SourceCta, safeSourceHref } from "@/components/jobs/source-cta";
 import { BookmarkButton } from "@/components/jobs/bookmark-button";
 import { PhoneLink } from "@/components/jobs/phone-link";
 import { RichText } from "@/components/jobs/rich-text";
@@ -212,6 +213,14 @@ export default async function JobDetailsPage({
   // QuickApplyButton routes an unauthenticated tap to sign-in and back.
   const needsForm =
     job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
+  // Imported from a public source (0107): no applications here — the
+  // seeker goes to the original post or writes to the employer.
+  const imported = Boolean(job.sourceUrl);
+  const source = {
+    sourceName: job.sourceName,
+    sourceUrl: job.sourceUrl,
+    sourceContact: job.sourceContact,
+  };
 
   const tb = await getTranslations("landingPage");
   const base = siteUrl();
@@ -394,12 +403,18 @@ export default async function JobDetailsPage({
               <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums">
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
-              <ApplyCta
-                jobId={id}
-                needsForm={needsForm}
-                className="mt-5 mb-2 h-12 w-full text-base"
-                category={job.categoryName}
-              />
+              {imported ? (
+                <div className="mt-5 mb-2">
+                  <SourceCta {...source} className="h-12 w-full text-base" />
+                </div>
+              ) : (
+                <ApplyCta
+                  jobId={id}
+                  needsForm={needsForm}
+                  className="mt-5 mb-2 h-12 w-full text-base"
+                  category={job.categoryName}
+                />
+              )}
               <BookmarkButton
                 jobId={id}
                 initial={false}
@@ -507,12 +522,20 @@ export default async function JobDetailsPage({
                 </p>
               </div>
               <div className="w-56 shrink-0">
-                <ApplyCta
-                  jobId={id}
-                  needsForm={needsForm}
-                  className="h-12 w-full text-base"
-                  category={job.categoryName}
-                />
+                {imported ? (
+                  <SourceCta
+                    {...source}
+                    compact
+                    className="h-12 w-full text-base"
+                  />
+                ) : (
+                  <ApplyCta
+                    jobId={id}
+                    needsForm={needsForm}
+                    className="h-12 w-full text-base"
+                    category={job.categoryName}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -567,6 +590,19 @@ export default async function JobDetailsPage({
               {/* Phones: saving and the phone number live here — the hero
                   keeps only the pay, and the bar below holds "apply". */}
               <div className="mt-3 lg:hidden">
+                {imported && safeSourceHref(job.sourceUrl) ? (
+                  <p className="text-muted-foreground mb-3 text-xs leading-relaxed">
+                    {t("sourceNote", { source: job.sourceName ?? "" })}{" "}
+                    <a
+                      href={safeSourceHref(job.sourceUrl)!}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                      className="text-foreground underline underline-offset-2"
+                    >
+                      {t("sourceOpen")}
+                    </a>
+                  </p>
+                ) : null}
                 <BookmarkButton
                   jobId={id}
                   initial={false}
@@ -620,12 +656,16 @@ export default async function JobDetailsPage({
           {/* The button renders full-width by default; boxed here so the
               salary keeps its half of the bar. */}
           <div className="shrink-0">
-            <ApplyCta
-              jobId={id}
-              needsForm={needsForm}
-              className="h-11 px-5"
-              category={job.categoryName}
-            />
+            {imported ? (
+              <SourceCta {...source} compact className="h-11 px-5" />
+            ) : (
+              <ApplyCta
+                jobId={id}
+                needsForm={needsForm}
+                className="h-11 px-5"
+                category={job.categoryName}
+              />
+            )}
           </div>
         </div>
       </Container>
