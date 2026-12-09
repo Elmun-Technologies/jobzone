@@ -232,7 +232,8 @@ export function jobPostingJsonLd(
     employmentType: (job.jobType && EMPLOYMENT_TYPE[job.jobType]) ?? undefined,
     // Applications are taken on Yollla itself (the apply form / one tap), so
     // Google may show its "Apply directly" label.
-    directApply: true,
+    // An imported vacancy (0107) is applied for at its source.
+    directApply: !job.sourceUrl,
     identifier: { "@type": "PropertyValue", name: "Yollla", value: job.id },
     hiringOrganization: {
       "@type": "Organization",

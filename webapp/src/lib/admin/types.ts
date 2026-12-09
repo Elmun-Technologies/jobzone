@@ -127,6 +127,52 @@ export interface AdminTelegramChannelRow {
   createdAt: string;
 }
 
+export interface AdminImportSourceRow {
+  id: string;
+  kind: "telegram" | "rss" | "web";
+  handle: string;
+  title: string | null;
+  defaultRegion: string | null;
+  categoryName: string | null;
+  autoPublish: boolean;
+  isActive: boolean;
+  intervalMinutes: number;
+  lastRunAt: string | null;
+  lastFound: number;
+  lastError: string | null;
+}
+
+/** An imported vacancy waiting for review (status draft, 0107). */
+export interface AdminImportedJobRow {
+  id: string;
+  title: string;
+  companyName: string;
+  place: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string;
+  description: string;
+  sourceName: string | null;
+  sourceUrl: string;
+  createdAt: string;
+}
+
+export interface AdminImportStats {
+  new: number;
+  imported: number;
+  not_vacancy: number;
+  duplicate: number;
+  failed: number;
+}
+
+export interface AdminImportFailedRow {
+  id: string;
+  source: string;
+  url: string | null;
+  reason: string;
+  text: string;
+}
+
 export interface AdminWalletTxRow {
   id: string;
   companyName: string;

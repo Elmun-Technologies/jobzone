@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Clock, Flame, MapPin, Zap } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ApplyForm } from "@/components/jobs/apply-form";
@@ -41,6 +41,9 @@ export default async function ApplyPage({
   // guest (no user id to match), and applyToJob asks for auth at submit-time.
   const job = await getJobById(id);
   if (!job) notFound();
+  // Imported from a public source (0107): applications go to the employer,
+  // not through the site. The vacancy page shows how to reach them.
+  if (job.sourceUrl) redirect(`/${locale}/jobs/${id}`);
 
   const t = await getTranslations("apply");
   const applied = await hasApplied(id);
