@@ -200,6 +200,41 @@ describe("chat server data reads", () => {
 });
 
 describe("ChatThread & MessageButton", () => {
+  it("scrolls only the message list to the newest message, never the page", () => {
+    // scrollIntoView() also scrolls the window: on open the conversation
+    // slid above the viewport and only the input stayed visible.
+    const scrollHeight = vi
+      .spyOn(Element.prototype, "scrollHeight", "get")
+      .mockReturnValue(640);
+    let top = 0;
+    const scrollTop = vi
+      .spyOn(Element.prototype, "scrollTop", "set")
+      .mockImplementation((value: number) => {
+        top = value;
+      });
+    try {
+      render(
+        <ChatThread
+          conversationId={CONVO_ID}
+          currentUserId={ME_ID}
+          initial={[
+            {
+              id: "m-1",
+              senderId: PEER_ID,
+              content: "Salom!",
+              createdAt: "2026-12-04T10:00:00Z",
+            },
+          ]}
+        />,
+      );
+      expect(top).toBe(640);
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      scrollHeight.mockRestore();
+      scrollTop.mockRestore();
+    }
+  });
+
   it("marks read on mount, restores text & unlocks button if send throws, and removes soft-deleted messages live", async () => {
     mocks.clientInsertSingle.mockRejectedValueOnce(new Error("network down"));
 

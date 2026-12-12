@@ -57,6 +57,7 @@ import {
 } from "@/lib/actions/admin/moderation";
 import { resolveReport } from "@/lib/actions/admin/reports";
 import { submitReportAction } from "@/lib/actions/reports";
+import { getAdminReports } from "@/lib/admin/data/reports";
 import { getAdminReviews } from "@/lib/admin/data/reviews";
 import {
   getSitemapCompanies,
@@ -349,5 +350,50 @@ describe("companies data readers & admin moderation cache invalidation", () => {
       method: "eq",
       args: ["id", VALID_REVIEW_ID],
     });
+  });
+});
+
+describe("admin readers embed profiles through a named foreign key", () => {
+  // content_reports and company_reviews each reference profiles twice
+  // (reporter_id/resolved_by, author_id/hidden_by). A bare `profiles(...)`
+  // embed is ambiguous (PGRST201), so the Reports and Reviews pages
+  // rendered empty while the tables held rows.
+  const selectOf = (calls: Array<{ method: string; args: unknown[] }>) =>
+    String(calls.find((c) => c.method === "select")?.args[0] ?? "");
+
+  it("reports name the reporter_id key", async () => {
+    const chain = chainable({
+      data: [
+        {
+          id: 7,
+          target_type: "job",
+          target_id: VALID_COMPANY_ID,
+          reason: "spam",
+          details: null,
+          status: "open",
+          admin_note: null,
+          created_at: "2026-12-04T00:00:00Z",
+          resolved_at: null,
+          reporter_id: VALID_REVIEW_ID,
+          reporter: { full_name: "Bobur" },
+        },
+      ],
+      error: null,
+    });
+    mocks.adminFrom.mockReturnValueOnce(chain.builder);
+    const page = await getAdminReports("all", 1);
+    expect(selectOf(chain.calls)).toContain(
+      "reporter:profiles!content_reports_reporter_id_fkey(full_name)",
+    );
+    expect(page?.rows[0]?.reporterName).toBe("Bobur");
+  });
+
+  it("company reviews name the author_id key", async () => {
+    const chain = chainable({ data: [], error: null });
+    mocks.adminFrom.mockReturnValueOnce(chain.builder);
+    await getAdminReviews("company", 1);
+    expect(selectOf(chain.calls)).toContain(
+      "author:profiles!company_reviews_author_id_fkey(full_name)",
+    );
   });
 });

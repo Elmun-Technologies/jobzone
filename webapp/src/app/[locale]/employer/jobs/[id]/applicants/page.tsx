@@ -15,6 +15,7 @@ import {
 } from "@/lib/data/employer-applicants";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
+import { screeningAnswerText } from "@/lib/screening-answer";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ export default async function JobApplicantsPage({
   if (!job || job.companyId !== company.id) notFound();
 
   const t = await getTranslations("employer");
+  const tApply = await getTranslations("apply");
   const applicants = await getJobApplicants(id);
   const newCount = applicants.filter((a) => a.status === "submitted").length;
 
@@ -167,7 +169,9 @@ export default async function JobApplicantsPage({
                           {job.questionLabels[key]}
                         </p>
                       ) : null}
-                      <p className="text-foreground">{String(value)}</p>
+                      <p className="text-foreground">
+                        {screeningAnswerText(value, tApply("yes"), tApply("no"))}
+                      </p>
                     </li>
                   ))}
                 </ul>
