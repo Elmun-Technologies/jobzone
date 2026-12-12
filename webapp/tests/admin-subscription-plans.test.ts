@@ -31,6 +31,22 @@ describe("describeEntitlements", () => {
     ).toEqual([]);
   });
 
+  it("follows the label order, whatever order the keys are stored in", () => {
+    expect(
+      describeEntitlements({
+        analytics: true,
+        new_thing: true,
+        candidate_contacts: 100,
+        applicant_filters: true,
+      }),
+    ).toEqual([
+      "Arizalar filtri",
+      "Tavsiya etilgan nomzodlar kontakti (oyiga): 100 ta",
+      "Tahlil",
+      "new_thing",
+    ]);
+  });
+
   it("shows a key it has no label for as it is stored", () => {
     expect(describeEntitlements({ new_thing: true })).toEqual(["new_thing"]);
   });
