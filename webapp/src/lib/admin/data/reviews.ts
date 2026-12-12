@@ -31,7 +31,7 @@ export async function getAdminReviews(
     const { from, to } = pageRange(page);
     const select =
       kind === "company"
-        ? "id, rating, body, hidden_at, created_at, companies(name), author:profiles(full_name)"
+        ? "id, rating, body, hidden_at, created_at, companies(name), author:profiles!company_reviews_author_id_fkey(full_name)"
         : "id, rating, body, hidden_at, created_at, worker:profiles!worker_reviews_worker_id_fkey(full_name), author:profiles!worker_reviews_author_id_fkey(full_name)";
     let req = client
       .from(kind === "company" ? "company_reviews" : "worker_reviews")

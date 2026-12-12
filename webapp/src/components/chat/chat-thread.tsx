@@ -31,7 +31,7 @@ export function ChatThread({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const messages = useMemo(() => {
     const merged: ChatMessage[] = [];
@@ -119,8 +119,12 @@ export function ChatThread({
     };
   }, [conversationId, currentUserId, supabase, syncRead]);
 
+  // Keep the newest message in view by scrolling the message list itself.
+  // scrollIntoView() also scrolls the page, which pushed the conversation
+  // above the viewport on open and left only the input visible.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages.length]);
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
@@ -167,8 +171,10 @@ export function ChatThread({
   }
 
   return (
-    <div className="flex h-[70vh] flex-col">
-      <div className="flex-1 space-y-2 overflow-y-auto p-1">
+    // Below md the fixed tab bar covers the bottom of the screen: size the
+    // thread to the visible viewport so the input stays above it.
+    <div className="flex h-[calc(100dvh-16rem)] min-h-72 flex-col md:h-[70vh]">
+      <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-1">
         {messages.map((m) => (
           <div
             key={m.id}
@@ -182,7 +188,6 @@ export function ChatThread({
             {m.content}
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
 
       {sendError ? (

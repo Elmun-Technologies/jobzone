@@ -30,7 +30,7 @@ export async function getAdminReports(
     let q = client
       .from("content_reports")
       .select(
-        "id, target_type, target_id, reason, details, status, admin_note, created_at, resolved_at, reporter_id, reporter:profiles(full_name)",
+        "id, target_type, target_id, reason, details, status, admin_note, created_at, resolved_at, reporter_id, reporter:profiles!content_reports_reporter_id_fkey(full_name)",
       )
       .order("created_at", { ascending: false })
       .range(from, to);
