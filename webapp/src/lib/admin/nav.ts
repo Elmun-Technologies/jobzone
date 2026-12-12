@@ -55,6 +55,12 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { key: "wallet", label: n.wallet, href: "/admin/finance", enabled: true },
       { key: "orders", label: n.orders, href: "/admin/orders", enabled: true },
+      {
+        key: "subscriptions",
+        label: n.subscriptions,
+        href: "/admin/subscriptions",
+        enabled: true,
+      },
     ],
   },
   {
