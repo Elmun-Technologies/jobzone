@@ -104,7 +104,10 @@ export async function CategoryCards({
                   <span
                     className={`mt-1 block text-sm ${photo ? "text-white/80" : "text-muted-foreground"}`}
                   >
-                    {t("vacancyCount", { count: groupNumber(c.count) })}
+                    {t("vacancyCount", {
+                      count: groupNumber(c.count),
+                      num: c.count,
+                    })}
                   </span>
                 </span>
               </Link>

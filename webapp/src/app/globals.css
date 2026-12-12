@@ -16,6 +16,23 @@
   unicode-range: U+02BB-02BC;
 }
 
+/* Native controls (select popups, date pickers, scrollbars) follow the
+   theme. Without it a dark page drew them light. */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+/* A select's popup draws each option on the OS colour unless told: light
+   option text inherited from a dark panel then sat white-on-white
+   (the home hero's region list). Options always use the card colours. */
+select option,
+select optgroup {
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+
 :root {
   /* Big, soft corners: panels read as objects laid on a canvas, not boxes
      ruled onto a page. lg = 16px (inputs, chips), xl = 20px (cards); hero
@@ -493,4 +510,35 @@ body {
    on charcoal. Inputs and dividers keep theirs. */
 .dark .bg-card.border {
   border-color: transparent;
+}
+
+/* Marker highlight on a word inside a tight display heading. An inline
+   background normally covers the font's whole ascent+descent (≈1.37em here),
+   taller than a 1.1 line, so every wrapped line ran into the next one. The
+   box is trimmed to the letters (cap height to descender) instead; browsers
+   without text-box trimming get the same band as a gradient. */
+.text-highlight {
+  color: var(--primary-foreground);
+  background-color: var(--primary);
+  border-radius: 0.14em;
+  padding-inline: 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-box: trim-both cap text;
+}
+@supports not (text-box-trim: trim-both) {
+  .text-highlight {
+    background: linear-gradient(var(--primary), var(--primary)) 0 0.33em / 100%
+      1.03em no-repeat;
+    border-radius: 0;
+  }
+}
+
+/* A page with its own bar pinned above the phone tab bar (the vacancy's
+   salary + apply bar) reserves that bar's height as well, so the end of the
+   page — the footer — can still be scrolled clear of both bars. */
+@media (width < 64rem) {
+  body:has([data-bottom-bar]) {
+    padding-bottom: calc(var(--tabbar) + 4.75rem);
+  }
 }

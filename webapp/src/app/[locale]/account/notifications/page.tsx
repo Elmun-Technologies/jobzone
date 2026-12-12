@@ -56,8 +56,10 @@ export default async function NotificationsPage({
 
   return (
     <Container className="max-w-2xl py-10">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      {/* Wraps: on a phone "Mark all as read" drops under the title instead
+          of pushing the page wider than the screen. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
             {t("title")}
           </h1>

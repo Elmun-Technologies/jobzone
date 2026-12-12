@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { payTopUp, type TopUpState } from "@/lib/actions/wallet";
+import { uzsLabel } from "@/lib/format";
 import { isValidTopUpAmount } from "@/lib/payments/topup";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,7 @@ export function TopUpForm({
           className="border-border bg-background text-foreground focus-visible:ring-ring h-11 w-full rounded-lg border px-3 pr-12 text-sm outline-none focus-visible:ring-2"
         />
         <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
-          so&apos;m
+          {uzsLabel(locale)}
         </span>
       </div>
 

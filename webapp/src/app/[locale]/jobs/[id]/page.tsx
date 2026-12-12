@@ -440,7 +440,7 @@ export default async function JobDetailsPage({
         </div>
       </section>
 
-      <Container className="px-2 pt-2 pb-24 sm:px-4 sm:pt-3 lg:px-4 lg:pb-3">
+      <Container className="px-2 pt-2 pb-3 sm:px-4 sm:pt-3 lg:px-4">
         <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
           {/* The posting itself — one panel, numbered blocks in light type. */}
           <div className="bg-card min-w-0 rounded-[2rem] p-6 sm:p-10 lg:col-span-2 lg:p-12">
@@ -607,8 +607,13 @@ export default async function JobDetailsPage({
 
         {/* Phones: salary + apply pinned above the tab bar. On a long posting
             the button sat below the whole description, so the one action the
-            page exists for was a long scroll away. */}
-        <div className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden">
+            page exists for was a long scroll away. `data-bottom-bar` makes
+            the body reserve its height too (globals.css), so the footer's
+            last lines are not left under it at the end of the page. */}
+        <div
+          data-bottom-bar
+          className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden"
+        >
           <div className="min-w-0 flex-1">
             <p className="text-muted-foreground text-xs">{t("salary")}</p>
             {/* Two lines at most, broken between the ends of a range:

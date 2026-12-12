@@ -12,10 +12,7 @@ import type { LandingMapLabels } from "./landing-map-inner";
 const Inner = dynamic(() => import("./landing-map-inner"), {
   ssr: false,
   loading: () => (
-    <div
-      className="border-border w-full animate-pulse rounded-2xl border bg-[#F1F1EA]"
-      style={{ aspectRatio: "16 / 10" }}
-    />
+    <div className="border-border bg-muted aspect-[4/5] w-full animate-pulse rounded-2xl border sm:aspect-[16/10]" />
   ),
 });
 

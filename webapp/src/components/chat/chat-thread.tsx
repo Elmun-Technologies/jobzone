@@ -203,12 +203,17 @@ export function ChatThread({
           onChange={(e) => setText(e.target.value)}
           placeholder={t("messagePlaceholder")}
           aria-label={t("messagePlaceholder")}
-          className="border-border bg-background text-foreground focus-visible:ring-ring h-11 flex-1 rounded-full border px-4 outline-none focus-visible:ring-2"
+          className="border-border bg-background text-foreground focus-visible:ring-ring h-11 min-w-0 flex-1 rounded-full border px-4 outline-none focus-visible:ring-2"
         />
         <button
           type="submit"
           disabled={sending}
-          className={cn(buttonVariants({ variant: "ink", size: "md" }))}
+          // An input keeps a ~20ch minimum width unless told otherwise, which
+          // pushed "Отправить" past a 360px screen; min-w-0 above lets it give.
+          className={cn(
+            buttonVariants({ variant: "ink", size: "md" }),
+            "shrink-0",
+          )}
         >
           {t("send")}
         </button>

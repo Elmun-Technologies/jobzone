@@ -9,7 +9,7 @@ import { TopUpForm } from "@/components/employer/top-up-form";
 import { getMyCompany } from "@/lib/data/employer";
 import { getWallet, type WalletTransaction } from "@/lib/data/wallet";
 import { requireEmployer } from "@/lib/auth/require-employer";
-import { formatDate, groupNumber } from "@/lib/format";
+import { formatDate, groupNumber, uzsLabel } from "@/lib/format";
 
 export async function generateMetadata({
   params,
@@ -103,7 +103,7 @@ export default async function WalletPage({
         <p className="text-foreground mt-1 text-4xl font-bold tabular-nums">
           {groupNumber(wallet.balanceUzs)}{" "}
           <span className="text-muted-foreground text-xl font-semibold">
-            so&apos;m
+            {uzsLabel(locale)}
           </span>
         </p>
         <p className="text-muted-foreground mt-2 text-sm">{t("balanceHint")}</p>

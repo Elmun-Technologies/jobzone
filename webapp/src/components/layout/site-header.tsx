@@ -29,7 +29,10 @@ const EMPLOYER_HREF = "/employer";
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-3">
+    // The page fades out behind the bar (before:): without it, scrolled
+    // content showed in the gap above the floating pill and around its
+    // rounded ends, and ran into the text right under it.
+    <header className="before:from-background before:to-background/0 sticky top-0 z-50 px-2 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-3 before:-z-10 before:bg-linear-to-b before:from-70% sm:px-4 sm:pt-3">
       <div className="border-border/70 bg-card/90 mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 rounded-full border pr-2 pl-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur sm:h-16 sm:gap-4 sm:pr-3 sm:pl-6">
         <Link href="/" className="shrink-0">
           <YollaLogo />

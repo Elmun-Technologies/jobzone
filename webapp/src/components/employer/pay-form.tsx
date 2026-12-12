@@ -6,7 +6,7 @@ import { useActionState, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { payListing, type PayListingState } from "@/lib/actions/employer";
-import { groupNumber, uzsLabel } from "@/lib/format";
+import { groupNumber, keepFiguresTogether, uzsLabel } from "@/lib/format";
 import { LISTING_TIERS, type ListingTierCode } from "@/lib/listing-tiers";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +77,7 @@ export function PayForm({
                 <span className="text-foreground font-bold tabular-nums">
                   {groupNumber(item.priceUzs)}
                   <span className="text-muted-foreground ml-1 text-xs font-semibold">
-                    so&apos;m
+                    {uzsLabel(locale)}
                   </span>
                 </span>
               </button>
@@ -103,11 +103,18 @@ export function PayForm({
             name="provider"
             value="wallet"
             disabled={pending}
-            className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
+            // The balance makes this label long ("Оплатить через Кошелёк
+            // (510 000 сум)"): it wraps instead of running off a phone screen.
+            className={cn(
+              buttonVariants({ variant: "ink", size: "lg" }),
+              "h-auto min-h-12 py-2.5 text-center leading-snug whitespace-normal",
+            )}
           >
-            {t("payWith", {
-              provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} ${uzsLabel(locale)})`,
-            })}
+            {keepFiguresTogether(
+              t("payWith", {
+                provider: `${tw("title")} (${groupNumber(walletBalanceUzs)} ${uzsLabel(locale)})`,
+              }),
+            )}
           </button>
         ) : null}
         {process.env.NEXT_PUBLIC_RAHMAT_ENABLED === "1" ? (

@@ -249,7 +249,7 @@ describe("PayForm & UpgradeForm wallet option", () => {
 
     // Default tier is Brend (79 900 <= 85 000) -> Hamyon button visible!
     expect(
-      screen.getByRole("button", { name: /Hamyon \(85 000 soʻm\)/i }),
+      screen.getByRole("button", { name: /Hamyon \(85\s000\ssoʻm\)/i }),
     ).toBeTruthy();
 
     // Switch to Premium (99 900 > 85 000) -> Hamyon button disappears!
@@ -269,7 +269,7 @@ describe("PayForm & UpgradeForm wallet option", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /Hamyon \(120 000 soʻm\)/i }),
+      screen.getByRole("button", { name: /Hamyon \(120\s000\ssoʻm\)/i }),
     ).toBeTruthy();
   });
 });

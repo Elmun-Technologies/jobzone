@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
 import { groupNumber, keepFiguresTogether, salaryText } from "@/lib/format";
+import { placeLabel } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
 
 /** The quick picks under the search — each one a real /jobs filter. */
@@ -122,7 +123,7 @@ export async function HomeHero({
                     <option value="">{t("allRegions")}</option>
                     {regions.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {placeLabel(locale, c).name}
                       </option>
                     ))}
                   </select>

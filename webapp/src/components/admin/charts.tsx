@@ -31,6 +31,12 @@ function format(n: number, unit?: string): string {
 
 const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 11 } as const;
 
+/** "300 000" with a no-break space: recharts wraps tick text at spaces, so the
+ *  grouped number broke into "300" over "000" and ran into the next tick. */
+function axisNumber(v: number): string {
+  return groupNumber(v).replace(/ /g, "\u00a0");
+}
+
 function chartTooltip(unit?: string) {
   return (
     <Tooltip
@@ -74,7 +80,7 @@ export function TrendLineChart({
           tickLine={false}
           axisLine={false}
           width={44}
-          tickFormatter={(v: number) => groupNumber(v)}
+          tickFormatter={axisNumber}
           allowDecimals={false}
         />
         {chartTooltip(unit)}
@@ -116,7 +122,7 @@ export function TrendBarChart({
           tickLine={false}
           axisLine={false}
           width={60}
-          tickFormatter={(v: number) => (v >= 1_000_000 ? `${v / 1_000_000}M` : groupNumber(v))}
+          tickFormatter={(v: number) => (v >= 1_000_000 ? `${v / 1_000_000}M` : axisNumber(v))}
           allowDecimals={false}
         />
         {chartTooltip(unit)}
