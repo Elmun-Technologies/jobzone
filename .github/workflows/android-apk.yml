@@ -50,14 +50,15 @@ jobs:
       # arm64-only, R8-shrunk, Dart-obfuscated release build — the smallest
       # single APK that installs on essentially every real phone (minSdk 26 =
       # Android 8, all arm64-v8a). Debug-signed (no release keystore committed);
-      # points at the live demo backend. Split-debug-info keeps the symbols so
-      # obfuscated crash traces can be de-symbolized from the uploaded artifact.
+      # points at the self-hosted backend (docs/self-hosting.md). Split-debug-
+      # info keeps the symbols so obfuscated crash traces can be de-symbolized
+      # from the uploaded artifact.
       - run: >
           flutter build apk --release
           --target-platform android-arm64
           --obfuscate --split-debug-info=build/symbols
-          --dart-define=SUPABASE_URL=https://nzxdnsxwxrstcrumwzwu.supabase.co
-          --dart-define=SUPABASE_ANON_KEY=sb_publishable_3OcEGaXAaF0x5bClTA_PkA_e6FvbeGG
+          --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
+          --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
 
       # Downloadable from the run's Artifacts section (zipped).
       - uses: actions/upload-artifact@v4

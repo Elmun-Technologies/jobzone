@@ -34,13 +34,13 @@ jobs:
           flutter-version: 3.44.2
           cache: true
       - run: flutter pub get
-      # base-href must match the project-pages path (/<repo>/). The Supabase
-      # publishable key is client-safe (RLS-protected, shipped in the bundle),
-      # so it's passed inline; move it to a repo Variable later if preferred.
+      # base-href must match the project-pages path (/<repo>/). The backend
+      # is self-hosted (docs/self-hosting.md); its anon key is client-safe
+      # (RLS-protected, shipped in every bundle), so it's passed inline.
       - run: >
           flutter build web --release --base-href /jobzone/
-          --dart-define=SUPABASE_URL=https://nzxdnsxwxrstcrumwzwu.supabase.co
-          --dart-define=SUPABASE_ANON_KEY=sb_publishable_3OcEGaXAaF0x5bClTA_PkA_e6FvbeGG
+          --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
+          --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
       # enablement: true asks the action to turn on GitHub Pages (Actions
       # source) automatically, so the first deploy doesn't require toggling it
       # by hand in Settings → Pages.
