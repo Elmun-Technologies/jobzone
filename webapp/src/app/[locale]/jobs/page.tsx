@@ -158,7 +158,7 @@ export default async function JobsPage({
               <span className="bg-primary relative inline-flex size-2 rounded-full" />
             </span>
           ) : null}
-          {t("resultsCount", { count: groupNumber(count) })}
+          {t("resultsCount", { count: groupNumber(count), num: count })}
         </h2>
         <div className="mt-5">
           <JobToolbar />

@@ -1,13 +1,14 @@
 "use client";
 
 import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { HomePointButton } from "@/components/commute/home-point-button";
 import { COMMUTE_RADII_KM, coarse, encodePoint } from "@/lib/commute";
 import { useHomePoint } from "@/lib/home-point";
+import { placeLabel } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
 
 const JOB_TYPES = [
@@ -54,6 +55,7 @@ const OWNED = [
 
 export function JobFilters({ cities }: { cities: string[] }) {
   const t = useTranslations("jobs");
+  const locale = useLocale();
   const tm = useTranslations("commute");
   const { urlPoint } = useHomePoint();
   const router = useRouter();
@@ -261,7 +263,7 @@ export function JobFilters({ cities }: { cities: string[] }) {
               <option value="">{t("allRegions")}</option>
               {cities.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {placeLabel(locale, c).name}
                 </option>
               ))}
             </select>

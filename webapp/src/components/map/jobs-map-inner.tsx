@@ -807,12 +807,14 @@ export default function JobsMapInner({
           </button>
         </div>
 
-        {/* Phone: the cards under the map, in step with the pins. */}
+        {/* Phone: the cards under the map, in step with the pins. `bottom-7`
+            leaves the strip under them free for the tile credit, which the
+            OSM licence requires to stay readable. */}
         {listed.length > 0 ? (
           <div
             ref={carouselRef}
             onScroll={onStripScroll}
-            className="absolute inset-x-0 bottom-3 z-[1000] flex snap-x snap-mandatory scroll-px-3 [scrollbar-width:none] gap-2 overflow-x-auto px-3 lg:hidden [&::-webkit-scrollbar]:hidden"
+            className="absolute inset-x-0 bottom-7 z-[1000] flex snap-x snap-mandatory scroll-px-3 [scrollbar-width:none] gap-2 overflow-x-auto px-3 lg:hidden [&::-webkit-scrollbar]:hidden"
           >
             {listed.map((j) => (
               <div

@@ -174,7 +174,10 @@ export default async function RegionLandingPage({
         </p>
         {snapshot.total > 0 ? (
           <p className="text-muted-foreground mt-2 text-sm tabular-nums">
-            {tl("resultsCount", { count: groupNumber(snapshot.total) })}
+            {tl("resultsCount", {
+              count: groupNumber(snapshot.total),
+              num: snapshot.total,
+            })}
           </p>
         ) : null}
 
@@ -200,7 +203,10 @@ export default async function RegionLandingPage({
                       {categoryLabel(locale, c)}
                     </span>
                     <span className="text-muted-foreground mt-auto text-sm">
-                      {t("vacancyCount", { count: groupNumber(c.count) })}
+                      {t("vacancyCount", {
+                        count: groupNumber(c.count),
+                        num: c.count,
+                      })}
                     </span>
                   </Link>
                 </li>

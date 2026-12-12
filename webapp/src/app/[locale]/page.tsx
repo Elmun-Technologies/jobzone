@@ -128,7 +128,7 @@ export default async function HomePage({
               eyebrow={t("forYouTitle")}
               title={
                 total > 0
-                  ? t("jobCount", { count: groupNumber(total) })
+                  ? t("jobCount", { count: groupNumber(total), num: total })
                   : t("forYouTitle")
               }
               lead={t("forYouLead")}

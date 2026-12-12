@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useLayoutEffect, useRef } from "react";
 
 import type { Job } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
@@ -38,8 +39,31 @@ export function JobsMap({
   const mapHeight = fullBleed
     ? "calc(100dvh - 4rem - var(--tabbar))"
     : (height ?? "70vh");
+  // The 4rem above is only the first paint's guess: the header is taller
+  // than that, and the site banner (when on) sits above it. Measured from
+  // where the map really starts, the full-bleed map ends exactly at the tab
+  // bar, so its bottom card strip is never drawn under it.
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!fullBleed || !el) return;
+    const fit = () => {
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
+      el.style.height = `calc(100dvh - ${Math.round(top)}px - var(--tabbar))`;
+    };
+    fit();
+    // The banner can be closed and the header can wrap: re-fit on any change.
+    const ro = new ResizeObserver(fit);
+    ro.observe(document.body);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [fullBleed]);
   return (
     <div
+      ref={ref}
       className={cn(
         "relative overflow-hidden",
         !fullBleed && "border-border rounded-2xl border",

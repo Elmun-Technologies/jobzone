@@ -126,8 +126,10 @@ export default function LandingMapInner({
         // `isolate` traps Leaflet's large internal z-indexes (panes up to
         // 700, our overlays 500-600) inside the map card so they can't stack
         // above page-level overlays like the mobile menu drawer (z-60).
-        className="relative isolate w-full"
-        style={{ aspectRatio: "16 / 10" }}
+        // 16:10 is ~190px tall on a phone: the chip row wraps onto the zoom
+        // buttons and the count pill lands on "+". Phones get a portrait
+        // frame with room for the chips, the zoom column and the CTA.
+        className="relative isolate aspect-[4/5] w-full sm:aspect-[16/10]"
       >
         {useYandex ? (
           <LandingYandexMap
