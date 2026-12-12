@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (106 migrations, 0001–0106): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0108): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -214,6 +214,16 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   (`job_scam_signals()`: upfront fee, abroad guarantee, crypto/MLM,
   passport kept, easy money, salary outlier; uz/ru/en). It only flags:
   the admin decides under Reports (`lib/admin/auto-flags.ts`).
+  **0108** makes the Telegram network set itself up: adding the bot to a
+  channel as an admin files it as *pending* (`telegram_channel_seen()`,
+  called by `telegram-webhook` on `my_chat_member`); the admin picks
+  trade/region/language and approves; removing the bot switches the channel
+  off. Channels post in uz or ru (`_shared/channel-post-text.ts`), and the
+  main channel gets an hourly digest (cron `yolla-telegram-digest` →
+  `telegram-channel-post {"mode":"digest"}`) instead of one post per
+  vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
+  secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
+  admin status: `telegram-setup` fn.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -349,7 +359,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0106), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0108), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

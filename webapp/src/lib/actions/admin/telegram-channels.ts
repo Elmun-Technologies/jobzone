@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
@@ -62,8 +63,29 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
       p_chat_id: chatId,
       p_title: field(formData, "title").slice(0, 160) || null,
       p_is_active: field(formData, "isActive") !== "0",
+      p_lang: field(formData, "lang") === "ru" ? "ru" : "uz",
     },
     backTo,
+  );
+}
+
+/** Drop a channel that registered itself but should not join (0108). */
+export async function dismissTelegramChannel(
+  formData: FormData,
+): Promise<void> {
+  const backTo = backPath(formData);
+  const id = field(formData, "id");
+  if (!UUID_RE.test(id)) redirect(`${backTo}?notice=err`);
+  await runAdminRpc("admin_dismiss_telegram_channel", { p_id: id }, backTo);
+}
+
+/** Point Telegram at the webhook again, even when it looks connected. */
+export async function reconnectTelegramBot(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const status = await getTelegramBotStatus(true);
+  revalidatePath(backTo);
+  redirect(
+    `${backTo}?notice=${status?.webhookConnected ? "bot-ok" : "bot-err"}`,
   );
 }
 

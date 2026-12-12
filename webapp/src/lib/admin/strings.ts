@@ -152,7 +152,46 @@ export const adminStrings = {
       "biriktiring — yangi vakansiya ochilganda avtomatik shu kanalga post qilinadi. " +
       "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal boʻladi. " +
       "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
-      "asosiy kanal. Vakansiya asosiy, soha va viloyat kanaliga bir vaqtda chiqadi.",
+      "asosiy kanal. Vakansiya soha va viloyat kanaliga darhol chiqadi, asosiy kanalga esa " +
+      "har soatda bitta jamlanma post boʻlib chiqadi.",
+    lang: "Til",
+    langUz: "Oʻzbekcha",
+    langRu: "Ruscha",
+    pendingTitle: "Yangi kanallar — tasdiqlash kutilmoqda",
+    pendingHint:
+      "Bot shu kanallarga admin qilib qoʻshildi va ular oʻzi roʻyxatga tushdi. Soha, viloyat " +
+      "va tilni tanlab tasdiqlang — shundan keyin vakansiyalar kanalga chiqa boshlaydi. " +
+      "Viloyat va til kanal nomidan taxmin qilingan, tekshirib oling. Tanimagan kanalni rad eting.",
+    approve: "Tasdiqlash",
+    dismiss: "Rad etish",
+    addedAt: "Qoʻshilgan",
+    lastStatus: "Bot holati",
+    botLost: (status: string) =>
+      status === "left" || status === "kicked"
+        ? "Bot kanaldan chiqarilgan — post qilinmaydi"
+        : "Botda post yozish huquqi yoʻq — post qilinmaydi",
+    actions: "Amallar",
+    bot: {
+      title: "Telegram bot",
+      notConfigured:
+        "Bot ulanmagan: serverda TELEGRAM_BOT_TOKEN yoʻq. @BotFather’da bot yarating, tokenni " +
+        "Dokploy → yolla → supabase → Environment’ga qoʻying va stekni qayta deploy qiling. " +
+        "Boshqa hech narsa kerak emas — webhook oʻzi ulanadi.",
+      unreachable:
+        "Bot holatini olib boʻlmadi: telegram-setup funksiyasi javob bermadi (backend yangilanmagan boʻlishi mumkin).",
+      tokenInvalid: "Token notoʻgʻri yoki bekor qilingan — @BotFather’dan yangisini oling.",
+      connected: "Ulangan",
+      notConnected: "Ulanmagan",
+      webhook: "Webhook",
+      pending: (n: number) => `Navbatda ${n} ta yangilanish`,
+      lastError: "Oxirgi xato",
+      reconnect: "Qayta ulash",
+      reconnected: "Bot qayta ulandi.",
+      reconnectFailed: "Botni ulab boʻlmadi — tokenni va backend manzilini tekshiring.",
+      howTo:
+        "Kanal qoʻshish: botni kanalga admin qiling («Post yozish» huquqi bilan). Kanal pastdagi " +
+        "«Yangi kanallar» roʻyxatida oʻzi paydo boʻladi.",
+    },
   },
   settings: {
     bannerTitle: "Sayt eʼloni (banner)",

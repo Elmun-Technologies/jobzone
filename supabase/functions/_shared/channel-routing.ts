@@ -10,6 +10,10 @@
 // A vacancy goes to the main channel, to its trade (the exact pair when one
 // exists, else the trade-wide channel — the 0058 rule) and to its region.
 // A chat id that matches more than once is posted to once.
+//
+// Since 0108 the main channel gets the hourly digest rather than one post per
+// vacancy: telegram-channel-post drops it with isMainChannel() for a single
+// vacancy and posts the digest to it from the cron.
 
 export interface ChannelRow {
   chat_id: string;
@@ -17,11 +21,15 @@ export interface ChannelRow {
   region: string | null;
 }
 
-export function channelsForJob(
-  rows: readonly ChannelRow[],
+export function isMainChannel(c: ChannelRow): boolean {
+  return c.category_id === null && c.region === null;
+}
+
+export function channelsForJob<T extends ChannelRow>(
+  rows: readonly T[],
   job: { category_id: string | null; region: string | null },
-): ChannelRow[] {
-  const main = rows.filter((c) => c.category_id === null && c.region === null);
+): T[] {
+  const main = rows.filter(isMainChannel);
   const trade = job.category_id
     ? rows.filter((c) => c.category_id === job.category_id)
     : [];
@@ -32,7 +40,7 @@ export function channelsForJob(
     : [];
 
   const seen = new Set<string>();
-  const out: ChannelRow[] = [];
+  const out: T[] = [];
   for (const c of [...main, ...tradeTarget, ...region]) {
     if (seen.has(c.chat_id)) continue;
     seen.add(c.chat_id);

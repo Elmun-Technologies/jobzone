@@ -347,7 +347,7 @@ describe("0096 — Edge Function auth, Telegram HTML, Storage cleanup & Meilisea
       ),
       "utf8",
     );
-    expect(tgWebhook).toContain('supa.rpc("complete_telegram_link"');
+    expect(tgWebhook).toContain('.rpc("complete_telegram_link"');
 
     const tgChannel = readFileSync(
       new URL(
@@ -357,8 +357,18 @@ describe("0096 — Edge Function auth, Telegram HTML, Storage cleanup & Meilisea
       "utf8",
     );
     expect(tgChannel).toContain('parse_mode: "HTML"');
-    expect(tgChannel).toContain("escapeHtml(");
+    expect(tgChannel).toContain('from "../_shared/channel-post-text.ts"');
     expect(tgChannel).toContain("company?.blocked_at");
+    // The post text (0108: uz/ru, digest) escapes everything it interpolates.
+    const tgText = readFileSync(
+      new URL(
+        "../../supabase/functions/_shared/channel-post-text.ts",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(tgText).toContain("escapeHtml(clip(String(job.title");
+    expect(tgText).toContain("escapeHtml(clip(job.company_name");
 
     const delAcc = readFileSync(
       new URL(

@@ -125,6 +125,29 @@ export interface AdminTelegramChannelRow {
   title: string | null;
   isActive: boolean;
   createdAt: string;
+  /** Registered itself when the bot was made its admin; not placed yet (0108). */
+  pending: boolean;
+  /** Public @username without the @, as Telegram reported it. */
+  username: string | null;
+  /** The bot's standing in the channel: administrator, left, kicked… */
+  botStatus: string | null;
+  botStatusAt: string | null;
+  lang: "uz" | "ru";
+}
+
+/** What `telegram-setup` reports about the bot (0108). */
+export interface AdminTelegramBotStatus {
+  /** false: TELEGRAM_BOT_TOKEN is not set on the server. */
+  configured: boolean;
+  tokenValid: boolean;
+  botUsername: string | null;
+  botName: string | null;
+  webhookConnected: boolean;
+  webhookTarget: string | null;
+  pendingUpdates: number;
+  lastError: string | null;
+  lastErrorAt: string | null;
+  error: string | null;
 }
 
 export interface AdminWalletTxRow {

@@ -1,0 +1,119 @@
+// telegram-bot.ts — the bot's own wiring: the webhook secret, and pointing
+// Telegram at telegram-webhook without anyone running setWebhook by hand.
+//
+// The secret: TELEGRAM_WEBHOOK_SECRET when set; otherwise one derived from the
+// bot token (sha256), so setting TELEGRAM_BOT_TOKEN alone is enough. Whoever
+// holds the token controls the bot anyway; the derived value does not reveal
+// the token, and without the token it cannot be computed.
+//
+// ensureTelegramWebhook() is called by the hourly digest and by the admin
+// panel's Telegram page: it sets the webhook when it is missing, points
+// elsewhere, lacks an update type we need, or Telegram reports that our
+// endpoint refuses it (a changed secret).
+
+import { createHash } from "node:crypto";
+
+/** Update types telegram-webhook handles (callback_query: the employer bot). */
+export const WEBHOOK_UPDATES = ["message", "callback_query", "my_chat_member"] as const;
+
+export function telegramWebhookSecret(): string | null {
+  const explicit = (Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "").trim();
+  if (explicit) return explicit;
+  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
+  if (!token) return null;
+  // Telegram allows 1-256 characters of A-Z a-z 0-9 _ -; hex fits.
+  return createHash("sha256").update(`yolla-telegram-webhook:${token}`).digest("hex");
+}
+
+/** The public URL Telegram must call, or null when it cannot be known. */
+export function telegramWebhookUrl(): string | null {
+  const base = (Deno.env.get("SUPABASE_PUBLIC_URL") ?? "").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//i.test(base)) return null;
+  return `${base}/functions/v1/telegram-webhook`;
+}
+
+export interface WebhookInfo {
+  url: string;
+  pending_update_count?: number;
+  last_error_date?: number;
+  last_error_message?: string;
+  allowed_updates?: string[];
+}
+
+/** Whether the webhook Telegram has on file needs to be (re)set. */
+export function webhookNeedsSetting(
+  info: WebhookInfo | null,
+  target: string,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): boolean {
+  if (!info) return true;
+  if (info.url !== target) return true;
+  // No list on file is Telegram's default: every common type, ours included.
+  const allowed = info.allowed_updates;
+  if (allowed && !WEBHOOK_UPDATES.every((u) => allowed.includes(u))) return true;
+  // Our endpoint refused Telegram within the last two hours: the secret it
+  // expects has changed. Setting the webhook again clears the error.
+  const recent = (info.last_error_date ?? 0) > nowSec - 2 * 3600;
+  return recent && /\b(401|403|503)\b/.test(info.last_error_message ?? "");
+}
+
+export async function tgCall<T = unknown>(
+  token: string,
+  method: string,
+  body?: Record<string, unknown>,
+): Promise<{ ok: boolean; result?: T; description?: string; error_code?: number }> {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, description: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export interface WebhookState {
+  configured: boolean;
+  target: string | null;
+  changed: boolean;
+  info: WebhookInfo | null;
+  error?: string;
+}
+
+/**
+ * Make sure Telegram delivers the bot's updates to telegram-webhook. With
+ * `force` it sets the webhook even when it looks right.
+ */
+export async function ensureTelegramWebhook(force = false): Promise<WebhookState> {
+  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
+  const target = telegramWebhookUrl();
+  const secret = telegramWebhookSecret();
+  if (!token || !target || !secret) {
+    return { configured: false, target, changed: false, info: null };
+  }
+  const before = await tgCall<WebhookInfo>(token, "getWebhookInfo");
+  const info = before.ok ? before.result ?? null : null;
+  if (!force && !webhookNeedsSetting(info, target)) {
+    return { configured: true, target, changed: false, info };
+  }
+  const set = await tgCall(token, "setWebhook", {
+    url: target,
+    secret_token: secret,
+    allowed_updates: [...WEBHOOK_UPDATES],
+    max_connections: 10,
+  });
+  if (!set.ok) {
+    return {
+      configured: true,
+      target,
+      changed: false,
+      info,
+      error: set.description ?? "setWebhook failed",
+    };
+  }
+  const after = await tgCall<WebhookInfo>(token, "getWebhookInfo");
+  return { configured: true, target, changed: true, info: after.ok ? after.result ?? null : info };
+}
