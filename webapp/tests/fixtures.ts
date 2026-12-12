@@ -51,6 +51,9 @@ export function makeJob(overrides: Partial<Job> = {}): Job {
     applicantsCount: 0,
     requireCoverLetter: false,
     screeningQuestions: [],
+    sourceName: null,
+    sourceUrl: null,
+    sourceContact: null,
     ...overrides,
   };
 }

@@ -76,6 +76,13 @@ export interface Job {
   /** A cover letter is mandatory for this vacancy. */
   requireCoverLetter: boolean;
   screeningQuestions: ScreeningQuestion[];
+  /** Set on a vacancy the platform imported from a public source (0109):
+   * the source's name, the original post, and the employer's Telegram
+   * contact when the post gave one. Such a vacancy takes no applications —
+   * the page shows the source and the contact instead. */
+  sourceName: string | null;
+  sourceUrl: string | null;
+  sourceContact: string | null;
 }
 
 export interface Company {

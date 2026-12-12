@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0108): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0109): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -224,6 +224,22 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
+  **0109 vacancy import (runs by itself):** admin-listed public sources
+  (`import_sources`: Telegram channel via its public t.me/s page, RSS, web
+  listing page; pasted in bulk in admin *Eʼlon importi*) → `job-import` edge
+  fn → `imported_posts` → `import_vacancy()` (service role) files a `jobs`
+  row under an ownerless company keyed by employer name
+  (`companies.import_key`), with `source_name/source_url/source_contact`,
+  and **opens it**; it is held as a draft only when the text shows a fraud
+  signal (`job_scam_signals`) or the source has `auto_publish` off. Reposts
+  are one vacancy (phone + role). The migration schedules the cron
+  (`kick_job_import()`, every 2 min); a run is time-boxed to 50 s (edge
+  worker limit 60 s) and resumable: `claim_import_sources()` /
+  `claim_import_posts()` hand each row to one run, 8 posts read at once.
+  An imported vacancy takes no applications (DB trigger); both clients show
+  the source and the employer's Telegram/phone instead (`source-cta.tsx` ⇄
+  `job_source.dart`).
+  Clients cannot write the source columns or `import_key`.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -263,7 +279,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   delivery, Standard-Webhooks-verified), `telegram-webhook` (/start link),
   `push-dispatch` (FCM), `payment-webhook` (Click/Payme stub),
   `generate-job-content` (AI seam — templates now, Claude when
-  `ANTHROPIC_API_KEY` set), `lifecycle-email` (welcome mail, fired by the
+  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0109), `lifecycle-email` (welcome mail, fired by the
   `auth.users` triggers), `agora-token` (calls), `send-notification`, and the
   legacy Meili trio (`meili-sync`/`meili-reindex`/`search-jobs`). All
   server-to-server ones are gated by `EDGE_SHARED_SECRET` (fail closed).
@@ -359,7 +375,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0108), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0109), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy
