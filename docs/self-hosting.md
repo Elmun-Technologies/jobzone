@@ -1,0 +1,93 @@
+# Self-hosted backend (Dokploy)
+
+The backend no longer runs on Supabase Cloud. It runs on our own server as
+the open-source Supabase stack (Postgres, Auth, PostgREST, Realtime, Storage,
+Edge Runtime, Studio), deployed with Dokploy. Both clients keep the same SDK
+and code; only the URL and the anon key changed.
+
+| What | Where |
+|---|---|
+| API (clients talk to this) | `https://yolla-api.oymoysklad.com` |
+| Web app (Next.js) | `https://yolla.oymoysklad.com` |
+| Studio (DB admin UI) | `https://yolla-api.oymoysklad.com/` — basic auth, `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` |
+| Dokploy | project **yolla** → compose **supabase** (stack) and application **web** (Next.js) |
+| All secrets | Dokploy → yolla → supabase → Environment (never in git) |
+
+The stack was created from Dokploy's **Supabase** template; the changes on
+top of it are listed below so it can be rebuilt on a new server.
+
+## What a deploy does
+
+Every deploy of the compose runs the one-shot `migrate` service
+(`deploy/self-hosted/migrate.sh`; Dokploy holds the same file as the file
+mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
+
+1. clones `main` of this repo;
+2. applies every `supabase/migrations/*.sql` the database has not seen yet,
+   one transaction per file, and records it in
+   `supabase_migrations.schema_migrations` (the table the Supabase CLI uses);
+3. loads `supabase/seed.sql` (idempotent);
+4. writes the DB-side secrets into `private.app_secrets`
+   (`notify_dispatch_url`, `telegram_channel_post_url`, `lifecycle_email_url`
+   → `http://functions:9000/…` on the internal network, `edge_shared_secret`,
+   and `telegram_gateway_token` when set);
+5. schedules the pg_cron job `yolla-alerts` every 15 min:
+   `publish_due_jobs()`, then `saved-search-alerts` (go-live §5);
+6. copies `supabase/functions/*` next to the runtime's `main` router.
+
+So shipping a migration or an edge-function change is: merge to `main`, then
+**Deploy** the compose in Dokploy. `supabase db push` and
+`supabase functions deploy` are no longer used. Check the result in the
+`migrate` container's logs (`migrations applied this run: N`, then `done`).
+
+The web app deploys from `main` too (Dokploy application **web**,
+`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` /
+`SUPABASE_SERVICE_ROLE_KEY` in its Environment). `NEXT_PUBLIC_*` values are
+baked in at build time: redeploy after changing them.
+
+The Flutter builds take the URL and anon key as `--dart-define`s
+(`.github/workflows/android-apk.yml`, `web-deploy.yml`). The anon key is
+client-safe by design (RLS), so it is passed inline.
+
+## Changes on top of the Dokploy template
+
+- `name:` of the compose set to the app name (`yolla-supabase-oszyi3`).
+- Domain `yolla-api.oymoysklad.com` → service `api-gw`, port 8000, HTTPS
+  (Let's Encrypt).
+- Environment: `SUPABASE_HOST`, `SUPABASE_PUBLIC_URL`, `API_EXTERNAL_URL`
+  (`…/auth/v1`) on the API domain; `SITE_URL=https://yolla.oymoysklad.com`;
+  `ADDITIONAL_REDIRECT_URLS=https://yolla.oymoysklad.com/**,io.jobzone.jobzone://**,http://localhost:3000/**`;
+  plus the Yolla block at the end (`WEBAPP_URL`, `EDGE_SHARED_SECRET` and the
+  optional integration keys below).
+- `functions` service: passes `EDGE_SHARED_SECRET`, `WEBAPP_URL`
+  (also as `WEB_ORIGIN` / `NEXT_PUBLIC_SITE_URL`) and the integration keys.
+  `EMAIL_FROM`, `EMAIL_API_BASE` and `RAHMAT_*` are left out on purpose: the
+  code falls back only when they are *unset*, so an empty value would break
+  it — add them when they get a real value.
+- `auth` service: Send-SMS hook and Google provider settings, off by default.
+- `migrate` service (see above), after `db`, `auth` and `storage` are healthy.
+
+## Turning integrations on
+
+Edit the compose Environment in Dokploy, then **Deploy**.
+
+| Feature | Set | Notes |
+|---|---|---|
+| Auth emails (confirm, password reset) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL`, `SMTP_SENDER_NAME`; then `ENABLE_EMAIL_AUTOCONFIRM=false` | Until SMTP is set, email sign-ups are auto-confirmed and password reset mails are not sent. |
+| Telegram OTP sign-in | `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_ENABLED=true` | The hook is the DB function `public.send_sms_telegram` (`SEND_SMS_HOOK_URI` is already set); the deploy writes the token into `private.app_secrets`. |
+| Google sign-in | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Authorized redirect URI in Google Cloud: `https://yolla-api.oymoysklad.com/auth/v1/callback`. |
+| Product emails (welcome, digests) | `RESEND_API_KEY`, and add `EMAIL_FROM` to the env **and** to the `functions` service | Needs a DKIM/SPF/DMARC-verified sending domain. |
+| Telegram bot / channels | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Bot webhook URL: `https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`. |
+| AI writing assist | `ANTHROPIC_API_KEY` | |
+| Push | `FCM_SERVICE_ACCOUNT` (JSON) | |
+| Calls | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | |
+| Payments | `PAYME_KEY`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Merchant callback URLs: `https://yolla-api.oymoysklad.com/functions/v1/` + `payme-merchant`, `click-merchant`, …. |
+
+`.github/workflows/telegram-otp-setup.yml` drives the Supabase Cloud
+Management API and does not apply to this server; use the table above.
+
+## Backups
+
+The database lives in the compose's `files/volumes/db/data` on the server,
+storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
+`pg_dump` cron) before real users arrive.

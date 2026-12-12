@@ -286,12 +286,17 @@ then runs each `supabase/tests/db/*.test.sql` in a rolled-back transaction
 (helpers in `helpers.sql`: `tests.user/login/anon/superuser/fails/count/
 employer/job`). Add a test with every security-relevant migration.
 
-- Migrations reach the real DB only via the user's `supabase db push`
-  (Supabase Preview check is informational); `db-tests.yml` is the gate that
-  they apply from zero and keep RLS/guards intact. Say so in the PR.
+- **The backend is self-hosted** (open-source Supabase stack on Dokploy,
+  API `https://yolla-api.oymoysklad.com`; `docs/self-hosting.md`).
+  Migrations and edge functions reach it only when the user deploys the
+  stack in Dokploy after a merge to `main`: its `migrate` job applies the new
+  migration files and syncs `supabase/functions` (Supabase Preview check is
+  informational); `db-tests.yml` is the gate that they apply from zero and
+  keep RLS/guards intact. Say so in the PR.
 - `web-deploy.yml` publishes the **Flutter web build** to GitHub Pages;
-  the Next.js webapp deploys via **Vercel** (root directory `webapp/`,
-  `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` envs).
+  the Next.js webapp deploys from `main` via **Dokploy** (application `web`,
+  `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` /
+  `SUPABASE_SERVICE_ROLE_KEY` envs) at `https://yolla.oymoysklad.com`.
 
 ## Conventions for Claude sessions
 
@@ -343,12 +348,14 @@ Yandex public-transport route links, and the personal rotating
 **"Siz uchun"** feed (`lib/features/feed/domain/for_you.dart` ⇄
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
-**Go-live is ops, not code** (user's side): `supabase db push` (→0106), then `scripts/smoke-test.sh`,
+**Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
+env keys): deploy the backend stack in Dokploy (applies migrations →0106), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy
-edge fns, enable Phone auth + register the Send-SMS hook, schedule the cron (§5),
-Vercel envs, store submission.
+edge fns, enable Phone auth + register the Send-SMS hook, schedule the cron (§5)
+— on the self-hosted stack the deploy does the edge fns, hook wiring and cron —
+then store submission.
 
 **Queued next (genuinely needs third-party ops, not just code):** live merchant
 accounts for Payme/Click/Rahmat (the code path is complete on both clients —

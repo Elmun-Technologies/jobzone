@@ -4,14 +4,32 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+// The backend's own storage host, taken from the same build-time URL the
+// clients talk to (self-hosted: https://yolla-api.oymoysklad.com). Public
+// buckets only: avatars, company-media, intro-videos.
+function storageImagePattern() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return [
+      {
+        protocol: url.protocol.replace(":", "") as "http" | "https",
+        hostname: url.hostname,
+        ...(url.port ? { port: url.port } : {}),
+        pathname: "/storage/v1/object/public/**",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   images: {
-    // Only trusted first-party hosts. Supabase Storage serves every real
-    // avatar / company logo / résumé attachment (public buckets: avatars,
-    // company-media, intro-videos). No third-party placeholder host allowed:
-    // seed_prod.sql (which used picsum.photos) has been removed, and the
-    // launch invariant is "real data only".
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
+    // Only trusted first-party hosts. Our Storage serves every real
+    // avatar / company logo / résumé attachment. No third-party placeholder
+    // host allowed: seed_prod.sql (which used picsum.photos) has been
+    // removed, and the launch invariant is "real data only".
+    remotePatterns: storageImagePattern(),
   },
 };
 
