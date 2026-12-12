@@ -8,7 +8,7 @@ import { jobPostingJsonLd } from "@/lib/seo";
 
 import { makeJob } from "./fixtures";
 
-describe("imported vacancy (0109) links", () => {
+describe("imported vacancy (0110) links", () => {
   it("turns an employer's @username into a t.me link, and nothing else", () => {
     expect(telegramContactHref("@hr_korzinka")).toBe(
       "https://t.me/hr_korzinka",

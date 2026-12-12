@@ -13,7 +13,7 @@ export interface FetchedPost {
   postedAt: string | null;
 }
 
-/** Uzbekistan's 14 regions, as `jobs.region` stores them (webapp uz-districts.ts, 0109). */
+/** Uzbekistan's 14 regions, as `jobs.region` stores them (webapp uz-districts.ts, 0110). */
 export const UZ_REGIONS = [
   "Toshkent shahri",
   "Toshkent viloyati",

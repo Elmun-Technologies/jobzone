@@ -3,7 +3,7 @@ import 'package:jobzone/features/jobs/domain/job.dart';
 import 'package:jobzone/features/jobs/domain/job_source.dart';
 
 void main() {
-  group('imported vacancy (0109)', () {
+  group('imported vacancy (0110)', () {
     test('job_feed source columns make an imported job', () {
       final job = Job.fromMap({
         'id': 'j1',

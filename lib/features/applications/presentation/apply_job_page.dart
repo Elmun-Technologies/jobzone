@@ -234,7 +234,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
                   icon: Icons.search_off_rounded,
                   title: l.noJobsTitle,
                 )
-              // Imported from a public source (0109): the database refuses
+              // Imported from a public source (0110): the database refuses
               // an application, so say where to apply instead of a form.
               : job.isImported
               ? JzEmptyState(

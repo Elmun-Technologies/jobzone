@@ -1,5 +1,5 @@
 /**
- * Reads a pasted list of import sources (admin "Eʼlon importi", 0109): one
+ * Reads a pasted list of import sources (admin "Eʼlon importi", 0110): one
  * channel or link per line, in whatever form it was copied —
  * `@kanal`, `t.me/kanal`, `https://t.me/s/kanal`, a bare `kanal`, an RSS
  * feed or a page with a list of vacancies. The database normalises and

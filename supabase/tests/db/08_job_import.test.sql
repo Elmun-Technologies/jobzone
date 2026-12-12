@@ -1,4 +1,4 @@
--- Vacancy import (0109): admin-only sources and queue, import_vacancy() makes
+-- Vacancy import (0110): admin-only sources and queue, import_vacancy() makes
 -- an ownerless company + a jobs row, opens it unless the source is on review
 -- or the text shows a fraud signal, dedupes across sources by the employer's
 -- contact, and nobody can apply to or impersonate an imported vacancy. A
@@ -184,6 +184,27 @@ begin
   perform public.admin_publish_imported_job(job1);
   perform tests.superuser();
   assert (select status from public.jobs where id = job1) = 'open', 'publish failed';
+
+  -- Early access (0109) never covers an imported vacancy: it takes no
+  -- applications here and its contact is public at the source. An employer's
+  -- own vacancy with the same pay is in the window.
+  update public.platform_settings
+     set value = value || '{"enabled": true}'::jsonb
+   where key = 'subscriptions';
+  update public.jobs
+     set salary_min = 9000000, salary_max = 9000000, currency = 'UZS',
+         salary_period = 'month', posted_at = now()
+   where id in (job1, own_job);
+  perform tests.anon();
+  assert (select early_access_until is null and source_url is not null
+            from public.job_feed where id = job1),
+    'an imported vacancy is in early access';
+  assert (select early_access_until is not null from public.job_feed where id = own_job),
+    'an employer''s premium vacancy is not in early access';
+  perform tests.superuser();
+  update public.platform_settings
+     set value = value || '{"enabled": false}'::jsonb
+   where key = 'subscriptions';
 
   perform tests.login(admin_uid, admin => true);
   perform tests.fails(format('select public.admin_reject_imported_job(%L)', job1), 'not an imported draft');

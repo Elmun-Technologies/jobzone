@@ -24,19 +24,19 @@ Oxirida qadamma-qadam yo'riqnoma bor.
   - Ish beruvchi kabineti va admin panel.
   - SEO sahifalari (2-bo'lim).
 - **Backend (Supabase):**
-  - 0001–0109 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
+  - 0001–0110 migratsiyalar, RLS va xavfsizlik testlari (CI'da bo'sh Postgres'ga qo'llanadi).
   - 22 ta edge function.
   - Telegram OTP, email kanali, bildirishnomalar quvuri.
 - **Vakansiya joylash bepul** (0100). To'lov kodi saqlangan, lekin o'chiq.
 - **Lokalizatsiya:** uz/ru/en. Kasb va joy nomlari ham o'quvchi tilida, masalan "Работа в Ташкенте" yoki "Jobs in Bukhara".
 
-- **Eʼlon importi (agent)** (0109): platforma admin koʻrsatgan Telegram kanallar, RSS va saytlardan eʼlonlarni oʻzi yigʻadi, vakansiyaga aylantiradi va darhol chiqaradi. Odam ishtiroki kerak emas. Batafsil: 3.3-boʻlim.
+- **Eʼlon importi (agent)** (0110): platforma admin koʻrsatgan Telegram kanallar, RSS va saytlardan eʼlonlarni oʻzi yigʻadi, vakansiyaga aylantiradi va darhol chiqaradi. Odam ishtiroki kerak emas. Batafsil: 3.3-boʻlim.
 
 ### Sizning tomoningizda qolgan ishlar (kod emas, operatsiya)
 
 | # | Ish | Qayerda |
 |---|-----|---------|
-| 1 | Migratsiyalar (0109 gacha): `main`ga merge, keyin Dokploy'da **supabase** stekini Deploy qilish | `docs/self-hosting.md` |
+| 1 | Migratsiyalar (0110 gacha): `main`ga merge, keyin Dokploy'da **supabase** stekini Deploy qilish | `docs/self-hosting.md` |
 | 2 | Secret'lar: `EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM`, `ANTHROPIC_API_KEY` | Supabase → Edge Functions → Secrets |
 | 3 | Edge function'larni deploy qilish, Phone auth + Send-SMS hook | Supabase dashboard, checklist §2–4 |
 | 4 | Cron: avval `publish_due_jobs`, keyin `saved-search-alerts` (deploy oʻzi qoʻyadi); eʼlon importi croni migratsiyaning ichida | `docs/self-hosting.md` |
@@ -184,7 +184,7 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 
 **Ishga tushirish uchun kerak:**
 
-1. PR'ni `main`ga merge qilish, Dokploy'da **supabase** stekini, keyin **web**'ni Deploy qilish. Migratsiya (0109), funksiya va cron shu bilan oʻrnatiladi.
+1. PR'ni `main`ga merge qilish, Dokploy'da **supabase** stekini, keyin **web**'ni Deploy qilish. Migratsiya (0110), funksiya va cron shu bilan oʻrnatiladi.
 2. `ANTHROPIC_API_KEY` (Dokploy → yolla → supabase → Environment). Usiz postlar yigʻiladi, lekin oʻqilmaydi.
 3. Admin panel → *Eʼlon importi* → *Manbalar qoʻshish*: kanallar va havolalar roʻyxatini har qatorga bittadan qoʻyib, *Hammasini qoʻshish*.
 

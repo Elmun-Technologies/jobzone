@@ -1,6 +1,6 @@
 // job-import — gathers vacancies from the public sources an admin lists in
-// /admin/import (0109) and turns each into an ordinary vacancy. Nobody runs
-// it by hand: the cron in 0109 calls it every two minutes with x-edge-secret.
+// /admin/import (0110) and turns each into an ordinary vacancy. Nobody runs
+// it by hand: the cron in 0110 calls it every two minutes with x-edge-secret.
 //
 // One run works for under a minute (the edge runtime stops a worker at 60 s),
 // so it is built to be cut anywhere and picked up by the next run:

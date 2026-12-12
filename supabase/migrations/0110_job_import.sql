@@ -1,4 +1,4 @@
--- 0109_job_import.sql
+-- 0110_job_import.sql
 -- Vacancy import: the platform gathers vacancies from public sources an admin
 -- lists (Telegram channels' public t.me/s pages, RSS feeds, web listing
 -- pages) and turns each into an ordinary `jobs` row, so it reaches both apps,
@@ -200,6 +200,11 @@ create trigger trg_guard_application_imported_job
 -- ---------------------------------------------------------------------------
 -- 4. job_feed: the source columns, appended (existing columns unchanged)
 -- ---------------------------------------------------------------------------
+-- The list up to `early_access_until` is 0109's, unchanged in name, type and
+-- order, so `create or replace view` is enough. One rule is added to 0109's
+-- early-access window: an imported vacancy is never in it. It takes no
+-- applications here, and its contact is public at the source, so there is
+-- nothing a subscription could open earlier.
 create or replace view public.job_feed
   with (security_invoker = true) as
   select
@@ -249,7 +254,13 @@ create or replace view public.job_feed
     j.disability_friendly,
     j.allow_incomplete_resume,
     j.show_phone_on_listing,
-    case when j.show_phone_on_listing then j.contact_phone end as contact_phone,
+    case
+      when j.show_phone_on_listing
+       and (ea.until is null
+            or j.posted_by = auth.uid()
+            or (select public.has_entitlement('early_access')))
+      then j.contact_phone
+    end as contact_phone,
     j.publish_at,
     j.region,
     j.district,
@@ -268,12 +279,22 @@ create or replace view public.job_feed
     c.logo_url    as company_logo_url,
     c.is_verified as company_is_verified,
     cat.name      as category_name,
+    ea.until      as early_access_until,
     j.source_name,
     j.source_url,
     j.source_contact
   from public.jobs j
   join public.companies c on c.id = j.company_id
   left join public.job_categories cat on cat.id = j.category_id
+  cross join lateral (
+    select case
+             when j.source_name is null
+              and (select public.subscriptions_enabled())
+             then public.job_early_access_until(
+                    j.posted_at, j.salary_min, j.salary_max, j.currency,
+                    j.salary_period, j.company_id)
+           end as until
+  ) ea
   where (j.expires_at is null or j.expires_at > now())
     and j.blocked_at is null
     and c.blocked_at is null;

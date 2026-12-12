@@ -308,7 +308,7 @@ class JobCard extends ConsumerWidget {
                       // Capped and scaled down only past the cap: with large
                       // text on a narrow card the pill alone was wider than
                       // the row.
-                      // An imported vacancy (0109) is applied for at its
+                      // An imported vacancy (0110) is applied for at its
                       // source: its page says where.
                       if (!closed && !job.isImported)
                         ConstrainedBox(

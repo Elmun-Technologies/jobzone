@@ -41,7 +41,7 @@ export default async function ApplyPage({
   // guest (no user id to match), and applyToJob asks for auth at submit-time.
   const job = await getJobById(id);
   if (!job) notFound();
-  // Imported from a public source (0109): applications go to the employer,
+  // Imported from a public source (0110): applications go to the employer,
   // not through the site. The vacancy page shows how to reach them.
   if (job.sourceUrl) redirect(`/${locale}/jobs/${id}`);
 

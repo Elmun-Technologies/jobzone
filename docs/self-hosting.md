@@ -34,7 +34,7 @@ mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
 5. schedules the pg_cron job `yolla-alerts` every 15 min:
    `publish_due_jobs()`, then `saved-search-alerts` (go-live §5); migration
    0108 adds `yolla-telegram-digest` at minute 5 of every hour (the main
-   channel's digest, which also keeps the bot's webhook connected) and 0109
+   channel's digest, which also keeps the bot's webhook connected) and 0110
    adds `yolla-job-import` every 2 minutes (the vacancy import, below);
 6. copies `supabase/functions/*` next to the runtime's `main` router.
 
@@ -113,7 +113,7 @@ storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
 4. Removing the bot from a channel, or taking its right to post, switches
    the channel off and the admin page says why.
 
-## Vacancy import (0109)
+## Vacancy import (0110)
 
 The platform gathers vacancies from public sources by itself and opens them;
 nobody presses anything.

@@ -1152,7 +1152,7 @@ Future<void> _openExternal(BuildContext context, Uri uri) async {
   }
 }
 
-/// The apply bar's action on an imported vacancy (0109): write to the
+/// The apply bar's action on an imported vacancy (0110): write to the
 /// employer on Telegram when the post named them, else open the original post.
 class _SourceButton extends StatelessWidget {
   const _SourceButton({required this.job});

@@ -86,7 +86,7 @@ const _routes = <String>[
   Routes.profileSkills,
   Routes.profileResume,
   '/account/my-applications/app-1',
-  // A vacancy imported from a public source (0109): source note + Telegram
+  // A vacancy imported from a public source (0110): source note + Telegram
   // button in place of apply.
   '/jobs/imported-1',
   '/jobs/imported-1/apply',

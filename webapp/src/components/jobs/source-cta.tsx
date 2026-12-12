@@ -15,7 +15,7 @@ export function safeSourceHref(url: string | null): string | null {
 }
 
 /**
- * The action on a vacancy imported from a public source (0109), in place of
+ * The action on a vacancy imported from a public source (0110), in place of
  * "apply": nobody on the platform receives applications for it, so the
  * seeker goes to the original post, or writes to the employer directly. The
  * phone, when the post gave one, is the page's usual PhoneLink.

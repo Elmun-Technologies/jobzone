@@ -213,7 +213,7 @@ export default async function JobDetailsPage({
   // QuickApplyButton routes an unauthenticated tap to sign-in and back.
   const needsForm =
     job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
-  // Imported from a public source (0109): no applications here — the
+  // Imported from a public source (0110): no applications here — the
   // seeker goes to the original post or writes to the employer.
   const imported = Boolean(job.sourceUrl);
   const source = {

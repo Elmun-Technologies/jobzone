@@ -10,7 +10,7 @@ import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/features/jobs/application/jobs_providers.dart';
 import 'package:jobzone/features/jobs/data/mock_jobs.dart';
 
-/// A vacancy imported from a public source (0109) is applied for at its
+/// A vacancy imported from a public source (0110) is applied for at its
 /// source: the page offers the employer's Telegram and the original post,
 /// never the apply form.
 void main() {

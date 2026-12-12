@@ -177,7 +177,7 @@ class Job {
   /// Working hours as a free-form string, e.g. "9:00–18:00".
   final String? workHours;
 
-  /// Set on a vacancy the platform imported from a public source (0109): the
+  /// Set on a vacancy the platform imported from a public source (0110): the
   /// source's name, the original post, and the employer's Telegram @username
   /// when the post gave one. Such a vacancy takes no applications in the
   /// app; its page sends the seeker to the source or the employer instead.

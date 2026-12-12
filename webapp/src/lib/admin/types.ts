@@ -165,7 +165,7 @@ export interface AdminImportSourceRow {
   lastError: string | null;
 }
 
-/** An imported vacancy waiting for review (status draft, 0109). */
+/** An imported vacancy waiting for review (status draft, 0110). */
 export interface AdminImportedJobRow {
   id: string;
   title: string;
@@ -225,6 +225,29 @@ export interface AdminProductRow {
   durationDays: number | null;
   isActive: boolean;
   sortOrder: number;
+}
+
+export interface AdminPlanRow {
+  code: string;
+  audience: "seeker" | "employer";
+  /** 0 = the free plan of that audience. */
+  rank: number;
+  name: string;
+  priceUzs: number;
+  durationDays: number;
+  entitlements: Record<string, boolean | number>;
+  isActive: boolean;
+}
+
+export interface AdminSubscriptionRow {
+  id: string;
+  userName: string;
+  userContact: string | null;
+  planCode: string;
+  startsAt: string;
+  endsAt: string;
+  source: string;
+  cancelledAt: string | null;
 }
 
 export interface AdminAuditRow {

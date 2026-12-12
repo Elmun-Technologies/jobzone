@@ -128,7 +128,7 @@ verify_jwt = false
 [functions.telegram-channel-post]
 verify_jwt = false
 
-# Vacancy import (0109): called by a cron with no user JWT; gated by the
+# Vacancy import (0110): called by a cron with no user JWT; gated by the
 # fail-closed EDGE_SHARED_SECRET.
 [functions.job-import]
 verify_jwt = false

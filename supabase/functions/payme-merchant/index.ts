@@ -18,6 +18,7 @@
 // the Basic key is the gate).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { type OrderKind, orderKindOf } from "../_shared/order-kind.ts";
 
 // Payme JSON-RPC error codes (per the Merchant API spec).
 const E = {
@@ -286,9 +287,10 @@ type Supa = ReturnType<typeof serviceClient>;
 type P = Record<string, unknown>;
 
 /** Resolve + validate the order named by `account.order_id`. `gateway_order`
- * (0085) answers for both kinds we sell — a promotion/listing order, whose
- * charge is the CATALOG price, and a wallet top-up, whose amount was bounded
- * server-side when it was created. Either way the amount comes from the
+ * (0085, 0109) answers for every kind we sell — a promotion/listing order,
+ * whose charge is the CATALOG price, a wallet top-up, whose amount was bounded
+ * server-side when it was created, and a subscription order, stamped with the
+ * plan's price when it was made. Either way the amount comes from the
  * database, never from the caller. */
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -300,7 +302,7 @@ type OrderCheck =
   | { error: number; message: ReturnType<typeof MSG> }
   | {
     orderId: string;
-    orderKind: "topup" | "promotion";
+    orderKind: OrderKind;
     expectedUzs: number;
     expectedTiyin: number;
   };
@@ -328,7 +330,7 @@ async function resolveOrder(supa: Supa, params: P): Promise<OrderCheck> {
   }
   return {
     orderId: order.order_id,
-    orderKind: order.kind === "topup" ? "topup" : "promotion",
+    orderKind: orderKindOf(order.kind),
     expectedUzs,
     expectedTiyin: Math.round(expectedUzs * 100),
   };

@@ -219,7 +219,7 @@ describe("extraction schema", () => {
     const web = readFileSync(new URL("../../../webapp/src/lib/uz-districts.ts", import.meta.url), "utf8");
     const keys = [...web.matchAll(/^ {2}(?:"([^"]+)"|([A-Za-z']+)): \[/gm)].map((m) => m[1] ?? m[2]);
     assert.deepEqual([...UZ_REGIONS], keys);
-    const sql = readFileSync(new URL("../../migrations/0109_job_import.sql", import.meta.url), "utf8");
-    for (const r of UZ_REGIONS) assert.ok(sql.includes(`'${r.replace("'", "''")}'`), `0109 lacks ${r}`);
+    const sql = readFileSync(new URL("../../migrations/0110_job_import.sql", import.meta.url), "utf8");
+    for (const r of UZ_REGIONS) assert.ok(sql.includes(`'${r.replace("'", "''")}'`), `0110 lacks ${r}`);
   });
 });

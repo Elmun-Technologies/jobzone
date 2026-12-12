@@ -1,4 +1,4 @@
-/// Links for a vacancy imported from a public source (migration 0109).
+/// Links for a vacancy imported from a public source (migration 0110).
 /// Mirrors `webapp/src/components/jobs/source-cta.tsx`.
 library;
 
