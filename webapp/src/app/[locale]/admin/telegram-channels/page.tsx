@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { ActionNote } from "@/components/admin/action-note";
 import { ModerationForm } from "@/components/admin/moderation-form";
 import { ReadKeyMissing } from "@/components/admin/read-key-missing";
 import { EmptyState } from "@/components/ui/states";
+import { suggestChannelPlacement } from "@/lib/admin/channel-suggest";
 import { getAdminCategories } from "@/lib/admin/data/categories";
+import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import { getAdminTelegramChannels } from "@/lib/admin/data/telegram-channels";
 import { adminStrings } from "@/lib/admin/strings";
 import { pickParam } from "@/lib/admin/search-params";
+import type {
+  AdminTelegramBotStatus,
+  AdminTelegramChannelRow,
+} from "@/lib/admin/types";
 import {
+  dismissTelegramChannel,
+  reconnectTelegramBot,
   setTelegramChannelActive,
   upsertTelegramChannel,
 } from "@/lib/actions/admin/telegram-channels";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { categoryLabel } from "@/lib/category-label";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
 export const metadata: Metadata = { title: adminStrings.nav.telegramChannels };
@@ -23,7 +33,219 @@ export const dynamic = "force-dynamic";
 const s = adminStrings.telegramChannels;
 
 const inputClass =
-  "border-border bg-background text-foreground placeholder:text-muted-foreground h-9 rounded-lg border px-2.5 text-xs focus-visible:outline-none";
+  "border-border bg-background text-foreground placeholder:text-muted-foreground h-9 min-w-0 rounded-lg border px-2.5 text-xs focus-visible:outline-none";
+const buttonClass =
+  "border-border bg-background text-foreground hover:bg-muted h-9 rounded-full border px-4 text-xs font-semibold";
+const thClass =
+  "text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase";
+
+type Category = { id: string; name: string };
+
+/** The bot can post: it is an admin with the right, or nothing is known yet. */
+function botCanPost(c: AdminTelegramChannelRow): boolean {
+  return (
+    !c.botStatus || c.botStatus === "administrator" || c.botStatus === "creator"
+  );
+}
+
+function channelHandle(c: AdminTelegramChannelRow): string {
+  if (c.username) return `@${c.username}`;
+  return c.chatId;
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleString("uz-UZ", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "Asia/Tashkent",
+      });
+}
+
+function CategorySelect({
+  categories,
+  defaultValue,
+}: {
+  categories: Category[];
+  defaultValue: string;
+}) {
+  return (
+    <select
+      name="categoryId"
+      defaultValue={defaultValue}
+      className={inputClass}
+    >
+      <option value="">{s.allCategories}</option>
+      {categories.map((c) => (
+        <option key={c.id} value={c.id}>
+          {categoryLabel("uz", { name: c.name })}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function RegionSelect({ defaultValue }: { defaultValue: string }) {
+  return (
+    <select name="region" defaultValue={defaultValue} className={inputClass}>
+      <option value="">{s.allRegions}</option>
+      {UZ_REGIONS.map((r) => (
+        <option key={r} value={r}>
+          {r}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function LangSelect({ defaultValue }: { defaultValue: "uz" | "ru" }) {
+  return (
+    <select name="lang" defaultValue={defaultValue} className={inputClass}>
+      <option value="uz">{s.langUz}</option>
+      <option value="ru">{s.langRu}</option>
+    </select>
+  );
+}
+
+function BotCard({
+  status,
+  locale,
+}: {
+  status: AdminTelegramBotStatus | null;
+  locale: string;
+}) {
+  const b = s.bot;
+  let body: ReactNode;
+  if (status === null) {
+    body = <p className="text-muted-foreground text-xs">{b.unreachable}</p>;
+  } else if (!status.configured) {
+    body = <p className="text-muted-foreground text-xs">{b.notConfigured}</p>;
+  } else if (!status.tokenValid) {
+    body = <p className="text-destructive text-xs">{b.tokenInvalid}</p>;
+  } else {
+    body = (
+      <div className="flex flex-col gap-2 text-xs">
+        <p className="text-foreground text-sm font-medium break-words">
+          {status.botUsername ? `@${status.botUsername}` : ""}
+          {status.botName ? (
+            <span className="text-muted-foreground font-normal">
+              {" "}
+              · {status.botName}
+            </span>
+          ) : null}
+        </p>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">{b.webhook}:</span>
+          <span
+            className={
+              status.webhookConnected
+                ? "rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400"
+                : "bg-destructive/10 text-destructive rounded-full px-2 py-0.5 font-semibold"
+            }
+          >
+            {status.webhookConnected ? b.connected : b.notConnected}
+          </span>
+          {status.pendingUpdates > 0 ? (
+            <span className="text-muted-foreground">
+              {b.pending(status.pendingUpdates)}
+            </span>
+          ) : null}
+        </p>
+        {status.lastError || status.error ? (
+          <p className="text-muted-foreground break-words">
+            {b.lastError}: {status.error ?? status.lastError}
+            {status.lastErrorAt && !status.error
+              ? ` (${formatDate(status.lastErrorAt)})`
+              : ""}
+          </p>
+        ) : null}
+        <p className="text-muted-foreground">{b.howTo}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="border-border bg-card mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <p className="text-foreground mb-2 text-sm font-semibold">{b.title}</p>
+        {body}
+      </div>
+      {status?.configured && status.tokenValid ? (
+        <form action={reconnectTelegramBot} className="shrink-0">
+          <input type="hidden" name="locale" value={locale} />
+          <button type="submit" className={buttonClass}>
+            {b.reconnect}
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function PendingChannel({
+  channel,
+  categories,
+  locale,
+}: {
+  channel: AdminTelegramChannelRow;
+  categories: Category[];
+  locale: string;
+}) {
+  const guess = suggestChannelPlacement({
+    title: channel.title,
+    username: channel.username,
+  });
+  return (
+    <li className="border-border bg-card rounded-xl border p-4">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="text-foreground min-w-0 text-sm font-semibold break-words">
+          {channel.title ?? channelHandle(channel)}
+          <span className="text-muted-foreground ml-2 text-xs font-normal">
+            {channelHandle(channel)}
+          </span>
+        </p>
+        <p className="text-muted-foreground text-xs">
+          {s.addedAt}: {formatDate(channel.createdAt)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <form
+          action={upsertTelegramChannel}
+          className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4 sm:items-end"
+        >
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="id" value={channel.id} />
+          <input type="hidden" name="chatId" value={channel.chatId} />
+          <input type="hidden" name="title" value={channel.title ?? ""} />
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">{s.category}</span>
+            <CategorySelect categories={categories} defaultValue="" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">{s.region}</span>
+            <RegionSelect defaultValue={guess.region ?? ""} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">{s.lang}</span>
+            <LangSelect defaultValue={guess.lang} />
+          </label>
+          <button
+            type="submit"
+            className="bg-primary text-primary-foreground h-9 rounded-full px-4 text-xs font-semibold hover:opacity-90"
+          >
+            {s.approve}
+          </button>
+        </form>
+        <ModerationForm
+          action={dismissTelegramChannel}
+          fields={{ locale, id: channel.id }}
+          label={s.dismiss}
+        />
+      </div>
+    </li>
+  );
+}
 
 export default async function AdminTelegramChannelsPage({
   params,
@@ -36,11 +258,16 @@ export default async function AdminTelegramChannelsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [channels, categories] = await Promise.all([
+  const [channels, categories, bot] = await Promise.all([
     getAdminTelegramChannels(),
     getAdminCategories(),
+    getTelegramBotStatus(),
   ]);
   if (channels === null || categories === null) return <ReadKeyMissing />;
+
+  const pending = channels.filter((c) => c.pending);
+  const live = channels.filter((c) => !c.pending);
+  const notice = pickParam(sp.notice);
 
   return (
     <div>
@@ -50,8 +277,35 @@ export default async function AdminTelegramChannelsPage({
         </h1>
       </div>
       <p className="text-muted-foreground mb-5 max-w-2xl text-xs">{s.hint}</p>
-      {pickParam(sp.notice) === "err" ? (
+      {notice === "err" ? (
         <ActionNote error={adminStrings.actionFailed} />
+      ) : null}
+      {notice === "bot-ok" ? <ActionNote ok={s.bot.reconnected} /> : null}
+      {notice === "bot-err" ? (
+        <ActionNote error={s.bot.reconnectFailed} />
+      ) : null}
+
+      <BotCard status={bot} locale={locale} />
+
+      {pending.length > 0 ? (
+        <section className="mb-6">
+          <p className="text-foreground mb-1 text-sm font-semibold">
+            {s.pendingTitle} ({pending.length})
+          </p>
+          <p className="text-muted-foreground mb-3 max-w-2xl text-xs">
+            {s.pendingHint}
+          </p>
+          <ul className="flex flex-col gap-3">
+            {pending.map((c) => (
+              <PendingChannel
+                key={c.id}
+                channel={c}
+                categories={categories}
+                locale={locale}
+              />
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* New mapping */}
@@ -61,30 +315,20 @@ export default async function AdminTelegramChannelsPage({
         </p>
         <form
           action={upsertTelegramChannel}
-          className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:items-end"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-6 sm:items-end"
         >
           <input type="hidden" name="locale" value={locale} />
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.category}</span>
-            <select name="categoryId" defaultValue="" className={inputClass}>
-              <option value="">{s.allCategories}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <CategorySelect categories={categories} defaultValue="" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.region}</span>
-            <select name="region" defaultValue="" className={inputClass}>
-              <option value="">{s.allRegions}</option>
-              {UZ_REGIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <RegionSelect defaultValue="" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">{s.lang}</span>
+            <LangSelect defaultValue="uz" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.chatId}</span>
@@ -94,10 +338,7 @@ export default async function AdminTelegramChannelsPage({
             <span className="text-muted-foreground">{s.title}</span>
             <input name="title" className={inputClass} />
           </label>
-          <button
-            type="submit"
-            className="border-border bg-background text-foreground hover:bg-muted h-9 rounded-full border px-4 text-xs font-semibold"
-          >
+          <button type="submit" className={buttonClass}>
             {s.add}
           </button>
         </form>
@@ -108,43 +349,46 @@ export default async function AdminTelegramChannelsPage({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-border bg-muted/50 border-b text-left">
-              <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase">
-                {s.category}
-              </th>
-              <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase">
-                {s.region}
-              </th>
-              <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase">
-                {s.chatId}
-              </th>
-              <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase">
-                Amallar
-              </th>
+              <th className={thClass}>{s.category}</th>
+              <th className={thClass}>{s.region}</th>
+              <th className={thClass}>{s.chatId}</th>
+              <th className={thClass}>{s.lang}</th>
+              <th className={thClass}>{s.actions}</th>
             </tr>
           </thead>
           <tbody>
-            {channels.length === 0 ? (
+            {live.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8">
+                <td colSpan={5} className="px-4 py-8">
                   <EmptyState title={adminStrings.empty} />
                 </td>
               </tr>
             ) : (
-              channels.map((c) => (
+              live.map((c) => (
                 <tr
                   key={c.id}
                   className="border-border border-b align-top last:border-b-0"
                 >
                   <td className="px-4 py-3">
                     <p className="text-foreground font-medium">
-                      {c.categoryName || s.allCategories}
+                      {c.categoryName
+                        ? categoryLabel("uz", { name: c.categoryName })
+                        : s.allCategories}
                     </p>
                     {c.title ? (
                       <p className="text-muted-foreground text-xs">{c.title}</p>
                     ) : null}
+                    {!botCanPost(c) && c.botStatus ? (
+                      <p className="text-destructive mt-1 text-xs">
+                        {s.botLost(c.botStatus)}
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">{c.region ?? s.allRegions}</td>
-                  <td className="px-4 py-3">{c.chatId}</td>
+                  <td className="px-4 py-3 break-all">{channelHandle(c)}</td>
+                  <td className="px-4 py-3">
+                    {c.lang === "ru" ? s.langRu : s.langUz}
+                  </td>
                   <td className="px-4 py-3">
                     <ModerationForm
                       action={setTelegramChannelActive}

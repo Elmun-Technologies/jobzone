@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 import { json } from "./cors.ts";
+import { telegramWebhookSecret } from "./telegram-bot.ts";
 import { timingSafeEqual } from "./timing-safe.ts";
 
 export { timingSafeEqual };
@@ -71,9 +72,11 @@ export async function requireUserOrEdgeSecret(
  * Supabase JWT, so its only authenticity check is the `secret_token` set on
  * `setWebhook` (https://core.telegram.org/bots/api#setwebhook), which
  * Telegram echoes back on every update as `X-Telegram-Bot-Api-Secret-Token`.
+ * The secret is TELEGRAM_WEBHOOK_SECRET, or derived from the bot token when
+ * that is unset (`telegram-bot.ts`); with neither, the gate refuses.
  */
 export function requireTelegramSecret(req: Request): Response | null {
-  const secret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+  const secret = telegramWebhookSecret();
   if (!secret) {
     return json({ ok: false, error: "service not configured" }, 503);
   }
@@ -84,3 +87,31 @@ export function requireTelegramSecret(req: Request): Response | null {
   return null;
 }
 
+/** The rule of `is_admin()` (0016): JWT app_metadata.role = 'admin'. */
+export function isAdminUser(user: { app_metadata?: Record<string, unknown> } | null): boolean {
+  return user?.app_metadata?.role === "admin";
+}
+
+/**
+ * Gate for admin-only functions called from the web panel with the admin's
+ * session: a verified user JWT whose app_metadata.role is 'admin'.
+ */
+export async function requireAdmin(req: Request): Promise<Response | null> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !anonKey) {
+    return json({ ok: false, error: "service not configured" }, 503);
+  }
+  const asCaller = createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await asCaller.auth.getUser();
+  if (error || !data?.user) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!isAdminUser(data.user)) return json({ ok: false, error: "forbidden" }, 403);
+  return null;
+}

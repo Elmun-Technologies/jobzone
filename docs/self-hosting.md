@@ -32,7 +32,9 @@ mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
    → `http://functions:9000/…` on the internal network, `edge_shared_secret`,
    and `telegram_gateway_token` when set);
 5. schedules the pg_cron job `yolla-alerts` every 15 min:
-   `publish_due_jobs()`, then `saved-search-alerts` (go-live §5);
+   `publish_due_jobs()`, then `saved-search-alerts` (go-live §5); migration
+   0108 adds `yolla-telegram-digest` at minute 5 of every hour (the main
+   channel's digest, which also keeps the bot's webhook connected);
 6. copies `supabase/functions/*` next to the runtime's `main` router.
 
 So shipping a migration or an edge-function change is: merge to `main`, then
@@ -77,7 +79,7 @@ Edit the compose Environment in Dokploy, then **Deploy**.
 | Telegram OTP sign-in | `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_ENABLED=true` | The hook is the DB function `public.send_sms_telegram` (`SEND_SMS_HOOK_URI` is already set); the deploy writes the token into `private.app_secrets`. |
 | Google sign-in | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Authorized redirect URI in Google Cloud: `https://yolla-api.oymoysklad.com/auth/v1/callback`. |
 | Product emails (welcome, digests) | `RESEND_API_KEY`, and add `EMAIL_FROM` to the env **and** to the `functions` service | Needs a DKIM/SPF/DMARC-verified sending domain. |
-| Telegram bot / channels | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Bot webhook URL: `https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`. |
+| Telegram bot / channels | `TELEGRAM_BOT_TOKEN` (`TELEGRAM_WEBHOOK_SECRET` optional) | Nothing else to wire: the webhook (`https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`) is set by the hourly digest run or on opening admin → Telegram kanallar, and its secret is derived from the token when `TELEGRAM_WEBHOOK_SECRET` is empty. See "Telegram channels" below. |
 | AI writing assist | `ANTHROPIC_API_KEY` | |
 | Push | `FCM_SERVICE_ACCOUNT` (JSON) | |
 | Calls | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | |
@@ -91,3 +93,22 @@ Management API and does not apply to this server; use the table above.
 The database lives in the compose's `files/volumes/db/data` on the server,
 storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
 `pg_dump` cron) before real users arrive.
+
+## Telegram channels (0101, 0108)
+
+1. Create the bot with @BotFather, put its token into `TELEGRAM_BOT_TOKEN`
+   (Dokploy → yolla → supabase → Environment) and **Deploy** the compose.
+   Within the hour the digest run connects the webhook; opening
+   admin → Telegram kanallar connects it at once and shows the bot's state.
+2. Create the channels (a bot cannot create a channel) and add the bot to
+   each as an administrator with the right to post. Each channel appears in
+   admin → Telegram kanallar → "Yangi kanallar" by itself.
+3. Pick its trade, region and language there (the region and language are
+   pre-filled from the channel's name) and approve. From then on:
+   - a trade or region channel gets every new vacancy of its trade/region,
+     one post each, in the channel's language;
+   - the main channel (no trade, no region) gets one digest an hour listing
+     the vacancies opened since the last one.
+4. Removing the bot from a channel, or taking its right to post, switches
+   the channel off and the admin page says why.
+

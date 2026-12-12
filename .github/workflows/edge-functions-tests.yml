@@ -5,7 +5,8 @@ name: Edge function tests
 # first. Two runners:
 #   - supabase/tests/functions/*.test.ts on Node (type stripping; setup.mjs
 #     stands in for Deno.env and stubs remote imports): webhook and payment
-#     signatures, the secret gates, notification copy, channel routing.
+#     signatures, the secret gates, notification copy, channel routing and
+#     channel post text.
 #   - the Deno tests that live next to a function (*_test.ts).
 on:
   push:
@@ -40,11 +41,14 @@ jobs:
       # The functions that guard a secret, move money or call a paid API.
       # Supabase deploys without type-checking, so this is the only place a
       # type error in them shows up.
-      - name: Type-check the webhook, payment and AI functions
+      - name: Type-check the webhook, payment, AI and Telegram functions
         run: >-
           deno check
           supabase/functions/_shared/auth.ts
           supabase/functions/_shared/claude.ts
+          supabase/functions/telegram-webhook/index.ts
+          supabase/functions/telegram-channel-post/index.ts
+          supabase/functions/telegram-setup/index.ts
           supabase/functions/generate-job-content/index.ts
           supabase/functions/parse-resume/index.ts
           supabase/functions/send-sms-hook/index.ts

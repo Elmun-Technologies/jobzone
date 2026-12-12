@@ -45,7 +45,9 @@ const _getPublicTelegramChannels = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("telegram_channels")
-      .select("id, category_id, region, chat_id, title, job_categories(name)")
+      .select(
+        "id, category_id, region, chat_id, title, username, job_categories(name)",
+      )
       .eq("is_active", true);
     if (error) throw error;
     return (data ?? [])
@@ -53,8 +55,14 @@ const _getPublicTelegramChannels = unstable_cache(
         const r = row as Record<string, unknown>;
         const chatId = String(r.chat_id ?? "");
         // The CMS accepts either a numeric chat id or a public @username; only
-        // the latter can be linked, and only it is safe to show.
-        const handle = chatId.startsWith("@") ? chatId : null;
+        // a username can be linked, and only it is safe to show. A channel
+        // that registered itself (0108) carries the username Telegram gave.
+        const username = r.username ? String(r.username) : "";
+        const handle = chatId.startsWith("@")
+          ? chatId
+          : /^[A-Za-z0-9_]{4,64}$/.test(username)
+            ? `@${username}`
+            : null;
         const category = r.job_categories as { name?: string } | null;
         const hasCategory = Boolean(r.category_id);
         const region = r.region ? String(r.region) : null;

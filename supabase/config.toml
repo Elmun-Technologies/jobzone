@@ -100,8 +100,9 @@ verify_jwt = false
 [functions.push-dispatch]
 verify_jwt = false
 
-# Telegram calls this webhook with no JWT; its security is the one-time /start
-# link-token handshake.
+# Telegram calls this webhook with no JWT; it is gated by the secret_token
+# Telegram echoes on every update (TELEGRAM_WEBHOOK_SECRET, or derived from the
+# bot token), and /start links still need the one-time link token.
 [functions.telegram-webhook]
 verify_jwt = false
 
@@ -121,8 +122,9 @@ verify_jwt = false
 [functions.lifecycle-email]
 verify_jwt = false
 
-# Invoked by the jobs AFTER-INSERT/UPDATE trigger (pg_net, migration 0058)
-# with no user JWT; gated by the fail-closed EDGE_SHARED_SECRET instead.
+# Invoked by the jobs AFTER-INSERT/UPDATE trigger (pg_net, migration 0058) and
+# the hourly digest cron (0108) with no user JWT; gated by the fail-closed
+# EDGE_SHARED_SECRET instead.
 [functions.telegram-channel-post]
 verify_jwt = false
 
