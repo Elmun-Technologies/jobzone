@@ -38,8 +38,8 @@ const s = adminStrings.subscriptions;
 
 const inputClass =
   "border-border bg-background text-foreground placeholder:text-muted-foreground h-9 rounded-lg border px-2.5 text-sm focus-visible:outline-none";
-const thClass =
-  "text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wide uppercase";
+const headClass =
+  "text-muted-foreground text-xs font-semibold tracking-wide uppercase";
 
 const STATE: Record<
   ReturnType<typeof subscriptionState>,
@@ -57,6 +57,11 @@ const SOURCE: Record<string, string> = {
   admin: s.sourceAdmin,
 };
 
+// Three columns on a wide screen; on a phone each plan stacks (name, what it
+// gives, the form) instead of squeezing a table into 390 px.
+const planGrid =
+  "grid grid-cols-1 gap-3 px-4 py-3 lg:grid-cols-[200px_minmax(0,1fr)_280px] lg:gap-6";
+
 function PlanTable({
   title,
   plans,
@@ -69,109 +74,98 @@ function PlanTable({
   return (
     <section className="mt-8">
       <h2 className="text-foreground mb-3 text-lg font-bold">{title}</h2>
-      <div className="border-border overflow-x-auto rounded-xl border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-border bg-muted/50 border-b text-left">
-              <th className={thClass}>{s.plan}</th>
-              <th className={thClass}>{s.gives}</th>
-              <th className={thClass}>{s.price}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {plans.map((p) => {
-              const paid = p.rank > 0;
-              const gives = describeEntitlements(p.entitlements);
-              return (
-                <tr
-                  key={p.code}
-                  className="border-border border-b align-top last:border-b-0"
-                >
-                  <td className="px-4 py-3">
-                    <p className="text-foreground font-medium">{p.name}</p>
-                    <p className="text-muted-foreground font-mono text-xs">
-                      {p.code}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    {gives.length > 0 ? (
-                      <ul className="text-foreground list-disc space-y-0.5 pl-4 text-xs">
-                        {gives.map((line) => (
-                          <li key={line}>{line}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <form
-                      action={setPlan}
-                      className="flex min-w-64 flex-col gap-2"
-                    >
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="code" value={p.code} />
-                      {paid ? (
-                        <>
-                          <input type="hidden" name="paid" value="1" />
-                          <div className="flex flex-wrap items-center gap-3">
-                            <input
-                              name="priceUzs"
-                              type="number"
-                              min={1}
-                              step={1}
-                              required
-                              defaultValue={p.priceUzs}
-                              aria-label={s.price}
-                              className={`${inputClass} w-32`}
-                            />
-                            <label className="flex items-center gap-1.5 text-xs">
-                              <input
-                                type="checkbox"
-                                name="isActive"
-                                value="1"
-                                defaultChecked={p.isActive}
-                                className="size-4"
-                              />
-                              {s.active}
-                            </label>
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-muted-foreground text-xs">
-                          {s.free}
-                        </p>
-                      )}
-                      <details>
-                        <summary className="text-muted-foreground cursor-pointer text-xs">
-                          {s.editEntitlements}
-                        </summary>
-                        <textarea
-                          name="entitlements"
-                          rows={6}
-                          spellCheck={false}
-                          defaultValue={JSON.stringify(p.entitlements, null, 2)}
-                          className="border-border bg-background text-foreground mt-2 w-full rounded-lg border p-2 font-mono text-xs focus-visible:outline-none"
+      <div className="border-border overflow-hidden rounded-xl border">
+        <div
+          className={`${planGrid} border-border bg-muted/50 hidden border-b lg:grid`}
+        >
+          <span className={headClass}>{s.plan}</span>
+          <span className={headClass}>{s.gives}</span>
+          <span className={headClass}>{s.price}</span>
+        </div>
+        {plans.map((p) => {
+          const paid = p.rank > 0;
+          const gives = describeEntitlements(p.entitlements);
+          return (
+            <div
+              key={p.code}
+              className={`${planGrid} border-border border-b text-sm last:border-b-0`}
+            >
+              <div>
+                <p className="text-foreground font-medium">{p.name}</p>
+                <p className="text-muted-foreground font-mono text-xs">
+                  {p.code}
+                </p>
+              </div>
+              <div>
+                {gives.length > 0 ? (
+                  <ul className="text-foreground list-disc space-y-0.5 pl-4 text-xs">
+                    {gives.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  "—"
+                )}
+              </div>
+              <form action={setPlan} className="flex flex-col gap-2">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="code" value={p.code} />
+                {paid ? (
+                  <>
+                    <input type="hidden" name="paid" value="1" />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <input
+                        name="priceUzs"
+                        type="number"
+                        min={1}
+                        step={1}
+                        required
+                        defaultValue={p.priceUzs}
+                        aria-label={s.price}
+                        className={`${inputClass} w-32`}
+                      />
+                      <label className="flex items-center gap-1.5 text-xs">
+                        <input
+                          type="checkbox"
+                          name="isActive"
+                          value="1"
+                          defaultChecked={p.isActive}
+                          className="size-4"
                         />
-                        <p className="text-muted-foreground mt-1 text-xs">
-                          {s.entitlementsHint}
-                        </p>
-                      </details>
-                      <div>
-                        <button
-                          type="submit"
-                          className="border-border bg-background text-foreground hover:bg-muted h-9 rounded-full border px-3 text-xs font-semibold"
-                        >
-                          {adminStrings.save}
-                        </button>
-                      </div>
-                    </form>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                        {s.active}
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground text-xs">{s.free}</p>
+                )}
+                <details>
+                  <summary className="text-muted-foreground cursor-pointer text-xs">
+                    {s.editEntitlements}
+                  </summary>
+                  <textarea
+                    name="entitlements"
+                    rows={6}
+                    spellCheck={false}
+                    defaultValue={JSON.stringify(p.entitlements, null, 2)}
+                    className="border-border bg-background text-foreground mt-2 w-full rounded-lg border p-2 font-mono text-xs focus-visible:outline-none"
+                  />
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {s.entitlementsHint}
+                  </p>
+                </details>
+                <div>
+                  <button
+                    type="submit"
+                    className="border-border bg-background text-foreground hover:bg-muted h-9 rounded-full border px-3 text-xs font-semibold"
+                  >
+                    {adminStrings.save}
+                  </button>
+                </div>
+              </form>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -368,7 +362,7 @@ export default async function AdminSubscriptionsPage({
         <p className="text-muted-foreground mt-1 text-xs">{s.grantHint}</p>
         <form
           action={grantSubscription}
-          className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_200px_90px_minmax(0,1fr)_auto]"
+          className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_280px_90px_minmax(0,1fr)_auto]"
         >
           <input type="hidden" name="locale" value={locale} />
           <label className="flex flex-col gap-1">

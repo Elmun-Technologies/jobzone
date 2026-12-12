@@ -35,13 +35,22 @@ export const ENTITLEMENT_LABELS: Record<string, string> = {
 };
 
 /**
- * One line per thing the plan gives, in the catalog's own key order. A flag
- * that is off and a limit of 0 give nothing, so they are left out; a key the
- * panel has no label for is shown as it is stored rather than hidden.
+ * One line per thing the plan gives. The order is the label list's, not the
+ * stored object's: jsonb keeps keys sorted by length, which reads as random.
+ * A key the panel has no label for comes last, shown as it is stored rather
+ * than hidden. A flag that is off and a limit of 0 give nothing and are left
+ * out.
  */
 export function describeEntitlements(entitlements: Entitlements): string[] {
+  const known = Object.keys(ENTITLEMENT_LABELS).filter(
+    (k) => k in entitlements,
+  );
+  const unknown = Object.keys(entitlements).filter(
+    (k) => !(k in ENTITLEMENT_LABELS),
+  );
   const lines: string[] = [];
-  for (const [key, value] of Object.entries(entitlements)) {
+  for (const key of [...known, ...unknown]) {
+    const value = entitlements[key];
     const label = ENTITLEMENT_LABELS[key] ?? key;
     if (value === true) lines.push(label);
     else if (typeof value === "number" && value < 0)
