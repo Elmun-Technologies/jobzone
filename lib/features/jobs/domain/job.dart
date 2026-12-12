@@ -64,6 +64,9 @@ class Job {
     this.screeningQuestions = const [],
     this.educationRequired = 'none',
     this.workHours,
+    this.sourceName,
+    this.sourceUrl,
+    this.sourceContact,
   });
 
   final String id;
@@ -173,6 +176,17 @@ class Job {
 
   /// Working hours as a free-form string, e.g. "9:00–18:00".
   final String? workHours;
+
+  /// Set on a vacancy the platform imported from a public source (0110): the
+  /// source's name, the original post, and the employer's Telegram @username
+  /// when the post gave one. Such a vacancy takes no applications in the
+  /// app; its page sends the seeker to the source or the employer instead.
+  final String? sourceName;
+  final String? sourceUrl;
+  final String? sourceContact;
+
+  /// Imported from a public source rather than posted by an employer here.
+  bool get isImported => sourceUrl != null && sourceUrl!.isNotEmpty;
 
   /// True while a paid promotion is active.
   bool get isBoosted =>
@@ -345,6 +359,9 @@ class Job {
           const [],
       educationRequired: (m['education_required'] as String?) ?? 'none',
       workHours: m['work_hours'] as String?,
+      sourceName: m['source_name'] as String?,
+      sourceUrl: m['source_url'] as String?,
+      sourceContact: m['source_contact'] as String?,
     );
   }
 
@@ -411,6 +428,9 @@ class Job {
     List<ScreeningQuestion>? screeningQuestions,
     String? educationRequired,
     String? workHours,
+    String? sourceName,
+    String? sourceUrl,
+    String? sourceContact,
   }) => Job(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -470,5 +490,8 @@ class Job {
     screeningQuestions: screeningQuestions ?? this.screeningQuestions,
     educationRequired: educationRequired ?? this.educationRequired,
     workHours: workHours ?? this.workHours,
+    sourceName: sourceName ?? this.sourceName,
+    sourceUrl: sourceUrl ?? this.sourceUrl,
+    sourceContact: sourceContact ?? this.sourceContact,
   );
 }

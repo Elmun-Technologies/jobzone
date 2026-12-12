@@ -78,6 +78,7 @@ export const adminStrings = {
     reports: "Shikoyatlar",
     categories: "Kategoriyalar",
     telegramChannels: "Telegram kanallar",
+    import: "Eʼlon importi",
     invite: "Vakansiya havolasi",
     products: "Mahsulotlar",
     blog: "Blog",
@@ -193,6 +194,83 @@ export const adminStrings = {
         "Kanal qoʻshish: botni kanalga admin qiling («Post yozish» huquqi bilan). Kanal pastdagi " +
         "«Yangi kanallar» roʻyxatida oʻzi paydo boʻladi.",
     },
+  },
+  import: {
+    hint:
+      "Platforma shu yerda koʻrsatilgan ochiq manbalardan (Telegram kanallar, RSS lentalar, " +
+      "saytdagi vakansiyalar roʻyxati) yangi eʼlonlarni oʻzi yigʻadi, matnni oʻqib vakansiyaga " +
+      "aylantiradi va takrorlarini tashlab yuboradi. Hech narsa bosish shart emas: har bir manba " +
+      "belgilangan vaqtda (odatda 30 daqiqada bir) oʻqiladi va vakansiya darhol chiqadi. Import " +
+      "qilingan vakansiya ilovada ham, saytda ham chiqadi; ariza tugmasi oʻrnida manbaga havola " +
+      "va ish beruvchining aloqasi turadi.",
+    keyMissing:
+      "Serverda ANTHROPIC_API_KEY qoʻyilmagan boʻlsa (Dokploy → yolla → supabase → Environment), " +
+      "postlar yigʻiladi, lekin oʻqilmaydi: «Navbatda» soni oʻsib boradi.",
+    legal:
+      "Faqat eʼlonlarini olishga ruxsat bor manbalarni qoʻshing: bu sizning yuridik qaroringiz. " +
+      "Saytlarda robots.txt hurmat qilinadi, har vakansiyada manba koʻrsatiladi.",
+    bulkTitle: "Manbalar qoʻshish",
+    bulkHint:
+      "Har qatorga bitta kanal yoki havola yozing — nechta boʻlsa ham. Turi oʻzi aniqlanadi: " +
+      "@kanal yoki t.me/kanal — Telegram kanal; https havola — RSS lenta yoki vakansiyalar " +
+      "roʻyxati sahifasi. Roʻyxatda bor manba qayta qoʻshilmaydi. Yopiq kanal (t.me/+…) " +
+      "oʻqilmaydi: faqat ochiq kanallar.",
+    bulkPlaceholder: "@ish_toshkent\nt.me/uzjobs\nhttps://example.uz/vakansiyalar",
+    bulkAdd: "Hammasini qoʻshish",
+    bulkResult: (added: number, existing: number, failed: number) =>
+      [
+        `${added} ta manba qoʻshildi`,
+        existing ? `${existing} tasi roʻyxatda bor edi` : "",
+        failed ? `${failed} ta qator manba emas (yopiq kanal, http yoki notoʻgʻri nom)` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    newTitle: "Bitta manba, toʻliq sozlama bilan",
+    kind: "Turi",
+    kindTelegram: "Telegram kanal",
+    kindRss: "RSS lenta",
+    kindWeb: "Sayt sahifasi",
+    handle: "Kanal (@username) yoki https havola",
+    title: "Nomi (eʼlonda manba sifatida koʻrinadi)",
+    region: "Standart viloyat",
+    category: "Standart soha",
+    none: "Yoʻq",
+    interval: "Har necha daqiqada",
+    autoPublish: "Tekshiruvsiz chiqarish",
+    autoPublishHint:
+      "Yoqilgan boʻlsa, vakansiya darhol chiqadi. Oʻchirilsa, bu manbaning har bir vakansiyasi " +
+      "pastdagi navbatda tasdigʻingizni kutadi. Firibgarlik belgisi bor eʼlon (oldindan toʻlov, " +
+      "pasport olib qolish va h.k.) har qanday holatda ham navbatga tushadi.",
+    review: "Tekshiruv bilan",
+    add: "Qoʻshish",
+    sources: "Manbalar",
+    lastRun: "Oxirgi oʻqish",
+    never: "Hali oʻqilmagan",
+    found: "yangi post",
+    error: "Xato",
+    on: "Yoqilgan",
+    off: "Oʻchiq",
+    activate: "Yoqish",
+    deactivate: "Toʻxtatish",
+    autoOn: "Oʻzi chiqsin",
+    autoOff: "Tekshiruvga qoʻyish",
+    remove: "Oʻchirish",
+    stats: "Soʻnggi 24 soat",
+    statNew: "Navbatda",
+    statImported: "Vakansiya boʻldi",
+    statNotVacancy: "Vakansiya emas",
+    statDuplicate: "Takror",
+    statFailed: "Xato",
+    queue: "Tasdiq kutayotgan vakansiyalar",
+    queueHint:
+      "Bu yerga faqat ikki xil vakansiya tushadi: «Tekshiruv bilan» qoʻyilgan manbadan kelgani " +
+      "va firibgarlik belgisi topilgani. Qolgani oʻzi chiqadi. Chiqarilgan vakansiya hamma " +
+      "joyda koʻrinadi va Telegram kanallaringizga ham joylanadi. Rad etilgani oʻchiriladi.",
+    publish: "Chiqarish",
+    reject: "Rad etish",
+    openSource: "Manba",
+    noSalary: "Maosh koʻrsatilmagan",
+    failedTitle: "Oʻqib boʻlmagan postlar",
   },
   settings: {
     bannerTitle: "Sayt eʼloni (banner)",

@@ -34,7 +34,8 @@ mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
 5. schedules the pg_cron job `yolla-alerts` every 15 min:
    `publish_due_jobs()`, then `saved-search-alerts` (go-live §5); migration
    0108 adds `yolla-telegram-digest` at minute 5 of every hour (the main
-   channel's digest, which also keeps the bot's webhook connected);
+   channel's digest, which also keeps the bot's webhook connected) and 0110
+   adds `yolla-job-import` every 2 minutes (the vacancy import, below);
 6. copies `supabase/functions/*` next to the runtime's `main` router.
 
 So shipping a migration or an edge-function change is: merge to `main`, then
@@ -80,7 +81,7 @@ Edit the compose Environment in Dokploy, then **Deploy**.
 | Google sign-in | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Authorized redirect URI in Google Cloud: `https://yolla-api.oymoysklad.com/auth/v1/callback`. |
 | Product emails (welcome, digests) | `RESEND_API_KEY`, and add `EMAIL_FROM` to the env **and** to the `functions` service | Needs a DKIM/SPF/DMARC-verified sending domain. |
 | Telegram bot / channels | `TELEGRAM_BOT_TOKEN` (`TELEGRAM_WEBHOOK_SECRET` optional) | Nothing else to wire: the webhook (`https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`) is set by the hourly digest run or on opening admin → Telegram kanallar, and its secret is derived from the token when `TELEGRAM_WEBHOOK_SECRET` is empty. See "Telegram channels" below. |
-| AI writing assist | `ANTHROPIC_API_KEY` | |
+| AI writing assist, vacancy import | `ANTHROPIC_API_KEY` | The import collects posts without it, but reads none. |
 | Push | `FCM_SERVICE_ACCOUNT` (JSON) | |
 | Calls | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | |
 | Payments | `PAYME_KEY`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Merchant callback URLs: `https://yolla-api.oymoysklad.com/functions/v1/` + `payme-merchant`, `click-merchant`, …. |
@@ -112,3 +113,32 @@ storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
 4. Removing the bot from a channel, or taking its right to post, switches
    the channel off and the admin page says why.
 
+## Vacancy import (0110)
+
+The platform gathers vacancies from public sources by itself and opens them;
+nobody presses anything.
+
+1. `ANTHROPIC_API_KEY` must be set (Dokploy → yolla → supabase →
+   Environment, then **Deploy**). Without it posts are collected and wait.
+2. Admin → *Eʼlon importi* → *Manbalar qoʻshish*: paste the channels and
+   links, one per line (`@kanal`, `t.me/kanal`, an RSS feed, a page that
+   lists vacancies) and add them all. Only public channels can be read
+   (their `t.me/s/<name>` page); the bot does not have to be in them.
+3. From then on the cron `yolla-job-import` calls the `job-import` function
+   every 2 minutes. A run reads the sources that are due (each every
+   `interval_minutes`, 30 by default), reads the waiting posts with Claude,
+   8 at a time, and stops within 50 s — the edge runtime kills a worker at
+   60 s — leaving the rest for the next run. A vacancy is opened at once and
+   so reaches both apps, the Telegram network and the alerts.
+
+What still waits for a person, under *Tasdiq kutayotgan vakansiyalar*: an
+advert with a fraud signal (0106), and everything from a source switched to
+*Tekshiruvga qoʻyish*.
+
+Where to look when nothing arrives: the source's row shows its last read and
+its error ("no public posts page" = a private channel or a wrong name);
+"Navbatda" growing means the model is not reading (no key, a rate limit — the
+`functions` container log says `job-import: model API refused …`);
+*Oʻqib boʻlmagan postlar* lists posts that failed three times.
+`JOB_IMPORT_CONCURRENCY` (default 8, max 16) is the number of posts read at
+once; to change it, add it to the env **and** to the `functions` service.

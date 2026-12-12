@@ -45,6 +45,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/telegram-channels",
         enabled: true,
       },
+      { key: "import", label: n.import, href: "/admin/import", enabled: true },
       { key: "invite", label: n.invite, href: "/admin/invite", enabled: true },
       { key: "products", label: n.products, href: "/admin/products", enabled: false },
       { key: "blog", label: n.blog, href: "/admin/blog", enabled: false },
