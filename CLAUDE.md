@@ -153,7 +153,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   completes the credit).
 - **Admin panel (`/admin`, web-only):** dashboard (aggregate stats RPC), jobs /
   companies / reviews moderation, users, orders, finance (top-ups, promotion
-  orders, pricing), category CMS, broadcast (one notification to an audience),
+  orders, pricing), subscriptions (plans, the on/off switch, manual grants), category CMS, broadcast (one notification to an audience),
   audit log, platform settings + site-wide banner, and **vacancy invite
   links** (`/admin/invite`, `src/lib/job-invite.ts`): the team fills in a
   vacancy for an employer it talked to (one, or many rows pasted from a
@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0108): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0109): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -224,6 +224,24 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
+  **0109 subscriptions:** monthly plans for both sides
+  (`subscription_plans`: seeker Bepul/Start 25 000/Plus 50 000/Pro 100 000,
+  employer Bepul/Start 100 000/Business 200 000/Pro 300 000; a plan's
+  `entitlements` jsonb holds flags and monthly limits, -1 = no limit, and
+  the free plan is a row too). Orders are user-owned (`subscription_orders`,
+  `create_subscription_order`), paid through the same gateways
+  (`gateway_order` / `gateway_settle_order` know a third kind) or, for an
+  employer, from the Hamyon (`buy_subscription`); a paid order opens a
+  `subscriptions` period. Both clients ask `has_entitlement(key)` /
+  `entitlement_limit(key)` / `my_subscription()`. The first enforced rule is
+  **early access**: a premium vacancy (monthly pay above 5 mln, or a Pro
+  employer's) takes applications from subscribers at once and from everyone
+  else 48 h after `posted_at` (`job_early_access_until`, the
+  `trg_validate_early_access` guard on `applications`, and
+  `job_feed.early_access_until` + phone redaction). Posting stays free and
+  every vacancy stays visible. All of it is dormant behind
+  `platform_settings['subscriptions'].enabled` (default false: nothing gated,
+  nothing sold); the admin page is `/admin/subscriptions`.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -359,7 +377,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0108), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0109), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

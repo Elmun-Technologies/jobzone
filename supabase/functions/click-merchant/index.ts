@@ -19,6 +19,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { clickSignValid } from "./sign.ts";
+import { orderKindOf } from "../_shared/order-kind.ts";
 
 // Click SHOP-API error codes.
 const OK = 0;
@@ -201,9 +202,10 @@ type Echo = { click_trans_id: string; merchant_trans_id: string };
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Resolve + validate the order. `gateway_order` (0085) covers both kinds we
- * sell: a promotion/listing order (charged at the CATALOG price) and a wallet
- * top-up (charged at the server-bounded amount it was created with). */
+/** Resolve + validate the order. `gateway_order` (0085, 0109) covers every
+ * kind we sell: a promotion/listing order (charged at the CATALOG price), a
+ * wallet top-up (charged at the server-bounded amount it was created with)
+ * and a subscription order (charged at the plan price it was made at). */
 async function resolveOrder(supa: Supa, orderId: string) {
   const trimmed = orderId.trim();
   if (!UUID_RE.test(trimmed)) return { error: ERR.ORDER_NOT_FOUND, note: "No order" };
@@ -219,7 +221,7 @@ async function resolveOrder(supa: Supa, orderId: string) {
   if (!(expectedUzs > 0)) return { error: ERR.AMOUNT, note: "No price" };
   return {
     orderId: order.order_id,
-    orderKind: order.kind === "topup" ? "topup" : "promotion",
+    orderKind: orderKindOf(order.kind),
     expectedUzs,
   };
 }

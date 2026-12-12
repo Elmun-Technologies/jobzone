@@ -32,6 +32,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/auth.ts";
 import { rahmatSign, type CallbackScheme } from "./sign.ts";
+import { orderKindOf } from "../_shared/order-kind.ts";
 
 function serviceClient(url: string, serviceKey: string) {
   return createClient(url, serviceKey);
@@ -165,9 +166,10 @@ async function handleCallback(req: Request, env: Env): Promise<Response> {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `gateway_order` (0085) resolves either kind of order we sell — a
- * promotion/listing order (charged at the catalog price) or a wallet top-up
- * (charged at its server-bounded amount) — so this callback settles both. */
+/** `gateway_order` (0085, 0109) resolves every kind of order we sell — a
+ * promotion/listing order (charged at the catalog price), a wallet top-up
+ * (charged at its server-bounded amount) or a subscription order (charged at
+ * the plan price it was made at) — so this callback settles all three. */
 async function resolveOrder(
   supa: Supa,
   orderId: string,
@@ -186,7 +188,7 @@ async function resolveOrder(
   if (!(expectedUzs > 0)) return { error: "no_price" };
   return {
     orderId: order.order_id,
-    orderKind: order.kind === "topup" ? "topup" : "promotion",
+    orderKind: orderKindOf(order.kind),
     expectedUzs,
   };
 }

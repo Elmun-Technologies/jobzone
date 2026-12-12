@@ -35,6 +35,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { orderKindOf } from "../_shared/order-kind.ts";
 
 function serviceClient(url: string, serviceKey: string) {
   return createClient(url, serviceKey);
@@ -189,9 +190,10 @@ Deno.serve(async (req) => {
   }
 });
 
-/** Resolve the order the caller wants to pay. `gateway_order` (0085) covers
- * both kinds — a promotion/listing order and a wallet top-up — and returns the
- * owning employer, so the ownership check below is the same for either. */
+/** Resolve the order the caller wants to pay. `gateway_order` (0085, 0109)
+ * covers every kind — a promotion/listing order, a wallet top-up and a
+ * subscription order — and returns who owns it (the employer, or the buyer of
+ * the plan), so the ownership check below is the same for all. */
 async function resolveOrder(
   supa: Supa,
   orderId: string,
@@ -217,7 +219,7 @@ async function resolveOrder(
   if (!(expectedUzs > 0)) return { error: "no_price" };
   return {
     orderId: order.order_id,
-    orderKind: order.kind === "topup" ? "topup" : "promotion",
+    orderKind: orderKindOf(order.kind),
     expectedUzs,
   };
 }
