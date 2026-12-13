@@ -12,6 +12,7 @@ import '../../../shared/providers/app_flags.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../notifications/application/push_providers.dart';
 import '../../subscriptions/data/subscription_repository.dart';
+import '../../subscriptions/presentation/resume_broadcast_sheet.dart';
 import '../data/cv_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile_completion.dart';
@@ -209,6 +210,21 @@ class ProfilePage extends ConsumerWidget {
                   icon: Icons.visibility_outlined,
                   label: l.resumeViewsTitle,
                   onTap: () => context.push(Routes.resumeViews),
+                ),
+                JzGroupTile(
+                  icon: Icons.layers_outlined,
+                  label: l.spCollectionsTitle,
+                  onTap: () => context.push(Routes.collections),
+                ),
+                JzGroupTile(
+                  icon: Icons.send_outlined,
+                  label: l.spBroadcastTitle,
+                  onTap: () => showResumeBroadcastSheet(context),
+                ),
+                JzGroupTile(
+                  icon: Icons.verified_outlined,
+                  label: l.spVerifyTitle,
+                  onTap: () => context.push(Routes.verification),
                 ),
                 JzGroupTile(
                   icon: Icons.notifications_none_rounded,

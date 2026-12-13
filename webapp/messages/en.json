@@ -188,7 +188,9 @@
       }
     },
     "tariff": "My plan",
-    "resumeViews": "Who viewed my résumé"
+    "resumeViews": "Who viewed my résumé",
+    "collections": "Members-only collections",
+    "verification": "Verified badge"
   },
   "chat": {
     "title": "Messages",
@@ -1633,11 +1635,11 @@
       },
       "premium_collections": {
         "title": "Members-only collections",
-        "desc": "The “High pay” and “Premium companies” collections."
+        "desc": "“High pay”, “Premium companies”, “Drivers” and other ready-made collections."
       },
       "instant_alerts": {
         "title": "Instant alerts",
-        "desc": "A message in Telegram and the app as soon as a matching job appears."
+        "desc": "A message as soon as a job matches a saved search. On the free plan — once a day."
       },
       "saved_searches": {
         "title": "Saved searches",
@@ -1649,7 +1651,7 @@
       },
       "resume_priority": {
         "title": "Résumé ranked higher",
-        "desc": "Your résumé comes up higher when employers search for candidates."
+        "desc": "When an employer looks for candidates, your résumé comes first among equal matches."
       },
       "resume_views": {
         "title": "Who viewed your résumé",
@@ -1657,11 +1659,11 @@
       },
       "resume_broadcast": {
         "title": "Résumé sending",
-        "desc": "We send your résumé to matching employers for you."
+        "desc": "One tap sends your résumé as applications to the best-matching jobs."
       },
       "fast_verification": {
         "title": "Verification without a queue",
-        "desc": "Get the “Verified” badge without waiting."
+        "desc": "Your request for the “Verified” badge skips the queue."
       },
       "applicant_filters": {
         "title": "Applicant filters",
@@ -1722,5 +1724,57 @@
     "emptyBody": "Apply to jobs. When an employer opens your résumé, they show up here.",
     "viewedOn": "Viewed {date}",
     "times": "{count, plural, one {# time} other {# times}}"
+  },
+  "seekerPlus": {
+    "collections": {
+      "title": "Members-only collections",
+      "subtitle": "Ready-made sets of open jobs — no searching needed.",
+      "keys": {
+        "high_pay": "High pay",
+        "premium_employers": "Premium companies",
+        "drivers": "Drivers",
+        "no_experience": "No experience",
+        "women_friendly": "Women-friendly"
+      },
+      "lockedTitle": "Collections are for subscribers",
+      "lockedBody": "Every collection opens from the Start plan. The jobs themselves are in the main list too.",
+      "lockedCta": "See plans",
+      "emptyTitle": "No jobs in this collection yet",
+      "emptyBody": "New jobs show up here as soon as they are posted. Try another collection."
+    },
+    "broadcast": {
+      "title": "Send my résumé",
+      "body": "One tap applies with your résumé to the 5 best-matching jobs below.",
+      "lockedBody": "On the Pro plan you send your résumé to the best-matching jobs in one tap.",
+      "left": "{count, plural, one {# application left this month} other {# applications left this month}}",
+      "action": "Send to 5 best matches",
+      "sent": "{count, plural, one {Applied to # job} other {Applied to # jobs}}",
+      "noneSent": "Nothing was sent",
+      "noneSentBody": "You have already applied to the matching jobs, or they need answers to questions.",
+      "limit": "{count, plural, one {This month’s # application is used up} other {This month’s # applications are used up}}",
+      "lockedTitle": "This is on the Pro plan",
+      "cta": "See plans"
+    },
+    "verification": {
+      "title": "The “Verified” badge",
+      "subtitle": "The badge tells employers your documents were checked — they trust you more.",
+      "approvedTitle": "You are verified",
+      "approvedBody": "The badge shows on your résumé and applications.",
+      "pendingTitle": "Your request is in the queue",
+      "pendingBody": "You asked on {date}. Our team will call you.",
+      "pendingBodyNoDate": "Our team will call you.",
+      "priority": "Reviewed without a queue",
+      "rejectedTitle": "Your last request was not approved",
+      "rejectedBody": "Complete your profile and ask again.",
+      "howTitle": "How it works",
+      "how1": "Check that the name and phone number in your profile are right.",
+      "how2": "Send a request — our team will call you.",
+      "how3": "Show your passport or ID card in chat and the badge is set.",
+      "request": "Request verification",
+      "requestAgain": "Ask again",
+      "requested": "Request sent",
+      "editProfile": "Edit profile",
+      "fastHint": "On the Pro plan your request skips the queue."
+    }
   }
 }

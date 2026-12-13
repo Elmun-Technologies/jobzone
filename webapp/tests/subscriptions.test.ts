@@ -63,17 +63,25 @@ describe("plan features", () => {
 
   it("lists in the catalog order, marks what is live, skips what is off", () => {
     const f = planFeatures(
-      plan("x", 1, {
-        resume_views: true,
-        resume_broadcast: 20,
-        early_access: true,
-        instant_alerts: false,
+      toPlan({
+        code: "employer_x",
+        audience: "employer",
+        rank: 1,
+        name: "X",
+        price_uzs: 100000,
+        entitlements: {
+          analytics: true,
+          team_seats: true,
+          applicant_filters: true,
+          vetted_shortlist: false,
+        },
       }),
     );
+    // team_seats is the one catalog feature the database does not enforce yet.
     expect(f.map((x) => x.key)).toEqual([
-      "early_access",
-      "resume_views",
-      "resume_broadcast",
+      "applicant_filters",
+      "analytics",
+      "team_seats",
     ]);
     expect(f[0].live).toBe(true);
     expect(f[1].live).toBe(true);
@@ -90,8 +98,13 @@ describe("plan features", () => {
       "candidate_contacts",
       "candidate_invites",
       "early_access",
+      "fast_verification",
+      "instant_alerts",
+      "premium_collections",
       "premium_employer",
       "premium_listings",
+      "resume_broadcast",
+      "resume_priority",
       "resume_views",
       "saved_searches",
       "screening_autosort",

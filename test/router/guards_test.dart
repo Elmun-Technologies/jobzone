@@ -481,6 +481,8 @@ void main() {
         Routes.plans,
         Routes.myPlan,
         Routes.resumeViews,
+        Routes.collections,
+        Routes.verification,
       ]) {
         expect(
           resolveRedirect(

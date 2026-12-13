@@ -46,11 +46,17 @@ void main() {
         plan('seeker_pro'),
       ).where((f) => f.live).map((f) => f.key);
       // Web twin: LIVE_FEATURES (webapp lib/subscriptions.ts).
+      // Every seeker feature is enforced since 0119.
       expect(live, [
         'early_access',
+        'premium_collections',
+        'instant_alerts',
         'saved_searches',
         'application_priority',
+        'resume_priority',
         'resume_views',
+        'resume_broadcast',
+        'fast_verification',
       ]);
       expect(
         planFeatures(

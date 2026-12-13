@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import {
+  BadgeCheck,
   BarChart3,
   Bell,
   Building2,
@@ -35,6 +36,7 @@ const ICONS: Record<string, LucideIcon> = {
   jobs: FileText,
   reviews: Star,
   reports: Flag,
+  verification: BadgeCheck,
   categories: LayoutGrid,
   telegram: Send,
   import: Download,

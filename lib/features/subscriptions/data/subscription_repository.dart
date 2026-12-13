@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
+import '../../jobs/data/jobs_repository_impl.dart';
+import '../../jobs/domain/job.dart';
+import '../domain/seeker_plus.dart';
 import '../domain/subscription_plan.dart';
 
 /// Subscriptions (0109, 0114): the price list, the plan the person is on, and
@@ -207,7 +210,92 @@ class SubscriptionRepository {
       rethrow;
     }
   }
+
+  /// Open vacancy ids of one premium collection (0119), newest first, or
+  /// null when the caller's plan does not include collections.
+  Future<List<String>?> collectionJobIds(String key) async {
+    if (!_live) return const [];
+    try {
+      final rows = await _ref
+          .read(supabaseClientProvider)
+          .rpc<dynamic>(
+            'premium_collection_jobs',
+            params: {'p_key': key, 'p_limit': 40},
+          );
+      return [
+        for (final r in (rows as List? ?? const []))
+          r is Map ? '${r['premium_collection_jobs']}' : '$r',
+      ];
+    } on PostgrestException catch (e) {
+      if (e.message.contains('entitlement_required')) return null;
+      rethrow;
+    }
+  }
+
+  /// This month's résumé broadcasts.
+  Future<BroadcastQuota> broadcastQuota() async {
+    if (!_live) return BroadcastQuota.fromRpc(null);
+    final data = await _ref
+        .read(supabaseClientProvider)
+        .rpc<dynamic>('my_resume_broadcast_quota');
+    return BroadcastQuota.fromRpc(data);
+  }
+
+  /// Sends the caller's résumé to up to five best-matching open vacancies
+  /// (0119 `broadcast_resume`); the database checks the plan and the count.
+  Future<BroadcastResult> broadcastResume() async {
+    if (!_live) return const BroadcastSent(0);
+    try {
+      final data = await _ref
+          .read(supabaseClientProvider)
+          .rpc<dynamic>('broadcast_resume', params: {'p_count': 5});
+      final sent = data is Map ? (data['sent'] as num?)?.toInt() ?? 0 : 0;
+      return BroadcastSent(sent);
+    } on PostgrestException catch (e) {
+      final refusal = broadcastRefusalOf(e.message, e.hint);
+      if (refusal != null) return refusal;
+      rethrow;
+    }
+  }
+
+  /// The caller's verification request.
+  Future<WorkerVerification> myVerification() async {
+    if (!_live) return WorkerVerification.fromRpc(null);
+    final data = await _ref
+        .read(supabaseClientProvider)
+        .rpc<dynamic>('my_worker_verification');
+    return WorkerVerification.fromRpc(data);
+  }
+
+  /// Asks for the caller's documents to be checked; the database sets the
+  /// queue order from the plan (`fast_verification`).
+  Future<void> requestVerification() async {
+    if (!_live) return;
+    await _ref
+        .read(supabaseClientProvider)
+        .rpc<dynamic>('request_worker_verification');
+  }
 }
+
+/// One premium collection's vacancies (null = the plan does not include
+/// collections), read from job_feed in the database's order.
+final collectionJobsProvider = FutureProvider.autoDispose
+    .family<List<Job>?, String>((ref, key) async {
+      final ids = await ref
+          .read(subscriptionRepositoryProvider)
+          .collectionJobIds(key);
+      if (ids == null) return null;
+      final jobs = await ref.read(jobsRepositoryProvider).byIds(ids);
+      return jobs.where((j) => j.status == 'open').toList();
+    });
+
+final broadcastQuotaProvider = FutureProvider.autoDispose<BroadcastQuota>(
+  (ref) => ref.read(subscriptionRepositoryProvider).broadcastQuota(),
+);
+
+final myVerificationProvider = FutureProvider.autoDispose<WorkerVerification>(
+  (ref) => ref.read(subscriptionRepositoryProvider).myVerification(),
+);
 
 typedef ResumeViewsState = ({int count, List<ResumeViewer>? viewers});
 

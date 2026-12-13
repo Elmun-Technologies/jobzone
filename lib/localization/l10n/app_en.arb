@@ -1640,5 +1640,70 @@
   "analyticsEmpty": "No data for this period",
   "analyticsViewsNote": "A view is one opening of the vacancy page (your own are not counted).",
   "analyticsLockedTitle": "Analytics come with the Business plan",
-  "analyticsLockedBody": "How often each vacancy was viewed, and its applications and interviews, day by day."
+  "analyticsLockedBody": "How often each vacancy was viewed, and its applications and interviews, day by day.",
+  "spCollectionsTitle": "Members-only collections",
+  "spCollectionsSubtitle": "Ready-made sets of open jobs — no searching needed.",
+  "spColHighPay": "High pay",
+  "spColPremiumEmployers": "Premium companies",
+  "spColDrivers": "Drivers",
+  "spColNoExperience": "No experience",
+  "spColWomenFriendly": "Women-friendly",
+  "spCollectionsLockedTitle": "Collections are for subscribers",
+  "spCollectionsLockedBody": "Every collection opens from the Start plan. The jobs themselves are in the main list too.",
+  "spSeePlans": "See plans",
+  "spCollectionsEmptyTitle": "No jobs in this collection yet",
+  "spCollectionsEmptyBody": "New jobs show up here as soon as they are posted.",
+  "spBroadcastTitle": "Send my résumé",
+  "spBroadcastBody": "One tap applies with your résumé to the 5 best-matching jobs.",
+  "spBroadcastLockedBody": "On the Pro plan you send your résumé to the best-matching jobs in one tap.",
+  "spBroadcastLeft": "{count, plural, one{{count} application left this month} other{{count} applications left this month}}",
+  "@spBroadcastLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spBroadcastAction": "Send to 5 best matches",
+  "spBroadcastSent": "{count, plural, one{Applied to {count} job} other{Applied to {count} jobs}}",
+  "@spBroadcastSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spBroadcastNoneSent": "Nothing was sent: you have already applied to the matching jobs, or they need answers to questions.",
+  "spBroadcastLimit": "{count, plural, one{This month’s {count} application is used up} other{This month’s {count} applications are used up}}",
+  "@spBroadcastLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spVerifyTitle": "The “Verified” badge",
+  "spVerifySubtitle": "The badge tells employers your documents were checked — they trust you more.",
+  "spVerifyApprovedTitle": "You are verified",
+  "spVerifyApprovedBody": "The badge shows on your résumé and applications.",
+  "spVerifyPendingTitle": "Your request is in the queue",
+  "spVerifyPendingBody": "You asked on {date}. Our team will call you.",
+  "@spVerifyPendingBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spVerifyPriority": "Reviewed without a queue",
+  "spVerifyRejectedTitle": "Your last request was not approved",
+  "spVerifyRejectedBody": "Complete your profile and ask again.",
+  "spVerifyHowTitle": "How it works",
+  "spVerifyHow1": "Check that the name and phone number in your profile are right.",
+  "spVerifyHow2": "Send a request — our team will call you.",
+  "spVerifyHow3": "Show your passport or ID card in chat and the badge is set.",
+  "spVerifyRequest": "Request verification",
+  "spVerifyRequestAgain": "Ask again",
+  "spVerifyRequested": "Request sent",
+  "spVerifyFastHint": "On the Pro plan your request skips the queue."
 }

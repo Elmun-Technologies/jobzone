@@ -75,6 +75,7 @@ export const adminStrings = {
     companies: "Kompaniyalar",
     jobs: "Eʼlonlar",
     reviews: "Sharhlar",
+    verification: "Ishchi tekshiruvi",
     reports: "Shikoyatlar",
     categories: "Kategoriyalar",
     telegramChannels: "Telegram kanallar",
@@ -91,11 +92,11 @@ export const adminStrings = {
     audit: "Jurnal",
   },
   invite: {
-    hint:
-      "Ish beruvchi bilan gaplashdingizmi (qoʻngʻiroq, Telegram, OLX eʼloni)? Vakansiyani uning uchun toʻldiring va havolani yuboring. Havola vakansiya joylash formasini toʻldirilgan holda ochadi: ish beruvchi tekshiradi, kiradi va oʻz kompaniyasi nomidan bir tugma bilan eʼlon qiladi. Hech narsa uning nomidan avtomatik joylanmaydi.",
+    hint: "Ish beruvchi bilan gaplashdingizmi (qoʻngʻiroq, Telegram, OLX eʼloni)? Vakansiyani uning uchun toʻldiring va havolani yuboring. Havola vakansiya joylash formasini toʻldirilgan holda ochadi: ish beruvchi tekshiradi, kiradi va oʻz kompaniyasi nomidan bir tugma bilan eʼlon qiladi. Hech narsa uning nomidan avtomatik joylanmaydi.",
     employerLanguage: "Ish beruvchining tili:",
     singleTitle: "Bitta vakansiya",
-    singleHint: "Yulduzchali maydonlar shart — ularsiz eʼlon izlovchiga kam narsa aytadi.",
+    singleHint:
+      "Yulduzchali maydonlar shart — ularsiz eʼlon izlovchiga kam narsa aytadi.",
     title: "Lavozim",
     category: "Kategoriya",
     city: "Shahar",
@@ -114,7 +115,7 @@ export const adminStrings = {
     open: "Ochib koʻrish",
     bulkTitle: "Jadvaldan koʻp vakansiya",
     bulkHint:
-      "Google Sheets yoki Excelʼdan qatorlarni nusxalab qoʻying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. \"Hammasini nusxalash\" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.",
+      'Google Sheets yoki Excelʼdan qatorlarni nusxalab qoʻying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. "Hammasini nusxalash" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.',
     bulkCount: (ready: number, total: number) =>
       `${total} qatordan ${ready} tasi tayyor`,
   },
@@ -182,7 +183,8 @@ export const adminStrings = {
       openIntegrations: "Integratsiyalarni ochish",
       unreachable:
         "Bot holatini olib boʻlmadi: telegram-setup funksiyasi javob bermadi (backend yangilanmagan boʻlishi mumkin).",
-      tokenInvalid: "Token notoʻgʻri yoki bekor qilingan — @BotFather’dan yangisini oling.",
+      tokenInvalid:
+        "Token notoʻgʻri yoki bekor qilingan — @BotFather’dan yangisini oling.",
       connected: "Ulangan",
       notConnected: "Ulanmagan",
       webhook: "Webhook",
@@ -190,7 +192,8 @@ export const adminStrings = {
       lastError: "Oxirgi xato",
       reconnect: "Qayta ulash",
       reconnected: "Bot qayta ulandi.",
-      reconnectFailed: "Botni ulab boʻlmadi — tokenni va backend manzilini tekshiring.",
+      reconnectFailed:
+        "Botni ulab boʻlmadi — tokenni va backend manzilini tekshiring.",
       howTo:
         "Kanal qoʻshish: botni kanalga admin qiling («Post yozish» huquqi bilan). Kanal pastdagi " +
         "«Yangi kanallar» roʻyxatida oʻzi paydo boʻladi.",
@@ -217,13 +220,16 @@ export const adminStrings = {
       "@kanal yoki t.me/kanal — Telegram kanal; https havola — RSS lenta yoki vakansiyalar " +
       "roʻyxati sahifasi. Roʻyxatda bor manba qayta qoʻshilmaydi. Yopiq kanal (t.me/+…) " +
       "oʻqilmaydi: faqat ochiq kanallar.",
-    bulkPlaceholder: "@ish_toshkent\nt.me/uzjobs\nhttps://example.uz/vakansiyalar",
+    bulkPlaceholder:
+      "@ish_toshkent\nt.me/uzjobs\nhttps://example.uz/vakansiyalar",
     bulkAdd: "Hammasini qoʻshish",
     bulkResult: (added: number, existing: number, failed: number) =>
       [
         `${added} ta manba qoʻshildi`,
         existing ? `${existing} tasi roʻyxatda bor edi` : "",
-        failed ? `${failed} ta qator manba emas (yopiq kanal, http yoki notoʻgʻri nom)` : "",
+        failed
+          ? `${failed} ta qator manba emas (yopiq kanal, http yoki notoʻgʻri nom)`
+          : "",
       ]
         .filter(Boolean)
         .join(" · "),
@@ -299,7 +305,8 @@ export const adminStrings = {
           "boshlanadi). Hisobda mablagʻ boʻlishi kerak: har bir oʻqilgan post uchun haq olinadi.",
         field: "API kaliti",
         placeholder: "sk-ant-…",
-        formatHint: "Bu Claude API kalitiga oʻxshamaydi: u sk-ant- bilan boshlanadi va ichida boʻsh joy boʻlmaydi.",
+        formatHint:
+          "Bu Claude API kalitiga oʻxshamaydi: u sk-ant- bilan boshlanadi va ichida boʻsh joy boʻlmaydi.",
       },
       telegram_bot_token: {
         title: "Telegram bot",
@@ -311,7 +318,8 @@ export const adminStrings = {
           "qoʻying (123456789:AA… koʻrinishida). Saqlangach webhook oʻzi ulanadi.",
         field: "Bot tokeni",
         placeholder: "123456789:AA…",
-        formatHint: "Bu bot tokeniga oʻxshamaydi: u raqamlar, ikki nuqta va uzun kod koʻrinishida boʻladi (123456789:AA…).",
+        formatHint:
+          "Bu bot tokeniga oʻxshamaydi: u raqamlar, ikki nuqta va uzun kod koʻrinishida boʻladi (123456789:AA…).",
       },
     },
     state: {
@@ -349,7 +357,8 @@ export const adminStrings = {
         "Kalit toʻgʻri; hisob hozir soʻrovlar limitiga yetgan. Bir ozdan keyin oʻzi davom etadi.",
       unreachable:
         "Hozir tekshirib boʻlmadi: xizmat javob bermadi. Birozdan keyin «Tekshirish»ni bosing.",
-      error: "Xizmat kutilmagan javob qaytardi. Birozdan keyin «Tekshirish»ni bosing.",
+      error:
+        "Xizmat kutilmagan javob qaytardi. Birozdan keyin «Tekshirish»ni bosing.",
       unknown:
         "Tekshirib boʻlmadi: tekshiruvchi funksiya javob bermadi (backend yangilanmagan " +
         "boʻlishi mumkin).",
@@ -363,7 +372,8 @@ export const adminStrings = {
       what: {
         "claude-opus-5-5":
           "Eng aniq: tartibsiz, aralash tilli eʼlonlarni ham yaxshi oʻqiydi. Eng qimmati.",
-        "claude-sonnet-5-5": "Oʻrtacha: narxi Opus’nikidan taxminan ikki baravar past.",
+        "claude-sonnet-5-5":
+          "Oʻrtacha: narxi Opus’nikidan taxminan ikki baravar past.",
         "claude-haiku-5-5":
           "Eng arzon va tez. Murakkab eʼlonlarda koʻproq xato qilishi mumkin — " +
           "almashtirgach, bir kun import natijalarini koʻzdan kechiring.",
@@ -376,7 +386,8 @@ export const adminStrings = {
         "modellarni solishtirish uchun. Aniq summa: console.anthropic.com → Usage.",
       save: "Modelni saqlash",
       saved: (name: string) => `Endi ${name} ishlatiladi.`,
-      nokey: "Kalit hali kiritilmagan: model kalit saqlangach ishlay boshlaydi.",
+      nokey:
+        "Kalit hali kiritilmagan: model kalit saqlangach ishlay boshlaydi.",
       denied: (name: string) =>
         `${name} saqlanmadi: Anthropic hisobingizga bu modeldan foydalanish ruxsat ` +
         "etilmagan. Konsolda kalitning ish maydoni (workspace) ruxsatlarini tekshiring.",
@@ -478,7 +489,8 @@ export const adminStrings = {
     days: "Kun",
     grant: "Berish",
     granted: "Obuna berildi",
-    userNotFound: "Bunday telefon yoki email bilan bitta foydalanuvchi topilmadi",
+    userNotFound:
+      "Bunday telefon yoki email bilan bitta foydalanuvchi topilmadi",
     periodsTitle: "Obuna davrlari",
     user: "Foydalanuvchi",
     period: "Davr",
@@ -488,7 +500,8 @@ export const adminStrings = {
     sourceAdmin: "Admin",
     sourceTrial: "Bepul sinov",
     trialDays: "Bepul sinov (kun)",
-    trialHint: "0 — sinov yoʻq. Sinov bir odamga bir marta, hech qachon obunasi boʻlmaganlarga.",
+    trialHint:
+      "0 — sinov yoʻq. Sinov bir odamga bir marta, hech qachon obunasi boʻlmaganlarga.",
     promoTitle: "Promokodlar",
     promoHint:
       "Chegirma foizda (1–99). Toʻliq bepul berish uchun «Obunani qoʻlda berish»dan foydalaning. " +
