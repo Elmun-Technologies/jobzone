@@ -146,6 +146,8 @@ describe("employer bot: the draft", () => {
     assert.match(card, /💰 4 000 000 – 5 000 000 soʻm oyiga/);
     assert.match(card, /📍 Chilonzor, Toshkent shahri/);
     assert.match(card, /🕘 Toʻliq stavka/);
+    // The trade by its slug, in the reader's language, never the stored English name.
+    assert.match(card, /🏷 Chakana savdo/);
     assert.match(card, /📞 \+998901234567/);
     assert.match(card, /a &amp; b/);
     assert.ok(card.endsWith(TEXT.uz.readyLinked));
@@ -155,6 +157,9 @@ describe("employer bot: the draft", () => {
     assert.match(ru, /📍 Chilonzor, Ташкент/);
     assert.match(ru, /Не хватает: <b>зарплата<\/b>/);
     assert.ok(!ru.includes("💰"));
+    assert.match(ru, /🏷 Розница и продажи/);
+    // A trade the table does not know shows no line at all.
+    assert.ok(!draftCard(vacancy({ category: "nope" }), "uz", "ready", []).includes("🏷"));
 
     const city = vacancy({ region: "Samarqand", district: null, city: "Samarqand" });
     assert.match(draftCard(city, "ru", "ready", []), /📍 Самарканд\n/);

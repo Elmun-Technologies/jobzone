@@ -13,6 +13,7 @@
 //   4. Publish files it as a job of the employer's company
 //      (telegram_bot_publish), through the same guards as the web form.
 
+import { categoryLabel } from "./category-label.ts";
 import { escapeHtml, regionLabel, salaryLabel } from "./channel-post-text.ts";
 import { EXTRACTION_SYSTEM, extractionSchema } from "./job-import.ts";
 
@@ -421,6 +422,7 @@ export function draftCard(
     .filter(Boolean)
     .join(", ");
   const jobType = v.job_type ? JOB_TYPE[lang][v.job_type] : null;
+  const trade = categoryLabel(v.category, lang);
   const contacts = [v.contact_phone, v.contact_telegram].filter(Boolean).join(" · ");
   const lines: (string | null)[] = [
     updated ? t.updatedTitle : t.cardTitle,
@@ -429,6 +431,7 @@ export function draftCard(
     salary ? `💰 ${escapeHtml(salary)}${period ? ` ${escapeHtml(period)}` : ""}` : null,
     place ? `📍 ${escapeHtml(place)}` : null,
     jobType ? `🕘 ${escapeHtml(jobType)}` : null,
+    trade ? `🏷 ${escapeHtml(trade)}` : null,
     contacts ? `📞 ${escapeHtml(contacts)}` : null,
   ];
   if (v.description) lines.push("", escapeHtml(clip(v.description, 900)));
