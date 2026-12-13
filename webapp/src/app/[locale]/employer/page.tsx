@@ -8,10 +8,12 @@ import { Container } from "@/components/ui/container";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/states";
 import { EmployerLanding } from "@/components/employer/employer-landing";
+import { TelegramLinkCard } from "@/components/account/telegram-link-card";
 import { GettingStarted } from "@/components/employer/getting-started";
 import { StatusLegend } from "@/components/employer/status-legend";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getMyCompany, getMyJobs, getMyRole } from "@/lib/data/employer";
+import { getTelegramLinkState } from "@/lib/data/telegram-link";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { localeAlternates } from "@/lib/seo";
@@ -69,7 +71,11 @@ export default async function EmployerHomePage({
   const t = await getTranslations("employer");
   // One query for everything on this page — getEmployerStats() would just
   // re-run the same getMyJobs() call internally to compute the same numbers.
-  const jobs = await getMyJobs(company.id);
+  const [jobs, telegram, tSettings] = await Promise.all([
+    getMyJobs(company.id),
+    getTelegramLinkState(),
+    getTranslations("settings"),
+  ]);
   const stats = {
     totalJobs: jobs.length,
     openJobs: jobs.filter((j) => j.status === "open").length,
@@ -110,6 +116,16 @@ export default async function EmployerHomePage({
           hasPublished: jobs.some((j) => j.status !== "draft"),
         }}
       />
+
+      {/* The employer bot: shown while the chat is not linked yet. Once it
+          is, the same card lives on under Settings. */}
+      {telegram.bot && !telegram.linked ? (
+        <TelegramLinkCard
+          locale={locale}
+          state={telegram}
+          intro={tSettings("telegram.employerIntro")}
+        />
+      ) : null}
 
       <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard

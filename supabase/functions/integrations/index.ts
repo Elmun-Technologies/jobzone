@@ -35,6 +35,7 @@ import {
   type CheckResult,
   checkTelegramToken,
 } from "../_shared/integration-check.ts";
+import { rememberBotUsername } from "../_shared/telegram-bot.ts";
 
 const NAMES = Object.keys(INTEGRATION_ENV) as IntegrationKey[];
 
@@ -68,6 +69,12 @@ Deno.serve(async (req) => {
     if (name !== wanted) continue;
     const value = candidate || key.value;
     result = value ? await check(name, value, askedModel ?? model) : { code: "error", detail: "not set" };
+    // The saved bot token was just checked: keep the web's t.me link in step
+    // with it (0116), without waiting for the hourly webhook check.
+    if (name === "telegram_bot_token" && !candidate) {
+      if (!key.value) await rememberBotUsername("");
+      else if (result.code === "ok") await rememberBotUsername(key.value);
+    }
   }
   return json({ ok: true, sources, model, check: wanted ? { name: wanted, ...result } : null });
 });

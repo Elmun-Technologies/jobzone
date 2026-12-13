@@ -1230,7 +1230,29 @@
     "emailMarketingHint": "Platforma yangiliklari, foydali maslahatlar. Istalgan vaqtda bekor qilishingiz mumkin.",
     "notifSave": "Saqlash",
     "notifSaving": "Saqlanmoqda…",
-    "notifSaved": "Saqlandi"
+    "notifSaved": "Saqlandi",
+    "telegram": {
+      "title": "Telegram",
+      "intro": "Ulasangiz, bildirishnomalar Telegramga ham keladi. Ish beruvchi boʻlsangiz, vakansiyani botga oddiy xabar qilib yozasiz va bir bosishda eʼlon qilasiz.",
+      "employerIntro": "Vakansiyani botga oʻz soʻzlaringiz bilan yozing: bot uni eʼlonga aylantiradi, siz bir bosishda saytga va kanallarga chiqarasiz. Buning uchun Telegramni hisobingizga ulang.",
+      "connect": "Telegramni ulash",
+      "connecting": "Havola tayyorlanmoqda…",
+      "step1": "«Telegramda ochish» tugmasini bosing.",
+      "step2": "Botda «Start» (yoki «Boshlash») tugmasini bosing.",
+      "step3": "Shu sahifaga qaytib, «Tekshirish»ni bosing.",
+      "open": "Telegramda ochish",
+      "check": "Tekshirish",
+      "checking": "Tekshirilmoqda…",
+      "expires": "Havola 15 daqiqa amal qiladi. Muddati oʻtsa, sahifani yangilab qayta bosing.",
+      "linked": "Telegram ulangan",
+      "linkedAs": "@{username} ulangan",
+      "openBot": "Botni ochish",
+      "unlink": "Uzish",
+      "unlinking": "Uzilmoqda…",
+      "noBot": "Telegram bot hali sozlanmagan. Tez orada bu yerdan ulash mumkin boʻladi.",
+      "errSignedOut": "Siz kirmagansiz. Qayta kiring.",
+      "errUnknown": "Xatolik yuz berdi. Qayta urinib koʻring."
+    }
   },
   "regionPage": {
     "title": "{region}da ish va boʻsh ish oʻrinlari",

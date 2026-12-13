@@ -12,7 +12,7 @@
 // endpoint refuses it (a changed secret).
 
 import { createHash } from "node:crypto";
-import { integrationKey } from "./integrations.ts";
+import { integrationKey, serviceRpc } from "./integrations.ts";
 
 /** Update types telegram-webhook handles (callback_query: the employer bot). */
 export const WEBHOOK_UPDATES = ["message", "callback_query", "my_chat_member"] as const;
@@ -73,9 +73,10 @@ export async function tgCall<T = unknown>(
   token: string,
   method: string,
   body?: Record<string, unknown>,
+  fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: boolean; result?: T; description?: string; error_code?: number }> {
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    const res = await fetchFn(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body ?? {}),
@@ -103,6 +104,7 @@ export async function ensureTelegramWebhook(force = false): Promise<WebhookState
   const token = (await telegramBotToken()) ?? "";
   const target = telegramWebhookUrl();
   const secret = telegramWebhookSecret(token);
+  await rememberBotUsername(token);
   if (!token || !target || !secret) {
     return { configured: false, target, changed: false, info: null };
   }
@@ -130,6 +132,24 @@ export async function ensureTelegramWebhook(force = false): Promise<WebhookState
   await setBotCommands(token);
   const after = await tgCall<WebhookInfo>(token, "getWebhookInfo");
   return { configured: true, target, changed: true, info: after.ok ? after.result ?? null : info };
+}
+
+/**
+ * Stores the bot's username for the clients' t.me links (0116): the web
+ * links a person's Telegram with t.me/<bot>?start=<token>. With no token the
+ * stored name is removed. A failed getMe changes nothing.
+ */
+export async function rememberBotUsername(
+  token: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<void> {
+  if (!token) {
+    await serviceRpc("set_telegram_bot_username", { p_username: null }, fetchFn);
+    return;
+  }
+  const me = await tgCall<{ username?: string }>(token, "getMe", undefined, fetchFn);
+  const name = me.ok ? me.result?.username : undefined;
+  if (name) await serviceRpc("set_telegram_bot_username", { p_username: name }, fetchFn);
 }
 
 /** The bot's menu (the employer bot's commands), in Uzbek and Russian. */
