@@ -13,6 +13,7 @@ import {
   Link2,
   Megaphone,
   Package,
+  Plug,
   ScrollText,
   Send,
   Settings,
@@ -45,6 +46,7 @@ const ICONS: Record<string, LucideIcon> = {
   subscriptions: Crown,
   broadcast: Megaphone,
   settings: Settings,
+  integrations: Plug,
   audit: Bell,
 };
 

@@ -12,6 +12,7 @@ import {
   getAdminImportSources,
   getAdminImportStats,
 } from "@/lib/admin/data/import";
+import { getAdminIntegrations } from "@/lib/admin/data/integrations";
 import { pickParam } from "@/lib/admin/search-params";
 import { adminStrings } from "@/lib/admin/strings";
 import type { AdminImportedJobRow } from "@/lib/admin/types";
@@ -25,6 +26,7 @@ import {
   upsertImportSource,
 } from "@/lib/actions/admin/import";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { Link } from "@/i18n/navigation";
 import { formatDate, groupNumber, tashkentClock } from "@/lib/format";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
@@ -78,18 +80,26 @@ export default async function AdminImportPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [sources, categories, queue, stats, failures] = await Promise.all([
-    getAdminImportSources(),
-    getAdminCategories(),
-    getAdminImportQueue(),
-    getAdminImportStats(),
-    getAdminImportFailures(),
-  ]);
+  const [sources, categories, queue, stats, failures, integrations] =
+    await Promise.all([
+      getAdminImportSources(),
+      getAdminCategories(),
+      getAdminImportQueue(),
+      getAdminImportStats(),
+      getAdminImportFailures(),
+      getAdminIntegrations(),
+    ]);
   if (sources === null || categories === null || queue === null) {
     return <ReadKeyMissing />;
   }
 
   const notice = pickParam(sp.notice);
+
+  // Posts are collected but not read without the Claude key. Said only when
+  // the functions themselves report no key (saved here or on the server).
+  const claude = integrations?.find((i) => i.name === "anthropic_api_key");
+  const claudeKeyMissing =
+    claude !== undefined && !claude.isSet && claude.source === null;
 
   const statItems = stats
     ? [
@@ -110,9 +120,19 @@ export default async function AdminImportPage({
       </div>
       <div className="text-muted-foreground mb-5 max-w-3xl space-y-2 text-xs">
         <p>{s.hint}</p>
-        <p>{s.keyMissing}</p>
         <p>{s.legal}</p>
       </div>
+      {claudeKeyMissing ? (
+        <div className="border-destructive/40 bg-destructive/5 mb-5 max-w-3xl rounded-xl border p-4 text-sm">
+          <p className="text-foreground">{s.keyMissing}</p>
+          <Link
+            href="/admin/integrations"
+            className="text-foreground mt-2 inline-block font-semibold underline underline-offset-4"
+          >
+            {s.keyMissingLink}
+          </Link>
+        </div>
+      ) : null}
       <div className="mb-5">
         {notice === "err" ? (
           <ActionNote error={adminStrings.actionFailed} />

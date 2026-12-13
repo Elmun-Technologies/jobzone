@@ -18,16 +18,18 @@
 //      signal. A text already read from any source is a duplicate, not read
 //      again.
 //
-// Without ANTHROPIC_API_KEY step 1 still collects posts; they wait as "new"
-// until a key is set.
+// Without a Claude API key step 1 still collects posts; they wait as "new"
+// until a key is saved in the admin panel (Integratsiyalar).
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET
-// Optional: ANTHROPIC_API_KEY, JOB_IMPORT_CONCURRENCY (readers at once, 8)
+// Optional: ANTHROPIC_API_KEY (fallback for the admin panel's key),
+//           JOB_IMPORT_CONCURRENCY (readers at once, 8)
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
+import { integrationKey } from "../_shared/integrations.ts";
 import {
   EXTRACTION_SYSTEM,
   extractionSchema,
@@ -402,7 +404,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY") || undefined;
+  const apiKey = await integrationKey("anthropic_api_key");
   const readers = Math.max(1, Math.min(16, Number(Deno.env.get("JOB_IMPORT_CONCURRENCY") ?? 8) || 8));
 
   let sourcesDone = false;
@@ -414,7 +416,7 @@ Deno.serve(async (req) => {
 
   const processed = apiKey
     ? await readQueue(supa, apiKey, await categorySlugs(supa), readers, startedAt, () => sourcesDone)
-    : { skipped: "ANTHROPIC_API_KEY is not set" };
+    : { skipped: "the Claude API key is not set (admin → Integratsiyalar)" };
 
   return json({ ok: true, read: await sources, processed, ms: Date.now() - startedAt });
 });

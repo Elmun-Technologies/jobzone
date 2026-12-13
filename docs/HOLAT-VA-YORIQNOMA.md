@@ -36,8 +36,8 @@ Oxirida qadamma-qadam yo'riqnoma bor.
 
 | # | Ish | Qayerda |
 |---|-----|---------|
-| 1 | Migratsiyalar (0110 gacha): `main`ga merge, keyin Dokploy'da **supabase** stekini Deploy qilish | `docs/self-hosting.md` |
-| 2 | Secret'lar: `EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM`, `ANTHROPIC_API_KEY` | Supabase → Edge Functions → Secrets |
+| 1 | Migratsiyalar (0111 gacha): `main`ga merge, keyin Dokploy'da **supabase** stekini Deploy qilish | `docs/self-hosting.md` |
+| 2 | Secret'lar: `EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`, `RESEND_API_KEY` + `EMAIL_FROM` (Dokploy → supabase → Environment); Claude API kaliti va Telegram bot tokeni — admin panel → *Integratsiyalar* | Dokploy / admin panel |
 | 3 | Edge function'larni deploy qilish, Phone auth + Send-SMS hook | Supabase dashboard, checklist §2–4 |
 | 4 | Cron: avval `publish_due_jobs`, keyin `saved-search-alerts` (deploy oʻzi qoʻyadi); eʼlon importi croni migratsiyaning ichida | `docs/self-hosting.md` |
 | 5 | Vercel env'lar | Vercel → Settings → Environment Variables |
@@ -185,7 +185,7 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 **Ishga tushirish uchun kerak:**
 
 1. PR'ni `main`ga merge qilish, Dokploy'da **supabase** stekini, keyin **web**'ni Deploy qilish. Migratsiya (0110), funksiya va cron shu bilan oʻrnatiladi.
-2. `ANTHROPIC_API_KEY` (Dokploy → yolla → supabase → Environment). Usiz postlar yigʻiladi, lekin oʻqilmaydi.
+2. Claude API kaliti: admin panel → *Integratsiyalar* (0111). Kalit saqlanishidan oldin tekshiriladi, deploy kerak emas. Usiz postlar yigʻiladi, lekin oʻqilmaydi.
 3. Admin panel → *Eʼlon importi* → *Manbalar qoʻshish*: kanallar va havolalar roʻyxatini har qatorga bittadan qoʻyib, *Hammasini qoʻshish*.
 
 **Xarajat va tezlik.** Har bir yangi post bitta Claude soʻrovi (`effort: low`). Bitta ishga tushish taxminan 30–60 post oʻqiydi, ya'ni kuniga 20 mingdan ortiq post sigʻadi. Bir vaqtdagi oʻquvchilar soni `JOB_IMPORT_CONCURRENCY` (standart 8, eng koʻpi 16). Birinchi kunlarda Anthropic Console'da sarfni kuzatib boring.

@@ -17,6 +17,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { sendFcmToUser } from "../_shared/fcm.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
+import { telegramBotToken } from "../_shared/telegram-bot.ts";
 import {
   type InviteJob,
   localizedNotificationText,
@@ -220,7 +221,7 @@ Deno.serve(async (req) => {
 
   // Telegram fan-out (no-op without a bot token or a linked chat).
   let telegram = 0;
-  const botToken = pushMuted ? null : Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const botToken = pushMuted ? null : await telegramBotToken();
   if (botToken) {
     const { data: link } = await supa
       .from("telegram_links")

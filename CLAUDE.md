@@ -153,7 +153,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   completes the credit).
 - **Admin panel (`/admin`, web-only):** dashboard (aggregate stats RPC), jobs /
   companies / reviews moderation, users, orders, finance (top-ups, promotion
-  orders, pricing), subscriptions (plans, the on/off switch, manual grants), category CMS, broadcast (one notification to an audience),
+  orders, pricing), subscriptions (plans, the on/off switch, manual grants), category CMS, broadcast (one notification to an audience), integrations (API keys: Claude, Telegram bot),
   audit log, platform settings + site-wide banner, and **vacancy invite
   links** (`/admin/invite`, `src/lib/job-invite.ts`): the team fills in a
   vacancy for an employer it talked to (one, or many rows pasted from a
@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0110): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0111): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -258,6 +258,22 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   the source and the employer's Telegram/phone instead (`source-cta.tsx` ⇄
   `job_source.dart`).
   Clients cannot write the source columns or `import_key`.
+  **0111 integrations (keys in the admin panel):** the Claude API key and
+  the Telegram bot token are entered in admin *Integratsiyalar*
+  (`/admin/integrations`) instead of the server env. They live in
+  `private.integration_secrets`; `admin_set_integration_secret` /
+  `admin_clear_integration_secret` / `admin_integrations` (is_admin, audited,
+  never return the value — only its last four characters) are the only way
+  in, and `integration_secret(name)` (service role only) the only way out.
+  Edge functions read a key through `_shared/integrations.ts`
+  (`integrationKey(name)`: the panel's value wins, the env var of the same
+  name is the fallback, remembered 60 s per worker); the `integrations`
+  function (admin JWT) reports where each key comes from and tests it
+  live (`_shared/integration-check.ts`). A new key is tested before it is
+  saved; only a key the service rejects outright is refused. To add a key:
+  `integration_names()` in a new migration + `INTEGRATION_NAMES`
+  (`webapp/src/lib/admin/integrations.ts`) + its env name in
+  `_shared/integrations.ts`.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -297,7 +313,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   delivery, Standard-Webhooks-verified), `telegram-webhook` (/start link),
   `push-dispatch` (FCM), `payment-webhook` (Click/Payme stub),
   `generate-job-content` (AI seam — templates now, Claude when
-  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0110), `lifecycle-email` (welcome mail, fired by the
+  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0110), `integrations` (admin: key status + live check, 0111), `lifecycle-email` (welcome mail, fired by the
   `auth.users` triggers), `agora-token` (calls), `send-notification`, and the
   legacy Meili trio (`meili-sync`/`meili-reindex`/`search-jobs`). All
   server-to-server ones are gated by `EDGE_SHARED_SECRET` (fail closed).
@@ -393,7 +409,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0110), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0111), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

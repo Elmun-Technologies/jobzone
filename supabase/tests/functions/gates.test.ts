@@ -10,6 +10,7 @@ import {
   timingSafeEqual,
 } from "../../functions/_shared/auth.ts";
 import { telegramWebhookSecret } from "../../functions/_shared/telegram-bot.ts";
+import { forgetIntegrationKeys } from "../../functions/_shared/integrations.ts";
 import { checkRateLimit } from "../../functions/_shared/rate-limit.ts";
 
 const req = (headers: Record<string, string> = {}) =>
@@ -19,6 +20,7 @@ afterEach(() => {
   delete process.env.EDGE_SHARED_SECRET;
   delete process.env.TELEGRAM_WEBHOOK_SECRET;
   delete process.env.TELEGRAM_BOT_TOKEN;
+  forgetIntegrationKeys();
 });
 
 describe("server-to-server secret gate", () => {
@@ -50,14 +52,14 @@ describe("server-to-server secret gate", () => {
 });
 
 describe("Telegram webhook gate", () => {
-  it("derives the secret from the bot token when none is set", () => {
+  it("derives the secret from the bot token when none is set", async () => {
     process.env.TELEGRAM_BOT_TOKEN = "123:abc";
     const derived = telegramWebhookSecret();
     assert.match(derived ?? "", /^[0-9a-f]{64}$/);
     assert.ok(!(derived ?? "").includes("123:abc"));
-    assert.equal(requireTelegramSecret(req())?.status, 401);
+    assert.equal((await requireTelegramSecret(req()))?.status, 401);
     assert.equal(
-      requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": derived! })),
+      await requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": derived! })),
       null,
     );
     // Another token gives another secret; an explicit secret wins.
@@ -68,16 +70,17 @@ describe("Telegram webhook gate", () => {
   });
 
 
-  it("fails closed, then checks Telegram's secret token header", () => {
-    assert.equal(requireTelegramSecret(req())?.status, 503);
+  it("fails closed, then checks Telegram's secret token header", async () => {
+    assert.equal((await requireTelegramSecret(req()))?.status, 503);
     process.env.TELEGRAM_WEBHOOK_SECRET = "tg-secret";
-    assert.equal(requireTelegramSecret(req())?.status, 401);
+    assert.equal((await requireTelegramSecret(req()))?.status, 401);
     assert.equal(
-      requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": "tg-secreT" }))?.status,
+      (await requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": "tg-secreT" })))
+        ?.status,
       401,
     );
     assert.equal(
-      requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": "tg-secret" })),
+      await requireTelegramSecret(req({ "x-telegram-bot-api-secret-token": "tg-secret" })),
       null,
     );
   });

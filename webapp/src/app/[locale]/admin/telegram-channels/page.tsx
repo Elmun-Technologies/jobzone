@@ -22,6 +22,7 @@ import {
   upsertTelegramChannel,
 } from "@/lib/actions/admin/telegram-channels";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
@@ -121,7 +122,17 @@ function BotCard({
   if (status === null) {
     body = <p className="text-muted-foreground text-xs">{b.unreachable}</p>;
   } else if (!status.configured) {
-    body = <p className="text-muted-foreground text-xs">{b.notConfigured}</p>;
+    body = (
+      <div className="flex flex-col gap-2 text-xs">
+        <p className="text-muted-foreground">{b.notConfigured}</p>
+        <Link
+          href="/admin/integrations"
+          className="text-foreground w-fit font-semibold underline underline-offset-4"
+        >
+          {b.openIntegrations}
+        </Link>
+      </div>
+    );
   } else if (!status.tokenValid) {
     body = <p className="text-destructive text-xs">{b.tokenInvalid}</p>;
   } else {

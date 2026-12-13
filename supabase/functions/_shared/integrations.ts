@@ -1,0 +1,97 @@
+// integrations.ts — third-party keys the team enters in the admin panel
+// (web /admin/integrations, migration 0111).
+//
+// A key saved in the panel wins. The same key in the function's environment
+// stays as a fallback, so a stack configured the old way keeps working and a
+// key can be moved into the panel at any time.
+//
+// The panel's value is read through `integration_secret(name)`, which only the
+// service role may call. One read is remembered for a minute per worker, so a
+// replaced key is in use everywhere within a minute and a busy function does
+// not ask the database on every request.
+
+export type IntegrationKey = "anthropic_api_key" | "telegram_bot_token";
+
+/** The environment variable each key falls back to. */
+export const INTEGRATION_ENV: Record<IntegrationKey, string> = {
+  anthropic_api_key: "ANTHROPIC_API_KEY",
+  telegram_bot_token: "TELEGRAM_BOT_TOKEN",
+};
+
+/** Where the key in use came from; null when there is none. */
+export type KeySource = "panel" | "env" | null;
+
+export interface ResolvedKey {
+  value: string | null;
+  source: KeySource;
+}
+
+const REMEMBER_MS = 60_000;
+// A failed read (database restarting) is retried sooner than a good one.
+const REMEMBER_FAILURE_MS = 10_000;
+
+const remembered = new Map<IntegrationKey, { key: ResolvedKey; until: number }>();
+
+/** Drops what is remembered, so the next read asks the database again. */
+export function forgetIntegrationKeys(): void {
+  remembered.clear();
+}
+
+function fromEnv(name: IntegrationKey): string | null {
+  const v = (Deno.env.get(INTEGRATION_ENV[name]) ?? "").trim();
+  return v || null;
+}
+
+/** The panel's value: a string, null when none is saved, undefined on failure. */
+async function fromPanel(
+  name: IntegrationKey,
+  fetchFn: typeof fetch,
+): Promise<string | null | undefined> {
+  const url = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!url || !serviceKey) return undefined;
+  try {
+    const res = await fetchFn(`${url}/rest/v1/rpc/integration_secret`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ p_name: name }),
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!res.ok) return undefined;
+    const value = await res.json();
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The key in use and where it came from. */
+export async function resolveIntegrationKey(
+  name: IntegrationKey,
+  { fetchFn = fetch, now = Date.now }: { fetchFn?: typeof fetch; now?: () => number } = {},
+): Promise<ResolvedKey> {
+  const hit = remembered.get(name);
+  if (hit && hit.until > now()) return hit.key;
+
+  const panel = await fromPanel(name, fetchFn);
+  const env = fromEnv(name);
+  const key: ResolvedKey = panel
+    ? { value: panel, source: "panel" }
+    : env
+    ? { value: env, source: "env" }
+    : { value: null, source: null };
+  remembered.set(name, {
+    key,
+    until: now() + (panel === undefined ? REMEMBER_FAILURE_MS : REMEMBER_MS),
+  });
+  return key;
+}
+
+/** The key in use, or null when it is set nowhere. */
+export async function integrationKey(name: IntegrationKey): Promise<string | null> {
+  return (await resolveIntegrationKey(name)).value;
+}

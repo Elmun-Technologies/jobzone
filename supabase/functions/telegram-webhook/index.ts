@@ -17,7 +17,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireTelegramSecret } from "../_shared/auth.ts";
-import { tgCall } from "../_shared/telegram-bot.ts";
+import { telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
 
 function client(): SupabaseClient {
   return createClient(
@@ -42,7 +42,7 @@ async function onChannelMember(update: any): Promise<void> {
 
   // Tell whoever added the bot what happens next. The bot can write to them
   // only if they have started it once; otherwise this fails quietly.
-  const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const token = await telegramBotToken();
   const fromId = update?.from?.id;
   if (result !== "registered" || !token || !fromId) return;
   const title = typeof chat.title === "string" ? chat.title : "";
@@ -74,7 +74,7 @@ async function onMessage(msg: any): Promise<void> {
   });
   if (error || linked !== true) return;
 
-  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const botToken = await telegramBotToken();
   if (!botToken) return;
   await tgCall(botToken, "sendMessage", {
     chat_id: chatId,
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-  const denied = requireTelegramSecret(req);
+  const denied = await requireTelegramSecret(req);
   if (denied) return denied;
 
   const update = await req.json().catch(() => ({}));

@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 import { json } from "./cors.ts";
-import { telegramWebhookSecret } from "./telegram-bot.ts";
+import { telegramBotToken, telegramWebhookSecret } from "./telegram-bot.ts";
 import { timingSafeEqual } from "./timing-safe.ts";
 
 export { timingSafeEqual };
@@ -73,10 +73,11 @@ export async function requireUserOrEdgeSecret(
  * `setWebhook` (https://core.telegram.org/bots/api#setwebhook), which
  * Telegram echoes back on every update as `X-Telegram-Bot-Api-Secret-Token`.
  * The secret is TELEGRAM_WEBHOOK_SECRET, or derived from the bot token when
- * that is unset (`telegram-bot.ts`); with neither, the gate refuses.
+ * that is unset (`telegram-bot.ts`; the token is the admin panel's, else the
+ * environment's); with neither, the gate refuses.
  */
-export function requireTelegramSecret(req: Request): Response | null {
-  const secret = telegramWebhookSecret();
+export async function requireTelegramSecret(req: Request): Promise<Response | null> {
+  const secret = telegramWebhookSecret(await telegramBotToken());
   if (!secret) {
     return json({ ok: false, error: "service not configured" }, 503);
   }

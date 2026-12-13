@@ -5,12 +5,15 @@
 //
 // Admins only: a verified user JWT with app_metadata.role = 'admin'.
 //
-// Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, TELEGRAM_BOT_TOKEN,
-//                   SUPABASE_PUBLIC_URL
+// The bot token is the one saved in the admin panel (Integratsiyalar), else
+// TELEGRAM_BOT_TOKEN.
+//
+// Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_PUBLIC_URL
 
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
-import { ensureTelegramWebhook, tgCall } from "../_shared/telegram-bot.ts";
+import { ensureTelegramWebhook, telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
+import { forgetIntegrationKeys } from "../_shared/integrations.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -20,7 +23,9 @@ Deno.serve(async (req) => {
   if (denied) return denied;
 
   const body = await req.json().catch(() => ({}));
-  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
+  // `force` follows a token change in the panel: use the saved one at once.
+  if (body?.force === true) forgetIntegrationKeys();
+  const token = (await telegramBotToken()) ?? "";
   if (!token) return json({ ok: true, configured: false });
 
   const me = await tgCall<{ username?: string; first_name?: string }>(token, "getMe");

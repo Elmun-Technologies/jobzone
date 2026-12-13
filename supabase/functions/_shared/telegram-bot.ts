@@ -12,14 +12,26 @@
 // endpoint refuses it (a changed secret).
 
 import { createHash } from "node:crypto";
+import { integrationKey } from "./integrations.ts";
 
 /** Update types telegram-webhook handles (callback_query: the employer bot). */
 export const WEBHOOK_UPDATES = ["message", "callback_query", "my_chat_member"] as const;
 
-export function telegramWebhookSecret(): string | null {
+/** The bot token in use: the admin panel's, else TELEGRAM_BOT_TOKEN. */
+export function telegramBotToken(): Promise<string | null> {
+  return integrationKey("telegram_bot_token");
+}
+
+/**
+ * The webhook secret for [botToken] (default: the environment's token, which
+ * is all a caller without the panel's value can know).
+ */
+export function telegramWebhookSecret(
+  botToken: string | null = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? null,
+): string | null {
   const explicit = (Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "").trim();
   if (explicit) return explicit;
-  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
+  const token = (botToken ?? "").trim();
   if (!token) return null;
   // Telegram allows 1-256 characters of A-Z a-z 0-9 _ -; hex fits.
   return createHash("sha256").update(`yolla-telegram-webhook:${token}`).digest("hex");
@@ -88,9 +100,9 @@ export interface WebhookState {
  * `force` it sets the webhook even when it looks right.
  */
 export async function ensureTelegramWebhook(force = false): Promise<WebhookState> {
-  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
+  const token = (await telegramBotToken()) ?? "";
   const target = telegramWebhookUrl();
-  const secret = telegramWebhookSecret();
+  const secret = telegramWebhookSecret(token);
   if (!token || !target || !secret) {
     return { configured: false, target, changed: false, info: null };
   }

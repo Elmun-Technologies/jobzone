@@ -72,7 +72,14 @@ client-safe by design (RLS), so it is passed inline.
 
 ## Turning integrations on
 
-Edit the compose Environment in Dokploy, then **Deploy**.
+Two keys are entered in the admin panel, with no deploy: **admin →
+Integratsiyalar** takes the Claude API key and the Telegram bot token, tests
+each against its service before saving it, and every function picks the new
+value up within a minute (0111). The env vars of the same name
+(`ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`) still work as a fallback; a key
+saved in the panel wins over them.
+
+Everything else is set in the compose Environment in Dokploy, then **Deploy**.
 
 | Feature | Set | Notes |
 |---|---|---|
@@ -80,8 +87,8 @@ Edit the compose Environment in Dokploy, then **Deploy**.
 | Telegram OTP sign-in | `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_ENABLED=true` | The hook is the DB function `public.send_sms_telegram` (`SEND_SMS_HOOK_URI` is already set); the deploy writes the token into `private.app_secrets`. |
 | Google sign-in | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Authorized redirect URI in Google Cloud: `https://yolla-api.oymoysklad.com/auth/v1/callback`. |
 | Product emails (welcome, digests) | `RESEND_API_KEY`, and add `EMAIL_FROM` to the env **and** to the `functions` service | Needs a DKIM/SPF/DMARC-verified sending domain. |
-| Telegram bot / channels | `TELEGRAM_BOT_TOKEN` (`TELEGRAM_WEBHOOK_SECRET` optional) | Nothing else to wire: the webhook (`https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`) is set by the hourly digest run or on opening admin → Telegram kanallar, and its secret is derived from the token when `TELEGRAM_WEBHOOK_SECRET` is empty. See "Telegram channels" below. |
-| AI writing assist, vacancy import | `ANTHROPIC_API_KEY` | The import collects posts without it, but reads none. |
+| Telegram bot / channels | admin → Integratsiyalar (or `TELEGRAM_BOT_TOKEN`; `TELEGRAM_WEBHOOK_SECRET` optional) | Saving the token in the panel connects the webhook at once. Nothing else to wire: the webhook (`https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`) is set by the hourly digest run or on opening admin → Telegram kanallar, and its secret is derived from the token when `TELEGRAM_WEBHOOK_SECRET` is empty. See "Telegram channels" below. |
+| AI writing assist, vacancy import | admin → Integratsiyalar (or `ANTHROPIC_API_KEY`) | The import collects posts without it, but reads none. The panel says so when the account has no credit. |
 | Push | `FCM_SERVICE_ACCOUNT` (JSON) | |
 | Calls | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | |
 | Payments | `PAYME_KEY`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Merchant callback URLs: `https://yolla-api.oymoysklad.com/functions/v1/` + `payme-merchant`, `click-merchant`, …. |
@@ -97,10 +104,9 @@ storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
 
 ## Telegram channels (0101, 0108)
 
-1. Create the bot with @BotFather, put its token into `TELEGRAM_BOT_TOKEN`
-   (Dokploy → yolla → supabase → Environment) and **Deploy** the compose.
-   Within the hour the digest run connects the webhook; opening
-   admin → Telegram kanallar connects it at once and shows the bot's state.
+1. Create the bot with @BotFather and save its token in admin →
+   Integratsiyalar. The token is checked and the webhook connected at once;
+   admin → Telegram kanallar shows the bot's state.
 2. Create the channels (a bot cannot create a channel) and add the bot to
    each as an administrator with the right to post. Each channel appears in
    admin → Telegram kanallar → "Yangi kanallar" by itself.
@@ -118,8 +124,8 @@ storage objects in `files/volumes/storage`. Set up a Dokploy backup (or a
 The platform gathers vacancies from public sources by itself and opens them;
 nobody presses anything.
 
-1. `ANTHROPIC_API_KEY` must be set (Dokploy → yolla → supabase →
-   Environment, then **Deploy**). Without it posts are collected and wait.
+1. The Claude API key must be saved in admin → Integratsiyalar. Without it
+   posts are collected and wait.
 2. Admin → *Eʼlon importi* → *Manbalar qoʻshish*: paste the channels and
    links, one per line (`@kanal`, `t.me/kanal`, an RSS feed, a page that
    lists vacancies) and add them all. Only public channels can be read

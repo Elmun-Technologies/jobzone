@@ -4,19 +4,20 @@
 //
 // Claude reads the document natively (PDF document block / image block) and
 // returns the parsed sections as structured output (`_shared/claude.ts`). Requires a Supabase
-// JWT (config.toml — not in the verify_jwt=false list). When ANTHROPIC_API_KEY
-// isn't set the endpoint returns { available: false } so the client falls back
-// to manual entry rather than erroring.
+// JWT (config.toml — not in the verify_jwt=false list). Without a Claude API key
+// (admin panel → Integratsiyalar, or ANTHROPIC_API_KEY in the environment) the
+// endpoint returns { available: false } so the client falls back to manual
+// entry rather than erroring.
 //
 // Optional function secrets:
-//   ANTHROPIC_API_KEY  — enables parsing (else { available: false })
+//   ANTHROPIC_API_KEY  — fallback for the key saved in the admin panel
 
 import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
+import { integrationKey } from "../_shared/integrations.ts";
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 
 const LANG: Record<string, string> = {
   uz: "Uzbek (Latin script)",
@@ -106,7 +107,8 @@ Deno.serve(async (req) => {
     );
   }
 
-  if (!ANTHROPIC_API_KEY) return json({ available: false }, 200, req);
+  const apiKey = await integrationKey("anthropic_api_key");
+  if (!apiKey) return json({ available: false }, 200, req);
 
   let body: Record<string, unknown>;
   try {
@@ -149,7 +151,7 @@ Deno.serve(async (req) => {
   try {
     // A whole document to read: medium effort, and more time than the
     // short drafting calls.
-    const profile = await callClaudeJson(ANTHROPIC_API_KEY, {
+    const profile = await callClaudeJson(apiKey, {
       system,
       content: [
         fileBlock,
