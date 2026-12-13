@@ -74,7 +74,21 @@ export const FEATURE_ORDER: Record<Audience, string[]> = {
  * as "coming soon", so nobody pays for something that does not work yet.
  * Grows as each feature ships (both clients read this list's twin).
  */
-export const LIVE_FEATURES: ReadonlySet<string> = new Set(["early_access"]);
+export const LIVE_FEATURES: ReadonlySet<string> = new Set([
+  "early_access",
+  "saved_searches",
+  "application_priority",
+  "resume_views",
+]);
+
+/**
+ * Limits that count everything a person holds at once, not what they use in a
+ * month (a saved search stays until it is deleted). The card says "up to 2",
+ * not "2 a month".
+ */
+export const TOTAL_LIMIT_FEATURES: ReadonlySet<string> = new Set([
+  "saved_searches",
+]);
 
 export type FeatureValue =
   { kind: "on" } | { kind: "unlimited" } | { kind: "limit"; count: number };

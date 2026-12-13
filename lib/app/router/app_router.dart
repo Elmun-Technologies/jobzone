@@ -94,6 +94,7 @@ import '../../features/search/presentation/search_page.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import '../../features/subscriptions/domain/subscription_plan.dart';
 import '../../features/subscriptions/presentation/my_plan_page.dart';
+import '../../features/subscriptions/presentation/resume_views_page.dart';
 import '../../features/subscriptions/presentation/plan_checkout_page.dart';
 import '../../features/subscriptions/presentation/plans_page.dart';
 import '../../shared/providers/app_flags.dart';
@@ -561,6 +562,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.myPlan,
         builder: (c, s) => const MyPlanPage(audience: PlanAudience.seeker),
+      ),
+      GoRoute(
+        path: Routes.resumeViews,
+        builder: (c, s) => const ResumeViewsPage(),
       ),
       GoRoute(
         path: Routes.subscriptions,

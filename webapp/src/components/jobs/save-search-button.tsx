@@ -55,6 +55,14 @@ export function SaveSearchButton() {
             category: category || null,
             city: city || null,
           });
+        } else if (res.limit !== undefined) {
+          toast({
+            title: t("limitTitle", { count: res.limit }),
+            description: t("limitBody"),
+            href: "/tariflar",
+            actionLabel: t("limitCta"),
+            duration: 10000,
+          });
         } else {
           toast({ title: tc("error"), variant: "error" });
         }

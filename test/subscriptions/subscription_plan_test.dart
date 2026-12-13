@@ -41,11 +41,48 @@ void main() {
       expect(start['candidate_contacts']!.count, 20);
     });
 
-    test('only early access is live today', () {
+    test('marks the features the database enforces as live', () {
       final live = planFeatures(
         plan('seeker_pro'),
       ).where((f) => f.live).map((f) => f.key);
-      expect(live, ['early_access']);
+      // Web twin: LIVE_FEATURES (webapp lib/subscriptions.ts).
+      expect(live, [
+        'early_access',
+        'saved_searches',
+        'application_priority',
+        'resume_views',
+      ]);
+      expect(
+        planFeatures(
+          plan('employer_pro'),
+        ).where((f) => f.live).map((f) => f.key),
+        isEmpty,
+      );
+    });
+
+    test('a saved-search limit is a total, not a monthly one', () {
+      expect(kTotalLimitFeatures, contains('saved_searches'));
+      expect(kTotalLimitFeatures, isNot(contains('candidate_contacts')));
+    });
+
+    test('reads the saved-search limit refusal', () {
+      expect(savedSearchLimitOf('saved_search_limit', '2')?.limit, 2);
+      expect(savedSearchLimitOf('saved_search_limit', null)?.limit, 0);
+      expect(savedSearchLimitOf('saved_search_invalid_name', '2'), isNull);
+      expect(savedSearchLimitOf(null, null), isNull);
+    });
+
+    test('reads a résumé viewer row', () {
+      final v = ResumeViewer.fromMap({
+        'company_id': 'c1',
+        'company_name': 'Ombor',
+        'logo_url': null,
+        'viewed_at': '2026-12-01T10:00:00Z',
+        'views': 3,
+      });
+      expect(v.companyName, 'Ombor');
+      expect(v.views, 3);
+      expect(v.viewedAt.toUtc().day, 1);
     });
 
     test('leaves out a flag that is off and a limit of 0', () {

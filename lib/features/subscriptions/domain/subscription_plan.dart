@@ -93,7 +93,17 @@ const Map<PlanAudience, List<String>> kPlanFeatureOrder = {
 /// Features the product enforces today. Everything else a plan lists is shown
 /// as "coming soon", so nobody pays for something that does not work yet.
 /// Grows as each feature ships — keep in step with the web's `LIVE_FEATURES`.
-const Set<String> kLivePlanFeatures = {'early_access'};
+const Set<String> kLivePlanFeatures = {
+  'early_access',
+  'saved_searches',
+  'application_priority',
+  'resume_views',
+};
+
+/// Limits that count what a person holds at once, not what they use in a
+/// month (a saved search stays until it is deleted): "up to 2", not "2 a
+/// month". Twin of `TOTAL_LIMIT_FEATURES` (webapp `lib/subscriptions.ts`).
+const Set<String> kTotalLimitFeatures = {'saved_searches'};
 
 enum FeatureValueKind { on, unlimited, limit }
 
@@ -350,3 +360,40 @@ SubscriptionError subscriptionErrorOf(String? message) {
 /// Whether the early-access window of a vacancy is still running at [now].
 bool earlyAccessRunning(DateTime? until, DateTime now) =>
     until != null && until.isAfter(now);
+
+/// A company that opened the seeker's résumé (0115 `my_resume_views()`).
+class ResumeViewer {
+  const ResumeViewer({
+    required this.companyId,
+    required this.companyName,
+    this.logoUrl,
+    required this.viewedAt,
+    this.views = 1,
+  });
+
+  factory ResumeViewer.fromMap(Map<String, dynamic> m) => ResumeViewer(
+    companyId: '${m['company_id'] ?? ''}',
+    companyName: '${m['company_name'] ?? ''}',
+    logoUrl: m['logo_url'] as String?,
+    viewedAt: DateTime.tryParse('${m['viewed_at']}') ?? DateTime.now(),
+    views: (m['views'] as num?)?.toInt() ?? 1,
+  );
+
+  final String companyId;
+  final String companyName;
+  final String? logoUrl;
+  final DateTime viewedAt;
+  final int views;
+}
+
+/// The database's refusal of a new saved search past the plan's limit.
+class SavedSearchLimitReached implements Exception {
+  const SavedSearchLimitReached(this.limit);
+  final int limit;
+}
+
+/// Reads `saved_search_limit` (with the limit in the hint) from an error.
+SavedSearchLimitReached? savedSearchLimitOf(String? message, String? hint) {
+  if (message == null || !message.contains('saved_search_limit')) return null;
+  return SavedSearchLimitReached(int.tryParse(hint ?? '') ?? 0);
+}

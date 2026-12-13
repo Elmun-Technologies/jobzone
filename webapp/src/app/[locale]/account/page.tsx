@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   ChevronRight,
+  Eye,
   FileText,
   Gem,
   LayoutDashboard,
@@ -157,6 +158,11 @@ export default async function AccountPage({
           href: "/account/saved-searches",
           label: t("savedSearches"),
           icon: BellRing,
+        },
+        {
+          href: "/account/resume-views",
+          label: t("resumeViews"),
+          icon: Eye,
         },
         // The only route back to an archived job: archiving hides the card
         // that carries the un-archive button, so without this entry the

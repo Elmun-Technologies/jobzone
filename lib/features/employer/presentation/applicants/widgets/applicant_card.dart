@@ -66,6 +66,7 @@ class ApplicantCard extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.xs,
                     children: [
+                      if (applicant.priority) const _PriorityBadge(),
                       _StatusPill(applicant: applicant),
                       if (applicant.distanceKm != null)
                         _DistanceBadge(km: applicant.distanceKm!),
@@ -103,6 +104,48 @@ class _StatusPill extends StatelessWidget {
         style: context.text.labelSmall?.copyWith(
           color: color,
           fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// "Priority": the seeker applied on a plan with application priority (0115),
+/// which is why the card sits at the top of the job's list.
+class _PriorityBadge extends StatelessWidget {
+  const _PriorityBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tooltip(
+      message: context.l10n.applicantPriorityHint,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: 2,
+        ),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.arrow_upward_rounded,
+              size: 12,
+              color: colors.textPrimary,
+            ),
+            const SizedBox(width: 2),
+            Text(
+              context.l10n.applicantPriority,
+              style: context.text.labelSmall?.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );

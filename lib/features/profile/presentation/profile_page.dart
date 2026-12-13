@@ -206,6 +206,11 @@ class ProfilePage extends ConsumerWidget {
                   onTap: () => context.push(Routes.savedSearches),
                 ),
                 JzGroupTile(
+                  icon: Icons.visibility_outlined,
+                  label: l.resumeViewsTitle,
+                  onTap: () => context.push(Routes.resumeViews),
+                ),
+                JzGroupTile(
                   icon: Icons.notifications_none_rounded,
                   label: l.subscriptions,
                   onTap: () => context.push(Routes.subscriptions),

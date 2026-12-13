@@ -187,7 +187,8 @@
         }
       }
     },
-    "tariff": "My plan"
+    "tariff": "My plan",
+    "resumeViews": "Who viewed my résumé"
   },
   "chat": {
     "title": "Messages",
@@ -328,7 +329,10 @@
     "run": "Open",
     "delete": "Delete",
     "emptyTitle": "No saved searches yet",
-    "emptyBody": "Save a search from the jobs page to catch new vacancies faster."
+    "emptyBody": "Save a search from the jobs page to catch new vacancies faster.",
+    "limitTitle": "The free plan keeps {count} saved searches",
+    "limitBody": "Delete an old one, or save as many as you like on Start.",
+    "limitCta": "Plans"
   },
   "notifications": {
     "title": "Notifications",
@@ -629,7 +633,9 @@
       "saved": "Logo updated",
       "failed": "Couldn't upload the logo. Please try again.",
       "invalid": "Use a JPG, PNG or WebP up to 5 MB."
-    }
+    },
+    "priority": "Priority",
+    "priorityHint": "Sent on a plan with priority applications, so it is listed first."
   },
   "wallet": {
     "title": "Wallet",
@@ -1631,6 +1637,20 @@
         "title": "Team",
         "desc": "Add colleagues to the dashboard."
       }
-    }
+    },
+    "totalCount": "Up to {count}"
+  },
+  "resumeViews": {
+    "title": "Who viewed my résumé",
+    "subtitle": "Companies that opened your résumé in the last 30 days.",
+    "count": "{count, plural, one {company viewed it} other {companies viewed it}}",
+    "lockedTitle": "{count, plural, one {# company viewed your résumé} other {# companies viewed your résumé}}",
+    "lockedTitleNone": "See who viewed it on Plus",
+    "lockedBody": "Company names open on the Plus and Pro plans, so you know where to apply.",
+    "lockedCta": "See plans",
+    "emptyTitle": "Nobody has viewed it yet",
+    "emptyBody": "Apply to jobs. When an employer opens your résumé, they show up here.",
+    "viewedOn": "Viewed {date}",
+    "times": "{count, plural, one {# time} other {# times}}"
   }
 }

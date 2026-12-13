@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { PriorityBadge } from "@/components/employer/priority-badge";
 import { StatusSelect } from "@/components/employer/status-select";
 import { MessageButton } from "@/components/chat/message-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -57,7 +58,9 @@ export default async function JobApplicantsPage({
   return (
     <Container className="max-w-3xl py-10">
       <p className="text-muted-foreground text-sm">{t("applicants")}</p>
-      <h1 className="text-foreground mb-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{job.title}</h1>
+      <h1 className="text-foreground mb-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+        {job.title}
+      </h1>
       {applicants.length > 0 ? (
         <p className="text-muted-foreground mb-4 text-sm">
           {t("applicantsCount", { count: applicants.length })}
@@ -132,6 +135,7 @@ export default async function JobApplicantsPage({
                     >
                       {a.name}
                     </Link>
+                    {a.priority ? <PriorityBadge /> : null}
                     {a.headline ? (
                       <p className="text-muted-foreground truncate text-sm">
                         {a.headline}
@@ -170,7 +174,11 @@ export default async function JobApplicantsPage({
                         </p>
                       ) : null}
                       <p className="text-foreground">
-                        {screeningAnswerText(value, tApply("yes"), tApply("no"))}
+                        {screeningAnswerText(
+                          value,
+                          tApply("yes"),
+                          tApply("no"),
+                        )}
                       </p>
                     </li>
                   ))}

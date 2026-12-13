@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
@@ -169,7 +170,62 @@ class SubscriptionRepository {
           .toList(),
     );
   }
+
+  /// Logged when an employer opens a seeker's résumé (0115). Never throws:
+  /// a failed log must not break the applicant screen.
+  Future<void> logResumeView(String profileId) async {
+    if (!_live || profileId.isEmpty) return;
+    try {
+      await _ref
+          .read(supabaseClientProvider)
+          .rpc<void>('log_resume_view', params: {'p_profile_id': profileId});
+    } catch (_) {}
+  }
+
+  /// Companies that opened the caller's résumé in 30 days.
+  Future<int> resumeViewCount() async {
+    if (!_live) return 0;
+    final n = await _ref
+        .read(supabaseClientProvider)
+        .rpc<dynamic>('my_resume_view_count');
+    return (n as num?)?.toInt() ?? 0;
+  }
+
+  /// The list, or null when the caller's plan does not include it.
+  Future<List<ResumeViewer>?> resumeViews() async {
+    if (!_live) return const [];
+    try {
+      final rows = await _ref
+          .read(supabaseClientProvider)
+          .rpc<dynamic>('my_resume_views');
+      return [
+        for (final r in (rows as List? ?? const []))
+          ResumeViewer.fromMap(r as Map<String, dynamic>),
+      ];
+    } on PostgrestException catch (e) {
+      if (e.message.contains('entitlement_required')) return null;
+      rethrow;
+    }
+  }
 }
+
+typedef ResumeViewsState = ({int count, List<ResumeViewer>? viewers});
+
+/// The seeker's "who viewed my résumé" screen: the count for everyone, the
+/// list (null = locked) for a plan with `resume_views`.
+final resumeViewsProvider = FutureProvider.autoDispose<ResumeViewsState>((
+  ref,
+) async {
+  final repo = ref.read(subscriptionRepositoryProvider);
+  final results = await Future.wait<Object?>([
+    repo.resumeViewCount(),
+    repo.resumeViews(),
+  ]);
+  return (
+    count: results[0]! as int,
+    viewers: results[1] as List<ResumeViewer>?,
+  );
+});
 
 final subscriptionRepositoryProvider = Provider<SubscriptionRepository>(
   (ref) => SubscriptionRepository(ref),
