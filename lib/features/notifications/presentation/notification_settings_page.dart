@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/config/env.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
@@ -261,14 +261,20 @@ class _TelegramTile extends ConsumerWidget {
                     .read(telegramRepositoryProvider)
                     .startLink();
                 ref.invalidate(telegramStatusProvider);
-                // With a bot username configured this is a one-tap t.me deep
-                // link; otherwise the raw /start command. Copied so the user
-                // can paste it straight into the bot chat.
-                final bot = Env.telegramBot;
-                final link = bot.isEmpty
-                    ? '/start $token'
-                    : 'https://t.me/$bot?start=$token';
+                // With a bot username (from the server, 0116) this is a
+                // one-tap t.me deep link, opened right away; otherwise the
+                // raw /start command. Copied either way so the user can paste
+                // it into the bot chat.
+                final bot = await ref.read(telegramBotUsernameProvider.future);
+                final url = telegramBotUrl(bot, start: token);
+                final link = url ?? '/start $token';
                 await Clipboard.setData(ClipboardData(text: link));
+                if (url != null) {
+                  await launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  );
+                }
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text(
