@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0112): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0113): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -285,6 +285,20 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   ones are read every 30 min, quiet ones every 3 h, stale ones daily.
   Groups, preview-off channels and dead addresses are not in it (the
   public page cannot show them).
+  **0113 employer bot:** an employer writes a vacancy to the Yolla bot in
+  their own words; `telegram-webhook` has Claude read it into a draft
+  (`telegram_job_drafts`, the import's field rules, `_shared/employer-bot.ts`)
+  and answers with the draft card. A later message within 30 min corrects
+  the open draft ("maosh 6 mln"). **Eʼlon qilish** appears only for a chat
+  linked to an employer with a company and a draft with pay, place and
+  trade; `telegram_bot_publish()` inserts the job **as the employer**
+  (`request.jwt.claims.sub`), so the jobs guards (blocked company, paid
+  listings) apply as to a web post. Everyone else gets a link that opens
+  the web post form pre-filled (`?draft=`, job-invite's format; a fixture
+  in both test suites keeps the two in step). A chat links by `/start
+  <token>` (app) or by sharing the user's own contact (`/ulash`,
+  `telegram_link_by_phone()`: a confirmed phone of an account). Text only
+  (voice needs a speech-to-text key); 30 model reads per chat an hour.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -420,7 +434,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0112), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0113), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

@@ -109,6 +109,7 @@ export async function ensureTelegramWebhook(force = false): Promise<WebhookState
   const before = await tgCall<WebhookInfo>(token, "getWebhookInfo");
   const info = before.ok ? before.result ?? null : null;
   if (!force && !webhookNeedsSetting(info, target)) {
+    await setBotCommands(token);
     return { configured: true, target, changed: false, info };
   }
   const set = await tgCall(token, "setWebhook", {
@@ -126,6 +127,27 @@ export async function ensureTelegramWebhook(force = false): Promise<WebhookState
       error: set.description ?? "setWebhook failed",
     };
   }
+  await setBotCommands(token);
   const after = await tgCall<WebhookInfo>(token, "getWebhookInfo");
   return { configured: true, target, changed: true, info: after.ok ? after.result ?? null : info };
+}
+
+/** The bot's menu (the employer bot's commands), in Uzbek and Russian. */
+export const BOT_COMMANDS = {
+  uz: [
+    { command: "start", description: "Vakansiya joylash" },
+    { command: "ulash", description: "Yollla akkauntini ulash" },
+    { command: "help", description: "Yordam" },
+  ],
+  ru: [
+    { command: "start", description: "Разместить вакансию" },
+    { command: "ulash", description: "Привязать аккаунт Yollla" },
+    { command: "help", description: "Помощь" },
+  ],
+} as const;
+
+/** Writes the menu on every check (two cheap calls); a failure changes nothing else. */
+async function setBotCommands(token: string): Promise<void> {
+  await tgCall(token, "setMyCommands", { commands: BOT_COMMANDS.uz });
+  await tgCall(token, "setMyCommands", { commands: BOT_COMMANDS.ru, language_code: "ru" });
 }
