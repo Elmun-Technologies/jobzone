@@ -313,6 +313,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `early_access_required` apply error (`lib/subscriptions.ts`:
   `LIVE_FEATURES` lists the entitlements actually enforced; the rest show
   "Tez orada").
+  Mobile: `lib/features/subscriptions/` (twin of `lib/subscriptions.ts`:
+  `kLivePlanFeatures`, same feature order and error mapping). Seeker
+  `/plans`, `/plans/:code`, `/account/plan`; employer `/employer/plans`,
+  `/employer/plans/:code`, `/employer/plan` (each role in its own area, so
+  the guard needs no change). The gateway opens in the system browser and
+  the checkout polls `my_subscription()`; entry rows (profile, company page)
+  appear only while the switch is on.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

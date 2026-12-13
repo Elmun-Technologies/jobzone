@@ -92,6 +92,10 @@ import '../../features/search/presentation/filter_page.dart';
 import '../../features/search/presentation/saved_searches_page.dart';
 import '../../features/search/presentation/search_page.dart';
 import '../../features/splash/presentation/splash_page.dart';
+import '../../features/subscriptions/domain/subscription_plan.dart';
+import '../../features/subscriptions/presentation/my_plan_page.dart';
+import '../../features/subscriptions/presentation/plan_checkout_page.dart';
+import '../../features/subscriptions/presentation/plans_page.dart';
 import '../../shared/providers/app_flags.dart';
 import '../../shared/widgets/not_found_page.dart';
 import 'app_shell.dart';
@@ -358,6 +362,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.employerTiers, builder: (c, s) => const TiersPage()),
       GoRoute(
+        path: Routes.employerPlans,
+        builder: (c, s) => const PlansPage(audience: PlanAudience.employer),
+      ),
+      GoRoute(
+        path: '/employer/plans/:code',
+        builder: (c, s) => PlanCheckoutPage(
+          planCode: s.pathParameters['code']!,
+          audience: PlanAudience.employer,
+        ),
+      ),
+      GoRoute(
+        path: Routes.employerMyPlan,
+        builder: (c, s) => const MyPlanPage(audience: PlanAudience.employer),
+      ),
+      GoRoute(
         path: '/employer/checkout/:jobId/:code',
         builder: (c, s) => CheckoutPage(
           jobId: s.pathParameters['jobId']!,
@@ -527,6 +546,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.savedSearches,
         builder: (c, s) => const SavedSearchesPage(),
+      ),
+      GoRoute(
+        path: Routes.plans,
+        builder: (c, s) => const PlansPage(audience: PlanAudience.seeker),
+      ),
+      GoRoute(
+        path: '/plans/:code',
+        builder: (c, s) => PlanCheckoutPage(
+          planCode: s.pathParameters['code']!,
+          audience: PlanAudience.seeker,
+        ),
+      ),
+      GoRoute(
+        path: Routes.myPlan,
+        builder: (c, s) => const MyPlanPage(audience: PlanAudience.seeker),
       ),
       GoRoute(
         path: Routes.subscriptions,

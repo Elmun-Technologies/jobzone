@@ -10,6 +10,10 @@ import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/features/jobs/application/jobs_providers.dart';
 import 'package:jobzone/features/jobs/data/mock_jobs.dart';
+import 'package:jobzone/features/subscriptions/data/subscription_repository.dart';
+import 'package:jobzone/features/subscriptions/domain/subscription_plan.dart';
+
+import '../subscriptions/plan_fixtures.dart';
 
 /// Every main screen, rendered on the smallest phone we support, a tablet,
 /// and with the large text a lot of older users set. Any RenderFlex overflow
@@ -90,6 +94,16 @@ const _routes = <String>[
   // button in place of apply.
   '/jobs/imported-1',
   '/jobs/imported-1/apply',
+  // Subscription plans (0109), swept with the catalog and a paid plan so the
+  // cards, the checkout and "my plan" render in their fullest state; the
+  // vacancy shows the early-access notice to a person without the plan.
+  Routes.plans,
+  '/plans/seeker_start',
+  Routes.myPlan,
+  Routes.employerPlans,
+  '/employer/plans/employer_business',
+  Routes.employerMyPlan,
+  '/jobs/early-1',
 ];
 
 const _sizes = <String, Size>{
@@ -125,6 +139,23 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          subscriptionPlansProvider.overrideWith((ref) async => kPlans),
+          mySubscriptionProvider.overrideWith(
+            (ref) async => MySubscription.fromMap({
+              'plan_code': 'seeker_free',
+              'audience': 'seeker',
+              'rank': 0,
+              'name': 'Bepul',
+              'entitlements': {'saved_searches': 2},
+              'enabled': true,
+            }, trialAvailable: true),
+          ),
+          jobByIdProvider('early-1').overrideWith(
+            (ref) async => mockJobs.first.copyWith(
+              id: 'early-1',
+              earlyAccessUntil: DateTime.now().add(const Duration(hours: 30)),
+            ),
+          ),
           jobByIdProvider('imported-1').overrideWith(
             (ref) async => mockJobs.first.copyWith(
               id: 'imported-1',

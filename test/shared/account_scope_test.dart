@@ -33,6 +33,7 @@ void main() {
     'companyGalleryProvider',
     'companyReviewsProvider',
     'promotionProductsProvider',
+    'subscriptionPlansProvider', // the public price list
     'telegramChannelsProvider', // the public channel list
     'searchControllerProvider', // the query being typed
     // Device-local search history in SharedPreferences, like a browser's.

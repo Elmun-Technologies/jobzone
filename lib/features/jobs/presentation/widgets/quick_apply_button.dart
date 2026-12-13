@@ -13,6 +13,7 @@ import '../../../profile/application/cv_providers.dart';
 import '../../../profile/data/profile_repository.dart';
 import '../../application/jobs_providers.dart';
 import '../../domain/job.dart';
+import '../../../subscriptions/presentation/early_access_notice.dart';
 import 'resume_pick_sheet.dart';
 
 /// One-tap "apply with my profile" action for a job card — no cover letter, no
@@ -105,6 +106,8 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
         case ApplicationOperationError.invalidResume:
           ref.invalidate(resumesControllerProvider);
           showErrorSnack(context, l.applicationResumeUnavailable);
+        case ApplicationOperationError.earlyAccess:
+          showEarlyAccessSnack(context);
         case ApplicationOperationError.withdrawalFinalStatus:
         case ApplicationOperationError.alreadyWithdrawn:
         case ApplicationOperationError.unknown:

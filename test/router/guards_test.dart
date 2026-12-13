@@ -478,6 +478,8 @@ void main() {
         Routes.accountSeekingStatus,
         Routes.savedSearches,
         Routes.subscriptions,
+        Routes.plans,
+        Routes.myPlan,
       ]) {
         expect(
           resolveRedirect(
@@ -490,6 +492,57 @@ void main() {
           ),
           Routes.employerDashboard,
           reason: '$location should still bounce an employer',
+        );
+      }
+    });
+
+    test('each role reaches its own plans screens', () {
+      for (final location in [
+        Routes.plans,
+        Routes.planCheckout('seeker_start'),
+        Routes.myPlan,
+      ]) {
+        expect(
+          resolveRedirect(
+            hasSupabase: true,
+            signedIn: true,
+            onboardingSeen: true,
+            profileComplete: true,
+            role: UserRole.jobSeeker,
+            location: location,
+          ),
+          isNull,
+          reason: '$location should open for a seeker',
+        );
+      }
+      for (final location in [
+        Routes.employerPlans,
+        Routes.employerPlanCheckout('employer_start'),
+        Routes.employerMyPlan,
+      ]) {
+        expect(
+          resolveRedirect(
+            hasSupabase: true,
+            signedIn: true,
+            onboardingSeen: true,
+            profileComplete: true,
+            role: UserRole.employer,
+            location: location,
+          ),
+          isNull,
+          reason: '$location should open for an employer',
+        );
+        expect(
+          resolveRedirect(
+            hasSupabase: true,
+            signedIn: true,
+            onboardingSeen: true,
+            profileComplete: true,
+            role: UserRole.jobSeeker,
+            location: location,
+          ),
+          Routes.home,
+          reason: '$location should bounce a seeker',
         );
       }
     });
