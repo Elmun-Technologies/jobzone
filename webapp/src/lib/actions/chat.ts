@@ -1,6 +1,7 @@
 "use server";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { limitFromError } from "@/lib/plan-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export interface StartConversationState {
@@ -8,6 +9,8 @@ export interface StartConversationState {
   conversationId?: string;
   signedOut?: boolean;
   error?: boolean;
+  /** The plan's monthly limit of new chats with candidates (0117). */
+  limit?: number;
 }
 
 const UUID_RE =
@@ -39,6 +42,8 @@ export async function startConversationWith(
       "get_or_create_direct_conversation",
       { p_other: target },
     );
+    const limit = limitFromError(error, "candidate_contact_limit");
+    if (limit !== undefined) return { limit };
     if (error || !data) {
       console.error("startConversationWith failed", error);
       return { error: true };

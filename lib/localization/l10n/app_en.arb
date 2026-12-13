@@ -1585,5 +1585,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "applicantFilterVerified": "Verified",
+  "applicantFilterExperienced": "Experienced",
+  "applicantFilterCertified": "Certified",
+  "applicantSortScreening": "By answers",
+  "applicantFiltersLocked": "Filters and sorting come with the Start plan",
+  "applicantFiltersNone": "No applicants match these filters"
 }

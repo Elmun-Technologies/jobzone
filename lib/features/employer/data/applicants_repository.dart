@@ -6,6 +6,7 @@ import '../../applications/domain/application.dart';
 import '../../../shared/enums/enums.dart';
 import '../../profile/domain/cv_models.dart';
 import '../domain/applicant.dart';
+import '../domain/applicant_filters.dart';
 import '../domain/requirement_match.dart';
 import 'mock_applicants.dart';
 
@@ -75,6 +76,27 @@ class ApplicantsRepository {
     return (rows as List)
         .map((r) => _fromRow(r as Map<String, dynamic>, coords))
         .toList();
+  }
+
+  /// The facets behind the applicant filters (0117), keyed by application id,
+  /// or null when the plan does not include them: the page then shows the
+  /// plain list and the locked chips. Offline (tests) there is no plan.
+  Future<Map<String, ApplicantFacet>?> facetsForJob(String jobId) async {
+    if (!_live) return null;
+    try {
+      final rows = await _ref
+          .read(supabaseClientProvider)
+          .rpc('job_applicant_facets', params: {'p_job_id': jobId});
+      return {
+        for (final r in rows as List)
+          (r as Map<String, dynamic>)['application_id'] as String:
+              ApplicantFacet.fromRow(r),
+      };
+    } catch (_) {
+      // entitlement_required (no plan) or a transient failure: the list
+      // still works, only the filters stay locked.
+      return null;
+    }
   }
 
   /// Worker coordinates for the caller's applicants, via the `is_job_owner`-
@@ -341,6 +363,13 @@ final applicantHistoryProvider = FutureProvider.autoDispose
     );
 
 /// Applicants for a single job.
+/// The applicant-filter facets of one job; null = locked (no plan).
+final jobApplicantFacetsProvider = FutureProvider.autoDispose
+    .family<Map<String, ApplicantFacet>?, String>(
+      (ref, jobId) =>
+          ref.read(applicantsRepositoryProvider).facetsForJob(jobId),
+    );
+
 final jobApplicantsProvider = FutureProvider.family<List<Applicant>, String>(
   (ref, jobId) =>
       ref.read(applicantsRepositoryProvider).applicantsForJob(jobId),

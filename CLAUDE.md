@@ -341,6 +341,22 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `set_telegram_bot_username` (service role; no token → removed), and
   `telegram_bot_username()` reads it for anyone (`lib/telegram-link.ts`,
   `components/account/telegram-link-card.tsx`).
+  **0117 employer core live:** a *contact* is a new chat an employer opens
+  with a seeker who has not applied to their jobs
+  (`get_or_create_direct_conversation`; reopening a chat and writing to
+  applicants are free), counted per calendar month (Tashkent) in
+  `candidate_contact_log` against `candidate_contacts`
+  (`candidate_contact_limit`, hint = the limit); `invite_candidate` counts
+  new invites against `candidate_invites` (free 3/month,
+  `candidate_invite_limit`). Both logs have no client access;
+  `my_employer_quota()` reports used/quota. `job_applicant_facets(job)`
+  (owner + `applicant_filters`, else `entitlement_required`) gives verified /
+  experience / certificates per application and, with `screening_autosort`,
+  a screening score (answered questions + "yes" answers; no ideal answers are
+  stored, since `jobs.screening_questions` is public). The filters run on
+  those facets: web `?f=verified,exp,cert&sort=screening`
+  (`lib/applicant-filters.ts`) ⇄ mobile `applicant_filters.dart`, locked
+  chips without the plan.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

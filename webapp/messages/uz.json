@@ -197,7 +197,10 @@
     "messagePlaceholder": "Xabar yozing…",
     "send": "Yuborish",
     "startFailed": "Suhbatni boshlab boʻlmadi. Qaytadan urinib koʻring.",
-    "emptyHint": "Ish beruvchi arizangizni koʻrib, sizga yozsa — suhbat shu yerda ochiladi."
+    "emptyHint": "Ish beruvchi arizangizni koʻrib, sizga yozsa — suhbat shu yerda ochiladi.",
+    "contactLimitTitle": "Bu oy {count} ta yangi nomzodga yozildi — tarif limiti",
+    "contactLimitBody": "Arizachilar bilan yozishish cheksiz. Boshqa nomzodlarga yozish uchun tarifni oshiring.",
+    "contactLimitCta": "Tariflar"
   },
   "profile": {
     "title": "Profilni tahrirlash",
@@ -635,7 +638,22 @@
       "invalid": "JPG, PNG yoki WebP, 5 MB gacha boʻlsin."
     },
     "priority": "Ustuvor",
-    "priorityHint": "Nomzod ustuvor ariza beradigan tarifda — roʻyxat boshida turadi."
+    "priorityHint": "Nomzod ustuvor ariza beradigan tarifda — roʻyxat boshida turadi.",
+    "inviteLimitTitle": "Bu oy {count} ta taklif yuborildi — tarif limiti",
+    "inviteLimitBody": "Limit har oy yangilanadi. Koʻproq nomzodni taklif qilish uchun tarifni oshiring.",
+    "planCta": "Tariflar",
+    "quotaInvites": "Takliflar bu oy: {used} / {quota}",
+    "quotaContacts": "Yangi suhbatlar bu oy: {used} / {quota}",
+    "quotaMore": "Koʻproq",
+    "filtersLabel": "Saralash",
+    "filterVerified": "Tasdiqlangan",
+    "filterExp": "Tajribali",
+    "filterCert": "Sertifikati bor",
+    "sortScreening": "Savollarga javob boʻyicha",
+    "filtersLocked": "Filtr va saralash Start tarifidan boshlab",
+    "filtersNone": "Bu filtrlarga mos arizachi yoʻq",
+    "filtersReset": "Filtrlarni tozalash",
+    "filtersShown": "{shown} / {total} ta koʻrsatilmoqda"
   },
   "wallet": {
     "title": "Hamyon",
@@ -1617,15 +1635,15 @@
       },
       "applicant_filters": {
         "title": "Arizalar filtri",
-        "desc": "Tajriba, masofa va guvohnoma boʻyicha saralaysiz."
+        "desc": "Tasdiqlangan, tajribali va sertifikati borlarni ajratasiz."
       },
       "screening_autosort": {
         "title": "Avtomatik saralash",
-        "desc": "Savollarga toʻgʻri javob berganlar tepada turadi."
+        "desc": "Hamma savolga javob berganlar va «Ha» deganlar tepada turadi."
       },
       "candidate_contacts": {
         "title": "Nomzod kontaktlari",
-        "desc": "Tavsiya etilgan nomzodlar bilan bogʻlanasiz."
+        "desc": "Ariza bermagan nomzodlarga birinchi boʻlib yozasiz."
       },
       "candidate_invites": {
         "title": "Nomzodlarga taklif",

@@ -79,6 +79,10 @@ export const LIVE_FEATURES: ReadonlySet<string> = new Set([
   "saved_searches",
   "application_priority",
   "resume_views",
+  "applicant_filters",
+  "screening_autosort",
+  "candidate_contacts",
+  "candidate_invites",
 ]);
 
 /**

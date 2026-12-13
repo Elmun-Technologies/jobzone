@@ -1,6 +1,7 @@
 "use server";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { limitFromError } from "@/lib/plan-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_RE =
@@ -9,6 +10,8 @@ const UUID_RE =
 export interface InviteState {
   ok?: boolean;
   error?: boolean;
+  /** The plan's monthly invite limit was reached (0117); the number. */
+  limit?: number;
 }
 
 /**
@@ -33,6 +36,8 @@ export async function inviteCandidate(
       p_job_id: jobId,
       p_candidate: candidateId,
     });
+    const limit = limitFromError(error, "candidate_invite_limit");
+    if (limit !== undefined) return { limit };
     if (error) {
       console.error("inviteCandidate failed", error);
       return { error: true };

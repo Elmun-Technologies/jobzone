@@ -197,7 +197,10 @@
     "messagePlaceholder": "Type a message…",
     "send": "Send",
     "startFailed": "Couldn't start the conversation. Please try again.",
-    "emptyHint": "When an employer reviews your application and writes to you, the conversation opens here."
+    "emptyHint": "When an employer reviews your application and writes to you, the conversation opens here.",
+    "contactLimitTitle": "You messaged {count} new candidates this month — your plan's limit",
+    "contactLimitBody": "Chats with your applicants are unlimited. Upgrade to message more candidates.",
+    "contactLimitCta": "Plans"
   },
   "profile": {
     "title": "Edit profile",
@@ -635,7 +638,22 @@
       "invalid": "Use a JPG, PNG or WebP up to 5 MB."
     },
     "priority": "Priority",
-    "priorityHint": "Sent on a plan with priority applications, so it is listed first."
+    "priorityHint": "Sent on a plan with priority applications, so it is listed first.",
+    "inviteLimitTitle": "{count} invites sent this month — your plan's limit",
+    "inviteLimitBody": "The limit resets every month. Upgrade your plan to invite more candidates.",
+    "planCta": "Plans",
+    "quotaInvites": "Invites this month: {used} / {quota}",
+    "quotaContacts": "New chats this month: {used} / {quota}",
+    "quotaMore": "Get more",
+    "filtersLabel": "Filter",
+    "filterVerified": "Verified",
+    "filterExp": "Experienced",
+    "filterCert": "Certified",
+    "sortScreening": "By screening answers",
+    "filtersLocked": "Filters and sorting come with the Start plan",
+    "filtersNone": "No applicants match these filters",
+    "filtersReset": "Clear filters",
+    "filtersShown": "Showing {shown} of {total}"
   },
   "wallet": {
     "title": "Wallet",
@@ -1617,15 +1635,15 @@
       },
       "applicant_filters": {
         "title": "Applicant filters",
-        "desc": "Sort by experience, distance and licence."
+        "desc": "Pick out verified, experienced and certified applicants."
       },
       "screening_autosort": {
         "title": "Auto-sorting",
-        "desc": "Those who answered the questions right come first."
+        "desc": "Those who answered every question and said “Yes” come first."
       },
       "candidate_contacts": {
         "title": "Candidate contacts",
-        "desc": "Contact recommended candidates."
+        "desc": "Message candidates who haven't applied, first."
       },
       "candidate_invites": {
         "title": "Invite candidates",

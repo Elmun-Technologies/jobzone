@@ -98,6 +98,10 @@ const Set<String> kLivePlanFeatures = {
   'saved_searches',
   'application_priority',
   'resume_views',
+  'applicant_filters',
+  'screening_autosort',
+  'candidate_contacts',
+  'candidate_invites',
 };
 
 /// Limits that count what a person holds at once, not what they use in a

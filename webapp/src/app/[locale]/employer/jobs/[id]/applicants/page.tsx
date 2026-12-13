@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ApplicantFilterBar } from "@/components/employer/applicant-filter-bar";
 import { PriorityBadge } from "@/components/employer/priority-badge";
 import { StatusSelect } from "@/components/employer/status-select";
 import { MessageButton } from "@/components/chat/message-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { applyApplicantView, readApplicantView } from "@/lib/applicant-filters";
 import { getMyCompany } from "@/lib/data/employer";
+import { getApplicantFacets } from "@/lib/data/employer-plan";
 import {
   getJobApplicants,
   getJobTitleAndCompany,
@@ -37,10 +40,13 @@ export async function generateMetadata({
 
 export default async function JobApplicantsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ f?: string | string[]; sort?: string | string[] }>;
 }) {
   const { locale, id } = await params;
+  const view = readApplicantView(await searchParams);
   setRequestLocale(locale);
   await requireEmployer(locale);
 
@@ -52,8 +58,17 @@ export default async function JobApplicantsPage({
 
   const t = await getTranslations("employer");
   const tApply = await getTranslations("apply");
-  const applicants = await getJobApplicants(id);
-  const newCount = applicants.filter((a) => a.status === "submitted").length;
+  const [all, facets] = await Promise.all([
+    getJobApplicants(id),
+    getApplicantFacets(id),
+  ]);
+  const newCount = all.filter((a) => a.status === "submitted").length;
+  const applicants = applyApplicantView(all, facets, view);
+  const hasQuestions = Object.keys(job.questionLabels).length > 0;
+  const sortAvailable =
+    facets !== null &&
+    [...facets.values()].some((f) => f.screeningScore !== null);
+  const basePath = `/employer/jobs/${id}/applicants`;
 
   return (
     <Container className="max-w-3xl py-10">
@@ -61,9 +76,9 @@ export default async function JobApplicantsPage({
       <h1 className="text-foreground mb-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {job.title}
       </h1>
-      {applicants.length > 0 ? (
+      {all.length > 0 ? (
         <p className="text-muted-foreground mb-4 text-sm">
-          {t("applicantsCount", { count: applicants.length })}
+          {t("applicantsCount", { count: all.length })}
           {newCount > 0 ? ` · ${t("newApplicants", { count: newCount })}` : ""}
         </p>
       ) : null}
@@ -81,7 +96,29 @@ export default async function JobApplicantsPage({
         <span aria-hidden>→</span>
       </Link>
 
-      {applicants.length === 0 ? (
+      {all.length > 0 ? (
+        <ApplicantFilterBar
+          basePath={basePath}
+          view={view}
+          filtersAvailable={facets !== null}
+          sortAvailable={sortAvailable}
+          hasQuestions={hasQuestions}
+        />
+      ) : null}
+
+      {all.length > 0 && applicants.length < all.length ? (
+        <p className="text-muted-foreground -mt-3 mb-4 text-sm">
+          {t("filtersShown", { shown: applicants.length, total: all.length })}
+          {" · "}
+          <Link href={basePath} className="text-primary-ink hover:underline">
+            {t("filtersReset")}
+          </Link>
+        </p>
+      ) : null}
+
+      {all.length > 0 && applicants.length === 0 ? (
+        <EmptyState icon={<Users />} title={t("filtersNone")} />
+      ) : applicants.length === 0 ? (
         <EmptyState
           icon={<Users />}
           title={t("noApplicants")}
