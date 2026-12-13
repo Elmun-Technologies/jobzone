@@ -13,6 +13,7 @@ import {
   getAdminImportStats,
 } from "@/lib/admin/data/import";
 import { getAdminIntegrations } from "@/lib/admin/data/integrations";
+import { orderImportSources } from "@/lib/admin/import-sources";
 import { pickParam } from "@/lib/admin/search-params";
 import { adminStrings } from "@/lib/admin/strings";
 import type { AdminImportedJobRow } from "@/lib/admin/types";
@@ -94,6 +95,8 @@ export default async function AdminImportPage({
   }
 
   const notice = pickParam(sp.notice);
+  const ordered = orderImportSources(sources);
+  const failing = sources.filter((src) => src.lastError).length;
 
   // Posts are collected but not read without the Claude key. Said only when
   // the functions themselves report no key (saved here or on the server).
@@ -332,6 +335,11 @@ export default async function AdminImportPage({
       <h2 className="text-foreground mb-3 text-lg font-light">
         {s.sources} ({sources.length})
       </h2>
+      {failing > 0 ? (
+        <p className="text-destructive mb-3 text-sm">
+          {s.sourcesFailing(failing)}
+        </p>
+      ) : null}
       <div className="border-border mb-8 overflow-x-auto rounded-xl border">
         <table className="w-full text-sm">
           <thead>
@@ -354,7 +362,7 @@ export default async function AdminImportPage({
                 </td>
               </tr>
             ) : (
-              sources.map((src) => (
+              ordered.map((src) => (
                 <tr
                   key={src.id}
                   className="border-border border-b align-top last:border-b-0"

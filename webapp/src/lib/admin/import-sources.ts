@@ -89,3 +89,22 @@ export function parseImportSourceLines(text: string): ParsedImportSources {
   }
   return { sources, invalid };
 }
+
+/**
+ * The order the admin reads a long source list in: the ones that need a look
+ * first (a source whose last read failed), then the ones not read yet, then
+ * the rest by name. With a few hundred sources the failing ones would
+ * otherwise be lost in the middle of the table.
+ */
+export function orderImportSources<
+  T extends {
+    handle: string;
+    lastError: string | null;
+    lastRunAt: string | null;
+  },
+>(rows: readonly T[]): T[] {
+  const rank = (r: T) => (r.lastError ? 0 : r.lastRunAt ? 2 : 1);
+  return [...rows].sort(
+    (a, b) => rank(a) - rank(b) || a.handle.localeCompare(b.handle),
+  );
+}

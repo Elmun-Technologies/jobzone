@@ -27,6 +27,25 @@ declare
   own_job uuid;
   co uuid;
 begin
+  -- The catalogue (0112): every row a readable public channel with a valid
+  -- default region, single-trade channels with their category, all on
+  -- auto-publish. The rest of this file then starts from an empty list.
+  perform tests.superuser();
+  select count(*) into n from public.import_sources;
+  assert n = 364, 'catalogue size ' || n;
+  assert not exists (
+    select 1 from public.import_sources
+     where kind <> 'telegram' or handle !~ '^[a-z][a-z0-9_]{3,63}$'
+        or not auto_publish or not is_active
+        or interval_minutes not in (30, 180, 1440)
+        or (default_region is not null
+            and not (default_region = any (public.import_region_names())))
+  ), 'a catalogue row is malformed';
+  assert (select count(*) from public.import_sources where default_region is not null) = 183, 'regions';
+  assert (select count(*) from public.import_sources where default_category_id is not null) = 50,
+    'a trade of the catalogue names no category';
+  delete from public.import_sources;
+
   -- Sources: admin only, handle normalised.
   perform tests.login(seeker);
   perform tests.fails($q$ select public.admin_upsert_import_source(null, 'telegram', 'ishbor', null) $q$, 'admin only');
