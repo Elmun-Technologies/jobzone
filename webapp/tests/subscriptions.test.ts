@@ -25,8 +25,10 @@ vi.mock("@/lib/supabase/server", () => ({
 import { paySubscription, startTrial } from "@/lib/actions/subscription";
 import {
   addedFeatures,
+  LIVE_FEATURES,
   planFeatures,
   subscriptionErrorOf,
+  TOTAL_LIMIT_FEATURES,
   toPlan,
   type Plan,
 } from "@/lib/subscriptions";
@@ -63,13 +65,30 @@ describe("plan features", () => {
     const f = planFeatures(
       plan("x", 1, {
         resume_views: true,
+        resume_broadcast: 20,
         early_access: true,
         instant_alerts: false,
       }),
     );
-    expect(f.map((x) => x.key)).toEqual(["early_access", "resume_views"]);
+    expect(f.map((x) => x.key)).toEqual([
+      "early_access",
+      "resume_views",
+      "resume_broadcast",
+    ]);
     expect(f[0].live).toBe(true);
-    expect(f[1].live).toBe(false);
+    expect(f[1].live).toBe(true);
+    expect(f[2].live).toBe(false);
+  });
+
+  it("lists the features the database enforces as live", () => {
+    // Mobile twin: kLivePlanFeatures (subscription_plan.dart).
+    expect([...LIVE_FEATURES].sort()).toEqual([
+      "application_priority",
+      "early_access",
+      "resume_views",
+      "saved_searches",
+    ]);
+    expect(TOTAL_LIMIT_FEATURES.has("saved_searches")).toBe(true);
   });
 
   it("reads -1 as unlimited and a number as a monthly limit", () => {

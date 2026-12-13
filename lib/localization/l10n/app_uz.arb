@@ -1224,5 +1224,21 @@
   "earlyAccessTitle": "Hozir faqat obunachilar uchun",
   "earlyAccessBody": "Bu vakansiyaga {date} gacha obunachilar ariza beradi, keyin u hammaga ochiladi.",
   "earlyAccessCta": "Tariflarni koʻrish",
-  "errEarlyAccess": "Bu vakansiyaga hozir faqat obunachilar ariza beradi. Tariflarni koʻring yoki u hammaga ochilishini kuting."
+  "errEarlyAccess": "Bu vakansiyaga hozir faqat obunachilar ariza beradi. Tariflarni koʻring yoki u hammaga ochilishini kuting.",
+  "savedSearchLimit": "Bepul tarifda {count} ta qidiruv saqlanadi. Eskisini oʻchiring yoki Start tarifida cheksiz saqlang.",
+  "savedSearchLimitCta": "Tariflar",
+  "planTotalCount": "{count} tagacha",
+  "applicantPriority": "Ustuvor",
+  "applicantPriorityHint": "Nomzod ustuvor ariza beradigan tarifda — roʻyxat boshida turadi.",
+  "resumeViewsTitle": "Rezyumeni kim koʻrdi",
+  "resumeViewsSubtitle": "Soʻnggi 30 kunda rezyumengizni ochgan kompaniyalar.",
+  "resumeViewsCount": "ta kompaniya koʻrdi",
+  "resumeViewsLockedTitle": "{count} ta kompaniya rezyumengizni koʻrdi",
+  "resumeViewsLockedTitleNone": "Kim koʻrganini Plus tarifida bilasiz",
+  "resumeViewsLockedBody": "Kompaniyalar nomi Plus va Pro tariflarida ochiladi. Shunda kimga ariza berish kerakligini bilasiz.",
+  "resumeViewsLockedCta": "Tariflarni koʻrish",
+  "resumeViewsEmptyTitle": "Hali hech kim koʻrmadi",
+  "resumeViewsEmptyBody": "Ariza bering — ish beruvchi rezyumengizni ochganda shu yerda koʻrinadi.",
+  "resumeViewsViewedOn": "{date} koʻrdi",
+  "resumeViewsTimes": "{count} marta"
 }

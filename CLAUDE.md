@@ -320,6 +320,18 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   the guard needs no change). The gateway opens in the system browser and
   the checkout polls `my_subscription()`; entry rows (profile, company page)
   appear only while the switch is on.
+  **0115 seeker features live:** `saved_searches` is a total limit (free 2;
+  a BEFORE INSERT trigger raises `saved_search_limit`, hint = the limit;
+  older rows stay), `applications.priority` is stamped at insert from
+  `application_priority` and pinned after (per-job lists sort it first, the
+  company-wide inbox stays newest-first), and `resume_views` (no client
+  access) is written by `log_resume_view(profile)` when an employer opens an
+  applicant and read through `my_resume_view_count()` (everyone) /
+  `my_resume_views()` (entitled). Server-side limits of any user:
+  `user_entitlement_limit(uid, key)` (a key the plan does not list = no
+  limit). Web `/account/resume-views`, mobile `/account/resume-views`;
+  `LIVE_FEATURES` ⇄ `kLivePlanFeatures` and `TOTAL_LIMIT_FEATURES` ⇄
+  `kTotalLimitFeatures` list them.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

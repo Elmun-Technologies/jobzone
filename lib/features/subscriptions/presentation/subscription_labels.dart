@@ -32,7 +32,10 @@ String planFeatureLabel(AppLocalizations l, String key) => switch (key) {
 String? planFeatureValue(AppLocalizations l, PlanFeature f) => switch (f.kind) {
   FeatureValueKind.on => null,
   FeatureValueKind.unlimited => l.planUnlimited,
-  FeatureValueKind.limit => l.planPerMonthCount(f.count),
+  FeatureValueKind.limit =>
+    kTotalLimitFeatures.contains(f.key)
+        ? l.planTotalCount(f.count)
+        : l.planPerMonthCount(f.count),
 };
 
 String? planTagline(AppLocalizations l, String code) => switch (code) {

@@ -1527,5 +1527,63 @@
     }
   },
   "earlyAccessCta": "See plans",
-  "errEarlyAccess": "Only subscribers can apply to this vacancy right now. See the plans or wait until it opens to everyone."
+  "errEarlyAccess": "Only subscribers can apply to this vacancy right now. See the plans or wait until it opens to everyone.",
+  "savedSearchLimit": "The free plan keeps {count} saved searches. Delete an old one, or save as many as you like on Start.",
+  "@savedSearchLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedSearchLimitCta": "Plans",
+  "planTotalCount": "Up to {count}",
+  "@planTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantPriority": "Priority",
+  "applicantPriorityHint": "Sent on a plan with priority applications, so it is listed first.",
+  "resumeViewsTitle": "Who viewed my résumé",
+  "resumeViewsSubtitle": "Companies that opened your résumé in the last 30 days.",
+  "resumeViewsCount": "{count, plural, one{company viewed it} other{companies viewed it}}",
+  "@resumeViewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeViewsLockedTitle": "{count, plural, one{{count} company viewed your résumé} other{{count} companies viewed your résumé}}",
+  "@resumeViewsLockedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeViewsLockedTitleNone": "See who viewed it on Plus",
+  "resumeViewsLockedBody": "Company names open on the Plus and Pro plans, so you know where to apply.",
+  "resumeViewsLockedCta": "See plans",
+  "resumeViewsEmptyTitle": "Nobody has viewed it yet",
+  "resumeViewsEmptyBody": "Apply to jobs. When an employer opens your résumé, they show up here.",
+  "resumeViewsViewedOn": "Viewed {date}",
+  "@resumeViewsViewedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeViewsTimes": "{count, plural, one{{count} time} other{{count} times}}",
+  "@resumeViewsTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

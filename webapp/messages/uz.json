@@ -187,7 +187,8 @@
         }
       }
     },
-    "tariff": "Tarifim"
+    "tariff": "Tarifim",
+    "resumeViews": "Rezyumeni kim koʻrdi"
   },
   "chat": {
     "title": "Xabarlar",
@@ -328,7 +329,10 @@
     "run": "Ochish",
     "delete": "Oʻchirish",
     "emptyTitle": "Hali obunalar yoʻq",
-    "emptyBody": "Yangi vakansiyalarni oʻtkazib yubormaslik uchun ishlar sahifasida qidiruvni saqlang."
+    "emptyBody": "Yangi vakansiyalarni oʻtkazib yubormaslik uchun ishlar sahifasida qidiruvni saqlang.",
+    "limitTitle": "Bepul tarifda {count} ta qidiruv saqlanadi",
+    "limitBody": "Eskisini oʻchiring yoki Start tarifida cheksiz saqlang.",
+    "limitCta": "Tariflar"
   },
   "notifications": {
     "title": "Bildirishnomalar",
@@ -629,7 +633,9 @@
       "saved": "Logotip yangilandi",
       "failed": "Logotipni yuklab boʻlmadi. Qayta urinib koʻring.",
       "invalid": "JPG, PNG yoki WebP, 5 MB gacha boʻlsin."
-    }
+    },
+    "priority": "Ustuvor",
+    "priorityHint": "Nomzod ustuvor ariza beradigan tarifda — roʻyxat boshida turadi."
   },
   "wallet": {
     "title": "Hamyon",
@@ -1631,6 +1637,20 @@
         "title": "Jamoa",
         "desc": "Kabinetga hamkasblaringizni qoʻshasiz."
       }
-    }
+    },
+    "totalCount": "{count} tagacha"
+  },
+  "resumeViews": {
+    "title": "Rezyumeni kim koʻrdi",
+    "subtitle": "Soʻnggi 30 kunda rezyumengizni ochgan kompaniyalar.",
+    "count": "ta kompaniya koʻrdi",
+    "lockedTitle": "{count} ta kompaniya rezyumengizni koʻrdi",
+    "lockedTitleNone": "Kim koʻrganini Plus tarifida bilasiz",
+    "lockedBody": "Kompaniyalar nomi Plus va Pro tariflarida ochiladi. Shunda kimga ariza berish kerakligini bilasiz.",
+    "lockedCta": "Tariflarni koʻrish",
+    "emptyTitle": "Hali hech kim koʻrmadi",
+    "emptyBody": "Ariza bering — ish beruvchi rezyumengizni ochganda shu yerda koʻrinadi.",
+    "viewedOn": "{date} koʻrdi",
+    "times": "{count} marta"
   }
 }

@@ -10,6 +10,7 @@ import { requireEmployer } from "@/lib/auth/require-employer";
 import { getApplicantResume } from "@/lib/data/applicant-resume";
 import { getApplicantForJob } from "@/lib/data/employer-applicants";
 import { getJobById } from "@/lib/data/jobs";
+import { logResumeView } from "@/lib/data/resume-views";
 import { groupNumber } from "@/lib/format";
 import { requirementMatch } from "@/lib/requirement-match";
 
@@ -52,6 +53,7 @@ export default async function ApplicantPage({
   const [resume, job] = await Promise.all([
     getApplicantResume(application.applicantId),
     getJobById(id),
+    logResumeView(application.applicantId),
   ]);
   const match = job
     ? requirementMatch(job, {

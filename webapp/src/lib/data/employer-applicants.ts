@@ -9,6 +9,8 @@ export interface Applicant {
   applicantId: string;
   status: string;
   appliedAt: string | null;
+  /** Sent on a plan with application priority (0115); listed first. */
+  priority: boolean;
   coverLetter: string | null;
   answers: Record<string, string>;
   name: string;
@@ -23,6 +25,7 @@ export interface CompanyCandidate {
   jobTitle: string;
   status: string;
   appliedAt: string | null;
+  priority: boolean;
   name: string;
   headline: string | null;
   avatarUrl: string | null;
@@ -82,7 +85,7 @@ export async function getCompanyCandidates(
 
     const { data: apps, error } = await supabase
       .from("applications")
-      .select("id, current_status, applied_at, applicant_id, job_id")
+      .select("id, current_status, applied_at, priority, applicant_id, job_id")
       .in("job_id", [...titles.keys()])
       .order("applied_at", { ascending: false })
       .limit(limit);
@@ -113,6 +116,7 @@ export async function getCompanyCandidates(
         jobTitle: titles.get(String(r.job_id)) ?? "",
         status: String(r.current_status ?? "submitted"),
         appliedAt: typeof r.applied_at === "string" ? r.applied_at : null,
+        priority: r.priority === true,
         name: p?.full_name ? String(p.full_name) : "—",
         headline: p?.headline ? String(p.headline) : null,
         avatarUrl: p?.avatar_url ? String(p.avatar_url) : null,
@@ -171,9 +175,10 @@ export async function getJobApplicants(jobId: string): Promise<Applicant[]> {
     const { data: apps, error } = await supabase
       .from("applications")
       .select(
-        "id, current_status, applied_at, cover_letter, answers, applicant_id",
+        "id, current_status, applied_at, priority, cover_letter, answers, applicant_id",
       )
       .eq("job_id", jobId)
+      .order("priority", { ascending: false })
       .order("applied_at", { ascending: false });
     if (error) throw error;
 
@@ -200,6 +205,7 @@ export async function getJobApplicants(jobId: string): Promise<Applicant[]> {
         applicantId: String(r.applicant_id),
         status: String(r.current_status ?? "submitted"),
         appliedAt: typeof r.applied_at === "string" ? r.applied_at : null,
+        priority: r.priority === true,
         coverLetter: typeof r.cover_letter === "string" ? r.cover_letter : null,
         answers:
           r.answers && typeof r.answers === "object"
