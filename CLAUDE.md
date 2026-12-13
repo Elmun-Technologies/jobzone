@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0114): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0115): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -313,6 +313,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `early_access_required` apply error (`lib/subscriptions.ts`:
   `LIVE_FEATURES` lists the entitlements actually enforced; the rest show
   "Tez orada").
+  **0115 Telegram linking on the web:** `/account/settings#telegram` (and,
+  until linked, a card on the employer dashboard) mints the same one-time
+  token as the app (`start_telegram_link`) and opens
+  `t.me/<bot>?start=<token>`; the bot's /start finishes the link. The bot's
+  username comes from the server, not an env: `ensureTelegramWebhook` and
+  the admin's token check store getMe's answer with
+  `set_telegram_bot_username` (service role; no token → removed), and
+  `telegram_bot_username()` reads it for anyone (`lib/telegram-link.ts`,
+  `components/account/telegram-link-card.tsx`).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -448,7 +457,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0114), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0115), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

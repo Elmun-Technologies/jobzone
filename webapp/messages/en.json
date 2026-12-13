@@ -1224,7 +1224,29 @@
     "emailMarketingHint": "Product news and useful tips. You can unsubscribe at any time.",
     "notifSave": "Save",
     "notifSaving": "Saving…",
-    "notifSaved": "Saved"
+    "notifSaved": "Saved",
+    "telegram": {
+      "title": "Telegram",
+      "intro": "Once linked, notifications reach you in Telegram too. If you hire, write a vacancy to the bot as a plain message and publish it in one tap.",
+      "employerIntro": "Write a vacancy to the bot in your own words: the bot turns it into a listing, and you publish it on the site and the channels in one tap. Link your Telegram to your account for that.",
+      "connect": "Link Telegram",
+      "connecting": "Preparing the link…",
+      "step1": "Tap “Open in Telegram”.",
+      "step2": "In the bot, tap “Start”.",
+      "step3": "Come back to this page and tap “Check”.",
+      "open": "Open in Telegram",
+      "check": "Check",
+      "checking": "Checking…",
+      "expires": "The link works for 15 minutes. If it has expired, reload the page and tap again.",
+      "linked": "Telegram linked",
+      "linkedAs": "@{username} linked",
+      "openBot": "Open the bot",
+      "unlink": "Unlink",
+      "unlinking": "Unlinking…",
+      "noBot": "The Telegram bot is not set up yet. You will be able to link it here soon.",
+      "errSignedOut": "You are signed out. Sign in again.",
+      "errUnknown": "Something went wrong. Please try again."
+    }
   },
   "regionPage": {
     "title": "Jobs and vacancies in {region}",

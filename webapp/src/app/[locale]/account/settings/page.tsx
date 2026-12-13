@@ -4,9 +4,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { NotificationPrefsForm } from "@/components/account/notification-prefs-form";
+import { TelegramLinkCard } from "@/components/account/telegram-link-card";
 import { Container } from "@/components/ui/container";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getNotificationPrefs } from "@/lib/data/notification-settings";
+import { getTelegramLinkState } from "@/lib/data/telegram-link";
 
 export async function generateMetadata({
   params,
@@ -34,7 +36,10 @@ export default async function SettingsPage({
   if (!user) redirect(`/${locale}/sign-in`);
 
   const t = await getTranslations("settings");
-  const prefs = await getNotificationPrefs();
+  const [prefs, telegram] = await Promise.all([
+    getNotificationPrefs(),
+    getTelegramLinkState(),
+  ]);
   return (
     <Container className="max-w-2xl py-10">
       <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
@@ -49,6 +54,12 @@ export default async function SettingsPage({
         </p>
         <NotificationPrefsForm locale={locale} prefs={prefs} />
       </section>
+
+      <TelegramLinkCard
+        locale={locale}
+        state={telegram}
+        intro={t("telegram.intro")}
+      />
 
       <section className="border-destructive/40 mt-8 rounded-2xl border p-5">
         <h2 className="text-destructive text-lg font-semibold">

@@ -45,9 +45,12 @@ function fromEnv(name: IntegrationKey): string | null {
   return v || null;
 }
 
-/** The panel's value: a string, null when none is saved, undefined on failure. */
 /** A database function's answer, called with the service key; undefined on failure. */
-async function rpc(fn: string, args: Record<string, unknown>, fetchFn: typeof fetch): Promise<unknown> {
+export async function serviceRpc(
+  fn: string,
+  args: Record<string, unknown>,
+  fetchFn: typeof fetch = fetch,
+): Promise<unknown> {
   const url = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!url || !serviceKey) return undefined;
@@ -69,11 +72,12 @@ async function rpc(fn: string, args: Record<string, unknown>, fetchFn: typeof fe
   }
 }
 
+/** The panel's value: a string, null when none is saved, undefined on failure. */
 async function fromPanel(
   name: IntegrationKey,
   fetchFn: typeof fetch,
 ): Promise<string | null | undefined> {
-  const value = await rpc("integration_secret", { p_name: name }, fetchFn);
+  const value = await serviceRpc("integration_secret", { p_name: name }, fetchFn);
   if (value === undefined) return undefined;
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -116,7 +120,7 @@ export async function claudeModel(
   { fetchFn = fetch, now = Date.now }: { fetchFn?: typeof fetch; now?: () => number } = {},
 ): Promise<ClaudeModel> {
   if (rememberedModel && rememberedModel.until > now()) return rememberedModel.model;
-  const value = await rpc("claude_model", {}, fetchFn);
+  const value = await serviceRpc("claude_model", {}, fetchFn);
   const model = isClaudeModel(value) ? value : CLAUDE_MODEL;
   rememberedModel = {
     model,

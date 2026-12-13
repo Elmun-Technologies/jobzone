@@ -17,7 +17,10 @@ import {
   telegramResult,
 } from "../../functions/_shared/integration-check.ts";
 import { requireTelegramSecret } from "../../functions/_shared/auth.ts";
-import { telegramWebhookSecret } from "../../functions/_shared/telegram-bot.ts";
+import {
+  rememberBotUsername,
+  telegramWebhookSecret,
+} from "../../functions/_shared/telegram-bot.ts";
 
 const realFetch = globalThis.fetch;
 
@@ -258,5 +261,45 @@ describe("the Claude model in use", () => {
     assert.equal(model, "claude-sonnet-5-5");
     await checkAnthropicKey("sk-ant-x", fetchFn);
     assert.equal(model, "claude-opus-5-5");
+  });
+});
+
+describe("the bot's username for the web's t.me link (0115)", () => {
+  /** Telegram and PostgREST in one stand-in; records what reaches the database. */
+  function stand(getMe: unknown, stored: unknown[]) {
+    return (async (url: string, init: RequestInit) => {
+      const u = String(url);
+      if (u.includes("api.telegram.org")) {
+        assert.ok(u.endsWith("/getMe"), u);
+        return new Response(JSON.stringify(getMe));
+      }
+      assert.ok(u.endsWith("/rest/v1/rpc/set_telegram_bot_username"), u);
+      stored.push(JSON.parse(String(init.body)));
+      return new Response("null");
+    }) as unknown as typeof fetch;
+  }
+
+  it("stores the name getMe reports", async () => {
+    process.env.SUPABASE_URL = "http://db.test";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
+    const stored: unknown[] = [];
+    await rememberBotUsername("123:abc", stand({ ok: true, result: { username: "yolla_bot" } }, stored));
+    assert.deepEqual(stored, [{ p_username: "yolla_bot" }]);
+  });
+
+  it("removes it when there is no token", async () => {
+    process.env.SUPABASE_URL = "http://db.test";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
+    const stored: unknown[] = [];
+    await rememberBotUsername("", stand(null, stored));
+    assert.deepEqual(stored, [{ p_username: null }]);
+  });
+
+  it("keeps what is stored when Telegram refuses the token", async () => {
+    process.env.SUPABASE_URL = "http://db.test";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
+    const stored: unknown[] = [];
+    await rememberBotUsername("bad", stand({ ok: false, error_code: 401 }, stored));
+    assert.deepEqual(stored, []);
   });
 });
