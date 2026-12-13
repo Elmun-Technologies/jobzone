@@ -42,11 +42,13 @@ export function QuickApplyButton({
   className?: string;
 }) {
   const t = useTranslations("apply");
+  const tt = useTranslations("tariffs");
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [applied, setApplied] = useState<"sent" | "duplicate" | null>(null);
   const [failed, setFailed] = useState(false);
+  const [earlyAccess, setEarlyAccess] = useState(false);
 
   const formHref = `/${locale}/jobs/${jobId}/apply`;
   const toneCls =
@@ -65,6 +67,7 @@ export function QuickApplyButton({
       return;
     }
     setFailed(false);
+    setEarlyAccess(false);
     start(async () => {
       let res;
       try {
@@ -81,6 +84,8 @@ export function QuickApplyButton({
         );
       } else if (res.needsForm) {
         router.push(formHref);
+      } else if (res.earlyAccess) {
+        setEarlyAccess(true);
       } else if (res.ok || res.duplicate) {
         // Quick path completed without a form — treat as a full apply submit,
         // matching the full-form apply flow so the conversion count is
@@ -131,6 +136,20 @@ export function QuickApplyButton({
       {failed ? (
         <span role="alert" className="text-destructive text-xs">
           {t("errUnknown")}
+        </span>
+      ) : null}
+      {earlyAccess ? (
+        <span
+          role="alert"
+          className="text-muted-foreground text-center text-xs"
+        >
+          {t("errEarlyAccess")}{" "}
+          <a
+            href={`/${locale}/tariflar?for=seeker`}
+            className="text-foreground underline"
+          >
+            {tt("title")}
+          </a>
         </span>
       ) : null}
     </span>

@@ -8,6 +8,7 @@ import { ReadKeyMissing } from "@/components/admin/read-key-missing";
 import { StatusBadge, type BadgeTone } from "@/components/admin/status-badge";
 import {
   getAdminPlans,
+  getAdminPromoCodes,
   getAdminSubscriptionSettings,
   getAdminSubscriptions,
 } from "@/lib/admin/data/subscriptions";
@@ -17,12 +18,18 @@ import {
   describeEntitlements,
   subscriptionState,
 } from "@/lib/admin/subscription-plans";
-import type { AdminPlanRow, AdminSubscriptionRow } from "@/lib/admin/types";
+import type {
+  AdminPlanRow,
+  AdminPromoRow,
+  AdminSubscriptionRow,
+} from "@/lib/admin/types";
 import {
   grantSubscription,
   revokeSubscription,
   setPlan,
+  setPromoActive,
   setSubscriptionSettings,
+  upsertPromoCode,
 } from "@/lib/actions/admin/subscriptions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { formatDate, groupNumber } from "@/lib/format";
@@ -55,6 +62,7 @@ const SOURCE: Record<string, string> = {
   gateway: s.sourceGateway,
   wallet: s.sourceWallet,
   admin: s.sourceAdmin,
+  trial: s.sourceTrial,
 };
 
 // Three columns on a wide screen; on a phone each plan stacks (name, what it
@@ -135,6 +143,21 @@ function PlanTable({
                         {s.active}
                       </label>
                     </div>
+                    <label className="flex items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">
+                        {s.trialDays}
+                      </span>
+                      <input
+                        name="trialDays"
+                        type="number"
+                        min={0}
+                        max={30}
+                        step={1}
+                        defaultValue={p.trialDays}
+                        title={s.trialHint}
+                        className={`${inputClass} w-20`}
+                      />
+                    </label>
                   </>
                 ) : (
                   <p className="text-muted-foreground text-xs">{s.free}</p>
@@ -183,12 +206,13 @@ export default async function AdminSubscriptionsPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(pickParam(sp.page)) || 1);
 
-  const [settings, plans, list] = await Promise.all([
+  const [settings, plans, list, promos] = await Promise.all([
     getAdminSubscriptionSettings(),
     getAdminPlans(),
     getAdminSubscriptions(page),
+    getAdminPromoCodes(),
   ]);
-  if (!settings || !plans || !list) return <ReadKeyMissing />;
+  if (!settings || !plans || !list || !promos) return <ReadKeyMissing />;
 
   const notice = pickParam(sp.notice);
   const now = new Date();
@@ -267,6 +291,7 @@ export default async function AdminSubscriptionsPage({
 
       {notice === "saved" ? <ActionNote ok={s.saved} /> : null}
       {notice === "granted" ? <ActionNote ok={s.granted} /> : null}
+      {notice === "promo" ? <ActionNote ok={s.promoSaved} /> : null}
       {notice === "nouser" ? <ActionNote error={s.userNotFound} /> : null}
       {notice === "err" ? (
         <ActionNote error={adminStrings.actionFailed} />
@@ -428,6 +453,8 @@ export default async function AdminSubscriptionsPage({
         </form>
       </section>
 
+      <PromoSection promos={promos} plans={paidPlans} locale={locale} />
+
       <section className="mt-8">
         <h2 className="text-foreground mb-3 text-lg font-bold">
           {s.periodsTitle}
@@ -441,5 +468,179 @@ export default async function AdminSubscriptionsPage({
         />
       </section>
     </div>
+  );
+}
+
+function PromoSection({
+  promos,
+  plans,
+  locale,
+}: {
+  promos: AdminPromoRow[];
+  plans: AdminPlanRow[];
+  locale: string;
+}) {
+  const columns: Column<AdminPromoRow>[] = [
+    {
+      key: "code",
+      header: s.promoCode,
+      render: (r) => (
+        <div className="min-w-0">
+          <p className="text-foreground font-mono font-semibold">{r.code}</p>
+          {r.note ? (
+            <p className="text-muted-foreground text-xs">{r.note}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "percent",
+      header: s.promoPercent,
+      render: (r) => `${r.percentOff}%`,
+    },
+    {
+      key: "who",
+      header: s.promoAudience,
+      className: "text-xs",
+      render: (r) =>
+        r.planCode ??
+        (r.audience === "seeker"
+          ? adminStrings.mod.seeker
+          : r.audience === "employer"
+            ? adminStrings.mod.employer
+            : s.promoAny),
+    },
+    {
+      key: "uses",
+      header: s.promoUses,
+      className: "tabular-nums",
+      render: (r) =>
+        `${r.uses}${r.maxRedemptions ? ` / ${r.maxRedemptions}` : ""}`,
+    },
+    {
+      key: "until",
+      header: s.promoUntil,
+      className: "whitespace-nowrap text-xs",
+      render: (r) => (r.validUntil ? formatDate(r.validUntil) : "—"),
+    },
+    {
+      key: "state",
+      header: adminStrings.finance.status,
+      render: (r) => (
+        <form action={setPromoActive} className="flex items-center gap-2">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="code" value={r.code} />
+          <input type="hidden" name="active" value={r.isActive ? "0" : "1"} />
+          <StatusBadge tone={r.isActive ? "ok" : "muted"}>
+            {r.isActive ? s.promoOn : s.promoOff}
+          </StatusBadge>
+          <button
+            type="submit"
+            className="border-border text-foreground hover:bg-muted h-8 rounded-full border px-3 text-xs font-semibold"
+          >
+            {r.isActive ? s.promoDisable : s.promoEnable}
+          </button>
+        </form>
+      ),
+    },
+  ];
+
+  return (
+    <section className="mt-8">
+      <h2 className="text-foreground text-lg font-bold">{s.promoTitle}</h2>
+      <p className="text-muted-foreground mt-1 mb-3 max-w-3xl text-sm">
+        {s.promoHint}
+      </p>
+      <form
+        action={upsertPromoCode}
+        className="border-border bg-card grid grid-cols-1 gap-2 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <input type="hidden" name="locale" value={locale} />
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">{s.promoCode}</span>
+          <input
+            name="code"
+            required
+            pattern="[A-Za-z0-9_\-]{3,32}"
+            maxLength={32}
+            placeholder="YOLLLA20"
+            className={`${inputClass} font-mono uppercase`}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">
+            {s.promoPercent}
+          </span>
+          <input
+            name="percentOff"
+            type="number"
+            min={1}
+            max={99}
+            step={1}
+            required
+            defaultValue={20}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">
+            {s.promoAudience}
+          </span>
+          <select name="audience" className={inputClass} defaultValue="">
+            <option value="">{s.promoAny}</option>
+            <option value="seeker">{adminStrings.mod.seeker}</option>
+            <option value="employer">{adminStrings.mod.employer}</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">{s.promoPlan}</span>
+          <select name="planCode" className={inputClass} defaultValue="">
+            <option value="">{s.promoAnyPlan}</option>
+            {plans.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.audience === "seeker"
+                  ? adminStrings.mod.seeker
+                  : adminStrings.mod.employer}
+                {" · "}
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">{s.promoMax}</span>
+          <input
+            name="maxRedemptions"
+            type="number"
+            min={1}
+            step={1}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">{s.promoUntil}</span>
+          <input name="validUntil" type="date" className={inputClass} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs">{s.promoNote}</span>
+          <input name="note" maxLength={200} className={inputClass} />
+        </label>
+        <div className="flex items-end">
+          <button
+            type="submit"
+            className="bg-primary text-primary-foreground h-9 rounded-full px-4 text-xs font-semibold"
+          >
+            {s.promoCreate}
+          </button>
+        </div>
+      </form>
+      <div className="mt-3">
+        {promos.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{s.promoEmpty}</p>
+        ) : (
+          <DataTable columns={columns} rows={promos} rowKey={(r) => r.code} />
+        )}
+      </div>
+    </section>
   );
 }

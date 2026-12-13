@@ -6,7 +6,12 @@ import {
   SUBSCRIPTION_SETTINGS_DEFAULTS,
   type SubscriptionSettings,
 } from "../subscription-plans";
-import type { AdminList, AdminPlanRow, AdminSubscriptionRow } from "../types";
+import type {
+  AdminList,
+  AdminPlanRow,
+  AdminPromoRow,
+  AdminSubscriptionRow,
+} from "../types";
 import { adminReadClient, pageRange, toPage } from "./shared";
 
 /** The whole plan catalog (eight rows), seeker plans first, cheapest first. */
@@ -17,7 +22,7 @@ export async function getAdminPlans(): Promise<AdminPlanRow[] | null> {
     const { data, error } = await client
       .from("subscription_plans")
       .select(
-        "code, audience, rank, name, price_uzs, duration_days, entitlements, is_active",
+        "code, audience, rank, name, price_uzs, duration_days, trial_days, entitlements, is_active",
       )
       .order("sort_order", { ascending: true });
     if (error) throw error;
@@ -30,6 +35,7 @@ export async function getAdminPlans(): Promise<AdminPlanRow[] | null> {
         name: String(r.name ?? ""),
         priceUzs: Number(r.price_uzs ?? 0),
         durationDays: Number(r.duration_days ?? 30),
+        trialDays: Number(r.trial_days ?? 0),
         entitlements: readEntitlements(r.entitlements),
         isActive: Boolean(r.is_active ?? true),
       };
@@ -102,5 +108,56 @@ export async function getAdminSubscriptions(
   } catch (e) {
     console.error("getAdminSubscriptions failed", e);
     return { rows: [], hasNext: false };
+  }
+}
+
+/** Every promo code (0113) with how many paid orders used it, newest first. */
+export async function getAdminPromoCodes(): Promise<AdminPromoRow[] | null> {
+  const client = await adminReadClient();
+  if (!client) return null;
+  try {
+    const [codes, used] = await Promise.all([
+      client
+        .from("promo_codes")
+        .select(
+          "code, percent_off, audience, plan_code, max_redemptions, valid_until, is_active, note",
+        )
+        .order("created_at", { ascending: false })
+        .limit(200),
+      client
+        .from("subscription_orders")
+        .select("promo_code")
+        .eq("status", "paid")
+        .not("promo_code", "is", null)
+        .limit(5000),
+    ]);
+    if (codes.error) throw codes.error;
+    const uses = new Map<string, number>();
+    for (const row of used.data ?? []) {
+      const c = String((row as { promo_code: unknown }).promo_code);
+      uses.set(c, (uses.get(c) ?? 0) + 1);
+    }
+    return (codes.data ?? []).map((row) => {
+      const r = row as Record<string, unknown>;
+      const code = String(r.code);
+      return {
+        code,
+        percentOff: Number(r.percent_off ?? 0),
+        audience:
+          r.audience === "seeker" || r.audience === "employer"
+            ? r.audience
+            : null,
+        planCode: typeof r.plan_code === "string" ? r.plan_code : null,
+        maxRedemptions:
+          r.max_redemptions == null ? null : Number(r.max_redemptions),
+        validUntil: typeof r.valid_until === "string" ? r.valid_until : null,
+        isActive: r.is_active !== false,
+        note: typeof r.note === "string" ? r.note : null,
+        uses: uses.get(code) ?? 0,
+      };
+    });
+  } catch (e) {
+    console.error("getAdminPromoCodes failed", e);
+    return [];
   }
 }

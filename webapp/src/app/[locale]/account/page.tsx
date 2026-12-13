@@ -8,6 +8,7 @@ import {
   Building2,
   ChevronRight,
   FileText,
+  Gem,
   LayoutDashboard,
   MessageSquare,
   Settings,
@@ -32,6 +33,7 @@ import { getCompanyRating } from "@/lib/data/companies";
 import { getEmployerStats, getMyCompany, getMyRole } from "@/lib/data/employer";
 import { getMyProfileDetails } from "@/lib/data/profile";
 import { getMyResume, type ResumeDraft } from "@/lib/data/resume";
+import { getSubscriptionSettings } from "@/lib/data/subscriptions";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -165,7 +167,12 @@ export default async function AccountPage({
           icon: Archive,
         },
       ];
+  // "My plan" appears once subscriptions are switched on (0109).
+  const { enabled: plansOn } = await getSubscriptionSettings();
   const sharedItems: Item[] = [
+    ...(plansOn
+      ? [{ href: "/account/tarif", label: t("tariff"), icon: Gem }]
+      : []),
     { href: "/account/messages", label: t("messages"), icon: MessageSquare },
     { href: "/account/notifications", label: t("notifications"), icon: Bell },
     { href: "/account/profile", label: t("editProfile"), icon: UserCog },

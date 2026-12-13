@@ -95,6 +95,7 @@ describe("full application", () => {
   it.each([
     ["application_requirements_changed", "requirements"],
     ["application_job_unavailable", "closed"],
+    ["early_access_required", "earlyAccess"],
   ])(
     "reports a concurrent database rejection: %s",
     async (message, expected) => {
@@ -155,6 +156,17 @@ describe("quick application", () => {
         }),
       );
     await expect(quickApply("job")).resolves.toEqual({ needsForm: true });
+  });
+  it("reports the subscribers-only window of a premium vacancy", async () => {
+    mocks.from
+      .mockReturnValueOnce(query({ full_name: "Applicant" }))
+      .mockReturnValueOnce(
+        query({ screening_questions: [], require_cover_letter: false }),
+      )
+      .mockReturnValueOnce(
+        query(null, { code: "P0001", message: "early_access_required" }),
+      );
+    await expect(quickApply("job")).resolves.toEqual({ earlyAccess: true });
   });
   it("submits an eligible application", async () => {
     const insert = query(null);

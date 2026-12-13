@@ -235,8 +235,22 @@ export interface AdminPlanRow {
   name: string;
   priceUzs: number;
   durationDays: number;
+  trialDays: number;
   entitlements: Record<string, boolean | number>;
   isActive: boolean;
+}
+
+export interface AdminPromoRow {
+  code: string;
+  percentOff: number;
+  audience: "seeker" | "employer" | null;
+  planCode: string | null;
+  maxRedemptions: number | null;
+  validUntil: string | null;
+  isActive: boolean;
+  note: string | null;
+  /** Paid orders that used the code. */
+  uses: number;
 }
 
 export interface AdminSubscriptionRow {

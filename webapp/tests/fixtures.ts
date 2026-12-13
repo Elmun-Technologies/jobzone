@@ -54,6 +54,7 @@ export function makeJob(overrides: Partial<Job> = {}): Job {
     sourceName: null,
     sourceUrl: null,
     sourceContact: null,
+    earlyAccessUntil: null,
     ...overrides,
   };
 }

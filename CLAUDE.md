@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0113): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0114): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -299,6 +299,20 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   <token>` (app) or by sharing the user's own contact (`/ulash`,
   `telegram_link_by_phone()`: a confirmed phone of an account). Text only
   (voice needs a speech-to-text key); 30 model reads per chat an hour.
+  **0114 subscription trial + promo codes:** a plan's `trial_days` (seeker
+  Start: 7) opens one free period per person, ever
+  (`start_subscription_trial`, `my_trial_available()`: no subscription row
+  yet). `promo_codes` (admin-only table; `admin_upsert_promo_code` /
+  `admin_set_promo_active`, audited) take a percent off one order;
+  `create_subscription_order` / `buy_subscription` accept `p_promo_code` and
+  price it server-side (`_promo_price`; one use per person, uses counted from
+  paid orders); `check_promo_code` previews it. Payment is Payme, Click or a
+  card (Visa/Mastercard via `rahmat-invoice`), plus the Hamyon for employers.
+  Web: public `/tariflar` (+ `/tariflar/[plan]` checkout, auth-last),
+  `/account/tarif`, the early-access notice on a job page and the
+  `early_access_required` apply error (`lib/subscriptions.ts`:
+  `LIVE_FEATURES` lists the entitlements actually enforced; the rest show
+  "Tez orada").
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -434,7 +448,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0113), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0114), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy
