@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0111): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0112): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -279,6 +279,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `integration_names()` in a new migration + `INTEGRATION_NAMES`
   (`webapp/src/lib/admin/integrations.ts`) + its env name in
   `_shared/integrations.ts`.
+  **0112 source catalogue:** the 364 public Telegram channels of the team's
+  list are seeded as `import_sources`, each with the list's region
+  (`default_region`) and, for one-trade channels, its category; active
+  ones are read every 30 min, quiet ones every 3 h, stale ones daily.
+  Groups, preview-off channels and dead addresses are not in it (the
+  public page cannot show them).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -414,7 +420,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0111), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0112), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

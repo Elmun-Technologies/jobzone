@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { parseImportSourceLines } from "@/lib/admin/import-sources";
+import {
+  orderImportSources,
+  parseImportSourceLines,
+} from "@/lib/admin/import-sources";
 
 describe("pasted import sources", () => {
   it("reads a Telegram channel in every form it gets copied in", () => {
@@ -73,5 +76,31 @@ describe("pasted import sources", () => {
     );
     expect(sources).toEqual([]);
     expect(invalid).toHaveLength(6);
+  });
+});
+
+describe("a long source list", () => {
+  it("puts failing sources first, unread ones next, the rest by name", () => {
+    const row = (
+      handle: string,
+      lastError: string | null,
+      lastRunAt: string | null,
+    ) => ({ handle, lastError, lastRunAt });
+    const rows = [
+      row("zeta", null, "2026-12-12T10:00:00Z"),
+      row("new_one", null, null),
+      row("broken_b", "no public posts page", "2026-12-12T10:00:00Z"),
+      row("alpha", null, "2026-12-12T10:00:00Z"),
+      row("broken_a", "HTTP 404", null),
+    ];
+    expect(orderImportSources(rows).map((r) => r.handle)).toEqual([
+      "broken_a",
+      "broken_b",
+      "new_one",
+      "alpha",
+      "zeta",
+    ]);
+    // The list handed in is left as it was.
+    expect(rows[0].handle).toBe("zeta");
   });
 });

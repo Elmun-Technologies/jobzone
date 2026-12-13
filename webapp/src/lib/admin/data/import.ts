@@ -8,7 +8,7 @@ import type {
 } from "../types";
 import { adminReadClient } from "./shared";
 
-/** Every import source (0110). An admin lists a few dozen at most. */
+/** Every import source (0110); the catalogue (0112) alone is a few hundred. */
 export async function getAdminImportSources(): Promise<
   AdminImportSourceRow[] | null
 > {

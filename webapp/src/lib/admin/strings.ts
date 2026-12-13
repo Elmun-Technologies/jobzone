@@ -246,6 +246,8 @@ export const adminStrings = {
     review: "Tekshiruv bilan",
     add: "Qoʻshish",
     sources: "Manbalar",
+    sourcesFailing: (n: number) =>
+      `${n} ta manbani oxirgi safar oʻqib boʻlmadi — ular roʻyxat boshida turibdi.`,
     lastRun: "Oxirgi oʻqish",
     never: "Hali oʻqilmagan",
     found: "yangi post",
