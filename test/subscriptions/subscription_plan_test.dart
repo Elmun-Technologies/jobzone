@@ -56,7 +56,12 @@ void main() {
         planFeatures(
           plan('employer_pro'),
         ).where((f) => f.live).map((f) => f.key),
-        isEmpty,
+        [
+          'applicant_filters',
+          'screening_autosort',
+          'candidate_contacts',
+          'candidate_invites',
+        ],
       );
     });
 

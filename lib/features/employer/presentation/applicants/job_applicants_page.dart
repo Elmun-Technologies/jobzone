@@ -7,7 +7,9 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/enums/enums.dart';
 import '../../data/applicants_repository.dart';
+import '../../domain/applicant_filters.dart';
 import 'widgets/applicant_card.dart';
+import 'widgets/applicant_plan_filters.dart';
 import 'widgets/applicant_sort_bar.dart';
 
 /// Applicants for a single job posting.
@@ -24,11 +26,15 @@ class JobApplicantsPage extends ConsumerStatefulWidget {
 class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
   ApplicantSort _sort = ApplicantSort.newest;
   ApplicationStatus? _statusFilter;
+  Set<ApplicantFilter> _filters = const {};
+  bool _screeningSort = false;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final async = ref.watch(jobApplicantsProvider(widget.jobId));
+    // Null while loading or when the plan has no filters (locked chips).
+    final facets = ref.watch(jobApplicantFacetsProvider(widget.jobId)).value;
 
     return Scaffold(
       body: SafeArea(
@@ -62,10 +68,21 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
                     counts[a.status] = (counts[a.status] ?? 0) + 1;
                   }
 
-                  final sorted = sortApplicants(applicants, _sort);
+                  final sorted = applyApplicantFilters(
+                    sortApplicants(applicants, _sort),
+                    facets,
+                    filters: _filters,
+                    screeningSort: _screeningSort,
+                  );
                   final filtered = _statusFilter == null
                       ? sorted
                       : sorted.where((a) => a.status == _statusFilter).toList();
+                  final hasQuestions = applicants.any(
+                    (a) => a.screeningQA.isNotEmpty,
+                  );
+                  final sortAvailable =
+                      facets != null &&
+                      facets.values.any((f) => f.screeningScore != null);
 
                   return Column(
                     children: [
@@ -88,11 +105,32 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
                               setState(() => _statusFilter = s),
                         ),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg,
+                          0,
+                          AppSpacing.lg,
+                          AppSpacing.md,
+                        ),
+                        child: ApplicantPlanFilters(
+                          filters: _filters,
+                          onFilters: (f) => setState(() => _filters = f),
+                          screeningSort: _screeningSort,
+                          onScreeningSort: (v) =>
+                              setState(() => _screeningSort = v),
+                          filtersAvailable: facets != null,
+                          sortAvailable: sortAvailable,
+                          hasQuestions: hasQuestions,
+                          onLocked: () => context.push(Routes.employerPlans),
+                        ),
+                      ),
                       Expanded(
                         child: filtered.isEmpty
                             ? JzEmptyState(
                                 icon: Icons.filter_list_rounded,
-                                title: l.noApplicantsForStatus,
+                                title: _filters.isNotEmpty
+                                    ? l.applicantFiltersNone
+                                    : l.noApplicantsForStatus,
                                 message: '',
                               )
                             : ListView.separated(

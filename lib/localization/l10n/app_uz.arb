@@ -1240,5 +1240,11 @@
   "resumeViewsEmptyTitle": "Hali hech kim koʻrmadi",
   "resumeViewsEmptyBody": "Ariza bering — ish beruvchi rezyumengizni ochganda shu yerda koʻrinadi.",
   "resumeViewsViewedOn": "{date} koʻrdi",
-  "resumeViewsTimes": "{count} marta"
+  "resumeViewsTimes": "{count} marta",
+  "applicantFilterVerified": "Tasdiqlangan",
+  "applicantFilterExperienced": "Tajribali",
+  "applicantFilterCertified": "Sertifikati bor",
+  "applicantSortScreening": "Javoblar boʻyicha",
+  "applicantFiltersLocked": "Filtr va saralash Start tarifidan boshlab",
+  "applicantFiltersNone": "Bu filtrlarga mos arizachi yoʻq"
 }

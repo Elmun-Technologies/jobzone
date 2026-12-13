@@ -13,6 +13,8 @@ import {
   getRecommendedCandidates,
 } from "@/lib/data/employer-applicants";
 import { getMyCompany } from "@/lib/data/employer";
+import { getEmployerQuota, type Allowance } from "@/lib/data/employer-plan";
+import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { Link } from "@/i18n/navigation";
 
 // Auth/session-dependent, per-request. Without this the page can be
@@ -47,7 +49,21 @@ export default async function JobMatchesPage({
   ]);
   if (!company) redirect(`/${locale}/employer/onboarding`);
   if (!job || job.companyId !== company.id) notFound();
-  const candidates = await getRecommendedCandidates(id);
+  const [candidates, quota] = await Promise.all([
+    getRecommendedCandidates(id),
+    getEmployerQuota(),
+  ]);
+  // A line per limited allowance; nothing while the plan has no limit
+  // (or subscriptions are off).
+  const limited = (
+    [
+      ["quotaInvites", quota.invites],
+      ["quotaContacts", quota.contacts],
+    ] as const
+  ).filter(
+    (x): x is readonly [(typeof x)[0], Allowance & { quota: number }] =>
+      x[1].quota !== null,
+  );
 
   const t = await getTranslations("employer");
 
@@ -69,6 +85,28 @@ export default async function JobMatchesPage({
       <p className="text-muted-foreground mt-1 text-sm">
         {job.title} · {t("recommendedSubtitle")}
       </p>
+      {limited.length > 0 ? (
+        <div className="border-border bg-card mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-4 py-3 text-sm">
+          {limited.map(([key, a]) => (
+            <span
+              key={key}
+              className={
+                a.used >= a.quota
+                  ? "text-destructive font-medium"
+                  : "text-foreground"
+              }
+            >
+              {t(key, { used: a.used, quota: a.quota })}
+            </span>
+          ))}
+          <Link
+            href={EMPLOYER_PLANS_HREF}
+            className="text-primary-ink ms-auto font-medium hover:underline"
+          >
+            {t("quotaMore")} →
+          </Link>
+        </div>
+      ) : null}
 
       {candidates.length === 0 ? (
         <div className="mt-8">

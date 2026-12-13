@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { inviteCandidate } from "@/lib/actions/invite";
+import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { cn } from "@/lib/utils";
 
 /** Invites a recommended candidate to the job; flips to a ✓ once notified. */
@@ -44,6 +45,14 @@ export function InviteButton({
           const res = await inviteCandidate(jobId, candidateId);
           if (res.ok) {
             setInvited(true);
+          } else if (res.limit !== undefined) {
+            toast({
+              title: t("inviteLimitTitle", { count: res.limit }),
+              description: t("inviteLimitBody"),
+              href: EMPLOYER_PLANS_HREF,
+              actionLabel: t("planCta"),
+              duration: 10000,
+            });
           } else {
             toast({ title: tc("error"), variant: "error" });
           }

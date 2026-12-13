@@ -1240,5 +1240,11 @@
   "resumeViewsEmptyTitle": "Пока никто не смотрел",
   "resumeViewsEmptyBody": "Откликайтесь — когда работодатель откроет резюме, он появится здесь.",
   "resumeViewsViewedOn": "Смотрел {date}",
-  "resumeViewsTimes": "{count, plural, one{{count} раз} few{{count} раза} other{{count} раз}}"
+  "resumeViewsTimes": "{count, plural, one{{count} раз} few{{count} раза} other{{count} раз}}",
+  "applicantFilterVerified": "Проверенные",
+  "applicantFilterExperienced": "С опытом",
+  "applicantFilterCertified": "С сертификатом",
+  "applicantSortScreening": "По ответам",
+  "applicantFiltersLocked": "Фильтры и сортировка — с тарифа Start",
+  "applicantFiltersNone": "Нет откликов под эти фильтры"
 }

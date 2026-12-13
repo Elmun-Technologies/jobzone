@@ -7,6 +7,7 @@ import { useTransition } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { startConversationWith } from "@/lib/actions/chat";
+import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,14 @@ export function MessageButton({ profileId }: { profileId: string }) {
           window.location.href = `/${locale}/sign-in?next=${next}`;
         } else if (res.ok && res.conversationId) {
           router.push(`/account/messages/${res.conversationId}`);
+        } else if (res.limit !== undefined) {
+          toast({
+            title: t("contactLimitTitle", { count: res.limit }),
+            description: t("contactLimitBody"),
+            href: EMPLOYER_PLANS_HREF,
+            actionLabel: t("contactLimitCta"),
+            duration: 10000,
+          });
         } else {
           toast({ title: t("startFailed"), variant: "error" });
         }
