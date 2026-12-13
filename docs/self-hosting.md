@@ -67,6 +67,14 @@ client-safe by design (RLS), so it is passed inline.
   `EMAIL_FROM`, `EMAIL_API_BASE` and `RAHMAT_*` are left out on purpose: the
   code falls back only when they are *unset*, so an empty value would break
   it — add them when they get a real value.
+- `functions/main/index.ts` (the runtime's router, a file mount of the
+  compose, not in this repo): `EdgeRuntime.userWorkers.create` also gets
+  `cpuTimeSoftLimitMs: 30000` and `cpuTimeHardLimitMs: 40000`. The template
+  passes none, and the runtime's default CPU budget killed `job-import`
+  ~2 s into every run ("CPU time hard limit reached … request has been
+  cancelled by supervisor" in the `functions` logs). Wall time stays 60 s.
+  After editing the mount: **Deploy** the compose (it writes the file), then
+  restart the `functions` container.
 - `auth` service: Send-SMS hook and Google provider settings, off by default.
 - `migrate` service (see above), after `db`, `auth` and `storage` are healthy.
 
