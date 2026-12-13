@@ -1,4 +1,4 @@
--- 0121: the employer's phone leaves the jobs table's public read.
+-- 0122: the employer's phone leaves the jobs table's public read.
 --
 -- job_feed has redacted contact_phone since 0060 (hidden unless the employer
 -- shows it) and, since 0109, during a premium vacancy's 48-hour early access
@@ -13,7 +13,7 @@
 --    table-wide SELECT is replaced by a grant on every other column.
 --    ⚠ A column added to jobs later is NOT readable by clients until a
 --    migration grants it (`grant select (new_col) on public.jobs to anon,
---    authenticated;`). supabase/tests/db/20_job_contact_phone.test.sql fails
+--    authenticated;`). supabase/tests/db/21_job_contact_phone.test.sql fails
 --    until it is, and also until my_jobs (below) has the column.
 -- 2. job_feed reads the phone through job_listing_phone(job), a definer
 --    function that applies the same rule itself, so calling it directly

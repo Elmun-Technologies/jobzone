@@ -75,7 +75,7 @@ export async function getMyJobs(companyId: string): Promise<EmployerJob[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
-    // my_jobs (0121), not jobs: clients may not read jobs.contact_phone, so
+    // my_jobs (0122), not jobs: clients may not read jobs.contact_phone, so
     // `select *` on the table is refused. The view holds every column of the
     // caller's own vacancies. Fields are read defensively below.
     const { data, error } = await supabase
@@ -122,7 +122,7 @@ export async function getEmployerJobDraft(
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
-    // my_jobs (0121): the owner's own row, phone included.
+    // my_jobs (0122): the owner's own row, phone included.
     const { data } = await supabase
       .from("my_jobs")
       .select("*")
@@ -209,7 +209,7 @@ export async function getEmployerJobBoost(
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
-    // my_jobs (0121): the owner's own row, phone included.
+    // my_jobs (0122): the owner's own row, phone included.
     const { data } = await supabase
       .from("my_jobs")
       .select("*")

@@ -40,7 +40,7 @@ class EmployerJobsRepository {
     final client = _ref.read(supabaseClientProvider);
     final company = await _ownedCompany();
     if (company == null) return const [];
-    // my_jobs (0121), not jobs: clients may not read jobs.contact_phone, so
+    // my_jobs (0122), not jobs: clients may not read jobs.contact_phone, so
     // `select *` on the table is refused. The view holds every column of the
     // caller's own vacancies.
     final base = client
@@ -442,7 +442,7 @@ class EmployerJobsRepository {
   }
 
   /// The caller's own vacancy, every column (phone included), read from
-  /// my_jobs: a write's `returning *` on jobs is refused since 0121.
+  /// my_jobs: a write's `returning *` on jobs is refused since 0122.
   Future<Map<String, dynamic>> _ownRow(Object? id) async {
     return await _ref
         .read(supabaseClientProvider)

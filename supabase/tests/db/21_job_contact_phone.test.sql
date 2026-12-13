@@ -1,4 +1,4 @@
--- 0121: jobs.contact_phone is not readable from the table by clients; the
+-- 0122: jobs.contact_phone is not readable from the table by clients; the
 -- feed shows it by the listing's rule, the owner reads it from my_jobs.
 
 do $$

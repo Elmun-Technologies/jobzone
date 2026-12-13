@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0116): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0121): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -391,7 +391,26 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   **0120** takes `team_seats` out of the employer plans (one company = one
   owner across RLS and RPCs; staff accounts are a separate security-wide
   change, decided against for now).
-  **0121** takes `jobs.contact_phone` out of the clients' read: anon and
+  **0121 AI screening (foundation):** a vacancy's owner turns it on with
+  `set_job_screening(job, track)` (tracks: `retail_sales`, `call_center`;
+  `screening_tracks_public()` lists them without the rubric). Each new
+  application gets a `screening_sessions` row (trigger); the candidate
+  consents (`screening_start`), takes a test drawn from
+  `screening_test_items` (graded in SQL by `screening_submit_test`; the
+  answers are never served), then the agent interviews them
+  (`screening_agent_context` / `screening_record_turn` /
+  `screening_complete`, service role only). The overall score (70 %
+  interview, 30 % test) and the recommendation (strong ≥ 75, consider ≥ 55)
+  are computed in SQL; the agent only recommends: `job_screening_results`
+  ranks and marks a shortlist, the employer decides. The candidate never
+  sees a score (`my_screening`). Each AI interview counts on the month
+  (`ai_screening`: Business 20, Pro 60; while subscriptions are off,
+  `platform_settings['ai_screening'].pilot_monthly`), then on Hamyon packs
+  (`buy_screening_pack`); with neither, the test alone is the result
+  (`no_interview_quota`). Off until `platform_settings['ai_screening'].enabled`
+  (`admin_set_ai_screening`). No client reads the tables; cron
+  `yolla-screening-expire` runs `expire_screening_sessions()`.
+  **0122** takes `jobs.contact_phone` out of the clients' read: anon and
   authenticated have SELECT on every jobs column but that one, so
   `select *` on `jobs` is refused. The feed reads the phone through
   `job_listing_phone(job)` (definer, the listing's rule incl. early access);
@@ -399,7 +418,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   view (web `lib/data/employer.ts`, mobile `employer_jobs_repository.dart`;
   writes return `id` and re-read `my_jobs`). ⚠ **A new `jobs` column needs
   `grant select (col) on public.jobs to anon, authenticated` and a
-  recreated `my_jobs`** — `20_job_contact_phone.test.sql` fails until both.
+  recreated `my_jobs`** — `21_job_contact_phone.test.sql` fails until both.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
