@@ -653,7 +653,36 @@
     "filtersLocked": "Фильтры и сортировка — с тарифа Start",
     "filtersNone": "Нет откликов под эти фильтры",
     "filtersReset": "Сбросить фильтры",
-    "filtersShown": "Показано {shown} из {total}"
+    "filtersShown": "Показано {shown} из {total}",
+    "highlight": "Выделить",
+    "highlightDoneBrand": "Вакансия выделена как Бренд",
+    "highlightDonePremium": "Вакансия выделена как Премиум",
+    "highlightLimitTitle": "В этом месяце использовано Бренд-выделений: {count}",
+    "highlightLockedTitle": "Выделение входит в тариф",
+    "highlightLimitBody": "Start и Business — Бренд-выделения каждый месяц, Pro — все вакансии Премиум.",
+    "highlightedBrand": "Бренд",
+    "highlightedPremium": "Премиум",
+    "quotaBrand": "Бренд-выделения в этом месяце: {used} / {quota}",
+    "listAll": "Все",
+    "listVetted": "Отобранные",
+    "listVerified": "Проверенные",
+    "listVettedHint": "Кандидаты с опытом и сильным совпадением с вакансией.",
+    "listVerifiedHint": "Из отобранных — только с проверенными документами.",
+    "listLocked": "Отобранные — с тарифа Business, проверенные — на Pro",
+    "analytics": "Аналитика",
+    "analyticsSubtitle": "Последние {days} дней: просмотры, отклики, собеседования и наймы.",
+    "analyticsViews": "Просмотры",
+    "analyticsApplications": "Отклики",
+    "analyticsInterviews": "Собеседования",
+    "analyticsHired": "Наняты",
+    "analyticsConversion": "{value} откликов на 100 просмотров",
+    "analyticsDaily": "По дням",
+    "analyticsByJob": "По вакансиям",
+    "analyticsEmpty": "За этот период данных нет",
+    "analyticsViewsNote": "Просмотр — число открытий страницы вакансии (ваши не считаются).",
+    "analyticsLockedTitle": "Аналитика — с тарифа Business",
+    "analyticsLockedBody": "Сколько раз смотрели каждую вакансию, сколько откликов и собеседований — по дням.",
+    "analyticsPeriod": "{days} дней"
   },
   "wallet": {
     "title": "Кошелёк",
@@ -1046,7 +1075,8 @@
     "none": "Компании не найдены",
     "emptyTitle": "Каталог компаний пополняется",
     "emptyBody": "Компания появляется здесь, как только разместит первую вакансию. Вы работодатель? Будьте среди первых.",
-    "emptyCta": "Разместить вакансию — бесплатно"
+    "emptyCta": "Разместить вакансию — бесплатно",
+    "premiumEmployer": "Премиум-работодатель"
   },
   "footer": {
     "tagline": "Надёжный рынок труда.",
@@ -1659,7 +1689,7 @@
       },
       "vetted_shortlist": {
         "title": "Отобранные кандидаты",
-        "desc": "Список опытных кандидатов, прошедших фильтр."
+        "desc": "Список кандидатов с опытом и сильным совпадением."
       },
       "verified_shortlist": {
         "title": "Проверенные кандидаты",
@@ -1667,11 +1697,11 @@
       },
       "premium_employer": {
         "title": "«Премиум-работодатель»",
-        "desc": "Компания отмечена премиум-значком."
+        "desc": "Компания с премиум-значком, вакансии сначала видят подписчики."
       },
       "analytics": {
         "title": "Аналитика",
-        "desc": "Сколько раз смотрели вакансию и откуда пришли отклики."
+        "desc": "По каждой вакансии: просмотры, отклики, собеседования и наймы."
       },
       "team_seats": {
         "title": "Команда",

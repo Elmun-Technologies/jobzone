@@ -99,55 +99,69 @@ class EmployerDashboardPage extends ConsumerWidget {
                       ],
                       _StatGrid(stats: s),
                       const SizedBox(height: AppSpacing.md),
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? context.colors.surface
-                              : context.colors.primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(AppRadius.xl),
-                          border: dark
-                              ? null
-                              : Border.all(
-                                  color: context.colors.primary.withValues(
-                                    alpha: 0.15,
+                      InkWell(
+                        onTap: () => context.push(Routes.employerAnalytics),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? context.colors.surface
+                                : context.colors.primary.withValues(
+                                    alpha: 0.06,
                                   ),
-                                ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.insights_rounded,
-                              color: dark
-                                  ? context.colors.accent
-                                  : context.colors.primary,
-                              size: 28,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l.hiringConversionTitle,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: context.colors.primary,
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
+                            border: dark
+                                ? null
+                                : Border.all(
+                                    color: context.colors.primary.withValues(
+                                      alpha: 0.15,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    rate != null
-                                        ? l.hiringConversionBody(rate)
-                                        : l.hiringConversionEmpty,
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: context.colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.insights_rounded,
+                                color: dark
+                                    ? context.colors.accent
+                                    : context.colors.primary,
+                                size: 28,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l.hiringConversionTitle,
+                                      style: context.text.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: context.colors.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      rate != null
+                                          ? l.hiringConversionBody(rate)
+                                          : l.hiringConversionEmpty,
+                                      style: context.text.bodySmall?.copyWith(
+                                        color: context.colors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${l.analyticsOpen} →',
+                                      style: context.text.labelMedium?.copyWith(
+                                        color: context.colors.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

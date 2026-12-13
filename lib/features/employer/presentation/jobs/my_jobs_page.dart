@@ -10,7 +10,10 @@ import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../jobs/domain/job.dart';
 import '../../../jobs/presentation/util/job_labels.dart';
+import '../../../subscriptions/data/subscription_repository.dart';
 import '../../data/employer_jobs_repository.dart';
+import '../../data/employer_plan_repository.dart';
+import '../../domain/employer_analytics.dart';
 import '../../domain/publish_gate.dart';
 import 'listing_payment_page.dart';
 
@@ -31,6 +34,35 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
     try {
       await ref.read(employerJobsRepositoryProvider).setStatus(job.id, status);
       ref.invalidate(myJobsProvider);
+    } catch (e) {
+      if (mounted) showErrorSnack(context, localizedError(context, e));
+    }
+  }
+
+  /// Lights up an open vacancy with the plan's Brend / Premium look (0118).
+  Future<void> _highlight(Job job) async {
+    final l = context.l10n;
+    try {
+      final res = await ref
+          .read(employerPlanRepositoryProvider)
+          .highlight(job.id);
+      if (!mounted) return;
+      switch (res) {
+        case HighlightDone(:final kind):
+          ref.invalidate(myJobsProvider);
+          showSuccessSnack(
+            context,
+            kind == 'premium'
+                ? l.jobHighlightDonePremium
+                : l.jobHighlightDoneBrand,
+          );
+        case HighlightLimit(:final limit):
+          showInfoSnack(context, l.jobHighlightLimit(limit));
+          context.push(Routes.employerPlans);
+        case HighlightLocked():
+          showInfoSnack(context, l.jobHighlightLocked);
+          context.push(Routes.employerPlans);
+      }
     } catch (e) {
       if (mounted) showErrorSnack(context, localizedError(context, e));
     }
@@ -85,6 +117,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
     final l = context.l10n;
     final colors = context.colors;
     final async = ref.watch(myJobsProvider(_status));
+    final plansOn = ref.watch(subscriptionsEnabledProvider);
     final filters = <String?, String>{
       null: l.myJobsAll,
       'open': l.jobOpen,
@@ -182,6 +215,13 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
                         ),
                         onClose: () => _setStatus(jobs[i], 'closed'),
                         onReopen: () => _setStatus(jobs[i], 'open'),
+                        onHighlight:
+                            plansOn &&
+                                jobs[i].status == 'open' &&
+                                !(jobs[i].isBoosted &&
+                                    jobs[i].boostKind == 'premium')
+                            ? () => _highlight(jobs[i])
+                            : null,
                         onPublish: () => _publishDraft(jobs[i]),
                         onDuplicate: () => context.push(
                           Routes.employerDuplicateJob(jobs[i].id),
@@ -241,6 +281,7 @@ class _MyJobCard extends StatelessWidget {
     required this.onEdit,
     required this.onClose,
     required this.onReopen,
+    this.onHighlight,
     required this.onPublish,
     required this.onDuplicate,
   });
@@ -252,6 +293,9 @@ class _MyJobCard extends StatelessWidget {
   final VoidCallback onReopen;
   final VoidCallback onPublish;
   final VoidCallback onDuplicate;
+
+  /// Null when the plan's highlight does not apply to this vacancy.
+  final VoidCallback? onHighlight;
 
   @override
   Widget build(BuildContext context) {
@@ -313,6 +357,7 @@ class _MyJobCard extends StatelessWidget {
                     'close' => onClose(),
                     'reopen' => onReopen(),
                     'publish' => onPublish(),
+                    'highlight' => onHighlight?.call(),
                     _ => null,
                   },
                   itemBuilder: (_) => [
@@ -339,6 +384,11 @@ class _MyJobCard extends StatelessWidget {
                       PopupMenuItem(
                         value: 'edit',
                         child: Text(l.jobEditAction),
+                      ),
+                    if (onHighlight != null)
+                      PopupMenuItem(
+                        value: 'highlight',
+                        child: Text(l.jobHighlightAction),
                       ),
                     PopupMenuItem(
                       value: 'duplicate',

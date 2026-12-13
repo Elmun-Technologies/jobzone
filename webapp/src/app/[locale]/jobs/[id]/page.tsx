@@ -5,6 +5,9 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageEvent } from "@/components/analytics/page-event";
+import { PremiumEmployerBadge } from "@/components/companies/premium-employer-badge";
+import { JobViewBeacon } from "@/components/jobs/job-view-beacon";
+import { isPremiumEmployer } from "@/lib/data/employer-plan";
 import { EmployerOnly } from "@/components/auth/employer-only";
 import { CommuteStrip } from "@/components/commute/commute-strip";
 import { InterestView } from "@/components/jobs/interest-view";
@@ -208,7 +211,10 @@ export default async function JobDetailsPage({
   // Whether *you* already applied, saved it, or are an employer is asked in
   // the browser (ApplyCta / BookmarkButton / EmployerOnly) — that is what
   // keeps the site's largest indexable surface prerenderable.
-  const company = await getCompanyById(job.companyId);
+  const [company, premiumEmployer] = await Promise.all([
+    getCompanyById(job.companyId),
+    isPremiumEmployer(job.companyId),
+  ]);
   // A job needs the full apply form only when it has a required screening
   // question (the sidebar CTA one-taps otherwise). Guest-first throughout:
   // QuickApplyButton routes an unauthenticated tap to sign-in and back.
@@ -276,6 +282,7 @@ export default async function JobDetailsPage({
       {/* How far from home is asked in the browser (the home point lives
           there); this only counts the view toward "Siz uchun". */}
       <InterestView jobId={id} category={job.categoryName} />
+      {job.status === "open" ? <JobViewBeacon jobId={id} /> : null}
 
       {/* The first screen, in the home hero's language: the trade in a
           full-bleed photo, graded into ink where the type sits; the role in
@@ -348,6 +355,9 @@ export default async function JobDetailsPage({
                       <BadgeCheck className="text-primary-ink size-4 shrink-0" />
                     ) : null}
                   </Link>
+                  {premiumEmployer ? (
+                    <PremiumEmployerBadge className="mt-1" />
+                  ) : null}
                   {loc ? (
                     <p className="text-foreground/65 flex items-center gap-1 text-sm">
                       <MapPin className="size-3.5 shrink-0" />

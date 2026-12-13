@@ -66,6 +66,8 @@ export interface EmployerJob {
   postedAt: string | null;
   /** Set when an admin took the job down (0038) — owners can't clear it. */
   blockedAt: string | null;
+  /** The running highlight ('brand' | 'premium'), null when none. */
+  highlight: string | null;
 }
 
 /** All jobs (any status) for a company the user owns. */
@@ -92,6 +94,12 @@ export async function getMyJobs(companyId: string): Promise<EmployerJob[]> {
         applicantsCount: Number(r.applicants_count ?? 0),
         postedAt: typeof r.posted_at === "string" ? r.posted_at : null,
         blockedAt: typeof r.blocked_at === "string" ? r.blocked_at : null,
+        highlight:
+          typeof r.boost_kind === "string" &&
+          typeof r.boosted_until === "string" &&
+          Date.parse(r.boosted_until) > Date.now()
+            ? r.boost_kind
+            : null,
       };
     });
   } catch (e) {

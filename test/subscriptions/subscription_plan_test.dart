@@ -61,6 +61,11 @@ void main() {
           'screening_autosort',
           'candidate_contacts',
           'candidate_invites',
+          'premium_listings',
+          'vetted_shortlist',
+          'verified_shortlist',
+          'premium_employer',
+          'analytics',
         ],
       );
     });

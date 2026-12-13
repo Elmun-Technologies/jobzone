@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { HighlightButton } from "@/components/employer/highlight-button";
 import { JobStatusPill } from "@/components/employer/job-status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
@@ -11,6 +12,9 @@ import { StatusLegend } from "@/components/employer/status-legend";
 import { EmptyState } from "@/components/ui/states";
 import { JobStatusForm } from "@/components/employer/job-status-form";
 import { getMyCompany, getMyJobs } from "@/lib/data/employer";
+import { getEmployerQuota } from "@/lib/data/employer-plan";
+import { getSubscriptionSettings } from "@/lib/data/subscriptions";
+import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { isListingPaymentRequired } from "@/lib/data/settings";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
@@ -58,7 +62,13 @@ export default async function MyJobsPage({
   // Tier upgrades exist only while listings are paid (0100); otherwise the
   // promote links would lead to a page with nothing to buy.
   const paidListings = await isListingPaymentRequired();
-  const jobs = await getMyJobs(company.id);
+  const [jobs, subs, quota] = await Promise.all([
+    getMyJobs(company.id),
+    getSubscriptionSettings(),
+    getEmployerQuota(),
+  ]);
+  // Plan highlights exist only while subscriptions are on (0118).
+  const canHighlight = subs.enabled;
 
   const banner = promoted
     ? t("jobPromoted")
@@ -127,7 +137,9 @@ export default async function MyJobsPage({
       ) : null}
 
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("myJobs")}</h1>
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+          {t("myJobs")}
+        </h1>
         <Link
           href="/employer/jobs/new"
           className={cn(buttonVariants({ variant: "ink", size: "sm" }))}
@@ -143,103 +155,140 @@ export default async function MyJobsPage({
           description={t("noJobsHint")}
         />
       ) : (
-        <ul className="space-y-3">
-          {jobs.map((job) => {
-            // An admin takedown (blocked_at, 0038) trumps the row's own status.
-            const status = job.blockedAt ? "blocked" : job.status;
-            // Owners can't act on an admin-blocked job.
-            const canAct = !job.blockedAt;
-            return (
-              <li
-                key={job.id}
-                className="border-border bg-card rounded-xl border p-4"
+        <>
+          {canHighlight &&
+          quota.brand.quota !== null &&
+          quota.brand.quota > 0 ? (
+            <p className="text-muted-foreground mb-3 text-sm">
+              {t("quotaBrand", {
+                used: quota.brand.used,
+                quota: quota.brand.quota,
+              })}
+              {" · "}
+              <Link
+                href={EMPLOYER_PLANS_HREF}
+                className="text-primary-ink font-medium hover:underline"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <Link
-                    href={`/employer/jobs/${job.id}/applicants`}
-                    className="min-w-0 flex-1"
-                  >
-                    <p className="text-foreground hover:text-primary-ink truncate font-semibold transition-colors">
-                      {job.title}
-                    </p>
-                    <p className="text-muted-foreground text-sm">
-                      {t("applicantsCount", { count: job.applicantsCount })}
-                      {job.postedAt && status !== "draft"
-                        ? ` · ${formatDate(job.postedAt)}`
-                        : ""}
-                    </p>
-                  </Link>
-                  <JobStatusPill
-                    status={status}
-                    label={
-                      t.has(`status.${status}`) ? t(`status.${status}`) : status
-                    }
-                  />
-                </div>
-                {canAct &&
-                (job.status === "draft" ||
-                  job.status === "open" ||
-                  job.status === "closed") ? (
-                  <div className="border-border mt-3 flex flex-wrap gap-2 border-t pt-3">
-                    {job.status === "draft" ? (
-                      <JobStatusForm
-                        locale={locale}
-                        jobId={job.id}
-                        action="publish"
-                        label={t("publishDraft")}
-                        primary
-                      />
-                    ) : null}
-                    {job.status === "open" ? (
-                      <JobStatusForm
-                        locale={locale}
-                        jobId={job.id}
-                        action="close"
-                        label={t("closeJob")}
-                      />
-                    ) : null}
-                    {job.status === "closed" ? (
-                      <JobStatusForm
-                        locale={locale}
-                        jobId={job.id}
-                        action="reopen"
-                        label={t("reopenJob")}
-                      />
-                    ) : null}
-                    <Link
-                      href={`/employer/jobs/${job.id}/edit`}
-                      className={cn(actionBtn, "text-foreground")}
-                    >
-                      {t("edit")}
-                    </Link>
-                    {job.status === "open" ? (
-                      <Link
-                        href={`/employer/jobs/${job.id}/share`}
-                        className={cn(actionBtn, "text-foreground")}
-                      >
-                        {t("promoteShare")}
-                      </Link>
-                    ) : null}
-                    {paidListings && job.status === "open" ? (
-                      <Link
-                        href={`/employer/jobs/${job.id}/promote`}
-                        className={cn(actionBtn, "text-foreground")}
-                      >
-                        {t("promote")}
-                      </Link>
-                    ) : null}
+                {t("quotaMore")}
+              </Link>
+            </p>
+          ) : null}
+          <ul className="space-y-3">
+            {jobs.map((job) => {
+              // An admin takedown (blocked_at, 0038) trumps the row's own status.
+              const status = job.blockedAt ? "blocked" : job.status;
+              // Owners can't act on an admin-blocked job.
+              const canAct = !job.blockedAt;
+              return (
+                <li
+                  key={job.id}
+                  className="border-border bg-card rounded-xl border p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
                     <Link
                       href={`/employer/jobs/${job.id}/applicants`}
-                      className={cn(actionBtn, "text-foreground")}
+                      className="min-w-0 flex-1"
                     >
-                      {t("viewApplicants")}
+                      <p className="text-foreground hover:text-primary-ink flex items-center gap-2 font-semibold transition-colors">
+                        <span className="truncate">{job.title}</span>
+                        {job.highlight ? (
+                          <span className="bg-accent text-accent-foreground shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold">
+                            {job.highlight === "premium"
+                              ? t("highlightedPremium")
+                              : t("highlightedBrand")}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="text-muted-foreground text-sm">
+                        {t("applicantsCount", { count: job.applicantsCount })}
+                        {job.postedAt && status !== "draft"
+                          ? ` · ${formatDate(job.postedAt)}`
+                          : ""}
+                      </p>
                     </Link>
+                    <JobStatusPill
+                      status={status}
+                      label={
+                        t.has(`status.${status}`)
+                          ? t(`status.${status}`)
+                          : status
+                      }
+                    />
                   </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                  {canAct &&
+                  (job.status === "draft" ||
+                    job.status === "open" ||
+                    job.status === "closed") ? (
+                    <div className="border-border mt-3 flex flex-wrap gap-2 border-t pt-3">
+                      {job.status === "draft" ? (
+                        <JobStatusForm
+                          locale={locale}
+                          jobId={job.id}
+                          action="publish"
+                          label={t("publishDraft")}
+                          primary
+                        />
+                      ) : null}
+                      {job.status === "open" ? (
+                        <JobStatusForm
+                          locale={locale}
+                          jobId={job.id}
+                          action="close"
+                          label={t("closeJob")}
+                        />
+                      ) : null}
+                      {job.status === "closed" ? (
+                        <JobStatusForm
+                          locale={locale}
+                          jobId={job.id}
+                          action="reopen"
+                          label={t("reopenJob")}
+                        />
+                      ) : null}
+                      <Link
+                        href={`/employer/jobs/${job.id}/edit`}
+                        className={cn(actionBtn, "text-foreground")}
+                      >
+                        {t("edit")}
+                      </Link>
+                      {job.status === "open" ? (
+                        <Link
+                          href={`/employer/jobs/${job.id}/share`}
+                          className={cn(actionBtn, "text-foreground")}
+                        >
+                          {t("promoteShare")}
+                        </Link>
+                      ) : null}
+                      {canHighlight &&
+                      job.status === "open" &&
+                      job.highlight !== "premium" ? (
+                        <HighlightButton
+                          jobId={job.id}
+                          locale={locale}
+                          className={cn(actionBtn, "text-foreground")}
+                        />
+                      ) : null}
+                      {paidListings && job.status === "open" ? (
+                        <Link
+                          href={`/employer/jobs/${job.id}/promote`}
+                          className={cn(actionBtn, "text-foreground")}
+                        >
+                          {t("promote")}
+                        </Link>
+                      ) : null}
+                      <Link
+                        href={`/employer/jobs/${job.id}/applicants`}
+                        className={cn(actionBtn, "text-foreground")}
+                      >
+                        {t("viewApplicants")}
+                      </Link>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       {jobs.length > 0 ? <StatusLegend className="mt-6" /> : null}
     </Container>

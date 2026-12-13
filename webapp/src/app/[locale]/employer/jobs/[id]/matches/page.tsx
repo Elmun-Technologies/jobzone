@@ -13,9 +13,17 @@ import {
   getRecommendedCandidates,
 } from "@/lib/data/employer-applicants";
 import { getMyCompany } from "@/lib/data/employer";
-import { getEmployerQuota, type Allowance } from "@/lib/data/employer-plan";
+import {
+  getEmployerQuota,
+  getShortlist,
+  type Allowance,
+} from "@/lib/data/employer-plan";
 import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+const LISTS = ["all", "vetted", "verified"] as const;
+type List = (typeof LISTS)[number];
 
 // Auth/session-dependent, per-request. Without this the page can be
 // full-route-cached (getCurrentUser swallows cookies() so Next never sees
@@ -34,10 +42,16 @@ export async function generateMetadata({
 
 export default async function JobMatchesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ list?: string }>;
 }) {
   const { locale, id } = await params;
+  const listParam = (await searchParams).list;
+  const list: List = LISTS.includes(listParam as List)
+    ? (listParam as List)
+    : "all";
   setRequestLocale(locale);
   await requireEmployer(locale);
 
@@ -49,10 +63,17 @@ export default async function JobMatchesPage({
   ]);
   if (!company) redirect(`/${locale}/employer/onboarding`);
   if (!job || job.companyId !== company.id) notFound();
-  const [candidates, quota] = await Promise.all([
-    getRecommendedCandidates(id),
+  // The plan's shortlists (0118) are narrower views of the same matches;
+  // null = the plan does not include the chosen list.
+  const [all, shortlist, quota] = await Promise.all([
+    list === "all" ? getRecommendedCandidates(id) : Promise.resolve([]),
+    list === "all"
+      ? Promise.resolve(null)
+      : getShortlist(id, list === "verified"),
     getEmployerQuota(),
   ]);
+  const locked = list !== "all" && shortlist === null;
+  const candidates = list === "all" ? all : (shortlist ?? []);
   // A line per limited allowance; nothing while the plan has no limit
   // (or subscriptions are off).
   const limited = (
@@ -108,7 +129,56 @@ export default async function JobMatchesPage({
         </div>
       ) : null}
 
-      {candidates.length === 0 ? (
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist">
+        {LISTS.map((key) => (
+          <Link
+            key={key}
+            role="tab"
+            aria-selected={list === key}
+            href={
+              key === "all"
+                ? `/employer/jobs/${id}/matches`
+                : `/employer/jobs/${id}/matches?list=${key}`
+            }
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+              list === key
+                ? "border-primary bg-accent text-accent-foreground"
+                : "border-border bg-card text-foreground hover:border-primary",
+            )}
+          >
+            {t(
+              key === "all"
+                ? "listAll"
+                : key === "vetted"
+                  ? "listVetted"
+                  : "listVerified",
+            )}
+          </Link>
+        ))}
+      </div>
+      {list !== "all" && !locked ? (
+        <p className="text-muted-foreground mt-2 text-sm">
+          {t(list === "vetted" ? "listVettedHint" : "listVerifiedHint")}
+        </p>
+      ) : null}
+
+      {locked ? (
+        <div className="mt-8">
+          <EmptyState
+            icon={<Users />}
+            title={t("listLocked")}
+            action={
+              <Link
+                href={EMPLOYER_PLANS_HREF}
+                className="text-primary-ink text-sm font-medium hover:underline"
+              >
+                {t("planCta")} →
+              </Link>
+            }
+          />
+        </div>
+      ) : candidates.length === 0 ? (
         <div className="mt-8">
           <EmptyState
             icon={<Users />}

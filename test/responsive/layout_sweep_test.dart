@@ -103,6 +103,7 @@ const _routes = <String>[
   Routes.employerPlans,
   '/employer/plans/employer_business',
   Routes.employerMyPlan,
+  Routes.employerAnalytics,
   '/jobs/early-1',
   // Résumé views (0115) on the free plan: the count and the locked list.
   Routes.resumeViews,

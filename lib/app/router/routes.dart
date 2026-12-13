@@ -140,6 +140,7 @@ abstract final class Routes {
   static const employerPlans = '/employer/plans';
   static String employerPlanCheckout(String code) => '/employer/plans/$code';
   static const employerMyPlan = '/employer/plan';
+  static const employerAnalytics = '/employer/analytics';
   static String checkout(String jobId, String code) =>
       '/employer/checkout/$jobId/$code';
 }

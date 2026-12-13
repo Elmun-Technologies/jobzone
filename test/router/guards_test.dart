@@ -520,6 +520,7 @@ void main() {
         Routes.employerPlans,
         Routes.employerPlanCheckout('employer_start'),
         Routes.employerMyPlan,
+        Routes.employerAnalytics,
       ]) {
         expect(
           resolveRedirect(

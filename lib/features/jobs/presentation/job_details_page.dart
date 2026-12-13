@@ -16,6 +16,7 @@ import '../../../shared/widgets/snackbars.dart';
 import '../../applications/application/applications_controller.dart';
 import '../../commute/presentation/commute_strip.dart';
 import '../../employer/data/ai_content_repository.dart';
+import '../../employer/data/employer_plan_repository.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
 import '../../subscriptions/presentation/early_access_notice.dart';
@@ -60,6 +61,8 @@ class _JobDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Counts the view once while the page is open (employer analytics, 0118).
+    if (job.status == 'open') ref.watch(jobViewLoggerProvider(job.id));
     // The page starts below the status bar (filled in the header's colour),
     // so the pinned tab bar never slides under the clock.
     final topPad = MediaQuery.of(context).padding.top;
@@ -282,6 +285,13 @@ class _Header extends ConsumerWidget {
                         ],
                       ],
                     ),
+                    if (ref
+                            .watch(premiumEmployerProvider(job.companyId))
+                            .value ==
+                        true) ...[
+                      const SizedBox(height: 4),
+                      const _PremiumEmployerChip(),
+                    ],
                     if (job.locationText.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Row(
@@ -1411,6 +1421,44 @@ class JobPreviewPage extends StatelessWidget {
             child: Text(context.l10n.closePreview),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// «Premium ish beruvchi»: the company's owner is on a Pro plan (0118).
+class _PremiumEmployerChip extends StatelessWidget {
+  const _PremiumEmployerChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.workspace_premium_rounded,
+            size: 14,
+            color: colors.onPrimary,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              context.l10n.premiumEmployerBadge,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelSmall?.copyWith(
+                color: colors.onPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
