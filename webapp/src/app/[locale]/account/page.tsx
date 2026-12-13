@@ -10,6 +10,7 @@ import {
   Eye,
   FileText,
   Gem,
+  Layers,
   LayoutDashboard,
   MessageSquare,
   Settings,
@@ -163,6 +164,16 @@ export default async function AccountPage({
           href: "/account/resume-views",
           label: t("resumeViews"),
           icon: Eye,
+        },
+        {
+          href: "/account/collections",
+          label: t("collections"),
+          icon: Layers,
+        },
+        {
+          href: "/account/verification",
+          label: t("verification"),
+          icon: BadgeCheck,
         },
         // The only route back to an archived job: archiving hides the card
         // that carries the un-archive button, so without this entry the

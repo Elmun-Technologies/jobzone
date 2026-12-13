@@ -108,6 +108,8 @@ abstract final class Routes {
   static String planCheckout(String code) => '/plans/$code';
   static const myPlan = '/account/plan';
   static const resumeViews = '/account/resume-views';
+  static const collections = '/account/collections';
+  static const verification = '/account/verification';
 
   // ── Employer (Yolla Business / HR side) ────────────────────────────────
   // Create-company onboarding (the employer's "complete setup" step).

@@ -95,9 +95,14 @@ const Map<PlanAudience, List<String>> kPlanFeatureOrder = {
 /// Grows as each feature ships — keep in step with the web's `LIVE_FEATURES`.
 const Set<String> kLivePlanFeatures = {
   'early_access',
+  'premium_collections',
+  'instant_alerts',
   'saved_searches',
   'application_priority',
   'resume_views',
+  'resume_priority',
+  'resume_broadcast',
+  'fast_verification',
   'applicant_filters',
   'screening_autosort',
   'candidate_contacts',

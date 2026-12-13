@@ -371,6 +371,23 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   applications / interviews / hires and daily totals (web
   `/employer/analytics`, mobile `/employer/analytics`;
   `lib/employer-analytics.ts` ⇄ `employer_analytics.dart`).
+  **0119 seeker plus live:** saved-search alerts are daily on the free plan
+  and every run with `instant_alerts` (`run_saved_search_alerts()` picks the
+  due searches; only theirs advance the watermark). `recommended_candidates`
+  breaks score ties by `resume_priority`. `premium_collection_jobs(key)`
+  (`premium_collections`; keys `premium_collection_keys()`: high_pay,
+  premium_employers, drivers, no_experience, women_friendly) returns ids the
+  clients read from job_feed (web `/account/collections`, mobile
+  `/account/collections`). `broadcast_resume(n)` applies to the best
+  `recommended_jobs()` as ordinary applications (every application rule
+  still applies; a refusing vacancy is skipped), counted per month in
+  `resume_broadcast_log` against `resume_broadcast`
+  (`resume_broadcast_limit`; `my_resume_broadcast_quota()`).
+  `request_worker_verification()` files a `worker_verification_requests`
+  row (priority = `fast_verification`); the admin decides in
+  `/admin/verification` (`admin_decide_worker_verification`, approving goes
+  through `admin_set_worker_verification`). `lib/seeker-plus.ts` ⇄
+  `seeker_plus.dart`. Every plan feature but `team_seats` is now enforced.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

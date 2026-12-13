@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobCard } from "@/components/jobs/job-card";
+import { BroadcastCard } from "@/components/seeker/broadcast-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
 import { getRecommendedJobs } from "@/lib/data/jobs";
+import { getBroadcastQuota } from "@/lib/data/seeker-plus";
+import { broadcastsLeft } from "@/lib/seeker-plus";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -43,9 +46,10 @@ export default async function RecommendedJobsPage({
   if (!user) redirect(`/${locale}/sign-in`);
 
   const t = await getTranslations("recommended");
-  const [jobs, savedIds] = await Promise.all([
+  const [jobs, savedIds, broadcast] = await Promise.all([
     getRecommendedJobs(),
     getBookmarkedJobIds(),
+    getBroadcastQuota(),
   ]);
 
   return (
@@ -85,6 +89,16 @@ export default async function RecommendedJobsPage({
         {t("title")}
       </h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
+
+      {/* One tap applies to the best matches below (0119 resume_broadcast);
+          only worth offering when there are matches to send to. */}
+      {jobs.length > 0 ? (
+        <BroadcastCard
+          locale={locale}
+          available={broadcast.available}
+          left={broadcastsLeft(broadcast)}
+        />
+      ) : null}
 
       {jobs.length === 0 ? (
         <EmptyState

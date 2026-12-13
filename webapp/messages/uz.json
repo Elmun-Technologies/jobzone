@@ -188,7 +188,9 @@
       }
     },
     "tariff": "Tarifim",
-    "resumeViews": "Rezyumeni kim koʻrdi"
+    "resumeViews": "Rezyumeni kim koʻrdi",
+    "collections": "Yopiq toʻplamlar",
+    "verification": "Tekshirilgan belgisi"
   },
   "chat": {
     "title": "Xabarlar",
@@ -1633,11 +1635,11 @@
       },
       "premium_collections": {
         "title": "Yopiq toʻplamlar",
-        "desc": "«Yuqori maosh» va «Premium kompaniyalar» toʻplamlari."
+        "desc": "«Yuqori maosh», «Premium kompaniyalar», «Haydovchilar» va boshqa tayyor toʻplamlar."
       },
       "instant_alerts": {
         "title": "Darhol xabar",
-        "desc": "Mos ish chiqishi bilan Telegram va ilovaga xabar keladi."
+        "desc": "Saqlangan qidiruvga mos ish chiqishi bilan xabar keladi. Bepul tarifda — kuniga bir marta."
       },
       "saved_searches": {
         "title": "Saqlangan qidiruvlar",
@@ -1649,7 +1651,7 @@
       },
       "resume_priority": {
         "title": "Rezyume oldinda",
-        "desc": "Ish beruvchi nomzod qidirganda rezyumengiz yuqorida chiqadi."
+        "desc": "Ish beruvchi nomzod qidirganda, moslik teng boʻlsa, rezyumengiz yuqorida chiqadi."
       },
       "resume_views": {
         "title": "Rezyumeni kim koʻrdi",
@@ -1657,11 +1659,11 @@
       },
       "resume_broadcast": {
         "title": "Rezyumeni yuborish",
-        "desc": "Rezyumengizni mos ish beruvchilarga oʻzimiz yuboramiz."
+        "desc": "Bir bosishda rezyumengizni eng mos vakansiyalarga ariza qilib yuborasiz."
       },
       "fast_verification": {
         "title": "Navbatsiz tekshiruv",
-        "desc": "«Tekshirilgan» belgisini navbatsiz olasiz."
+        "desc": "«Tekshirilgan» belgisiga soʻrovingiz navbatsiz koʻrib chiqiladi."
       },
       "applicant_filters": {
         "title": "Arizalar filtri",
@@ -1722,5 +1724,57 @@
     "emptyBody": "Ariza bering — ish beruvchi rezyumengizni ochganda shu yerda koʻrinadi.",
     "viewedOn": "{date} koʻrdi",
     "times": "{count} marta"
+  },
+  "seekerPlus": {
+    "collections": {
+      "title": "Yopiq toʻplamlar",
+      "subtitle": "Tayyor saralangan ochiq vakansiyalar — qidirib oʻtirmaysiz.",
+      "keys": {
+        "high_pay": "Yuqori maosh",
+        "premium_employers": "Premium kompaniyalar",
+        "drivers": "Haydovchilar",
+        "no_experience": "Tajribasiz",
+        "women_friendly": "Ayollar uchun"
+      },
+      "lockedTitle": "Toʻplamlar obunachilar uchun",
+      "lockedBody": "Start tarifidan boshlab barcha toʻplamlar ochiladi. Vakansiyalarning oʻzi umumiy roʻyxatda ham bor.",
+      "lockedCta": "Tariflarni koʻrish",
+      "emptyTitle": "Bu toʻplamda hozircha vakansiya yoʻq",
+      "emptyBody": "Yangi vakansiyalar chiqishi bilan shu yerda paydo boʻladi. Boshqa toʻplamni ham koʻring."
+    },
+    "broadcast": {
+      "title": "Rezyumeni yuborish",
+      "body": "Bir bosishda rezyumengiz quyidagi eng mos 5 ta vakansiyaga ariza boʻlib ketadi.",
+      "lockedBody": "Pro tarifida rezyumengizni bir bosishda eng mos vakansiyalarga yuborasiz.",
+      "left": "Bu oy yana {count} ta ariza yuborish mumkin",
+      "action": "Mos 5 ta vakansiyaga yuborish",
+      "sent": "{count} ta vakansiyaga ariza yuborildi",
+      "noneSent": "Hech qayerga yuborilmadi",
+      "noneSentBody": "Mos vakansiyalarga allaqachon ariza bergansiz yoki ular savollarga javob talab qiladi.",
+      "limit": "Bu oyning {count} ta arizasi tugadi",
+      "lockedTitle": "Bu imkoniyat Pro tarifida",
+      "cta": "Tariflarni koʻrish"
+    },
+    "verification": {
+      "title": "«Tekshirilgan» belgisi",
+      "subtitle": "Belgi ish beruvchiga hujjatlaringiz tekshirilganini koʻrsatadi — sizga koʻproq ishonishadi.",
+      "approvedTitle": "Siz tekshirilgansiz",
+      "approvedBody": "Belgi rezyumengiz va arizalaringizda koʻrinadi.",
+      "pendingTitle": "Soʻrovingiz navbatda",
+      "pendingBody": "{date} da soʻradingiz. Jamoamiz siz bilan telefon orqali bogʻlanadi.",
+      "pendingBodyNoDate": "Jamoamiz siz bilan telefon orqali bogʻlanadi.",
+      "priority": "Navbatsiz koʻrib chiqiladi",
+      "rejectedTitle": "Oldingi soʻrov tasdiqlanmadi",
+      "rejectedBody": "Profilingizni toʻldirib, qayta soʻrashingiz mumkin.",
+      "howTitle": "Qanday ishlaydi",
+      "how1": "Profilingizda ism va telefon raqami toʻgʻri ekanini tekshiring.",
+      "how2": "Soʻrov yuboring — jamoamiz qoʻngʻiroq qiladi.",
+      "how3": "Pasport yoki ID kartangizni chatda koʻrsatasiz va belgi qoʻyiladi.",
+      "request": "Tekshiruvni soʻrash",
+      "requestAgain": "Qayta soʻrash",
+      "requested": "Soʻrov yuborildi",
+      "editProfile": "Profilni tahrirlash",
+      "fastHint": "Pro tarifida soʻrov navbatsiz koʻrib chiqiladi."
+    }
   }
 }

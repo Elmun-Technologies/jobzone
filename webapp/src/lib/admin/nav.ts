@@ -29,16 +29,42 @@ export const adminNav: AdminNavGroup[] = [
     label: n.groups.moderation,
     items: [
       { key: "users", label: n.users, href: "/admin/users", enabled: true },
-      { key: "companies", label: n.companies, href: "/admin/companies", enabled: true },
+      {
+        key: "companies",
+        label: n.companies,
+        href: "/admin/companies",
+        enabled: true,
+      },
       { key: "jobs", label: n.jobs, href: "/admin/jobs", enabled: true },
-      { key: "reviews", label: n.reviews, href: "/admin/reviews", enabled: true },
-      { key: "reports", label: n.reports, href: "/admin/reports", enabled: true },
+      {
+        key: "reviews",
+        label: n.reviews,
+        href: "/admin/reviews",
+        enabled: true,
+      },
+      {
+        key: "reports",
+        label: n.reports,
+        href: "/admin/reports",
+        enabled: true,
+      },
+      {
+        key: "verification",
+        label: n.verification,
+        href: "/admin/verification",
+        enabled: true,
+      },
     ],
   },
   {
     label: n.groups.content,
     items: [
-      { key: "categories", label: n.categories, href: "/admin/categories", enabled: true },
+      {
+        key: "categories",
+        label: n.categories,
+        href: "/admin/categories",
+        enabled: true,
+      },
       {
         key: "telegram",
         label: n.telegramChannels,
@@ -47,7 +73,12 @@ export const adminNav: AdminNavGroup[] = [
       },
       { key: "import", label: n.import, href: "/admin/import", enabled: true },
       { key: "invite", label: n.invite, href: "/admin/invite", enabled: true },
-      { key: "products", label: n.products, href: "/admin/products", enabled: false },
+      {
+        key: "products",
+        label: n.products,
+        href: "/admin/products",
+        enabled: false,
+      },
       { key: "blog", label: n.blog, href: "/admin/blog", enabled: false },
     ],
   },
@@ -67,8 +98,18 @@ export const adminNav: AdminNavGroup[] = [
   {
     label: n.groups.system,
     items: [
-      { key: "broadcast", label: n.broadcast, href: "/admin/broadcast", enabled: true },
-      { key: "settings", label: n.settings, href: "/admin/settings", enabled: true },
+      {
+        key: "broadcast",
+        label: n.broadcast,
+        href: "/admin/broadcast",
+        enabled: true,
+      },
+      {
+        key: "settings",
+        label: n.settings,
+        href: "/admin/settings",
+        enabled: true,
+      },
       {
         key: "integrations",
         label: n.integrations,

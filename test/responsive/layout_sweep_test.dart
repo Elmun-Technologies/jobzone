@@ -11,6 +11,7 @@ import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/features/jobs/application/jobs_providers.dart';
 import 'package:jobzone/features/jobs/data/mock_jobs.dart';
 import 'package:jobzone/features/subscriptions/data/subscription_repository.dart';
+import 'package:jobzone/features/subscriptions/domain/seeker_plus.dart';
 import 'package:jobzone/features/subscriptions/domain/subscription_plan.dart';
 
 import '../subscriptions/plan_fixtures.dart';
@@ -107,6 +108,9 @@ const _routes = <String>[
   '/jobs/early-1',
   // Résumé views (0115) on the free plan: the count and the locked list.
   Routes.resumeViews,
+  // 0119: a collection with vacancies, and the verification request.
+  Routes.collections,
+  Routes.verification,
 ];
 
 const _sizes = <String, Size>{
@@ -155,6 +159,15 @@ void main() {
           ),
           resumeViewsProvider.overrideWith(
             (ref) async => (count: 12, viewers: null),
+          ),
+          collectionJobsProvider(
+            'high_pay',
+          ).overrideWith((ref) async => mockJobs.take(3).toList()),
+          myVerificationProvider.overrideWith(
+            (ref) async => const WorkerVerification(
+              status: VerificationStatus.rejected,
+              note: 'Pasport rasmi oʻqilmadi, qayta yuboring',
+            ),
           ),
           jobByIdProvider('early-1').overrideWith(
             (ref) async => mockJobs.first.copyWith(

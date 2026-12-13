@@ -76,9 +76,14 @@ export const FEATURE_ORDER: Record<Audience, string[]> = {
  */
 export const LIVE_FEATURES: ReadonlySet<string> = new Set([
   "early_access",
+  "premium_collections",
+  "instant_alerts",
   "saved_searches",
   "application_priority",
   "resume_views",
+  "resume_priority",
+  "resume_broadcast",
+  "fast_verification",
   "applicant_filters",
   "screening_autosort",
   "candidate_contacts",
