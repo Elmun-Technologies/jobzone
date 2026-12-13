@@ -155,7 +155,7 @@ export function UpgradeForm({
               }),
             )}
           >
-            {t("payWith", { provider: "Rahmat" })}
+            {t("payWith", { provider: "Visa / Mastercard" })}
           </button>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">

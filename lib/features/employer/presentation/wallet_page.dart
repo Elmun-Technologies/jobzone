@@ -287,7 +287,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         else ...[
           if (Env.hasRahmat)
             JzPrimaryButton(
-              label: l.payWithRahmat,
+              label: l.payWithCard,
               icon: Icons.qr_code_2_rounded,
               loading: _busy,
               onPressed: _busy ? null : () => _pay('rahmat'),

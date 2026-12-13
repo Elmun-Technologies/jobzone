@@ -577,7 +577,7 @@
       "unconfigured": "Onlayn to‘lov hali sozlanmagan. Iltimos, qo‘llab-quvvatlashga murojaat qiling.",
       "insufficientWallet": "Hamyon balansida mablag‘ yetarli emas.",
       "error": "Xatolik yuz berdi. Qayta urinib ko‘ring.",
-      "note": "Rahmat, Payme yoki Click orqali xavfsiz to‘lov. To‘lov tasdiqlangan zahoti vakansiya efirga chiqadi."
+      "note": "Payme, Click yoki Visa / Mastercard karta orqali xavfsiz to‘lov. To‘lov tasdiqlangan zahoti vakansiya efirga chiqadi."
     },
     "paid": {
       "publishedTitle": "To‘lov qabul qilindi — vakansiyangiz efirda!",

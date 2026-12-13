@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 import { getCategories } from "@/lib/data/categories";
 import { getSitemapCompanies } from "@/lib/data/companies";
+import { getSubscriptionSettings } from "@/lib/data/subscriptions";
 import { getAllJobsForSitemap } from "@/lib/data/jobs";
 import { regionNames } from "@/lib/data/regions";
 import { landingPlaces, regionOfJob } from "@/lib/landing-places";
@@ -17,7 +18,9 @@ import { slugify } from "@/lib/slug";
  *
  * Contents per canonical URL:
  *
- * - Static pages   — /, /jobs, /companies, /explore, /telegram
+ * - Static pages   — /, /jobs, /companies, /explore, /telegram, and
+ *                    /tariflar while subscriptions are on (the page is
+ *                    noindex while they are off, so it is left out then)
  * - Landing pages  — /ish/[category] × N categories (long-tail queries)
  *                  — /ish/[category]/[place] for each trade × city and
  *                    trade × viloyat that has an open vacancy
@@ -32,10 +35,11 @@ import { slugify } from "@/lib/slug";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const [categories, jobs, companies] = await Promise.all([
+  const [categories, jobs, companies, subscriptions] = await Promise.all([
     getCategories(),
     getAllJobsForSitemap(),
     getSitemapCompanies(),
+    getSubscriptionSettings(),
   ]);
 
   const entries: MetadataRoute.Sitemap = [];
@@ -70,6 +74,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   push("/explore", { changeFrequency: "hourly", priority: 0.8 });
   push("/companies", { changeFrequency: "weekly", priority: 0.7 });
   push("/telegram", { changeFrequency: "weekly", priority: 0.6 });
+  if (subscriptions.enabled) {
+    push("/tariflar", { changeFrequency: "weekly", priority: 0.6 });
+  }
 
   // The freshest postedAt per category, so each landing entry carries a fair
   // `lastmod`; and the category × place pages that actually have vacancies

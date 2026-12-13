@@ -109,7 +109,7 @@ export function TopUpForm({
             disabled={pending || !amountOk}
             className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
           >
-            {t("payWith", { provider: "Rahmat" })}
+            {t("payWith", { provider: "Visa / Mastercard" })}
           </button>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">

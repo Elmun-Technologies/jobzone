@@ -212,7 +212,7 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           // sheet. Payme/Click stay below as direct-provider fallbacks.
           if (Env.hasRahmat)
             JzPrimaryButton(
-              label: l.payWithRahmat,
+              label: l.payWithCard,
               icon: Icons.qr_code_2_rounded,
               loading: _busy,
               onPressed: _busy ? null : () => _pay('rahmat'),
