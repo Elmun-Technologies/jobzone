@@ -35,6 +35,7 @@ void main() {
     'promotionProductsProvider',
     'subscriptionPlansProvider', // the public price list
     'telegramChannelsProvider', // the public channel list
+    'telegramBotUsernameProvider', // the platform bot's public username
     'searchControllerProvider', // the query being typed
     // Device-local search history in SharedPreferences, like a browser's.
     // Invalidating wouldn't clear it anyway — it rebuilds from the same prefs.
