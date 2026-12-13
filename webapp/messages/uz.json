@@ -1704,10 +1704,6 @@
       "analytics": {
         "title": "Tahlil",
         "desc": "Har bir vakansiya: koʻrishlar, arizalar, suhbat va ishga olinganlar."
-      },
-      "team_seats": {
-        "title": "Jamoa",
-        "desc": "Kabinetga hamkasblaringizni qoʻshasiz."
       }
     },
     "totalCount": "{count} tagacha"

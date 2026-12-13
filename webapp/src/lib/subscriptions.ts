@@ -65,7 +65,6 @@ export const FEATURE_ORDER: Record<Audience, string[]> = {
     "verified_shortlist",
     "premium_employer",
     "analytics",
-    "team_seats",
   ],
 };
 

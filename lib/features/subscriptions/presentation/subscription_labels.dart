@@ -24,7 +24,6 @@ String planFeatureLabel(AppLocalizations l, String key) => switch (key) {
   'verified_shortlist' => l.planFeatureVerifiedShortlist,
   'premium_employer' => l.planFeaturePremiumEmployer,
   'analytics' => l.planFeatureAnalytics,
-  'team_seats' => l.planFeatureTeamSeats,
   _ => key,
 };
 
