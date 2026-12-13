@@ -480,6 +480,7 @@ void main() {
         Routes.subscriptions,
         Routes.plans,
         Routes.myPlan,
+        Routes.resumeViews,
       ]) {
         expect(
           resolveRedirect(

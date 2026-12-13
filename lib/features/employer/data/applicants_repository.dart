@@ -38,7 +38,7 @@ class ApplicantsRepository {
     final rows = await client
         .from('applications')
         .select(
-          'id, applicant_id, current_status, applied_at, cover_letter, '
+          'id, applicant_id, current_status, applied_at, priority, cover_letter, '
           'answers, job_id, '
           'jobs!inner(title, screening_questions, lat, lng, company_id, '
           'companies!inner(owner_id)), '
@@ -64,11 +64,12 @@ class ApplicantsRepository {
     final rows = await client
         .from('applications')
         .select(
-          'id, applicant_id, current_status, applied_at, cover_letter, '
+          'id, applicant_id, current_status, applied_at, priority, cover_letter, '
           'answers, job_id, jobs(title, screening_questions, lat, lng), '
           'profiles_public(full_name, headline, avatar_url)',
         )
         .eq('job_id', jobId)
+        .order('priority', ascending: false)
         .order('applied_at', ascending: false);
     final coords = await _coords();
     return (rows as List)
@@ -184,6 +185,7 @@ class ApplicantsRepository {
       lng: c?.lng,
       jobLat: d(job?['lat']),
       jobLng: d(job?['lng']),
+      priority: r['priority'] == true,
     );
   }
 

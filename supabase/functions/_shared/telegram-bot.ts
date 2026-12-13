@@ -135,7 +135,7 @@ export async function ensureTelegramWebhook(force = false): Promise<WebhookState
 }
 
 /**
- * Stores the bot's username for the clients' t.me links (0115): the web
+ * Stores the bot's username for the clients' t.me links (0116): the web
  * links a person's Telegram with t.me/<bot>?start=<token>. With no token the
  * stored name is removed. A failed getMe changes nothing.
  */

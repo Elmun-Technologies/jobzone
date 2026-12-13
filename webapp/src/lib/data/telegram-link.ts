@@ -17,7 +17,7 @@ const NONE: TelegramLinkState = { bot: null, linked: false, username: null };
 /**
  * Whether the signed-in person's Telegram is linked, and the bot to link it
  * with. The link row is readable by its owner only (RLS, 0020); the bot's
- * username is public (0115).
+ * username is public (0116).
  */
 export async function getTelegramLinkState(): Promise<TelegramLinkState> {
   if (!hasSupabase()) return NONE;

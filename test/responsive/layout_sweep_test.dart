@@ -104,6 +104,8 @@ const _routes = <String>[
   '/employer/plans/employer_business',
   Routes.employerMyPlan,
   '/jobs/early-1',
+  // Résumé views (0115) on the free plan: the count and the locked list.
+  Routes.resumeViews,
 ];
 
 const _sizes = <String, Size>{
@@ -149,6 +151,9 @@ void main() {
               'entitlements': {'saved_searches': 2},
               'enabled': true,
             }, trialAvailable: true),
+          ),
+          resumeViewsProvider.overrideWith(
+            (ref) async => (count: 12, viewers: null),
           ),
           jobByIdProvider('early-1').overrideWith(
             (ref) async => mockJobs.first.copyWith(

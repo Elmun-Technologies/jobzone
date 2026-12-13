@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { botStartUrl, botUrl } from "@/lib/telegram-link";
 
-describe("telegram link (0115)", () => {
+describe("telegram link (0116)", () => {
   it("builds the one-tap /start link", () => {
     expect(botStartUrl("Yolla_jobs_bot", "0123456789abcdef0123456789abcdef")).toBe(
       "https://t.me/Yolla_jobs_bot?start=0123456789abcdef0123456789abcdef",

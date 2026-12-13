@@ -9,6 +9,8 @@ export interface SaveSearchResult {
   ok?: boolean;
   signedOut?: boolean;
   error?: boolean;
+  /** The plan's saved-search limit is reached (0115); the number is the limit. */
+  limit?: number;
 }
 
 /**
@@ -48,6 +50,10 @@ export async function saveSearch(input: {
       city,
     });
     if (error) {
+      if (error.message.includes("saved_search_limit")) {
+        const limit = Number.parseInt(error.hint ?? "", 10);
+        return { limit: Number.isFinite(limit) ? limit : 0 };
+      }
       console.error("saveSearch failed", error.message);
       return { error: true };
     }

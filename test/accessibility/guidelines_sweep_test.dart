@@ -83,6 +83,7 @@ const _routes = <String>[
   Routes.plans,
   '/plans/seeker_start',
   Routes.myPlan,
+  Routes.resumeViews,
   Routes.profileContactInfo,
   Routes.profileAbout,
   Routes.profileExperience,

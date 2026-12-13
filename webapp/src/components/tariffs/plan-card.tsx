@@ -8,6 +8,7 @@ import {
   addedFeatures,
   type Plan,
   type PlanFeature,
+  TOTAL_LIMIT_FEATURES,
 } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +56,12 @@ export async function FeatureRow({
     feature.value.kind === "unlimited"
       ? t("unlimited")
       : feature.value.kind === "limit"
-        ? t("perMonthCount", { count: feature.value.count })
+        ? t(
+            TOTAL_LIMIT_FEATURES.has(feature.key)
+              ? "totalCount"
+              : "perMonthCount",
+            { count: feature.value.count },
+          )
         : null;
   return (
     <li className="flex gap-3 py-3">

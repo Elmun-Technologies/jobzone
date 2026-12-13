@@ -1,5 +1,5 @@
 /**
- * Links for connecting a person's Telegram to their account (0115): the bot
+ * Links for connecting a person's Telegram to their account (0116): the bot
  * finishes the link when it receives `/start <token>`, which a
  * t.me/<bot>?start=<token> link sends with one tap. The bot's username comes
  * from the server (telegram_bot_username()), the token from

@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0115): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0116): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -320,7 +320,19 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   the guard needs no change). The gateway opens in the system browser and
   the checkout polls `my_subscription()`; entry rows (profile, company page)
   appear only while the switch is on.
-  **0115 Telegram linking on the web:** `/account/settings#telegram` (and,
+  **0115 seeker features live:** `saved_searches` is a total limit (free 2;
+  a BEFORE INSERT trigger raises `saved_search_limit`, hint = the limit;
+  older rows stay), `applications.priority` is stamped at insert from
+  `application_priority` and pinned after (per-job lists sort it first, the
+  company-wide inbox stays newest-first), and `resume_views` (no client
+  access) is written by `log_resume_view(profile)` when an employer opens an
+  applicant and read through `my_resume_view_count()` (everyone) /
+  `my_resume_views()` (entitled). Server-side limits of any user:
+  `user_entitlement_limit(uid, key)` (a key the plan does not list = no
+  limit). Web `/account/resume-views`, mobile `/account/resume-views`;
+  `LIVE_FEATURES` ⇄ `kLivePlanFeatures` and `TOTAL_LIMIT_FEATURES` ⇄
+  `kTotalLimitFeatures` list them.
+  **0116 Telegram linking on the web:** `/account/settings#telegram` (and,
   until linked, a card on the employer dashboard) mints the same one-time
   token as the app (`start_telegram_link`) and opens
   `t.me/<bot>?start=<token>`; the bot's /start finishes the link. The bot's
@@ -464,7 +476,7 @@ Yandex public-transport route links, and the personal rotating
 `webapp/src/lib/for-you.ts`, same fixtures; signals stay on the device).
 
 **Go-live is ops, not code** (user's side; `docs/self-hosting.md` lists the
-env keys): deploy the backend stack in Dokploy (applies migrations →0115), then `scripts/smoke-test.sh`,
+env keys): deploy the backend stack in Dokploy (applies migrations →0116), then `scripts/smoke-test.sh`,
 secrets (`EDGE_SHARED_SECRET`, `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_SECRET`,
 `TELEGRAM_BOT_TOKEN`…, `RESEND_API_KEY` + `EMAIL_FROM` + a DKIM/SPF/DMARC-verified
 sending domain for email, `SUPABASE_SERVICE_ROLE_KEY` for the admin panel), deploy

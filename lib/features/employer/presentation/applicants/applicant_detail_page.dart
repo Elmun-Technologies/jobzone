@@ -19,6 +19,7 @@ import '../../../profile/data/cv_repository.dart';
 import '../../../profile/presentation/edit/util/cv_format.dart';
 import '../../../reviews/data/worker_reviews_repository.dart';
 import '../../../reviews/domain/worker_review.dart';
+import '../../../subscriptions/data/subscription_repository.dart';
 import '../../../reviews/presentation/widgets/star_rating_input.dart';
 import '../../data/applicants_repository.dart';
 import '../../domain/applicant.dart';
@@ -39,6 +40,15 @@ class ApplicantDetailPage extends ConsumerStatefulWidget {
 class _ApplicantDetailPageState extends ConsumerState<ApplicantDetailPage> {
   late Applicant _applicant = widget.applicant;
   bool _openingChat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // "Who viewed my résumé" (0115): one row per company and day.
+    ref
+        .read(subscriptionRepositoryProvider)
+        .logResumeView(widget.applicant.workerId);
+  }
 
   Future<void> _pickStatus() async {
     if (_applicant.status == ApplicationStatus.withdrawn) return;

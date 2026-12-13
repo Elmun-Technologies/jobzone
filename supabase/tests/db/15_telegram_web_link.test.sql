@@ -1,4 +1,4 @@
--- Linking Telegram from the web (0115): the bot's username is set by the
+-- Linking Telegram from the web (0116): the bot's username is set by the
 -- service role only and read by anyone; the token handshake links only the
 -- token's owner, who alone sees and removes the link.
 

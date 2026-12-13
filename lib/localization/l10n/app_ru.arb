@@ -1224,5 +1224,21 @@
   "earlyAccessTitle": "Сейчас только для подписчиков",
   "earlyAccessBody": "До {date} на эту вакансию откликаются подписчики, затем она откроется всем.",
   "earlyAccessCta": "Смотреть тарифы",
-  "errEarlyAccess": "На эту вакансию сейчас откликаются только подписчики. Посмотрите тарифы или подождите, пока она откроется всем."
+  "errEarlyAccess": "На эту вакансию сейчас откликаются только подписчики. Посмотрите тарифы или подождите, пока она откроется всем.",
+  "savedSearchLimit": "На бесплатном тарифе можно сохранить поисков: {count}. Удалите старый или сохраняйте без ограничений на тарифе Start.",
+  "savedSearchLimitCta": "Тарифы",
+  "planTotalCount": "До {count}",
+  "applicantPriority": "Приоритет",
+  "applicantPriorityHint": "Кандидат на тарифе с приоритетным откликом — он в начале списка.",
+  "resumeViewsTitle": "Кто смотрел резюме",
+  "resumeViewsSubtitle": "Компании, которые открывали ваше резюме за последние 30 дней.",
+  "resumeViewsCount": "{count, plural, one{компания посмотрела} few{компании посмотрели} other{компаний посмотрели}}",
+  "resumeViewsLockedTitle": "Ваше резюме посмотрели компаний: {count}",
+  "resumeViewsLockedTitleNone": "Кто смотрел — видно на тарифе Plus",
+  "resumeViewsLockedBody": "Названия компаний открываются на тарифах Plus и Pro. Так вы поймёте, куда стоит откликнуться.",
+  "resumeViewsLockedCta": "Посмотреть тарифы",
+  "resumeViewsEmptyTitle": "Пока никто не смотрел",
+  "resumeViewsEmptyBody": "Откликайтесь — когда работодатель откроет резюме, он появится здесь.",
+  "resumeViewsViewedOn": "Смотрел {date}",
+  "resumeViewsTimes": "{count, plural, one{{count} раз} few{{count} раза} other{{count} раз}}"
 }

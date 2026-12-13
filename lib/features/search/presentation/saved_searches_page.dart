@@ -6,6 +6,7 @@ import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../subscriptions/domain/subscription_plan.dart';
 import '../application/search_controller.dart';
 import '../data/saved_searches_repository.dart';
 import '../domain/saved_search.dart';
@@ -237,6 +238,23 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
       if (mounted) {
         Navigator.of(context).pop();
         showInfoSnack(context, context.l10n.saved);
+      }
+    } on SavedSearchLimitReached catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        final l = context.l10n;
+        final router = GoRouter.of(context);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(l.savedSearchLimit(e.limit)),
+              action: SnackBarAction(
+                label: l.savedSearchLimitCta,
+                onPressed: () => router.push(Routes.plans),
+              ),
+            ),
+          );
       }
     } catch (e) {
       if (mounted) {

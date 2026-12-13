@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
+import '../../subscriptions/domain/subscription_plan.dart';
 import '../domain/saved_search.dart';
 
 /// Reads/writes the seeker's saved searches. Live via Supabase (owner-scoped by
@@ -63,12 +64,17 @@ class SavedSearchesRepository {
     }
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw StateError('Not authenticated');
-    await _client.from('saved_searches').insert({
-      'profile_id': uid,
-      'name': trimmedName,
-      'keywords': ?cleanKw,
-      'city': ?cleanCity,
-    });
+    try {
+      await _client.from('saved_searches').insert({
+        'profile_id': uid,
+        'name': trimmedName,
+        'keywords': ?cleanKw,
+        'city': ?cleanCity,
+      });
+    } on PostgrestException catch (e) {
+      // The plan's limit (0115): the screen offers the plans.
+      throw savedSearchLimitOf(e.message, e.hint) ?? e;
+    }
   }
 
   Future<void> delete(String id) async {

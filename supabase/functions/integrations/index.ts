@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     const value = candidate || key.value;
     result = value ? await check(name, value, askedModel ?? model) : { code: "error", detail: "not set" };
     // The saved bot token was just checked: keep the web's t.me link in step
-    // with it (0115), without waiting for the hourly webhook check.
+    // with it (0116), without waiting for the hourly webhook check.
     if (name === "telegram_bot_token" && !candidate) {
       if (!key.value) await rememberBotUsername("");
       else if (result.code === "ok") await rememberBotUsername(key.value);

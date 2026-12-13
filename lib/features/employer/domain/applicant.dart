@@ -23,6 +23,7 @@ class Applicant {
     this.lng,
     this.jobLat,
     this.jobLng,
+    this.priority = false,
   });
 
   /// The application id (used as the key for status updates).
@@ -52,6 +53,10 @@ class Applicant {
   final double? jobLat;
   final double? jobLng;
 
+  /// Sent on a plan with application priority (0115): stamped by the
+  /// database at insert, listed first for the job.
+  final bool priority;
+
   /// Commute distance candidate → job in km, or null if either side has no
   /// location (graceful: such applicants sort last and show no badge).
   double? get distanceKm => geoDistanceKm(lat, lng, jobLat, jobLng);
@@ -75,5 +80,6 @@ class Applicant {
         lng: lng,
         jobLat: jobLat,
         jobLng: jobLng,
+        priority: priority,
       );
 }
