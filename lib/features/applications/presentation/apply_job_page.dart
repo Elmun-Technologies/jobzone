@@ -18,6 +18,7 @@ import '../../profile/domain/cv_models.dart';
 import '../application/applications_controller.dart';
 import '../data/application_operation_error.dart';
 import '../data/applications_repository.dart' show NotSignedIn;
+import '../../subscriptions/presentation/early_access_notice.dart';
 
 class ApplyJobPage extends ConsumerStatefulWidget {
   const ApplyJobPage({super.key, required this.jobId});
@@ -185,6 +186,8 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
           });
           ref.invalidate(resumesControllerProvider);
           showErrorSnack(context, l.applicationResumeUnavailable);
+        case ApplicationOperationError.earlyAccess:
+          showEarlyAccessSnack(context);
         case ApplicationOperationError.withdrawalFinalStatus:
         case ApplicationOperationError.alreadyWithdrawn:
         case ApplicationOperationError.unknown:

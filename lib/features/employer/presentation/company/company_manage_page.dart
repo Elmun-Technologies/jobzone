@@ -11,6 +11,7 @@ import '../../../../shared/providers/app_flags.dart';
 import '../../../companies/domain/company.dart';
 import '../../../notifications/application/push_providers.dart';
 import '../../data/company_admin_repository.dart';
+import '../../../subscriptions/data/subscription_repository.dart';
 import 'widgets/company_logo_picker.dart';
 
 /// The employer's own company profile, with an entry to edit it.
@@ -168,14 +169,15 @@ class CompanyManagePage extends ConsumerWidget {
   }
 }
 
-class _CompanyView extends StatelessWidget {
+class _CompanyView extends ConsumerWidget {
   const _CompanyView({required this.company});
   final Company company;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
+    final plansOn = ref.watch(subscriptionsEnabledProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -262,6 +264,13 @@ class _CompanyView extends StatelessWidget {
           label: l.tgChTitle,
           onTap: () => context.push(Routes.telegramChannels),
         ),
+        // Plans (0109): shown once the platform sells them.
+        if (plansOn)
+          _ManageRow(
+            icon: Icons.workspace_premium_outlined,
+            label: l.myPlanTitle,
+            onTap: () => context.push(Routes.employerMyPlan),
+          ),
         // Posting is free (0100): no tiers, promotions or wallet rows here.
         // Their routes stay registered for links already in the wild and for
         // the day the listing-payment switch is turned back on.

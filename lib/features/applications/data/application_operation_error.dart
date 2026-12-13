@@ -10,6 +10,10 @@ enum ApplicationOperationError {
   invalidResume,
   withdrawalFinalStatus,
   alreadyWithdrawn,
+
+  /// Inside a premium vacancy's early-access window (0109) only subscribers
+  /// may apply; everyone else waits until it opens.
+  earlyAccess,
   unknown,
 }
 
@@ -27,6 +31,7 @@ ApplicationOperationError classifyApplicationOperationError(
       ApplicationOperationError.withdrawalFinalStatus,
     'application_already_withdrawn' =>
       ApplicationOperationError.alreadyWithdrawn,
+    'early_access_required' => ApplicationOperationError.earlyAccess,
     _ => ApplicationOperationError.unknown,
   };
 }

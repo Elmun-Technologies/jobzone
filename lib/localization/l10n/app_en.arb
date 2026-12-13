@@ -1333,5 +1333,199 @@
   "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
   "forYouTitle": "For you",
   "forYouSubtitle": "Changes every visit: by your interests, freshness and distance from home.",
-  "emptyBrowseJobs": "Browse jobs"
+  "emptyBrowseJobs": "Browse jobs",
+  "plansTitle": "Plans",
+  "plansSubtitleSeeker": "Be first to the good jobs.",
+  "plansSubtitleEmployer": "Find the right candidates faster.",
+  "planPerMonth": "/month",
+  "planFree": "Free",
+  "planCurrent": "Current plan",
+  "planPopular": "Popular",
+  "planEverythingIn": "Everything in {plan}",
+  "@planEverythingIn": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "planSoon": "Soon",
+  "planUnlimited": "Unlimited",
+  "planPerMonthCount": "{count} a month",
+  "@planPerMonthCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planChoose": "Choose",
+  "planTrialCta": "Try {days} days free",
+  "@planTrialCta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "planDisabled": "Plans have not launched yet — everything is free for now. Prices are shown in advance.",
+  "planPayOfficial": "Official payment only: Payme, Click or a Visa / Mastercard card.",
+  "planNoAutoRenew": "A plan lasts {days} days. Nothing is charged automatically — you renew it yourself.",
+  "@planNoAutoRenew": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "planEarlyAccessInfo": "For a high-paying vacancy, only subscribers can apply in the first 48 hours, then it opens to everyone. Everyone sees the vacancy itself at once.",
+  "planTaglineSeekerFree": "Everything you need to find work",
+  "planTaglineSeekerStart": "First in line for high-paying jobs",
+  "planTaglineSeekerPlus": "Employers see you first",
+  "planTaglineSeekerPro": "We look for work for you",
+  "planTaglineEmployerFree": "Posting vacancies is free",
+  "planTaglineEmployerStart": "Sort applications fast",
+  "planTaglineEmployerBusiness": "Work from a ready list of candidates",
+  "planTaglineEmployerPro": "The best candidates reach you first",
+  "planFeatureEarlyAccess": "Apply to high-paying jobs at once",
+  "planFeaturePremiumCollections": "Members-only collections",
+  "planFeatureInstantAlerts": "Instant alerts",
+  "planFeatureSavedSearches": "Saved searches",
+  "planFeatureApplicationPriority": "Application on top",
+  "planFeatureResumePriority": "Résumé ranked higher",
+  "planFeatureResumeViews": "Who viewed your résumé",
+  "planFeatureResumeBroadcast": "Résumé sending",
+  "planFeatureFastVerification": "Verification without a queue",
+  "planFeatureApplicantFilters": "Applicant filters",
+  "planFeatureScreeningAutosort": "Auto-sorting",
+  "planFeatureCandidateContacts": "Candidate contacts",
+  "planFeatureCandidateInvites": "Invite candidates",
+  "planFeatureBrandListings": "Brand listing",
+  "planFeaturePremiumListings": "Every listing Premium",
+  "planFeatureVettedShortlist": "Vetted candidates",
+  "planFeatureVerifiedShortlist": "Verified candidates",
+  "planFeaturePremiumEmployer": "“Premium employer”",
+  "planFeatureAnalytics": "Analytics",
+  "planFeatureTeamSeats": "Team",
+  "planCheckoutTitle": "Payment",
+  "planPeriodDays": "{days} days",
+  "@planPeriodDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "planPayMethod": "Payment method",
+  "planPayPaymeDesc": "Payme app or card",
+  "planPayClickDesc": "Click app or card",
+  "planPayCard": "Visa / Mastercard",
+  "planPayCardDesc": "International bank card",
+  "planPayWallet": "From Hamyon",
+  "planPayWalletDesc": "Balance: {balance}",
+  "@planPayWalletDesc": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "planPromo": "Promo code",
+  "planPromoHint": "For example, YOLLLA20",
+  "planPromoApply": "Apply",
+  "planPromoApplied": "{percent}% off",
+  "@planPromoApplied": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "planListPrice": "Plan price",
+  "planPayCta": "Pay {amount}",
+  "@planPayCta": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "planTrialTitle": "Try it free for {days} days",
+  "@planTrialTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "planTrialBody": "Nothing is charged. When the trial ends, pay to continue if you want.",
+  "planTrialStart": "Start the free trial",
+  "planCardSafe": "Yollla does not store card details — payment happens on the Payme, Click or bank page.",
+  "planAwaiting": "Waiting for the payment to be confirmed. Pay and come back — the plan turns on by itself.",
+  "planActivated": "The {plan} plan is on",
+  "@planActivated": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "planTrialStarted": "Your free trial has started",
+  "planFreeNote": "This is the free plan — no payment needed.",
+  "planNoProviders": "Online payment is not connected yet. Please try again later.",
+  "planErrDisabled": "Plans have not launched yet.",
+  "planErrUnknownPlan": "This plan is not on sale right now.",
+  "planErrWrongAudience": "This plan is not for your account type.",
+  "planErrTrialUsed": "The free trial is given only once.",
+  "planErrNoTrial": "This plan has no free trial.",
+  "planErrInsufficient": "Not enough money in your Hamyon. Top it up first.",
+  "planErrNotOwner": "To pay from the Hamyon your company must be active.",
+  "planErrPromoInvalid": "There is no such promo code.",
+  "planErrPromoExpired": "This promo code has expired.",
+  "planErrPromoNotForPlan": "This promo code is for another plan.",
+  "planErrPromoUsed": "You have already used this promo code.",
+  "planErrPromoUsedUp": "This promo code has run out.",
+  "myPlanTitle": "My plan",
+  "myPlanUntil": "until {date}",
+  "@myPlanUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myPlanFree": "Free plan",
+  "myPlanUpgrade": "Upgrade",
+  "myPlanRenew": "Renew",
+  "myPlanGives": "What the plan gives",
+  "myPlanPayments": "Payments",
+  "myPlanNoPayments": "No payments yet.",
+  "myPlanPeriods": "Periods",
+  "myPlanStatusPending": "Pending",
+  "myPlanStatusPaid": "Paid",
+  "myPlanStatusCancelled": "Cancelled",
+  "myPlanStatusRefunded": "Refunded",
+  "myPlanSourceGateway": "Payment",
+  "myPlanSourceWallet": "Hamyon",
+  "myPlanSourceAdmin": "Yollla team",
+  "myPlanSourceTrial": "Free trial",
+  "myPlanPromoUsed": "Promo code {code}",
+  "@myPlanPromoUsed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "earlyAccessTitle": "Subscribers only for now",
+  "earlyAccessBody": "Until {date} subscribers apply to this vacancy, then it opens to everyone.",
+  "@earlyAccessBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "earlyAccessCta": "See plans",
+  "errEarlyAccess": "Only subscribers can apply to this vacancy right now. See the plans or wait until it opens to everyone."
 }

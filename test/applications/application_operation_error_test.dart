@@ -30,6 +30,10 @@ void main() {
       ApplicationOperationError.alreadyWithdrawn,
     );
     expect(
+      _classify('P0001', 'early_access_required'),
+      ApplicationOperationError.earlyAccess,
+    );
+    expect(
       _classify('23505', 'duplicate'),
       ApplicationOperationError.duplicate,
     );

@@ -65,6 +65,7 @@ class Job {
     this.educationRequired = 'none',
     this.workHours,
     this.sourceName,
+    this.earlyAccessUntil,
     this.sourceUrl,
     this.sourceContact,
   });
@@ -184,6 +185,11 @@ class Job {
   final String? sourceName;
   final String? sourceUrl;
   final String? sourceContact;
+
+  /// Until when only subscribers may apply (0109 early access: a premium
+  /// vacancy opens to everyone else 48 h after posting). Null when the rule
+  /// does not apply. The database enforces it; the app only explains it.
+  final DateTime? earlyAccessUntil;
 
   /// Imported from a public source rather than posted by an employer here.
   bool get isImported => sourceUrl != null && sourceUrl!.isNotEmpty;
@@ -362,6 +368,9 @@ class Job {
       sourceName: m['source_name'] as String?,
       sourceUrl: m['source_url'] as String?,
       sourceContact: m['source_contact'] as String?,
+      earlyAccessUntil: m['early_access_until'] != null
+          ? DateTime.tryParse('${m['early_access_until']}')
+          : null,
     );
   }
 
@@ -431,6 +440,7 @@ class Job {
     String? sourceName,
     String? sourceUrl,
     String? sourceContact,
+    DateTime? earlyAccessUntil,
   }) => Job(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -493,5 +503,6 @@ class Job {
     sourceName: sourceName ?? this.sourceName,
     sourceUrl: sourceUrl ?? this.sourceUrl,
     sourceContact: sourceContact ?? this.sourceContact,
+    earlyAccessUntil: earlyAccessUntil ?? this.earlyAccessUntil,
   );
 }
