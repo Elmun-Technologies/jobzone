@@ -410,6 +410,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   (`no_interview_quota`). Off until `platform_settings['ai_screening'].enabled`
   (`admin_set_ai_screening`). No client reads the tables; cron
   `yolla-screening-expire` runs `expire_screening_sessions()`.
+  **0122** takes `jobs.contact_phone` out of the clients' read: anon and
+  authenticated have SELECT on every jobs column but that one, so
+  `select *` on `jobs` is refused. The feed reads the phone through
+  `job_listing_phone(job)` (definer, the listing's rule incl. early access);
+  the owner reads their own vacancies, phone included, from the `my_jobs`
+  view (web `lib/data/employer.ts`, mobile `employer_jobs_repository.dart`;
+  writes return `id` and re-read `my_jobs`). ⚠ **A new `jobs` column needs
+  `grant select (col) on public.jobs to anon, authenticated` and a
+  recreated `my_jobs`** — `21_job_contact_phone.test.sql` fails until both.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

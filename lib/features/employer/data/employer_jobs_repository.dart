@@ -40,7 +40,13 @@ class EmployerJobsRepository {
     final client = _ref.read(supabaseClientProvider);
     final company = await _ownedCompany();
     if (company == null) return const [];
-    final base = client.from('jobs').select().eq('company_id', company['id']);
+    // my_jobs (0122), not jobs: clients may not read jobs.contact_phone, so
+    // `select *` on the table is refused. The view holds every column of the
+    // caller's own vacancies.
+    final base = client
+        .from('my_jobs')
+        .select()
+        .eq('company_id', company['id']);
     final filtered = status == null ? base : base.eq('status', status);
     final rows = await filtered.order('posted_at', ascending: false);
     return (rows as List)
@@ -219,9 +225,9 @@ class EmployerJobsRepository {
           'education_required': educationRequired,
           'work_hours': ?workHours,
         })
-        .select()
+        .select('id')
         .single();
-    return Job.fromMap(_withCompany(row, company));
+    return Job.fromMap(_withCompany(await _ownRow(row['id']), company));
   }
 
   /// Updates an existing job and returns the new value.
@@ -294,9 +300,9 @@ class EmployerJobsRepository {
           'work_hours': job.workHours,
         })
         .eq('id', job.id)
-        .select()
+        .select('id')
         .single();
-    return Job.fromMap(_withCompany(row, company));
+    return Job.fromMap(_withCompany(await _ownRow(row['id']), company));
   }
 
   /// Whether the employer's company has ever put a vacancy on the market
@@ -433,6 +439,17 @@ class EmployerJobsRepository {
         .from('jobs')
         .update({'status': status})
         .eq('id', jobId);
+  }
+
+  /// The caller's own vacancy, every column (phone included), read from
+  /// my_jobs: a write's `returning *` on jobs is refused since 0122.
+  Future<Map<String, dynamic>> _ownRow(Object? id) async {
+    return await _ref
+        .read(supabaseClientProvider)
+        .from('my_jobs')
+        .select()
+        .eq('id', id as String)
+        .single();
   }
 
   Future<Map<String, dynamic>?> _ownedCompany() async {
