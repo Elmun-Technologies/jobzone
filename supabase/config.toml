@@ -133,6 +133,12 @@ verify_jwt = false
 [functions.job-import]
 verify_jwt = false
 
+# AI screening agent (0123): the cron's scoring call carries x-edge-secret and
+# no JWT; an interview turn carries the candidate's JWT, which the function
+# verifies itself (auth.getUser) before touching that candidate's session.
+[functions.screening-agent]
+verify_jwt = false
+
 # Payment gateways (Payme / Click / Rahmat) call these with no user JWT — each is
 # gated by its own provider credential (Payme Basic key / Click MD5 sign_string /
 # Rahmat sha1|md5 callback signature), which fails closed until the merchant
