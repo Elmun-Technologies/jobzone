@@ -144,3 +144,24 @@ describe("vacancy invite links", () => {
     });
   });
 });
+
+describe("vacancy invite links from the employer bot", () => {
+  // supabase/functions/_shared/employer-bot.ts encodes this for the draft in
+  // supabase/tests/functions/employer-bot.test.ts; the post form must read it.
+  const FROM_BOT =
+    "eyJ0IjoiS2Fzc2lyIiwiYyI6IjIyMjIyMjIyLTIyMjItNDIyMi04MjIyLTIyMjIyMjIyMjIyMiIsImNpIjoiQ2hpbG9uem9yLCBUb3Noa2VudCBzaGFocmkiLCJzMCI6IjQwMDAwMDAiLCJzMSI6IjUwMDAwMDAiLCJwIjoibW9udGgiLCJqIjoiZnVsbF90aW1lIiwicGgiOiIrOTk4OTAxMjM0NTY3IiwiZCI6IlN1cGVybWFya2V0Z2Ega2Fzc2lyIGtlcmFrLiBJc2ggdmFxdGkgNS8yLiJ9";
+
+  it("opens the bot's draft in the post form", () => {
+    expect(decodeJobInvite(FROM_BOT)).toEqual({
+      title: "Kassir",
+      categoryId: "22222222-2222-4222-8222-222222222222",
+      city: "Chilonzor, Toshkent shahri",
+      salaryMin: "4000000",
+      salaryMax: "5000000",
+      salaryPeriod: "month",
+      jobType: "full_time",
+      contactPhone: "+998901234567",
+      description: "Supermarketga kassir kerak. Ish vaqti 5/2.",
+    });
+  });
+});

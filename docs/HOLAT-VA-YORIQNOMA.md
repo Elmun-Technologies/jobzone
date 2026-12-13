@@ -31,6 +31,7 @@ Oxirida qadamma-qadam yo'riqnoma bor.
 - **Lokalizatsiya:** uz/ru/en. Kasb va joy nomlari ham o'quvchi tilida, masalan "Работа в Ташкенте" yoki "Jobs in Bukhara".
 
 - **Eʼlon importi (agent)** (0110): platforma admin koʻrsatgan Telegram kanallar, RSS va saytlardan eʼlonlarni oʻzi yigʻadi, vakansiyaga aylantiradi va darhol chiqaradi. Odam ishtiroki kerak emas. Batafsil: 3.3-boʻlim.
+- **Ish beruvchi boti** (0113): ish beruvchi botga vakansiyani oddiy xabar qilib yozadi, AI uni eʼlonga aylantiradi, ish beruvchi bir bosishda chiqaradi. Batafsil: 3.4-boʻlim.
 
 ### Sizning tomoningizda qolgan ishlar (kod emas, operatsiya)
 
@@ -194,7 +195,23 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 
 **Hali yoʻq:** Instagram'ga avtomatik joylash. U Meta biznes hisobi, Facebook ilovasi va Meta'ning ruxsat tekshiruvini talab qiladi. Shular tayyor boʻlgach, kodni qoʻshaman.
 
-### 3.4 Men (Claude Code agent) nima qila olaman
+### 3.4 Ish beruvchi boti — qilindi
+
+**Nima qiladi.** Ish beruvchi Yollla botiga vakansiyani oʻz soʻzlari bilan yozadi: *«Chilonzordagi supermarketga kassir kerak, 5/2, maosh 4–5 mln, tel 90 123 45 67»*. Bot uni AI bilan oʻqib, eʼlon qoralamasini koʻrsatadi: lavozim, maosh, joy, ish turi, telefon, tavsif.
+
+- **Tuzatish:** 30 daqiqa ichida yana yozilgan xabar shu qoralamani tuzatadi (*«maosh 6 mln»*, *«Yunusobodda»*).
+- **Yetishmasa:** maosh, ish joyi yoki soha boʻlmasa, bot nima yetishmayotganini aytadi va yozishni soʻraydi.
+- **Eʼlon qilish:** chat ish beruvchining akkauntiga ulangan va kompaniyasi bor boʻlsa, **«Eʼlon qilish»** tugmasi chiqadi. Bosilsa, vakansiya kompaniya nomidan ochiladi va hamma joyda koʻrinadi (sayt, ilovalar, Telegram kanallari). Bloklangan kompaniya va pullik eʼlon qoidasi saytdagidek ishlaydi.
+- **Akkaunt yoʻq boʻlsa:** «Saytda eʼlon qilish» tugmasi saytdagi eʼlon formasini toʻldirilgan holda ochadi, kirish faqat oxirgi qadamda soʻraladi.
+- **Chatni ulash:** ilovadagi Telegram ulash (`/start <kod>`) yoki botda **/ulash** — foydalanuvchi oʻz raqamini tugma orqali ulashadi; shu raqam bilan tasdiqlangan Yollla akkaunti boʻlsa, chat unga ulanadi.
+- **Til:** Telegram'i ruscha boʻlsa ruscha, aks holda oʻzbekcha.
+- **Cheklov:** bitta chat soatiga 30 ta xabargacha (har biri bitta Claude soʻrovi).
+
+**Hali yoʻq:** ovozli xabar. Buning uchun nutqni matnga oʻgiruvchi xizmat kaliti kerak (Yandex SpeechKit, Google yoki ElevenLabs).
+
+**Ishga tushirish:** merge, Dokploy'da **supabase** stekini deploy qilish (0113 migratsiyasi va funksiya). Bot tokeni va Claude kaliti admin → *Integratsiyalar*'da boʻlsa, boshqa hech narsa kerak emas: bot menyusi (/start, /ulash, /help) webhook bilan birga oʻzi yoziladi.
+
+### 3.5 Men (Claude Code agent) nima qila olaman
 
 **Qila olaman:**
 

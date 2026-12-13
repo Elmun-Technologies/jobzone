@@ -49,6 +49,7 @@ jobs:
           supabase/functions/_shared/integrations.ts
           supabase/functions/_shared/integration-check.ts
           supabase/functions/integrations/index.ts
+          supabase/functions/_shared/employer-bot.ts
           supabase/functions/telegram-webhook/index.ts
           supabase/functions/telegram-channel-post/index.ts
           supabase/functions/telegram-setup/index.ts
