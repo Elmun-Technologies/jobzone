@@ -8,15 +8,21 @@ import { EmptyState } from "@/components/ui/states";
 import {
   checkIntegrationKey,
   clearIntegrationKey,
+  saveClaudeModel,
   saveIntegrationKey,
 } from "@/lib/actions/admin/integrations";
 import {
   type AdminIntegrationRow,
   getAdminIntegrations,
+  getClaudeModel,
 } from "@/lib/admin/data/integrations";
 import {
   asCheckCode,
+  CLAUDE_MODELS,
+  type ClaudeModelId,
+  costPer1000Posts,
   integrationState,
+  isClaudeModel,
   isIntegrationName,
   safeBotUsername,
 } from "@/lib/admin/integrations";
@@ -68,6 +74,94 @@ function Notice({
   // Saved and working is the only plain success; everything else needs the
   // admin to do something, so it is shown as a problem.
   return code === "ok" ? <ActionNote ok={text} /> : <ActionNote error={text} />;
+}
+
+const modelName = (id: ClaudeModelId) =>
+  CLAUDE_MODELS.find((m) => m.id === id)?.name ?? id;
+
+/** The line a model change leaves above the model list. */
+function ModelNotice({
+  notice,
+  model,
+  check,
+}: {
+  notice: string;
+  model: ClaudeModelId | null;
+  check: string | undefined;
+}) {
+  if (!model) return null;
+  if (notice === "model_denied") {
+    return <ActionNote error={s.model.denied(modelName(model))} />;
+  }
+  if (notice !== "model") return null;
+  const saved = s.model.saved(modelName(model));
+  if (check === "nokey") return <ActionNote ok={`${saved} ${s.model.nokey}`} />;
+  const code = asCheckCode(check);
+  if (code === "ok") return <ActionNote ok={saved} />;
+  const result = code ? s.checkResult[code] : s.checkResult.unknown;
+  return <ActionNote error={`${saved} ${result}`} />;
+}
+
+function ModelCard({
+  current,
+  locale,
+  notice,
+}: {
+  current: ClaudeModelId;
+  locale: string;
+  notice: React.ReactNode;
+}) {
+  return (
+    <section className="border-border bg-card rounded-xl border p-5">
+      <h2 className="text-foreground text-lg font-bold">{s.model.title}</h2>
+      <p className="text-muted-foreground mt-2 text-sm">{s.model.hint}</p>
+      {notice}
+      <form action={saveClaudeModel} className="mt-4 flex flex-col gap-3">
+        <input type="hidden" name="locale" value={locale} />
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">{s.model.title}</legend>
+          {CLAUDE_MODELS.map((m) => (
+            <label
+              key={m.id}
+              className="border-border has-[:checked]:border-primary flex cursor-pointer gap-3 rounded-lg border p-3"
+            >
+              <input
+                type="radio"
+                name="model"
+                value={m.id}
+                defaultChecked={m.id === current}
+                className="mt-1 shrink-0"
+              />
+              <span className="min-w-0">
+                <span className="text-foreground flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  {m.name}
+                  {m.id === current ? (
+                    <StatusBadge tone="ok">{s.model.current}</StatusBadge>
+                  ) : null}
+                </span>
+                <span className="text-muted-foreground mt-1 block text-sm">
+                  {s.model.what[m.id]}
+                </span>
+                <span className="text-muted-foreground mt-1 block text-xs">
+                  {s.model.price(String(m.input), String(m.output))} ·{" "}
+                  {s.model.perPosts(String(costPer1000Posts(m.id)))}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="text-muted-foreground text-xs">{s.model.estimateNote}</p>
+        <div>
+          <button
+            type="submit"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-5 py-2 text-sm font-semibold"
+          >
+            {s.model.save}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
 }
 
 function IntegrationCard({
@@ -178,7 +272,10 @@ export default async function AdminIntegrationsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const rows = await getAdminIntegrations();
+  const [rows, currentModel] = await Promise.all([
+    getAdminIntegrations(),
+    getClaudeModel(),
+  ]);
   if (!rows) {
     return (
       <EmptyState
@@ -193,6 +290,7 @@ export default async function AdminIntegrationsPage({
   const about = pickParam(sp.name);
   const check = pickParam(sp.check);
   const bot = safeBotUsername(pickParam(sp.bot));
+  const noticeModel = pickParam(sp.model);
 
   return (
     <div className="max-w-3xl">
@@ -207,7 +305,7 @@ export default async function AdminIntegrationsPage({
       ) : null}
 
       <div className="flex flex-col gap-4">
-        {rows.map((row) => (
+        {rows.map((row) => [
           <IntegrationCard
             key={row.name}
             row={row}
@@ -222,8 +320,22 @@ export default async function AdminIntegrationsPage({
                 />
               ) : null
             }
-          />
-        ))}
+          />,
+          row.name === "anthropic_api_key" ? (
+            <ModelCard
+              key="claude-model"
+              current={currentModel}
+              locale={locale}
+              notice={
+                <ModelNotice
+                  notice={notice}
+                  model={isClaudeModel(noticeModel) ? noticeModel : null}
+                  check={check}
+                />
+              }
+            />
+          ) : null,
+        ])}
       </div>
     </div>
   );

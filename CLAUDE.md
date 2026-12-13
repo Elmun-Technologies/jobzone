@@ -270,7 +270,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   name is the fallback, remembered 60 s per worker); the `integrations`
   function (admin JWT) reports where each key comes from and tests it
   live (`_shared/integration-check.ts`). A new key is tested before it is
-  saved; only a key the service rejects outright is refused. To add a key:
+  saved; only a key the service rejects outright is refused. The same page
+  picks the Claude model every AI feature uses (Opus 5.5 default, Sonnet 5.5,
+  Haiku 5.5: `platform_settings['claude_model']`, `claude_model()` /
+  `admin_set_claude_model()`, read by `claudeModel()` in
+  `_shared/integrations.ts`; a model the key may not use is refused; Haiku
+  gets no server-side fallbacks). To add a key:
   `integration_names()` in a new migration + `INTEGRATION_NAMES`
   (`webapp/src/lib/admin/integrations.ts`) + its env name in
   `_shared/integrations.ts`.

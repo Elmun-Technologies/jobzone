@@ -2,7 +2,7 @@
 // Integrations page. Each check makes one real call with the key and reports a
 // code the page turns into a sentence; the key itself is never echoed.
 
-import { CLAUDE_ENDPOINT, CLAUDE_MODEL } from "./claude.ts";
+import { CLAUDE_ENDPOINT, CLAUDE_MODEL, type ClaudeModel } from "./claude.ts";
 
 export type CheckCode =
   | "ok"
@@ -38,13 +38,15 @@ export function anthropicResult(status: number, body: unknown): CheckResult {
 }
 
 /**
- * One smallest-possible message on the model the functions use. A models-list
+ * One smallest-possible message on the model the functions use (or the one
+ * an admin is about to choose). A models-list
  * call would accept a key whose account has no credit; a real message is the
  * only call that proves the import will run. It costs a fraction of a cent.
  */
 export async function checkAnthropicKey(
   apiKey: string,
   fetchFn: typeof fetch = fetch,
+  model: ClaudeModel = CLAUDE_MODEL,
 ): Promise<CheckResult> {
   try {
     const res = await fetchFn(CLAUDE_ENDPOINT, {
@@ -55,7 +57,7 @@ export async function checkAnthropicKey(
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: CLAUDE_MODEL,
+        model,
         max_tokens: 64,
         output_config: { effort: "low" },
         messages: [{ role: "user", content: "Reply with the single word: ok" }],

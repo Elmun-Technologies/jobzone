@@ -7,6 +7,7 @@ import { askIntegrations } from "@/lib/admin/data/integrations";
 import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import {
   type IntegrationName,
+  isClaudeModel,
   isIntegrationName,
   keyFormatProblem,
   safeBotUsername,
@@ -105,4 +106,34 @@ export async function clearIntegrationKey(formData: FormData): Promise<void> {
   }
   revalidatePath(backTo);
   redirect(`${backTo}?notice=cleared&name=${name}`);
+}
+
+/**
+ * Switches every AI feature to another Claude model. The key in use is tried
+ * on that model first: a model the account may not use is refused, so the
+ * import never stops on a choice made here. Without a key the choice is just
+ * saved (it applies once a key is entered).
+ */
+export async function saveClaudeModel(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const model = field(formData, "model");
+  if (!isClaudeModel(model) || !hasSupabase()) redirect(`${backTo}?notice=err`);
+
+  const tried = await askIntegrations("anthropic_api_key", undefined, model);
+  const keySet = tried ? tried.sources.anthropic_api_key != null : false;
+  if (keySet && tried?.check?.code === "no_access") {
+    redirect(`${backTo}?notice=model_denied&model=${model}`);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_claude_model", {
+    p_model: model,
+  });
+  if (error) {
+    console.error("admin_set_claude_model failed", error.message);
+    redirect(`${backTo}?notice=err`);
+  }
+  revalidatePath(backTo);
+  const check = keySet ? (tried?.check?.code ?? "unknown") : "nokey";
+  redirect(`${backTo}?notice=model&model=${model}&check=${check}`);
 }

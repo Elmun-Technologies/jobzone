@@ -77,7 +77,8 @@ Integratsiyalar** takes the Claude API key and the Telegram bot token, tests
 each against its service before saving it, and every function picks the new
 value up within a minute (0111). The env vars of the same name
 (`ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`) still work as a fallback; a key
-saved in the panel wins over them.
+saved in the panel wins over them. The same page picks the Claude model the
+AI features use (Opus 5.5 by default; Sonnet 5.5 or Haiku 5.5 cost less).
 
 Everything else is set in the compose Environment in Dokploy, then **Deploy**.
 

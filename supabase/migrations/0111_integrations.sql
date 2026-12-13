@@ -131,3 +131,54 @@ returns text language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.integration_secret(text) from public, anon, authenticated;
 grant execute on function public.integration_secret(text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- The Claude model every AI feature uses (import, job text, résumé reading).
+-- ---------------------------------------------------------------------------
+-- Chosen in the same admin page, so the team can trade quality for price
+-- without a deploy. Stored as platform_settings['claude_model'] =
+-- {"model": "<id>"}; anything missing or unknown reads as the default.
+
+create or replace function public.claude_model_names()
+returns text[] language sql immutable as $$
+  select array['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']
+$$;
+
+create or replace function public.claude_model()
+returns text language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select s.value ->> 'model'
+       from public.platform_settings s
+      where s.key = 'claude_model'
+        and (s.value ->> 'model') = any (public.claude_model_names())),
+    'claude-opus-5-5'
+  )
+$$;
+revoke all on function public.claude_model() from public, anon;
+grant execute on function public.claude_model() to authenticated, service_role;
+
+create or replace function public.admin_set_claude_model(p_model text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_from text := public.claude_model();
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  if p_model is null or not (p_model = any (public.claude_model_names())) then
+    raise exception 'unknown model';
+  end if;
+
+  insert into public.platform_settings (key, value, updated_at, updated_by)
+    values ('claude_model', jsonb_build_object('model', p_model), now(), auth.uid())
+  on conflict (key) do update
+    set value = excluded.value, updated_at = now(), updated_by = auth.uid();
+
+  if v_from is distinct from p_model then
+    perform public.admin_audit(
+      'integration.model', 'integration', 'claude_model',
+      jsonb_build_object('from', v_from, 'to', p_model)
+    );
+  end if;
+end;
+$$;
+revoke all on function public.admin_set_claude_model(text) from public, anon;
+grant execute on function public.admin_set_claude_model(text) to authenticated;

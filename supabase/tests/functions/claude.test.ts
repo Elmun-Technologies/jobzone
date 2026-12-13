@@ -4,9 +4,11 @@ import { after, before, describe, it } from "node:test";
 import {
   callClaudeJson,
   CLAUDE_MODEL,
+  CLAUDE_MODELS,
   claudeJsonBody,
   ClaudeReplyError,
   FALLBACK_BETA,
+  isClaudeModel,
   readClaudeJson,
 } from "../../functions/_shared/claude.ts";
 
@@ -44,6 +46,41 @@ function assertStrict(schema: unknown, path = "$") {
     }
   }
 }
+
+describe("the chosen model", () => {
+  const opts = {
+    system: "s",
+    content: "c",
+    schema: { type: "object", properties: {}, additionalProperties: false },
+    effort: "low" as const,
+  };
+
+  it("offers Opus, Sonnet and Haiku, Opus by default", () => {
+    assert.deepEqual([...CLAUDE_MODELS], ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
+    assert.ok(isClaudeModel("claude-sonnet-5-5"));
+    assert.ok(!isClaudeModel("claude-opus-5"), "a prefix of a known id is not a model");
+    assert.ok(!isClaudeModel(null));
+  });
+
+  it("Sonnet keeps the server-side fallbacks", () => {
+    const b = claudeJsonBody({ ...opts, model: "claude-sonnet-5-5" });
+    assert.equal(b.model, "claude-sonnet-5-5");
+    assert.equal(b.fallbacks, "default");
+  });
+
+  it("Haiku sends no fallbacks and no fallback beta header (it has none)", async () => {
+    const b = claudeJsonBody({ ...opts, model: "claude-haiku-5-5" });
+    assert.equal(b.model, "claude-haiku-5-5");
+    assert.ok(!("fallbacks" in b));
+    let headers: Record<string, string> = {};
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      headers = init.headers as Record<string, string>;
+      return new Response(JSON.stringify(reply({ ok: true })), { status: 200 });
+    }) as unknown as typeof fetch;
+    await callClaudeJson("k", { ...opts, model: "claude-haiku-5-5" }, { fetchFn });
+    assert.ok(!("anthropic-beta" in headers));
+  });
+});
 
 describe("claude request body", () => {
   const body = claudeJsonBody({

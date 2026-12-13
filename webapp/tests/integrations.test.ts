@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   asCheckCode,
+  CLAUDE_MODELS,
+  costPer1000Posts,
+  DEFAULT_CLAUDE_MODEL,
   integrationState,
+  isClaudeModel,
   isIntegrationName,
   keyFormatProblem,
   safeBotUsername,
@@ -85,5 +89,25 @@ describe("integration keys in the admin panel", () => {
     expect(integrationState(false, "env")).toBe("env");
     expect(integrationState(false, null)).toBe("none");
     expect(integrationState(false, undefined)).toBe("none");
+  });
+});
+
+describe("the Claude model choice", () => {
+  it("offers the three models the database accepts, Opus first and by default", () => {
+    expect(CLAUDE_MODELS.map((m) => m.id)).toEqual([
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5",
+    ]);
+    expect(DEFAULT_CLAUDE_MODEL).toBe("claude-opus-5-5");
+    expect(isClaudeModel("claude-haiku-5-5")).toBe(true);
+    expect(isClaudeModel("claude-opus-5")).toBe(false);
+    expect(isClaudeModel(undefined)).toBe(false);
+  });
+
+  it("puts a comparable price on 1 000 posts", () => {
+    expect(costPer1000Posts("claude-opus-5-5")).toBe(20);
+    expect(costPer1000Posts("claude-sonnet-5-5")).toBe(10);
+    expect(costPer1000Posts("claude-haiku-5-5")).toBe(0.5);
   });
 });

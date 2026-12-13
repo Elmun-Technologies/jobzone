@@ -19,7 +19,7 @@ import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
-import { integrationKey } from "../_shared/integrations.ts";
+import { claudeModel, integrationKey } from "../_shared/integrations.ts";
 
 interface Draft {
   description: string;
@@ -113,6 +113,7 @@ async function claudeDraft(apiKey: string, input: Record<string, unknown>): Prom
   };
 
   const out = await callClaudeJson(apiKey, {
+    model: await claudeModel(),
     system,
     content: `Draft a job posting from these facts:\n${facts}`,
     schema,
@@ -210,6 +211,7 @@ async function claudeMatch(apiKey: string, input: Record<string, unknown>) {
   };
 
   const out = await callClaudeJson(apiKey, {
+    model: await claudeModel(),
     system,
     content: `Assess the fit:\n${facts}`,
     schema,

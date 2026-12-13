@@ -10,6 +10,8 @@
 // replaced key is in use everywhere within a minute and a busy function does
 // not ask the database on every request.
 
+import { CLAUDE_MODEL, type ClaudeModel, isClaudeModel } from "./claude.ts";
+
 export type IntegrationKey = "anthropic_api_key" | "telegram_bot_token";
 
 /** The environment variable each key falls back to. */
@@ -35,6 +37,7 @@ const remembered = new Map<IntegrationKey, { key: ResolvedKey; until: number }>(
 /** Drops what is remembered, so the next read asks the database again. */
 export function forgetIntegrationKeys(): void {
   remembered.clear();
+  rememberedModel = null;
 }
 
 function fromEnv(name: IntegrationKey): string | null {
@@ -43,30 +46,36 @@ function fromEnv(name: IntegrationKey): string | null {
 }
 
 /** The panel's value: a string, null when none is saved, undefined on failure. */
-async function fromPanel(
-  name: IntegrationKey,
-  fetchFn: typeof fetch,
-): Promise<string | null | undefined> {
+/** A database function's answer, called with the service key; undefined on failure. */
+async function rpc(fn: string, args: Record<string, unknown>, fetchFn: typeof fetch): Promise<unknown> {
   const url = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!url || !serviceKey) return undefined;
   try {
-    const res = await fetchFn(`${url}/rest/v1/rpc/integration_secret`, {
+    const res = await fetchFn(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ p_name: name }),
+      body: JSON.stringify(args),
       signal: AbortSignal.timeout(4_000),
     });
     if (!res.ok) return undefined;
-    const value = await res.json();
-    return typeof value === "string" && value.trim() ? value.trim() : null;
+    return await res.json();
   } catch {
     return undefined;
   }
+}
+
+async function fromPanel(
+  name: IntegrationKey,
+  fetchFn: typeof fetch,
+): Promise<string | null | undefined> {
+  const value = await rpc("integration_secret", { p_name: name }, fetchFn);
+  if (value === undefined) return undefined;
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 /** The key in use and where it came from. */
@@ -94,4 +103,24 @@ export async function resolveIntegrationKey(
 /** The key in use, or null when it is set nowhere. */
 export async function integrationKey(name: IntegrationKey): Promise<string | null> {
   return (await resolveIntegrationKey(name)).value;
+}
+
+let rememberedModel: { model: ClaudeModel; until: number } | null = null;
+
+/**
+ * The Claude model chosen in the panel (`claude_model()`), remembered for a
+ * minute like the keys. The default when nothing (or nothing known) is set,
+ * or when the database cannot be asked.
+ */
+export async function claudeModel(
+  { fetchFn = fetch, now = Date.now }: { fetchFn?: typeof fetch; now?: () => number } = {},
+): Promise<ClaudeModel> {
+  if (rememberedModel && rememberedModel.until > now()) return rememberedModel.model;
+  const value = await rpc("claude_model", {}, fetchFn);
+  const model = isClaudeModel(value) ? value : CLAUDE_MODEL;
+  rememberedModel = {
+    model,
+    until: now() + (value === undefined ? REMEMBER_FAILURE_MS : REMEMBER_MS),
+  };
+  return model;
 }

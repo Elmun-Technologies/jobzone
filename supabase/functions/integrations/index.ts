@@ -8,6 +8,12 @@
 //                                      → checks the candidate instead, so the
 //                                        page can refuse a wrong key before it
 //                                        replaces a working one
+// POST { "check": "anthropic_api_key", "model": "<id>" }
+//                                      → checks the key on that model, before
+//                                        the page switches every AI feature
+//                                        to it
+//
+// Every answer also says which Claude model is in use ("model").
 //
 // Never returns a key. Admins only: a verified user JWT with
 // app_metadata.role = 'admin'.
@@ -16,7 +22,9 @@
 
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
+import { isClaudeModel } from "../_shared/claude.ts";
 import {
+  claudeModel,
   forgetIntegrationKeys,
   INTEGRATION_ENV,
   type IntegrationKey,
@@ -30,8 +38,9 @@ import {
 
 const NAMES = Object.keys(INTEGRATION_ENV) as IntegrationKey[];
 
-function check(name: IntegrationKey, value: string): Promise<CheckResult> {
-  return name === "anthropic_api_key" ? checkAnthropicKey(value) : checkTelegramToken(value);
+function check(name: IntegrationKey, value: string, model: string | null): Promise<CheckResult> {
+  if (name !== "anthropic_api_key") return checkTelegramToken(value);
+  return isClaudeModel(model) ? checkAnthropicKey(value, fetch, model) : checkAnthropicKey(value);
 }
 
 Deno.serve(async (req) => {
@@ -44,11 +53,13 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const wanted = NAMES.find((n) => n === body?.check) ?? null;
   const candidate = typeof body?.value === "string" ? body.value.trim() : "";
+  const askedModel = isClaudeModel(body?.model) ? body.model : null;
 
   // The page asks right after a save: read the database, not this worker's
   // minute-old memory.
   forgetIntegrationKeys();
 
+  const model = await claudeModel();
   const sources: Record<string, "panel" | "env" | null> = {};
   let result: CheckResult | null = null;
   for (const name of NAMES) {
@@ -56,7 +67,7 @@ Deno.serve(async (req) => {
     sources[name] = key.source;
     if (name !== wanted) continue;
     const value = candidate || key.value;
-    result = value ? await check(name, value) : { code: "error", detail: "not set" };
+    result = value ? await check(name, value, askedModel ?? model) : { code: "error", detail: "not set" };
   }
-  return json({ ok: true, sources, check: wanted ? { name: wanted, ...result } : null });
+  return json({ ok: true, sources, model, check: wanted ? { name: wanted, ...result } : null });
 });

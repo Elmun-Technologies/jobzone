@@ -110,4 +110,26 @@ begin
   perform set_config('role', 'service_role', true);
   assert public.integration_secret('anthropic_api_key') is null, 'a removed key still has a value';
   perform tests.superuser();
+
+  -- The Claude model: Opus until an admin picks another of the known three.
+  perform tests.login(plain);
+  assert public.claude_model() = 'claude-opus-5-5', 'default model';
+  perform tests.fails($q$select public.admin_set_claude_model('claude-haiku-5-5')$q$, 'admin only');
+  perform tests.anon();
+  perform tests.fails($q$select public.claude_model()$q$, 'permission denied');
+  perform tests.login(admin, admin => true);
+  perform tests.fails($q$select public.admin_set_claude_model('gpt-5')$q$, 'unknown model');
+  perform tests.fails($q$select public.admin_set_claude_model(null)$q$, 'unknown model');
+  perform public.admin_set_claude_model('claude-haiku-5-5');
+  perform public.admin_set_claude_model('claude-haiku-5-5');
+  perform set_config('role', 'service_role', true);
+  assert public.claude_model() = 'claude-haiku-5-5', 'the chosen model is not in use';
+  perform tests.superuser();
+  assert (select count(*) from public.admin_audit_log where action = 'integration.model') = 1,
+    'a model change is audited once, a repeat not at all';
+  assert (select meta->>'from' || '>' || (meta->>'to') from public.admin_audit_log
+           where action = 'integration.model') = 'claude-opus-5-5>claude-haiku-5-5', 'audit row';
+  -- A value written some other way that names no known model reads as Opus.
+  update public.platform_settings set value = '{"model":"claude-x"}' where key = 'claude_model';
+  assert public.claude_model() = 'claude-opus-5-5', 'an unknown stored model is used';
 end $$;

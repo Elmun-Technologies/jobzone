@@ -29,7 +29,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
-import { integrationKey } from "../_shared/integrations.ts";
+import { claudeModel, integrationKey } from "../_shared/integrations.ts";
 import {
   EXTRACTION_SYSTEM,
   extractionSchema,
@@ -123,6 +123,7 @@ async function extract(
   timeoutMs: number,
 ): Promise<{ is_vacancy: boolean; vacancies: Record<string, unknown>[] }> {
   const out = await callClaudeJson(apiKey, {
+    model: await claudeModel(),
     system: EXTRACTION_SYSTEM,
     content: text,
     schema: extractionSchema(slugs),

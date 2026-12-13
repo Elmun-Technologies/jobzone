@@ -16,7 +16,7 @@ import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
-import { integrationKey } from "../_shared/integrations.ts";
+import { claudeModel, integrationKey } from "../_shared/integrations.ts";
 
 
 const LANG: Record<string, string> = {
@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
     // A whole document to read: medium effort, and more time than the
     // short drafting calls.
     const profile = await callClaudeJson(apiKey, {
+      model: await claudeModel(),
       system,
       content: [
         fileBlock,

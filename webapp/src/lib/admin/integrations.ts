@@ -69,3 +69,36 @@ export function integrationState(
   if (isSet) return "panel";
   return source === "env" ? "env" : "none";
 }
+
+/**
+ * The Claude models the panel offers (claude_model_names() in 0111), best
+ * first, with Anthropic's list prices in US dollars per million tokens.
+ */
+export const CLAUDE_MODELS = [
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", input: 4, output: 20 },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", input: 2, output: 10 },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", input: 0.1, output: 0.5 },
+] as const;
+
+export type ClaudeModelId = (typeof CLAUDE_MODELS)[number]["id"];
+
+/** What the functions use when nothing is chosen. */
+export const DEFAULT_CLAUDE_MODEL: ClaudeModelId = "claude-opus-5-5";
+
+export function isClaudeModel(v: unknown): v is ClaudeModelId {
+  return CLAUDE_MODELS.some((m) => m.id === v);
+}
+
+/**
+ * A rough price of reading 1 000 imported posts on [model], in US dollars:
+ * one post is about 2 000 input tokens (instructions + the advert) and 600
+ * output tokens (thinking + the extracted vacancy). Only for comparing the
+ * models; the real figure is in the Anthropic Console.
+ */
+export function costPer1000Posts(model: ClaudeModelId): number {
+  const m = CLAUDE_MODELS.find((x) => x.id === model) ?? CLAUDE_MODELS[0];
+  return (
+    Math.round(((2000 * m.input + 600 * m.output) / 1_000_000) * 1000 * 100) /
+    100
+  );
+}

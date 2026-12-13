@@ -6,8 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import {
   asCheckCode,
   type CheckCode,
+  type ClaudeModelId,
+  DEFAULT_CLAUDE_MODEL,
   INTEGRATION_NAMES,
   type IntegrationName,
+  isClaudeModel,
   isIntegrationName,
 } from "../integrations";
 
@@ -29,6 +32,7 @@ export interface AdminIntegrationRow {
 interface EdgeResponse {
   ok?: boolean;
   sources?: Record<string, "panel" | "env" | null>;
+  model?: string;
   check?: { name?: string; code?: string; detail?: string } | null;
 }
 
@@ -40,11 +44,13 @@ export interface IntegrationCheck {
 /**
  * Asks the `integrations` edge function, with the admin's own session.
  * `check` runs a live check of that key; `value` checks a candidate instead of
- * the saved one. Null when the function cannot be reached.
+ * the saved one; `model` checks the Claude key on that model instead of the
+ * one in use. Null when the function cannot be reached.
  */
 export async function askIntegrations(
   check?: IntegrationName,
   value?: string,
+  model?: ClaudeModelId,
 ): Promise<{
   sources: Record<string, "panel" | "env" | null>;
   check: IntegrationCheck | null;
@@ -55,7 +61,9 @@ export async function askIntegrations(
     const { data, error } = await supabase.functions.invoke<EdgeResponse>(
       "integrations",
       {
-        body: check ? { check, ...(value ? { value } : {}) } : {},
+        body: check
+          ? { check, ...(value ? { value } : {}), ...(model ? { model } : {}) }
+          : {},
         // A live check is one real call to the service (Claude: up to 30 s).
         timeout: check ? 40_000 : 8_000,
       },
@@ -123,5 +131,21 @@ export async function getAdminIntegrations(): Promise<
   } catch (e) {
     console.error("getAdminIntegrations failed", e);
     return null;
+  }
+}
+
+/** The Claude model every AI feature uses (claude_model()); the default when it cannot be read. */
+export async function getClaudeModel(): Promise<ClaudeModelId> {
+  if (!hasSupabase()) return DEFAULT_CLAUDE_MODEL;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("claude_model");
+    if (error) {
+      console.error("claude_model failed", error.message);
+      return DEFAULT_CLAUDE_MODEL;
+    }
+    return isClaudeModel(data) ? data : DEFAULT_CLAUDE_MODEL;
+  } catch {
+    return DEFAULT_CLAUDE_MODEL;
   }
 }

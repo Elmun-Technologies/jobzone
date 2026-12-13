@@ -352,6 +352,33 @@ export const adminStrings = {
         "Tekshirib boʻlmadi: tekshiruvchi funksiya javob bermadi (backend yangilanmagan " +
         "boʻlishi mumkin).",
     },
+    model: {
+      title: "Claude modeli",
+      hint:
+        "Eʼlon importi, vakansiya matnini yozish va rezyumeni oʻqish shu model bilan ishlaydi. " +
+        "Tanlangani bir daqiqa ichida hamma joyda qoʻllanadi, deploy kerak emas.",
+      current: "Hozir",
+      what: {
+        "claude-opus-5-5":
+          "Eng aniq: tartibsiz, aralash tilli eʼlonlarni ham yaxshi oʻqiydi. Eng qimmati.",
+        "claude-sonnet-5-5": "Oʻrtacha: narxi Opus’nikidan taxminan ikki baravar past.",
+        "claude-haiku-5-5":
+          "Eng arzon va tez. Murakkab eʼlonlarda koʻproq xato qilishi mumkin — " +
+          "almashtirgach, bir kun import natijalarini koʻzdan kechiring.",
+      },
+      price: (input: string, output: string) =>
+        `1\u00a0mln token: kirish $${input}, chiqish $${output}`,
+      perPosts: (usd: string) => `≈\u00a0$${usd} har 1\u00a0000 post uchun`,
+      estimateNote:
+        "Post narxi taxminiy (bir post ≈\u00a02\u00a0000 kirish va 600 chiqish tokeni) va faqat " +
+        "modellarni solishtirish uchun. Aniq summa: console.anthropic.com → Usage.",
+      save: "Modelni saqlash",
+      saved: (name: string) => `Endi ${name} ishlatiladi.`,
+      nokey: "Kalit hali kiritilmagan: model kalit saqlangach ishlay boshlaydi.",
+      denied: (name: string) =>
+        `${name} saqlanmadi: Anthropic hisobingizga bu modeldan foydalanish ruxsat ` +
+        "etilmagan. Konsolda kalitning ish maydoni (workspace) ruxsatlarini tekshiring.",
+    },
   },
   settings: {
     bannerTitle: "Sayt eʼloni (banner)",
