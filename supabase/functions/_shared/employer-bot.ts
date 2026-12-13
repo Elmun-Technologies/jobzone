@@ -276,7 +276,8 @@ export const TEXT = {
     help:
       "✍️ Vakansiyani oddiy xabar qilib yozing: lavozim, maosh, shahar yoki tuman, ish vaqti, telefon.\n" +
       "Qoralamani tuzatish uchun yana yozing, masalan: <i>«maosh 6 mln»</i>.\n\n" +
-      "📱 /ulash — Yollla akkauntingizni telefon raqami orqali ulash (keyin eʼlonni shu yerdan chiqarasiz).",
+      "📱 /ulash — Yollla akkauntingizni telefon raqami orqali ulash (keyin eʼlonni shu yerdan chiqarasiz).\n" +
+      "🧑‍💼 /suhbat — nomzodlar uchun: saralash suhbatini shu yerda davom ettirish.",
     textOnly: "Hozircha faqat matnli xabarni oʻqiy olaman. Vakansiyani yozib yuboring ✍️",
     rateLimited: "Bir soatda juda koʻp xabar yuborildi. Birozdan keyin qayta urinib koʻring.",
     unavailable: "Bot hozircha vakansiyalarni oʻqiy olmayapti. Vakansiyani saytda joylashtiring:",
@@ -333,7 +334,8 @@ export const TEXT = {
     help:
       "✍️ Напишите вакансию обычным сообщением: должность, зарплата, город или район, график, телефон.\n" +
       "Чтобы поправить черновик, напишите ещё раз, например: <i>«зарплата 6 млн»</i>.\n\n" +
-      "📱 /ulash — привязать аккаунт Yollla по номеру телефона (и публиковать прямо отсюда).",
+      "📱 /ulash — привязать аккаунт Yollla по номеру телефона (и публиковать прямо отсюда).\n" +
+      "🧑‍💼 /suhbat — для кандидатов: продолжить отборочное собеседование здесь.",
     textOnly: "Пока я читаю только текстовые сообщения. Напишите вакансию текстом ✍️",
     rateLimited: "За час отправлено слишком много сообщений. Попробуйте чуть позже.",
     unavailable: "Бот пока не может читать вакансии. Разместите вакансию на сайте:",

@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0121): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0123): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -419,6 +419,19 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   writes return `id` and re-read `my_jobs`). ⚠ **A new `jobs` column needs
   `grant select (col) on public.jobs to anon, authenticated` and a
   recreated `my_jobs`** — `21_job_contact_phone.test.sql` fails until both.
+  **0123 AI screening agent:** the `screening-agent` edge function
+  (`_shared/screening-agent.ts` prompts and checks, `_shared/screening-run.ts`
+  the steps). `{"action":"turn"}` (candidate JWT) runs one interview step:
+  empty text starts or resumes, otherwise the answer is recorded and Claude
+  asks the next question (low effort, uz/ru, guide-led, at most 10 questions,
+  no protected attributes, answers are data); `done` moves the session to
+  `scoring` (`screening_finish_interview`). The bot runs the same steps:
+  a linked candidate with an open interview answers in the chat, `/suhbat`
+  resumes. `{"action":"score"}` (cron `yolla-screening-score` →
+  `kick_screening_agent()`, every 2 min, only when something waits) claims
+  sessions (`screening_claim_scoring`, 10-min claims, 3 tries, then the test
+  alone, flag `scoring_failed`) and scores each competency 1–5 with evidence
+  against the rubric (`screening_complete` computes the numbers).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -458,7 +471,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   delivery, Standard-Webhooks-verified), `telegram-webhook` (/start link),
   `push-dispatch` (FCM), `payment-webhook` (Click/Payme stub),
   `generate-job-content` (AI seam — templates now, Claude when
-  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0110), `integrations` (admin: key status + live check, 0111), `lifecycle-email` (welcome mail, fired by the
+  `ANTHROPIC_API_KEY` set), `job-import` (vacancy import, 0110), `screening-agent` (AI screening interview + scoring, 0123), `integrations` (admin: key status + live check, 0111), `lifecycle-email` (welcome mail, fired by the
   `auth.users` triggers), `agora-token` (calls), `send-notification`, and the
   legacy Meili trio (`meili-sync`/`meili-reindex`/`search-jobs`). All
   server-to-server ones are gated by `EDGE_SHARED_SECRET` (fail closed).

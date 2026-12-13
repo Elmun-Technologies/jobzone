@@ -57,6 +57,9 @@ jobs:
           supabase/functions/parse-resume/index.ts
           supabase/functions/_shared/job-import.ts
           supabase/functions/job-import/index.ts
+          supabase/functions/_shared/screening-agent.ts
+          supabase/functions/_shared/screening-run.ts
+          supabase/functions/screening-agent/index.ts
           supabase/functions/send-sms-hook/index.ts
           supabase/functions/click-merchant/index.ts
           supabase/functions/payme-merchant/index.ts

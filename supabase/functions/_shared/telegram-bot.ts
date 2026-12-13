@@ -157,11 +157,13 @@ export const BOT_COMMANDS = {
   uz: [
     { command: "start", description: "Vakansiya joylash" },
     { command: "ulash", description: "Yollla akkauntini ulash" },
+    { command: "suhbat", description: "Saralash suhbatini davom ettirish" },
     { command: "help", description: "Yordam" },
   ],
   ru: [
     { command: "start", description: "Разместить вакансию" },
     { command: "ulash", description: "Привязать аккаунт Yollla" },
+    { command: "suhbat", description: "Продолжить отборочное собеседование" },
     { command: "help", description: "Помощь" },
   ],
 } as const;

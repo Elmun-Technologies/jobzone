@@ -5,6 +5,11 @@
 //   message (private, text)   the employer bot (0113): Claude reads the text
 //                             into a vacancy draft and the bot answers with
 //                             the draft card (_shared/employer-bot.ts);
+//   message (interview)       a candidate whose linked account has an open
+//                             AI screening interview (0121/0123): the text is
+//                             their answer and the agent asks the next
+//                             question (_shared/screening-run.ts); "/suhbat"
+//                             starts or resumes it;
 //   message "/ulash", contact links the chat to the Yolla account whose
 //                             confirmed phone the user shares (own contact
 //                             only);
@@ -32,6 +37,10 @@ import { requireTelegramSecret } from "../_shared/auth.ts";
 import { telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
 import { claudeModel, integrationKey } from "../_shared/integrations.ts";
+import { checkRateLimit } from "../_shared/rate-limit.ts";
+import { escapeHtml } from "../_shared/channel-post-text.ts";
+import { interviewTurn } from "../_shared/screening-run.ts";
+import { screeningLang, SCREENING_TEXT } from "../_shared/screening-agent.ts";
 import {
   BOT_SYSTEM,
   type BotLang,
@@ -294,6 +303,55 @@ async function onVacancyText(token: string, msg: any, text: string, lang: BotLan
 }
 
 // deno-lint-ignore no-explicit-any
+/** The open interview of the account this chat is linked to, if any. */
+async function openInterview(chatId: number): Promise<{ id: string; lang: "uz" | "ru" } | null> {
+  const supa = client();
+  const { data: link } = await supa
+    .from("telegram_links")
+    .select("profile_id")
+    .eq("telegram_chat_id", String(chatId))
+    .maybeSingle();
+  const profileId = (link as { profile_id?: string } | null)?.profile_id;
+  if (!profileId) return null;
+  const { data } = await supa
+    .from("screening_sessions")
+    .select("id, lang")
+    .eq("seeker_id", profileId)
+    .eq("status", "interview")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = data as { id: string; lang: string } | null;
+  return row ? { id: row.id, lang: screeningLang(row.lang) } : null;
+}
+
+/** One interview step in the chat: [text] is the answer, "" starts or resumes. */
+async function onInterview(
+  token: string,
+  chatId: number,
+  session: { id: string; lang: "uz" | "ru" },
+  text: string,
+): Promise<void> {
+  const t = SCREENING_TEXT[session.lang];
+  if (!checkRateLimit(`screening-tg:${chatId}`, 20, 60).allowed) {
+    await say(token, chatId, t.rateLimited);
+    return;
+  }
+  await tgCall(token, "sendChatAction", { chat_id: chatId, action: "typing" });
+  const apiKey = await integrationKey("anthropic_api_key");
+  const result = await interviewTurn(
+    client(),
+    session.id,
+    text,
+    apiKey ? { apiKey, model: await claudeModel() } : null,
+  );
+  if (!result.ok) {
+    await say(token, chatId, result.error === "not_open" ? t.noInterview : result.error === "unavailable" ? t.unavailable : t.failed);
+    return;
+  }
+  await say(token, chatId, escapeHtml(result.reply));
+}
+
 async function onMessage(msg: any): Promise<void> {
   const chatId = msg?.chat?.id;
   if (!chatId || msg?.chat?.type !== "private") return;
@@ -310,12 +368,26 @@ async function onMessage(msg: any): Promise<void> {
     : typeof msg.caption === "string"
     ? msg.caption.trim()
     : "";
+  const cmd = text ? parseCommand(text) : null;
+  // A candidate in an AI screening interview: their messages are answers.
+  // Commands other than /suhbat keep their usual meaning.
+  if (!cmd || cmd.command === "suhbat" || cmd.command === "interview") {
+    const session = await openInterview(chatId);
+    if (session) {
+      if (!text) await say(token, chatId, SCREENING_TEXT[session.lang].textOnly);
+      else await onInterview(token, chatId, session, cmd ? "" : text);
+      return;
+    }
+    if (cmd) {
+      await say(token, chatId, SCREENING_TEXT[lang].noInterview);
+      return;
+    }
+  }
   if (!text) {
     await say(token, chatId, TEXT[lang].textOnly);
     return;
   }
 
-  const cmd = parseCommand(text);
   if (cmd) {
     if (cmd.command === "start") await onStart(token, chatId, cmd.arg, lang, msg?.chat?.username);
     else if (cmd.command === "ulash" || cmd.command === "link") await askForContact(token, chatId, lang);
