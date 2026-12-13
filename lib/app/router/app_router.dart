@@ -34,6 +34,7 @@ import '../../features/companies/presentation/company_details_page.dart';
 import '../../features/companies/presentation/subscriptions_page.dart';
 import '../../features/companies/presentation/gallery_page.dart';
 import '../../features/companies/presentation/intro_video_page.dart';
+import '../../features/employer/presentation/analytics/employer_analytics_page.dart';
 import '../../features/employer/domain/applicant.dart';
 import '../../features/employer/presentation/applicants/applicant_detail_page.dart';
 import '../../features/employer/presentation/applicants/applicants_map_page.dart';
@@ -376,6 +377,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.employerMyPlan,
         builder: (c, s) => const MyPlanPage(audience: PlanAudience.employer),
+      ),
+      GoRoute(
+        path: Routes.employerAnalytics,
+        builder: (c, s) => const EmployerAnalyticsPage(),
       ),
       GoRoute(
         path: '/employer/checkout/:jobId/:code',

@@ -1,4 +1,7 @@
 import { BadgeCheck, Globe, MapPin, Star } from "lucide-react";
+
+import { PremiumEmployerBadge } from "@/components/companies/premium-employer-badge";
+import { isPremiumEmployer } from "@/lib/data/employer-plan";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -86,7 +89,10 @@ export default async function CompanyPage({
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const company = await getCompanyById(id);
+  const [company, premiumEmployer] = await Promise.all([
+    getCompanyById(id),
+    isPremiumEmployer(id),
+  ]);
   if (!company) notFound();
 
   const t = await getTranslations("company");
@@ -133,6 +139,7 @@ export default async function CompanyPage({
             {company.isVerified ? (
               <BadgeCheck className="text-primary-ink size-5" />
             ) : null}
+            {premiumEmployer ? <PremiumEmployerBadge /> : null}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {[company.industry, company.size].filter(Boolean).join(" · ")}

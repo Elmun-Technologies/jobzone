@@ -83,14 +83,20 @@ describe("plan features", () => {
   it("lists the features the database enforces as live", () => {
     // Mobile twin: kLivePlanFeatures (subscription_plan.dart).
     expect([...LIVE_FEATURES].sort()).toEqual([
+      "analytics",
       "applicant_filters",
       "application_priority",
+      "brand_listings",
       "candidate_contacts",
       "candidate_invites",
       "early_access",
+      "premium_employer",
+      "premium_listings",
       "resume_views",
       "saved_searches",
       "screening_autosort",
+      "verified_shortlist",
+      "vetted_shortlist",
     ]);
     expect(TOTAL_LIMIT_FEATURES.has("saved_searches")).toBe(true);
   });

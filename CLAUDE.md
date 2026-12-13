@@ -357,6 +357,20 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   those facets: web `?f=verified,exp,cert&sort=screening`
   (`lib/applicant-filters.ts`) ⇄ mobile `applicant_filters.dart`, locked
   chips without the plan.
+  **0118 employer plus live:** `plan_highlight_job(job)` lights an open
+  vacancy Premium (`premium_listings`) or Brend within the month's
+  `brand_listings` (`brand_listing_limit`; `plan_highlight_log`, no client
+  access) under the `app.applying_promotion` flag; `my_employer_quota()`
+  adds `brand_listings`. `shortlist_candidates(job, verified)` narrows
+  `recommended_candidates` to experienced, score ≥ 3 (`vetted_shortlist`),
+  optionally checked workers only (`verified_shortlist`).
+  `is_premium_employer(company)` (public; false while the switch is off) is
+  the badge. `log_job_view(job)` counts page opens per Tashkent day in
+  `job_view_days` (owner's own and non-open jobs skipped);
+  `employer_analytics(days)` (`analytics`) returns per-vacancy views /
+  applications / interviews / hires and daily totals (web
+  `/employer/analytics`, mobile `/employer/analytics`;
+  `lib/employer-analytics.ts` ⇄ `employer_analytics.dart`).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

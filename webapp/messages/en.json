@@ -653,7 +653,36 @@
     "filtersLocked": "Filters and sorting come with the Start plan",
     "filtersNone": "No applicants match these filters",
     "filtersReset": "Clear filters",
-    "filtersShown": "Showing {shown} of {total}"
+    "filtersShown": "Showing {shown} of {total}",
+    "highlight": "Highlight",
+    "highlightDoneBrand": "The vacancy is highlighted as Brand",
+    "highlightDonePremium": "The vacancy is highlighted as Premium",
+    "highlightLimitTitle": "{count} Brand highlights used this month",
+    "highlightLockedTitle": "Highlights come with a plan",
+    "highlightLimitBody": "Start and Business include monthly Brand highlights; on Pro every vacancy is Premium.",
+    "highlightedBrand": "Brand",
+    "highlightedPremium": "Premium",
+    "quotaBrand": "Brand highlights this month: {used} / {quota}",
+    "listAll": "All",
+    "listVetted": "Vetted",
+    "listVerified": "Verified",
+    "listVettedHint": "Candidates with work experience and a strong match.",
+    "listVerifiedHint": "Vetted candidates whose documents were checked.",
+    "listLocked": "Vetted lists come with Business, verified ones with Pro",
+    "analytics": "Analytics",
+    "analyticsSubtitle": "Last {days} days: views, applications, interviews and hires.",
+    "analyticsViews": "Views",
+    "analyticsApplications": "Applications",
+    "analyticsInterviews": "Interviews",
+    "analyticsHired": "Hired",
+    "analyticsConversion": "{value} applications per 100 views",
+    "analyticsDaily": "By day",
+    "analyticsByJob": "By vacancy",
+    "analyticsEmpty": "No data for this period",
+    "analyticsViewsNote": "A view is one opening of the vacancy page (your own are not counted).",
+    "analyticsLockedTitle": "Analytics come with the Business plan",
+    "analyticsLockedBody": "How often each vacancy was viewed, and its applications and interviews, day by day.",
+    "analyticsPeriod": "{days} days"
   },
   "wallet": {
     "title": "Wallet",
@@ -1046,7 +1075,8 @@
     "none": "No companies found",
     "emptyTitle": "The company directory is filling up",
     "emptyBody": "A company appears here as soon as it posts its first vacancy. Hiring? Be one of the first.",
-    "emptyCta": "Post a vacancy — free"
+    "emptyCta": "Post a vacancy — free",
+    "premiumEmployer": "Premium employer"
   },
   "footer": {
     "tagline": "The trusted job marketplace.",
@@ -1659,7 +1689,7 @@
       },
       "vetted_shortlist": {
         "title": "Vetted candidates",
-        "desc": "A list of experienced candidates who passed the filter."
+        "desc": "A list of experienced candidates with a strong match."
       },
       "verified_shortlist": {
         "title": "Verified candidates",
@@ -1667,11 +1697,11 @@
       },
       "premium_employer": {
         "title": "“Premium employer”",
-        "desc": "Your company shows with a premium badge."
+        "desc": "Your company shows a premium badge and your vacancies reach subscribers first."
       },
       "analytics": {
         "title": "Analytics",
-        "desc": "How often the vacancy was viewed and where applications came from."
+        "desc": "Per vacancy: views, applications, interviews and hires."
       },
       "team_seats": {
         "title": "Team",

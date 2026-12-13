@@ -653,7 +653,36 @@
     "filtersLocked": "Filtr va saralash Start tarifidan boshlab",
     "filtersNone": "Bu filtrlarga mos arizachi yoʻq",
     "filtersReset": "Filtrlarni tozalash",
-    "filtersShown": "{shown} / {total} ta koʻrsatilmoqda"
+    "filtersShown": "{shown} / {total} ta koʻrsatilmoqda",
+    "highlight": "Ajratish",
+    "highlightDoneBrand": "Vakansiya Brend koʻrinishida ajratildi",
+    "highlightDonePremium": "Vakansiya Premium koʻrinishida ajratildi",
+    "highlightLimitTitle": "Bu oy {count} ta Brend eʼlon ishlatildi",
+    "highlightLockedTitle": "Ajratish tarif bilan beriladi",
+    "highlightLimitBody": "Start va Business — har oy Brend eʼlon, Pro — hamma vakansiya Premium.",
+    "highlightedBrand": "Brend",
+    "highlightedPremium": "Premium",
+    "quotaBrand": "Brend eʼlon bu oy: {used} / {quota}",
+    "listAll": "Hammasi",
+    "listVetted": "Saralangan",
+    "listVerified": "Tekshirilgan",
+    "listVettedHint": "Tajribasi bor va vakansiyaga kuchli mos kelgan nomzodlar.",
+    "listVerifiedHint": "Saralanganlar ichidan hujjati tekshirilganlar.",
+    "listLocked": "Saralangan roʻyxat Business tarifidan, tekshirilgani Pro da",
+    "analytics": "Tahlil",
+    "analyticsSubtitle": "Soʻnggi {days} kun: koʻrishlar, arizalar, suhbat va ishga olinganlar.",
+    "analyticsViews": "Koʻrishlar",
+    "analyticsApplications": "Arizalar",
+    "analyticsInterviews": "Suhbat",
+    "analyticsHired": "Ishga olindi",
+    "analyticsConversion": "100 koʻrishga {value} ta ariza",
+    "analyticsDaily": "Kunlar boʻyicha",
+    "analyticsByJob": "Vakansiyalar boʻyicha",
+    "analyticsEmpty": "Bu davrda maʼlumot yoʻq",
+    "analyticsViewsNote": "Koʻrish — vakansiya sahifasi ochilgan son (sizniki hisobga olinmaydi).",
+    "analyticsLockedTitle": "Tahlil Business tarifidan boshlab",
+    "analyticsLockedBody": "Har bir vakansiya necha marta koʻrilgani, nechta ariza va suhbat boʻlgani — kunma-kun.",
+    "analyticsPeriod": "{days} kun"
   },
   "wallet": {
     "title": "Hamyon",
@@ -1046,7 +1075,8 @@
     "none": "Kompaniya topilmadi",
     "emptyTitle": "Kompaniyalar roʻyxati toʻlib bormoqda",
     "emptyBody": "Kompaniya birinchi vakansiyasini joylagan zahoti shu yerda chiqadi. Ish beruvchimisiz? Birinchilardan boʻling.",
-    "emptyCta": "Vakansiya joylash — bepul"
+    "emptyCta": "Vakansiya joylash — bepul",
+    "premiumEmployer": "Premium ish beruvchi"
   },
   "footer": {
     "tagline": "Ishonchli ish bozori.",
@@ -1659,7 +1689,7 @@
       },
       "vetted_shortlist": {
         "title": "Saralangan nomzodlar",
-        "desc": "Filtrdan oʻtgan, tajribali nomzodlar roʻyxati."
+        "desc": "Tajribasi bor va kuchli mos kelgan nomzodlar roʻyxati."
       },
       "verified_shortlist": {
         "title": "Tekshirilgan nomzodlar",
@@ -1667,11 +1697,11 @@
       },
       "premium_employer": {
         "title": "«Premium ish beruvchi»",
-        "desc": "Kompaniyangiz premium belgisi bilan koʻrinadi."
+        "desc": "Kompaniyangiz premium belgisi bilan koʻrinadi, vakansiyalaringiz avval obunachilarga chiqadi."
       },
       "analytics": {
         "title": "Tahlil",
-        "desc": "Vakansiya necha marta koʻrildi, arizalar qayerdan keldi."
+        "desc": "Har bir vakansiya: koʻrishlar, arizalar, suhbat va ishga olinganlar."
       },
       "team_seats": {
         "title": "Jamoa",

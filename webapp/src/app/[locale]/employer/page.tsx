@@ -155,6 +155,12 @@ export default async function EmployerHomePage({
           {t("myJobs")}
         </Link>
         <Link
+          href="/employer/analytics"
+          className={cn(buttonVariants({ variant: "ghost", size: "md" }))}
+        >
+          {t("analytics")}
+        </Link>
+        <Link
           href="/employer/company/edit"
           className={cn(buttonVariants({ variant: "ghost", size: "md" }))}
         >
