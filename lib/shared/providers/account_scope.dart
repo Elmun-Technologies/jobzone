@@ -22,6 +22,7 @@ import '../../features/profile/application/cv_providers.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/reviews/data/worker_reviews_repository.dart';
 import '../../features/search/data/saved_searches_repository.dart';
+import '../../features/subscriptions/data/subscription_repository.dart';
 
 /// Providers holding data that belongs to one signed-in account.
 ///
@@ -72,6 +73,10 @@ void invalidateAccountScope(WidgetRef ref) {
   ref.invalidate(followedCompanyJobsProvider);
   ref.invalidate(isFollowingCompanyProvider);
   ref.invalidate(workerReputationProvider);
+
+  // Subscription (0109): the plan in force and its payment history.
+  ref.invalidate(mySubscriptionProvider);
+  ref.invalidate(subscriptionHistoryProvider);
 
   // Messaging & notifications
   ref.invalidate(conversationsProvider);

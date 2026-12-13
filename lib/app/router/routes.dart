@@ -102,6 +102,12 @@ abstract final class Routes {
   /// The Yollla Telegram channel network — reachable by both roles.
   static const telegramChannels = '/account/telegram';
 
+  // Subscription plans (0109). One account is one role, so each side has its
+  // own paths inside its own area (the guard keeps roles apart by prefix).
+  static const plans = '/plans';
+  static String planCheckout(String code) => '/plans/$code';
+  static const myPlan = '/account/plan';
+
   // ── Employer (Yolla Business / HR side) ────────────────────────────────
   // Create-company onboarding (the employer's "complete setup" step).
   static const employerOnboard = '/employer/onboarding';
@@ -130,6 +136,9 @@ abstract final class Routes {
   static const employerPromotions = '/employer/promotions';
   static const employerWallet = '/employer/wallet';
   static const employerTiers = '/employer/tiers';
+  static const employerPlans = '/employer/plans';
+  static String employerPlanCheckout(String code) => '/employer/plans/$code';
+  static const employerMyPlan = '/employer/plan';
   static String checkout(String jobId, String code) =>
       '/employer/checkout/$jobId/$code';
 }

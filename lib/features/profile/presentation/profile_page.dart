@@ -11,6 +11,7 @@ import '../../../shared/enums/enums.dart';
 import '../../../shared/providers/app_flags.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../notifications/application/push_providers.dart';
+import '../../subscriptions/data/subscription_repository.dart';
 import '../data/cv_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile_completion.dart';
@@ -117,6 +118,8 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final profile = ref.watch(currentProfileProvider).value;
+    final plansOn = ref.watch(subscriptionsEnabledProvider);
+    final myPlan = ref.watch(mySubscriptionProvider).value;
     final lang = switch (Localizations.localeOf(context).languageCode) {
       'ru' => l.langRussian,
       'en' => l.langEnglish,
@@ -184,6 +187,14 @@ class ProfilePage extends ConsumerWidget {
                   label: l.analytics,
                   onTap: () => context.push(Routes.accountAnalytics),
                 ),
+                // Plans (0109): shown once the platform sells them.
+                if (plansOn)
+                  JzGroupTile(
+                    icon: Icons.workspace_premium_outlined,
+                    label: l.myPlanTitle,
+                    value: myPlan?.isPaid ?? false ? myPlan!.name : l.planFree,
+                    onTap: () => context.push(Routes.myPlan),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

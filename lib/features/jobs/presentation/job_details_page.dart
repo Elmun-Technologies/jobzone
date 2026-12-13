@@ -18,6 +18,7 @@ import '../../commute/presentation/commute_strip.dart';
 import '../../employer/data/ai_content_repository.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
+import '../../subscriptions/presentation/early_access_notice.dart';
 import '../application/bookmarks_controller.dart';
 import '../application/jobs_providers.dart';
 import '../domain/job.dart';
@@ -546,6 +547,11 @@ class _AboutTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        if (job.earlyAccessUntil case final until? when !job.isImported)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: EarlyAccessNotice(until: until),
+          ),
         if (job.skills.isNotEmpty) ...[
           _MatchCard(job: job),
           const SizedBox(height: AppSpacing.lg),
