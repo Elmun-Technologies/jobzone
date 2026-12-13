@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/config/env.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../jobs/presentation/category_label.dart';
+import '../../notifications/data/telegram_repository.dart';
 import '../data/telegram_channels_repository.dart';
 
 /// The Yollla Telegram network inside the app: what the channels are, how a
 /// vacancy reaches them, and the real list of active channels to join.
 ///
 /// Only what is configured renders: the main-channel button needs a main
-/// channel with a public handle, the bot button needs `TELEGRAM_BOT`, and a
+/// channel with a public handle, the bot button needs the bot's username
+/// (stored by the server, 0116; `TELEGRAM_BOT` as the fallback), and a
 /// section with no channels is left out.
 class TelegramChannelsPage extends ConsumerWidget {
   const TelegramChannelsPage({super.key});
@@ -21,6 +22,7 @@ class TelegramChannelsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final async = ref.watch(telegramChannelsProvider);
+    final bot = ref.watch(telegramBotUsernameProvider).value ?? '';
     return JzScaffold(
       title: l.tgChTitle,
       body: async.when(
@@ -33,7 +35,7 @@ class TelegramChannelsPage extends ConsumerWidget {
         ),
         data: (channels) => RefreshIndicator(
           onRefresh: () => ref.refresh(telegramChannelsProvider.future),
-          child: _ChannelsBody(channels: channels),
+          child: _ChannelsBody(channels: channels, bot: bot),
         ),
       ),
     );
@@ -45,8 +47,9 @@ Future<void> _open(String url) async {
 }
 
 class _ChannelsBody extends StatelessWidget {
-  const _ChannelsBody({required this.channels});
+  const _ChannelsBody({required this.channels, required this.bot});
   final List<TelegramChannel> channels;
+  final String bot;
 
   @override
   Widget build(BuildContext context) {
@@ -66,16 +69,12 @@ class _ChannelsBody extends StatelessWidget {
     final regions =
         channels.where((c) => c.kind == TelegramChannelKind.region).toList()
           ..sort((a, b) => (a.region ?? '').compareTo(b.region ?? ''));
-    const bot = Env.telegramBot;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        _Hero(
-          mainUrl: main?.url,
-          botUrl: bot.isEmpty ? null : 'https://t.me/$bot',
-        ),
+        _Hero(mainUrl: main?.url, botUrl: telegramBotUrl(bot)),
         const SizedBox(height: AppSpacing.xl),
         if (channels.isEmpty)
           JzEmptyState(

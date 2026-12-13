@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/design_system/design_system.dart';
 import 'package:jobzone/features/channels/data/telegram_channels_repository.dart';
 import 'package:jobzone/features/channels/presentation/telegram_channels_page.dart';
+import 'package:jobzone/features/notifications/data/telegram_repository.dart';
 import 'package:jobzone/localization/generated/app_localizations.dart';
 
-Widget _app(List<TelegramChannel> channels) => ProviderScope(
-  overrides: [telegramChannelsProvider.overrideWith((ref) async => channels)],
+Widget _app(List<TelegramChannel> channels, {String bot = ''}) => ProviderScope(
+  overrides: [
+    telegramChannelsProvider.overrideWith((ref) async => channels),
+    telegramBotUsernameProvider.overrideWith((ref) async => bot),
+  ],
   child: MaterialApp(
     theme: AppTheme.light(),
     locale: const Locale('en'),
@@ -63,5 +67,15 @@ void main() {
     expect(find.text('No active channels yet'), findsOneWidget);
     expect(find.text('Join the main channel'), findsNothing);
     expect(find.text('Trade channels'), findsNothing);
+    // No bot username on the server: no bot button.
+    expect(find.text('Open the bot'), findsNothing);
+  });
+
+  testWidgets('the bot button appears once the server knows the bot', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const [], bot: 'Yollla_bot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open the bot'), findsOneWidget);
   });
 }

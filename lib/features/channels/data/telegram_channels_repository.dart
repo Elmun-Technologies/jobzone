@@ -25,8 +25,9 @@ class TelegramChannel {
   /// Channel name as the team entered it, or the handle as a fallback.
   final String title;
 
-  /// Public `@handle`, when the channel was mapped by username. A numeric chat
-  /// id cannot be linked, so it is never shown.
+  /// Public `@handle`: the CMS username, or the one Telegram gave a channel
+  /// that registered itself (0108). A numeric chat id cannot be linked, so it
+  /// is never shown.
   final String? handle;
 
   /// Empty for the main and region channels, which carry every trade.
@@ -39,11 +40,17 @@ class TelegramChannel {
   String? get url =>
       handle == null ? null : 'https://t.me/${handle!.substring(1)}';
 
+  static final _username = RegExp(r'^[A-Za-z0-9_]{4,64}$');
+
   /// Parses a `telegram_channels` row joined with `job_categories(name)`.
   /// Returns null for a row with nothing to show (no title, no handle).
   static TelegramChannel? fromRow(Map<String, dynamic> row) {
     final chatId = '${row['chat_id'] ?? ''}'.trim();
-    final handle = chatId.startsWith('@') && chatId.length > 1 ? chatId : null;
+    final username = '${row['username'] ?? ''}'.trim();
+    // Same rule as the web `/telegram` page (lib/data/telegram-channels.ts).
+    final handle = chatId.startsWith('@') && chatId.length > 1
+        ? chatId
+        : (_username.hasMatch(username) ? '@$username' : null);
     final rawTitle = '${row['title'] ?? ''}'.trim();
     final title = rawTitle.isNotEmpty ? rawTitle : (handle ?? '');
     if (title.isEmpty) return null;
@@ -79,7 +86,10 @@ class TelegramChannelsRepository {
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('telegram_channels')
-        .select('id, category_id, region, chat_id, title, job_categories(name)')
+        .select(
+          'id, category_id, region, chat_id, title, username, '
+          'job_categories(name)',
+        )
         .eq('is_active', true);
     return [
       for (final r in (rows as List).cast<Map<String, dynamic>>())

@@ -56,6 +56,23 @@ class TelegramRepository {
     return '$res';
   }
 
+  /// The Yollla bot's username. The server stores it when the token is
+  /// checked (0116, `telegram_bot_username()`), so the app needs no build
+  /// flag; `TELEGRAM_BOT` stays as the fallback. Empty when no bot is set up.
+  Future<String> botUsername() async {
+    const fallback = Env.telegramBot;
+    if (!_live) return fallback;
+    try {
+      final res = await _ref
+          .read(supabaseClientProvider)
+          .rpc('telegram_bot_username');
+      final name = res is String ? res.trim() : '';
+      return isValidBotUsername(name) ? name : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   Future<void> unlink() async {
     if (!_live) {
       _offlineLinked = false;
@@ -68,10 +85,29 @@ class TelegramRepository {
   }
 }
 
+final _botUsername = RegExp(r'^[A-Za-z0-9_]{5,32}$');
+
+/// A Telegram bot username as t.me accepts it (same rule as the web).
+bool isValidBotUsername(String name) => _botUsername.hasMatch(name);
+
+/// The bot's `t.me` link with an optional `/start` payload, or null when no
+/// bot is configured.
+String? telegramBotUrl(String bot, {String? start}) {
+  if (!isValidBotUsername(bot)) return null;
+  return start == null || start.isEmpty
+      ? 'https://t.me/$bot'
+      : 'https://t.me/$bot?start=${Uri.encodeQueryComponent(start)}';
+}
+
 final telegramRepositoryProvider = Provider<TelegramRepository>(
   (ref) => TelegramRepository(ref),
 );
 
 final telegramStatusProvider = FutureProvider<TelegramLink>(
   (ref) => ref.read(telegramRepositoryProvider).status(),
+);
+
+/// The bot username, read once per session from the server.
+final telegramBotUsernameProvider = FutureProvider<String>(
+  (ref) => ref.read(telegramRepositoryProvider).botUsername(),
 );

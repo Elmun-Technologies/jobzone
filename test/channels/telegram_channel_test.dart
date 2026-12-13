@@ -72,5 +72,33 @@ void main() {
         isNull,
       );
     });
+    test('a self-registered channel links through its username (0108)', () {
+      final c = TelegramChannel.fromRow({
+        'id': 'g',
+        'category_id': null,
+        'region': 'Buxoro',
+        'chat_id': '-1001234567890',
+        'title': 'Buxoro ishlari',
+        'username': 'buxoro_ish',
+      })!;
+      expect(c.handle, '@buxoro_ish');
+      expect(c.url, 'https://t.me/buxoro_ish');
+      // A username Telegram would not accept is not linked.
+      final bad = TelegramChannel.fromRow({
+        'id': 'h',
+        'chat_id': '-1001234567890',
+        'title': 'X',
+        'username': 'a b',
+      })!;
+      expect(bad.handle, isNull);
+      // A CMS @handle wins over the stored username.
+      final cms = TelegramChannel.fromRow({
+        'id': 'i',
+        'chat_id': '@yolla_cms',
+        'title': 'Y',
+        'username': 'other_name',
+      })!;
+      expect(cms.handle, '@yolla_cms');
+    });
   });
 }
