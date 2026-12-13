@@ -391,6 +391,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   **0120** takes `team_seats` out of the employer plans (one company = one
   owner across RLS and RPCs; staff accounts are a separate security-wide
   change, decided against for now).
+  **0121** takes `jobs.contact_phone` out of the clients' read: anon and
+  authenticated have SELECT on every jobs column but that one, so
+  `select *` on `jobs` is refused. The feed reads the phone through
+  `job_listing_phone(job)` (definer, the listing's rule incl. early access);
+  the owner reads their own vacancies, phone included, from the `my_jobs`
+  view (web `lib/data/employer.ts`, mobile `employer_jobs_repository.dart`;
+  writes return `id` and re-read `my_jobs`). ⚠ **A new `jobs` column needs
+  `grant select (col) on public.jobs to anon, authenticated` and a
+  recreated `my_jobs`** — `20_job_contact_phone.test.sql` fails until both.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
