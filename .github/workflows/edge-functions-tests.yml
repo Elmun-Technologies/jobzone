@@ -46,6 +46,9 @@ jobs:
           deno check
           supabase/functions/_shared/auth.ts
           supabase/functions/_shared/claude.ts
+          supabase/functions/_shared/integrations.ts
+          supabase/functions/_shared/integration-check.ts
+          supabase/functions/integrations/index.ts
           supabase/functions/telegram-webhook/index.ts
           supabase/functions/telegram-channel-post/index.ts
           supabase/functions/telegram-setup/index.ts

@@ -2,7 +2,8 @@
 // ranking).
 //
 // `draft` writes the job-post sections (description / responsibilities /
-// requirements / benefits). When ANTHROPIC_API_KEY is set it calls the Claude
+// requirements / benefits). When the Claude API key is set (admin panel →
+// Integratsiyalar, or ANTHROPIC_API_KEY in the environment) it calls the Claude
 // Messages API for real, localized, on-topic copy; otherwise it falls back to
 // the built-in templates so the "AI Генерация" button always works (offline, in
 // dev, or before a key is provisioned). `rank` is rule-based (skill overlap).
@@ -10,15 +11,15 @@
 // change.
 //
 // Optional function secrets:
-//   ANTHROPIC_API_KEY  — enables real Claude drafting (else templates)
+//   ANTHROPIC_API_KEY  — fallback for the key saved in the admin panel;
+//                        either enables real Claude drafting (else templates)
 //   EDGE_SHARED_SECRET — gates the endpoint (x-edge-secret header)
 
 import { corsFor, json } from "../_shared/cors.ts";
 import { requireUserOrEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
-
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+import { claudeModel, integrationKey } from "../_shared/integrations.ts";
 
 interface Draft {
   description: string;
@@ -62,7 +63,7 @@ const MAX_TITLE_LEN = 120;
 const MAX_SKILLS = 20;
 const MAX_SKILL_LEN = 40;
 
-async function claudeDraft(input: Record<string, unknown>): Promise<Draft> {
+async function claudeDraft(apiKey: string, input: Record<string, unknown>): Promise<Draft> {
   const title = String(input.title ?? "").trim().slice(0, MAX_TITLE_LEN);
   const category = String(input.category ?? "").trim().slice(0, MAX_TITLE_LEN);
   const jobType = String(input.jobType ?? "").trim().slice(0, MAX_TITLE_LEN);
@@ -111,7 +112,8 @@ async function claudeDraft(input: Record<string, unknown>): Promise<Draft> {
     additionalProperties: false,
   };
 
-  const out = await callClaudeJson(ANTHROPIC_API_KEY!, {
+  const out = await callClaudeJson(apiKey, {
+    model: await claudeModel(),
     system,
     content: `Draft a job posting from these facts:\n${facts}`,
     schema,
@@ -164,7 +166,7 @@ function matchScore(input: Record<string, unknown>) {
   };
 }
 
-async function claudeMatch(input: Record<string, unknown>) {
+async function claudeMatch(apiKey: string, input: Record<string, unknown>) {
   const title = String(input.title ?? "").trim().slice(0, MAX_TITLE_LEN);
   const jobSkills = (Array.isArray(input.jobSkills) ? input.jobSkills : [])
     .map(String)
@@ -208,7 +210,8 @@ async function claudeMatch(input: Record<string, unknown>) {
     additionalProperties: false,
   };
 
-  const out = await callClaudeJson(ANTHROPIC_API_KEY!, {
+  const out = await callClaudeJson(apiKey, {
+    model: await claudeModel(),
     system,
     content: `Assess the fit:\n${facts}`,
     schema,
@@ -243,11 +246,12 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body?.action === "rank") return json({ ok: true, ...rank(body) }, 200, req);
 
+  const apiKey = await integrationKey("anthropic_api_key");
   if (body?.action === "match") {
-    if (ANTHROPIC_API_KEY) {
+    if (apiKey) {
       try {
         return json(
-          { ok: true, source: "claude", ...(await claudeMatch(body)) },
+          { ok: true, source: "claude", ...(await claudeMatch(apiKey, body)) },
           200,
           req,
         );
@@ -260,10 +264,10 @@ Deno.serve(async (req) => {
 
   // draft — real Claude when a key is present, templates otherwise. Any API
   // error falls back to the template so the button never dead-ends.
-  if (ANTHROPIC_API_KEY) {
+  if (apiKey) {
     try {
       return json(
-        { ok: true, source: "claude", ...(await claudeDraft(body)) },
+        { ok: true, source: "claude", ...(await claudeDraft(apiKey, body)) },
         200,
         req,
       );

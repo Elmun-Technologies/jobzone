@@ -34,7 +34,7 @@ import {
   TELEGRAM_CAPTION_LIMIT,
 } from "../_shared/channel-post-text.ts";
 import { indexNowPayload, submitIndexNow } from "../_shared/indexnow.ts";
-import { ensureTelegramWebhook, tgCall } from "../_shared/telegram-bot.ts";
+import { ensureTelegramWebhook, telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,7 +99,7 @@ async function postJob(supa: SupabaseClient, jobId: string, webappUrl: string) {
   const ping = indexNowPayload(webappUrl, Deno.env.get("INDEXNOW_KEY"), [`/jobs/${job.id}`]);
   const indexnow = ping ? await submitIndexNow(ping) : "skipped";
 
-  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const botToken = await telegramBotToken();
   if (!botToken) return { ok: true, skipped: "no bot token", indexnow };
 
   const [{ data: category }, { data: channels }] = await Promise.all([
@@ -138,7 +138,7 @@ async function postJob(supa: SupabaseClient, jobId: string, webappUrl: string) {
 }
 
 async function postDigest(supa: SupabaseClient, webappUrl: string) {
-  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const botToken = await telegramBotToken();
   if (!botToken) return { ok: true, skipped: "no bot token" };
 
   // Self-healing wiring: the first hourly run after the token is set connects

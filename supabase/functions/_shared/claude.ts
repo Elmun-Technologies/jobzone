@@ -6,16 +6,33 @@
 // outputs (`output_config.format`), with the effort level set per call. That
 // level is the main control for latency and cost.
 //
-// Server-side fallbacks are on. If the model declines a request, the API
-// re-runs it on the model Anthropic recommends for that case and returns that
-// answer. A refusal that still comes back (the whole chain declined), a reply
+// The model is chosen in the admin panel (Integratsiyalar, 0111): Opus by
+// default, Sonnet or Haiku to spend less. Callers pass the one in use
+// (`claudeModel()` in integrations.ts).
+//
+// Server-side fallbacks are on for Opus and Sonnet (Haiku has none). If the
+// model declines a request, the API re-runs it on the model Anthropic
+// recommends for that case and returns that answer. A refusal that still comes back (the whole chain declined), a reply
 // cut off at max_tokens, or a reply that is not JSON throws. Every caller
 // already catches that and falls back to its template or rule-based answer, so
 // a user never hits a dead end.
 //
 // Plain fetch rather than the SDK, like the rest of these Deno functions.
 
-export const CLAUDE_MODEL = "claude-opus-5-5";
+/** The models the admin panel offers, best first. Mirrors claude_model_names(). */
+export const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const;
+export type ClaudeModel = (typeof CLAUDE_MODELS)[number];
+/** The default, and what an unknown setting reads as. */
+export const CLAUDE_MODEL: ClaudeModel = "claude-opus-5-5";
+
+export function isClaudeModel(v: unknown): v is ClaudeModel {
+  return typeof v === "string" && (CLAUDE_MODELS as readonly string[]).includes(v);
+}
+
+/** Whether [model] takes server-side fallbacks (Claude Haiku 5.5 does not). */
+export function hasServerFallback(model: ClaudeModel): boolean {
+  return model !== "claude-haiku-5-5";
+}
 export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
@@ -30,19 +47,22 @@ export interface ClaudeJsonOptions {
   effort: Effort;
   /** Covers the thinking as well as the reply. */
   maxTokens?: number;
+  /** The model in use; the default when left out. */
+  model?: ClaudeModel;
 }
 
 /** The Messages API request body for [opts]. */
 export function claudeJsonBody(opts: ClaudeJsonOptions): Record<string, unknown> {
+  const model = opts.model ?? CLAUDE_MODEL;
   return {
-    model: CLAUDE_MODEL,
+    model,
     max_tokens: opts.maxTokens ?? 16000,
     system: opts.system,
     output_config: {
       effort: opts.effort,
       format: { type: "json_schema", schema: opts.schema },
     },
-    fallbacks: "default",
+    ...(hasServerFallback(model) ? { fallbacks: "default" } : {}),
     messages: [{ role: "user", content: opts.content }],
   };
 }
@@ -95,14 +115,15 @@ export async function callClaudeJson(
     timeoutMs?: number;
   } = {},
 ): Promise<Record<string, unknown>> {
+  const headers: Record<string, string> = {
+    "x-api-key": apiKey,
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json",
+  };
+  if (hasServerFallback(opts.model ?? CLAUDE_MODEL)) headers["anthropic-beta"] = FALLBACK_BETA;
   const resp = await fetchFn(CLAUDE_ENDPOINT, {
     method: "POST",
-    headers: {
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "anthropic-beta": FALLBACK_BETA,
-      "content-type": "application/json",
-    },
+    headers,
     body: JSON.stringify(claudeJsonBody(opts)),
     signal: AbortSignal.timeout(timeoutMs),
   });

@@ -87,6 +87,7 @@ export const adminStrings = {
     subscriptions: "Obunalar",
     broadcast: "Xabarnoma",
     settings: "Sozlamalar",
+    integrations: "Integratsiyalar",
     audit: "Jurnal",
   },
   invite: {
@@ -176,9 +177,9 @@ export const adminStrings = {
     bot: {
       title: "Telegram bot",
       notConfigured:
-        "Bot ulanmagan: serverda TELEGRAM_BOT_TOKEN yoʻq. @BotFather’da bot yarating, tokenni " +
-        "Dokploy → yolla → supabase → Environment’ga qoʻying va stekni qayta deploy qiling. " +
-        "Boshqa hech narsa kerak emas — webhook oʻzi ulanadi.",
+        "Bot ulanmagan: token kiritilmagan. @BotFather’da bot yarating va tokenni admin panelning " +
+        "«Integratsiyalar» boʻlimiga qoʻying. Boshqa hech narsa kerak emas — webhook oʻzi ulanadi.",
+      openIntegrations: "Integratsiyalarni ochish",
       unreachable:
         "Bot holatini olib boʻlmadi: telegram-setup funksiyasi javob bermadi (backend yangilanmagan boʻlishi mumkin).",
       tokenInvalid: "Token notoʻgʻri yoki bekor qilingan — @BotFather’dan yangisini oling.",
@@ -204,8 +205,9 @@ export const adminStrings = {
       "qilingan vakansiya ilovada ham, saytda ham chiqadi; ariza tugmasi oʻrnida manbaga havola " +
       "va ish beruvchining aloqasi turadi.",
     keyMissing:
-      "Serverda ANTHROPIC_API_KEY qoʻyilmagan boʻlsa (Dokploy → yolla → supabase → Environment), " +
-      "postlar yigʻiladi, lekin oʻqilmaydi: «Navbatda» soni oʻsib boradi.",
+      "Claude API kaliti kiritilmagan: postlar yigʻilyapti, lekin oʻqilmayapti («Navbatda» soni " +
+      "oʻsib boradi). Kalitni «Integratsiyalar» boʻlimiga qoʻying — import oʻsha zahoti boshlanadi.",
+    keyMissingLink: "Integratsiyalarni ochish",
     legal:
       "Faqat eʼlonlarini olishga ruxsat bor manbalarni qoʻshing: bu sizning yuridik qaroringiz. " +
       "Saytlarda robots.txt hurmat qilinadi, har vakansiyada manba koʻrsatiladi.",
@@ -271,6 +273,112 @@ export const adminStrings = {
     openSource: "Manba",
     noSalary: "Maosh koʻrsatilmagan",
     failedTitle: "Oʻqib boʻlmagan postlar",
+  },
+  integrations: {
+    hint:
+      "Tashqi xizmatlarning kalitlari shu yerda kiritiladi — serverga kirish yoki qayta deploy " +
+      "qilish shart emas. Kalit saqlanishidan oldin tekshiriladi va bir daqiqa ichida hamma " +
+      "joyda ishlay boshlaydi. Saqlangan kalitni hech kim qayta oʻqiy olmaydi: faqat oxirgi " +
+      "toʻrt belgisi koʻrinadi, uni almashtirish yoki olib tashlash mumkin. Har bir oʻzgarish " +
+      "jurnalga yoziladi.",
+    unavailable:
+      "Integratsiyalar roʻyxatini oʻqib boʻlmadi: backend hali yangilanmagan boʻlishi mumkin " +
+      "(Dokploy’da supabase stekini deploy qiling).",
+    items: {
+      anthropic_api_key: {
+        title: "Claude API (Anthropic)",
+        what:
+          "Eʼlon importi (kanal va saytlardan yigʻilgan postlarni vakansiyaga aylantiradi), " +
+          "vakansiya matnini yozib beruvchi AI va rezyumeni fayldan oʻqish shu kalit bilan " +
+          "ishlaydi. Kalitsiz import postlarni yigʻadi, lekin oʻqimaydi; qolganlari oddiy " +
+          "shablon bilan ishlaydi.",
+        where:
+          "Kalitni console.anthropic.com → API keys boʻlimida yarating (sk-ant-… bilan " +
+          "boshlanadi). Hisobda mablagʻ boʻlishi kerak: har bir oʻqilgan post uchun haq olinadi.",
+        field: "API kaliti",
+        placeholder: "sk-ant-…",
+        formatHint: "Bu Claude API kalitiga oʻxshamaydi: u sk-ant- bilan boshlanadi va ichida boʻsh joy boʻlmaydi.",
+      },
+      telegram_bot_token: {
+        title: "Telegram bot",
+        what:
+          "Vakansiyalarni Telegram kanallaringizga chiqaradi, foydalanuvchilarga bildirishnoma " +
+          "yuboradi va bot admin qilingan kanallarni oʻzi roʻyxatga oladi.",
+        where:
+          "@BotFather’da /newbot buyrugʻi bilan bot yarating va u bergan tokenni shu yerga " +
+          "qoʻying (123456789:AA… koʻrinishida). Saqlangach webhook oʻzi ulanadi.",
+        field: "Bot tokeni",
+        placeholder: "123456789:AA…",
+        formatHint: "Bu bot tokeniga oʻxshamaydi: u raqamlar, ikki nuqta va uzun kod koʻrinishida boʻladi (123456789:AA…).",
+      },
+    },
+    state: {
+      panel: "Kiritilgan",
+      env: "Server sozlamasida",
+      none: "Kiritilmagan",
+    },
+    savedLine: (tail: string, by: string | null, at: string) =>
+      `Oxiri …${tail}${by ? ` · ${by}` : ""} · ${at}`,
+    envLine:
+      "Kalit server sozlamasidan (Dokploy) olinmoqda. Shu yerda kiritsangiz, shu yerdagisi ishlatiladi.",
+    save: "Saqlash va tekshirish",
+    replace: "Almashtirish va tekshirish",
+    check: "Tekshirish",
+    remove: "Olib tashlash",
+    removeConfirm: "Ha, olib tashlansin",
+    empty: "Kalitni kiriting.",
+    rejected:
+      "Xizmat bu kalitni qabul qilmadi — saqlanmadi. Kalit toʻliq nusxalanganini va bekor " +
+      "qilinmaganini tekshiring.",
+    cleared: "Kalit olib tashlandi.",
+    saved: "Saqlandi.",
+    checkResult: {
+      ok: "Kalit ishlayapti.",
+      okBot: (bot: string) => `Kalit ishlayapti: ${bot}. Webhook ulandi.`,
+      invalid_key:
+        "Xizmat bu kalitni qabul qilmayapti: u notoʻgʻri yoki bekor qilingan. Yangisini kiriting.",
+      no_credit:
+        "Kalit toʻgʻri, lekin Anthropic hisobida mablagʻ yoʻq. console.anthropic.com → Billing " +
+        "boʻlimida hisobni toʻldiring — shundan keyin hech narsa qilish shart emas.",
+      no_access:
+        "Kalit toʻgʻri, lekin unga kerakli modeldan foydalanishga ruxsat berilmagan. Anthropic " +
+        "konsolida kalitning ish maydoni (workspace) va model ruxsatlarini tekshiring.",
+      rate_limited:
+        "Kalit toʻgʻri; hisob hozir soʻrovlar limitiga yetgan. Bir ozdan keyin oʻzi davom etadi.",
+      unreachable:
+        "Hozir tekshirib boʻlmadi: xizmat javob bermadi. Birozdan keyin «Tekshirish»ni bosing.",
+      error: "Xizmat kutilmagan javob qaytardi. Birozdan keyin «Tekshirish»ni bosing.",
+      unknown:
+        "Tekshirib boʻlmadi: tekshiruvchi funksiya javob bermadi (backend yangilanmagan " +
+        "boʻlishi mumkin).",
+    },
+    model: {
+      title: "Claude modeli",
+      hint:
+        "Eʼlon importi, vakansiya matnini yozish va rezyumeni oʻqish shu model bilan ishlaydi. " +
+        "Tanlangani bir daqiqa ichida hamma joyda qoʻllanadi, deploy kerak emas.",
+      current: "Hozir",
+      what: {
+        "claude-opus-5-5":
+          "Eng aniq: tartibsiz, aralash tilli eʼlonlarni ham yaxshi oʻqiydi. Eng qimmati.",
+        "claude-sonnet-5-5": "Oʻrtacha: narxi Opus’nikidan taxminan ikki baravar past.",
+        "claude-haiku-5-5":
+          "Eng arzon va tez. Murakkab eʼlonlarda koʻproq xato qilishi mumkin — " +
+          "almashtirgach, bir kun import natijalarini koʻzdan kechiring.",
+      },
+      price: (input: string, output: string) =>
+        `1\u00a0mln token: kirish $${input}, chiqish $${output}`,
+      perPosts: (usd: string) => `≈\u00a0$${usd} har 1\u00a0000 post uchun`,
+      estimateNote:
+        "Post narxi taxminiy (bir post ≈\u00a02\u00a0000 kirish va 600 chiqish tokeni) va faqat " +
+        "modellarni solishtirish uchun. Aniq summa: console.anthropic.com → Usage.",
+      save: "Modelni saqlash",
+      saved: (name: string) => `Endi ${name} ishlatiladi.`,
+      nokey: "Kalit hali kiritilmagan: model kalit saqlangach ishlay boshlaydi.",
+      denied: (name: string) =>
+        `${name} saqlanmadi: Anthropic hisobingizga bu modeldan foydalanish ruxsat ` +
+        "etilmagan. Konsolda kalitning ish maydoni (workspace) ruxsatlarini tekshiring.",
+    },
   },
   settings: {
     bannerTitle: "Sayt eʼloni (banner)",
