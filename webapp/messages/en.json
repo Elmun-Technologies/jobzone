@@ -1704,10 +1704,6 @@
       "analytics": {
         "title": "Analytics",
         "desc": "Per vacancy: views, applications, interviews and hires."
-      },
-      "team_seats": {
-        "title": "Team",
-        "desc": "Add colleagues to the dashboard."
       }
     },
     "totalCount": "Up to {count}"

@@ -1406,7 +1406,6 @@
   "planFeatureVerifiedShortlist": "Verified candidates",
   "planFeaturePremiumEmployer": "“Premium employer”",
   "planFeatureAnalytics": "Analytics",
-  "planFeatureTeamSeats": "Team",
   "planCheckoutTitle": "Payment",
   "planPeriodDays": "{days} days",
   "@planPeriodDays": {

@@ -387,7 +387,10 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   row (priority = `fast_verification`); the admin decides in
   `/admin/verification` (`admin_decide_worker_verification`, approving goes
   through `admin_set_worker_verification`). `lib/seeker-plus.ts` ⇄
-  `seeker_plus.dart`. Every plan feature but `team_seats` is now enforced.
+  `seeker_plus.dart`. Every plan feature is now enforced.
+  **0120** takes `team_seats` out of the employer plans (one company = one
+  owner across RLS and RPCs; staff accounts are a separate security-wide
+  change, decided against for now).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

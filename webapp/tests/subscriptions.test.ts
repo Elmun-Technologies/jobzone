@@ -25,6 +25,7 @@ vi.mock("@/lib/supabase/server", () => ({
 import { paySubscription, startTrial } from "@/lib/actions/subscription";
 import {
   addedFeatures,
+  FEATURE_ORDER,
   LIVE_FEATURES,
   planFeatures,
   subscriptionErrorOf,
@@ -71,21 +72,22 @@ describe("plan features", () => {
         price_uzs: 100000,
         entitlements: {
           analytics: true,
-          team_seats: true,
+          old_feature: true,
           applicant_filters: true,
           vetted_shortlist: false,
         },
       }),
     );
-    // team_seats is the one catalog feature the database does not enforce yet.
-    expect(f.map((x) => x.key)).toEqual([
-      "applicant_filters",
-      "analytics",
-      "team_seats",
-    ]);
-    expect(f[0].live).toBe(true);
-    expect(f[1].live).toBe(true);
-    expect(f[2].live).toBe(false);
+    // A key the catalog does not list (a dropped one, 0120) is never shown.
+    expect(f.map((x) => x.key)).toEqual(["applicant_filters", "analytics"]);
+    expect(f.every((x) => x.live)).toBe(true);
+  });
+
+  it("enforces every catalog feature", () => {
+    // Nothing a plan sells is "coming soon" any more (0119/0120).
+    for (const keys of Object.values(FEATURE_ORDER)) {
+      for (const k of keys) expect(LIVE_FEATURES.has(k)).toBe(true);
+    }
   });
 
   it("lists the features the database enforces as live", () => {

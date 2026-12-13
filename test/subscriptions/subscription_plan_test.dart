@@ -76,6 +76,15 @@ void main() {
       );
     });
 
+    test('enforces every catalog feature', () {
+      // Nothing a plan sells is "coming soon" any more (0119/0120).
+      for (final keys in kPlanFeatureOrder.values) {
+        for (final k in keys) {
+          expect(kLivePlanFeatures, contains(k), reason: k);
+        }
+      }
+    });
+
     test('a saved-search limit is a total, not a monthly one', () {
       expect(kTotalLimitFeatures, contains('saved_searches'));
       expect(kTotalLimitFeatures, isNot(contains('candidate_contacts')));

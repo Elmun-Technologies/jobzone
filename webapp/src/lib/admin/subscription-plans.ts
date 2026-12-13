@@ -31,7 +31,6 @@ export const ENTITLEMENT_LABELS: Record<string, string> = {
   verified_shortlist: "Faqat tekshirilgan nomzodlar roʻyxati",
   premium_employer: "«Premium ish beruvchi» belgisi",
   analytics: "Tahlil",
-  team_seats: "Kabinetda bir nechta xodim",
 };
 
 /**

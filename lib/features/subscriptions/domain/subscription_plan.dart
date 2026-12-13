@@ -86,7 +86,6 @@ const Map<PlanAudience, List<String>> kPlanFeatureOrder = {
     'verified_shortlist',
     'premium_employer',
     'analytics',
-    'team_seats',
   ],
 };
 
