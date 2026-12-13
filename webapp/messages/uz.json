@@ -28,7 +28,8 @@
     "forEmployers": "Ish beruvchilarga",
     "forSeekers": "Ish izlovchilarga",
     "mapLong": "Xaritada",
-    "telegram": "Telegram kanallar"
+    "telegram": "Telegram kanallar",
+    "tariffs": "Tariflar"
   },
   "explore": {
     "title": "Ishlar xaritasi",
@@ -185,7 +186,8 @@
           "why": "Ish beruvchi siz bilan tez bogʻlanishi uchun."
         }
       }
-    }
+    },
+    "tariff": "Tarifim"
   },
   "chat": {
     "title": "Xabarlar",
@@ -676,7 +678,8 @@
     "orAddLetter": "yoki motivatsion xat qoʻshing",
     "socialProof": "Bu ishga allaqachon {count} kishi ariza berdi",
     "socialProofNudge": "Kechikmang",
-    "beFirst": "Birinchilardan boʻling — hali hech kim ariza bermagan."
+    "beFirst": "Birinchilardan boʻling — hali hech kim ariza bermagan.",
+    "errEarlyAccess": "Bu vakansiyaga hozir faqat obunachilar ariza beradi. Tariflarni koʻring yoki u hammaga ochilishini kuting."
   },
   "applications": {
     "title": "Mening arizalarim",
@@ -1408,5 +1411,226 @@
     "radiusNeedsHome": "Masofa boʻyicha qidirish uchun uyingizni belgilang.",
     "radiusPinnedOnly": "Faqat xaritada aniq manzili bor vakansiyalar.",
     "sortNearest": "Eng yaqin"
+  },
+  "tariffs": {
+    "title": "Tariflar",
+    "metaDescription": "Yollla tariflari: ish izlovchi va ish beruvchi uchun oylik obuna. Bepul tarif hammaga ochiq.",
+    "heroTitle": "Bepul boshlang. Kerak boʻlsa — tezroq",
+    "heroSeeker": "Ish qidirish bepul. Obuna yuqori maoshli ishlarga birinchi boʻlib ariza berishga yordam beradi.",
+    "heroEmployer": "Vakansiya joylash bepul. Obuna nomzodlarni tezroq topish va saralash uchun.",
+    "forSeekers": "Ish izlovchiga",
+    "forEmployers": "Ish beruvchiga",
+    "perMonth": "/ oy",
+    "freePrice": "Bepul",
+    "popular": "Eng koʻp tanlanadi",
+    "current": "Hozirgi tarifingiz",
+    "everythingIn": "{plan} tarifidagi hammasi",
+    "soon": "Tez orada",
+    "unlimited": "Cheksiz",
+    "perMonthCount": "Oyiga {count} ta",
+    "choose": "{plan} tarifini tanlash",
+    "trialCta": "{days} kun bepul sinash",
+    "freeCtaSeeker": "Ish qidirish",
+    "freeCtaEmployer": "Vakansiya joylash",
+    "disabled": "Obunalar hali ishga tushmagan — hozir hamma imkoniyat bepul. Narxlar oldindan tanishish uchun.",
+    "payTitle": "Toʻlov qanday oʻtadi",
+    "payOfficial": "Faqat rasmiy toʻlov: Payme, Click yoki Visa / Mastercard karta. Naqd pul va hisob-faktura qabul qilinmaydi.",
+    "payWallet": "Ish beruvchi Hamyon balansidan ham toʻlay oladi — Hamyon ham shu yoʻllar bilan toʻldiriladi.",
+    "noAutoRenew": "Obuna {days} kun amal qiladi. Pul kartadan oʻzi yechilmaydi — uzaytirishni oʻzingiz hal qilasiz.",
+    "eaTitle": "Erta kirish nima",
+    "eaBody": "Oyligi {salary} dan yuqori vakansiyaga birinchi {hours} soat faqat obunachilar ariza beradi. Keyin u hammaga ochiladi. Vakansiyaning oʻzi hammaga birinchi daqiqadan koʻrinadi.",
+    "faqTitle": "Savollar",
+    "faq": {
+      "q1": "Bepul tarifda nima qoladi?",
+      "a1": "Hamma vakansiyani koʻrish, ariza berish, rezyume va chat. Yuqori maoshli ishlarga ariza 48 soatdan keyin ochiladi.",
+      "q2": "Pul har oy oʻzi yechiladimi?",
+      "a2": "Yoʻq. Har safar oʻzingiz toʻlaysiz. Muddat tugashiga 3 kun qolganda eslatamiz.",
+      "q3": "Tarifni oʻzgartirsam nima boʻladi?",
+      "a3": "Yuqori tarif darhol ishga tushadi. Pastroq tarif hozirgisi tugagach boshlanadi.",
+      "q4": "Promokod qayerga yoziladi?",
+      "a4": "Toʻlov sahifasida, «Promokod» maydoniga. Chegirma narxdan darhol ayiriladi."
+    },
+    "tagline": {
+      "seeker_free": "Ish qidirish uchun hamma narsa",
+      "seeker_start": "Yuqori maoshli ishlarga birinchi boʻlib",
+      "seeker_plus": "Ish beruvchi sizni birinchi koʻradi",
+      "seeker_pro": "Ishni biz siz uchun izlaymiz",
+      "employer_free": "Vakansiya joylash — bepul",
+      "employer_start": "Arizalarni tez saralang",
+      "employer_business": "Tayyor nomzodlar roʻyxati bilan ishlang",
+      "employer_pro": "Eng yaxshi nomzodlar — birinchi sizga"
+    },
+    "checkout": {
+      "title": "Toʻlov",
+      "chosen": "Tanlangan tarif",
+      "otherPlan": "Boshqa tarif tanlash",
+      "period": "{days} kun",
+      "method": "Toʻlov usuli",
+      "payme": "Payme",
+      "paymeDesc": "Payme ilovasi yoki karta",
+      "click": "Click",
+      "clickDesc": "Click ilovasi yoki karta",
+      "card": "Visa / Mastercard",
+      "cardDesc": "Xalqaro bank kartasi",
+      "wallet": "Hamyondan",
+      "walletDesc": "Balansingizdan darhol",
+      "promo": "Promokod",
+      "promoPlaceholder": "Masalan, YOLLLA20",
+      "promoApply": "Qoʻllash",
+      "promoApplied": "Chegirma {percent}%",
+      "listPrice": "Tarif narxi",
+      "discount": "Chegirma",
+      "total": "Jami",
+      "pay": "{amount} toʻlash",
+      "trialTitle": "{days} kun bepul sinab koʻring",
+      "trialBody": "Pul olinmaydi. Sinov tugagach, xohlasangiz toʻlab davom ettirasiz.",
+      "trialCta": "Bepul sinovni boshlash",
+      "or": "yoki darhol obuna boʻling",
+      "cardSafe": "Karta maʼlumotlari Yollla da saqlanmaydi — toʻlov Payme, Click yoki bank sahifasida oʻtadi.",
+      "offer": "Toʻlash tugmasini bosib, <link>foydalanish shartlari</link>ga rozilik bildirasiz.",
+      "signInTitle": "Davom etish uchun kiring",
+      "signInBody": "Tarif hisobingizga bogʻlanadi. Kirgach, shu sahifaga qaytasiz.",
+      "signInCta": "Kirish",
+      "wrongSeeker": "Bu tarif ish izlovchilar uchun. Ish beruvchi tariflarini koʻring.",
+      "wrongEmployer": "Bu tarif ish beruvchilar uchun. Ish izlovchi tariflarini koʻring.",
+      "freePlan": "Bu bepul tarif — toʻlov kerak emas.",
+      "seePlans": "Tariflarni koʻrish",
+      "noProviders": "Onlayn toʻlov hali ulanmagan. Birozdan keyin qayta urinib koʻring."
+    },
+    "errors": {
+      "disabled": "Obunalar hozircha ishga tushmagan.",
+      "unknownPlan": "Bu tarif hozir sotuvda emas.",
+      "wrongAudience": "Bu tarif sizning hisob turingiz uchun emas.",
+      "trialUsed": "Bepul sinov faqat bir marta beriladi.",
+      "noTrial": "Bu tarifda bepul sinov yoʻq.",
+      "insufficientFunds": "Hamyonda mablagʻ yetarli emas. Avval Hamyonni toʻldiring.",
+      "notOwner": "Hamyondan toʻlash uchun kompaniyangiz faol boʻlishi kerak.",
+      "promoInvalid": "Bunday promokod yoʻq.",
+      "promoExpired": "Promokod muddati tugagan.",
+      "promoNotForPlan": "Bu promokod boshqa tarif uchun.",
+      "promoUsed": "Siz bu promokoddan foydalangansiz.",
+      "promoUsedUp": "Promokod limiti tugagan.",
+      "signedOut": "Avval hisobingizga kiring.",
+      "noGateway": "Bu toʻlov usuli hozir ishlamayapti. Boshqasini tanlang.",
+      "unknown": "Xatolik yuz berdi. Qayta urinib koʻring."
+    },
+    "mine": {
+      "title": "Tarifim",
+      "current": "Hozirgi tarif",
+      "until": "{date} gacha",
+      "free": "Bepul tarif",
+      "upgrade": "Tarifni oshirish",
+      "renew": "Uzaytirish",
+      "allPlans": "Barcha tariflar",
+      "paidPending": "Toʻlov tekshirilmoqda. Odatda bir daqiqagacha — sahifani yangilang.",
+      "paidOk": "Tarif yoqildi.",
+      "trialOk": "Bepul sinov boshlandi.",
+      "gives": "Tarif nima beradi",
+      "history": "Toʻlovlar",
+      "noHistory": "Hali toʻlov yoʻq.",
+      "periods": "Davrlar",
+      "status": {
+        "pending": "Kutilmoqda",
+        "paid": "Toʻlangan",
+        "cancelled": "Bekor qilingan",
+        "refunded": "Qaytarilgan"
+      },
+      "source": {
+        "gateway": "Toʻlov",
+        "wallet": "Hamyon",
+        "admin": "Yollla jamoasi",
+        "trial": "Bepul sinov"
+      },
+      "promoUsed": "Promokod {code}",
+      "disabled": "Obunalar hali ishga tushmagan — hozir hamma imkoniyat bepul."
+    },
+    "earlyAccess": {
+      "title": "Hozir faqat obunachilar uchun",
+      "body": "Bu vakansiyaga {date} gacha obunachilar ariza beradi, keyin u hammaga ochiladi.",
+      "cta": "Hozir ariza berish — tarifni koʻrish",
+      "errApply": "Bu vakansiyaga hozir faqat obunachilar ariza beradi. Tariflarni koʻring yoki u hammaga ochilishini kuting."
+    },
+    "features": {
+      "early_access": {
+        "title": "Yuqori maoshli ishlarga darhol ariza",
+        "desc": "Oyligi {salary} dan yuqori ishlarga birinchi {hours} soatda ham ariza berasiz va telefon raqamini koʻrasiz."
+      },
+      "premium_collections": {
+        "title": "Yopiq toʻplamlar",
+        "desc": "«Yuqori maosh» va «Premium kompaniyalar» toʻplamlari."
+      },
+      "instant_alerts": {
+        "title": "Darhol xabar",
+        "desc": "Mos ish chiqishi bilan Telegram va ilovaga xabar keladi."
+      },
+      "saved_searches": {
+        "title": "Saqlangan qidiruvlar",
+        "desc": "Qidiruvni saqlang — yangi ishlar oʻzi keladi."
+      },
+      "application_priority": {
+        "title": "Ariza tepada",
+        "desc": "Ish beruvchi arizangizni roʻyxat boshida koʻradi."
+      },
+      "resume_priority": {
+        "title": "Rezyume oldinda",
+        "desc": "Ish beruvchi nomzod qidirganda rezyumengiz yuqorida chiqadi."
+      },
+      "resume_views": {
+        "title": "Rezyumeni kim koʻrdi",
+        "desc": "Qaysi kompaniyalar rezyumengizni ochganini koʻrasiz."
+      },
+      "resume_broadcast": {
+        "title": "Rezyumeni yuborish",
+        "desc": "Rezyumengizni mos ish beruvchilarga oʻzimiz yuboramiz."
+      },
+      "fast_verification": {
+        "title": "Navbatsiz tekshiruv",
+        "desc": "«Tekshirilgan» belgisini navbatsiz olasiz."
+      },
+      "applicant_filters": {
+        "title": "Arizalar filtri",
+        "desc": "Tajriba, masofa va guvohnoma boʻyicha saralaysiz."
+      },
+      "screening_autosort": {
+        "title": "Avtomatik saralash",
+        "desc": "Savollarga toʻgʻri javob berganlar tepada turadi."
+      },
+      "candidate_contacts": {
+        "title": "Nomzod kontaktlari",
+        "desc": "Tavsiya etilgan nomzodlar bilan bogʻlanasiz."
+      },
+      "candidate_invites": {
+        "title": "Nomzodlarga taklif",
+        "desc": "Mos nomzodni vakansiyaga oʻzingiz taklif qilasiz."
+      },
+      "brand_listings": {
+        "title": "Brend eʼlon",
+        "desc": "Vakansiya logotip bilan roʻyxatda ajralib turadi."
+      },
+      "premium_listings": {
+        "title": "Hamma eʼlon Premium",
+        "desc": "Har bir vakansiya eng koʻzga tashlanadigan koʻrinishda."
+      },
+      "vetted_shortlist": {
+        "title": "Saralangan nomzodlar",
+        "desc": "Filtrdan oʻtgan, tajribali nomzodlar roʻyxati."
+      },
+      "verified_shortlist": {
+        "title": "Tekshirilgan nomzodlar",
+        "desc": "Faqat hujjati tekshirilgan nomzodlar roʻyxati."
+      },
+      "premium_employer": {
+        "title": "«Premium ish beruvchi»",
+        "desc": "Kompaniyangiz premium belgisi bilan koʻrinadi."
+      },
+      "analytics": {
+        "title": "Tahlil",
+        "desc": "Vakansiya necha marta koʻrildi, arizalar qayerdan keldi."
+      },
+      "team_seats": {
+        "title": "Jamoa",
+        "desc": "Kabinetga hamkasblaringizni qoʻshasiz."
+      }
+    }
   }
 }

@@ -71,6 +71,7 @@ export function toJob(r: Row): Job {
     sourceName: str(r.source_name),
     sourceUrl: str(r.source_url),
     sourceContact: str(r.source_contact),
+    earlyAccessUntil: str(r.early_access_until),
   };
 }
 

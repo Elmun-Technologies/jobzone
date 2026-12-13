@@ -101,6 +101,9 @@ export async function applyToJob(
         error.message === "application_requirements_changed"
       )
         return { error: "requirements" };
+      // A premium vacancy in its subscribers-only window (0109).
+      if (error.code === "P0001" && error.message === "early_access_required")
+        return { error: "earlyAccess" };
       throw error;
     }
   } catch (e) {
@@ -120,6 +123,8 @@ export interface QuickApplyState {
    * full form; the caller routes there. */
   needsForm?: boolean;
   duplicate?: boolean;
+  /** Subscribers-only window of a premium vacancy (0109). */
+  earlyAccess?: boolean;
   error?: boolean;
 }
 
@@ -194,6 +199,8 @@ export async function quickApply(jobId: string): Promise<QuickApplyState> {
         error.message === "application_requirements_changed"
       )
         return { needsForm: true };
+      if (error.code === "P0001" && error.message === "early_access_required")
+        return { earlyAccess: true };
       throw error;
     }
     return { ok: true };

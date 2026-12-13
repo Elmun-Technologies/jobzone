@@ -83,6 +83,9 @@ export interface Job {
   sourceName: string | null;
   sourceUrl: string | null;
   sourceContact: string | null;
+  /** Premium vacancy in its subscribers-only window (0109): when it opens to
+   * everyone. Null when there is no window (or subscriptions are off). */
+  earlyAccessUntil: string | null;
 }
 
 export interface Company {

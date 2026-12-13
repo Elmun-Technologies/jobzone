@@ -28,7 +28,8 @@
     "forEmployers": "For employers",
     "forSeekers": "For job seekers",
     "mapLong": "On the map",
-    "telegram": "Telegram channels"
+    "telegram": "Telegram channels",
+    "tariffs": "Plans"
   },
   "explore": {
     "title": "Jobs map",
@@ -185,7 +186,8 @@
           "why": "So an employer can reach you quickly."
         }
       }
-    }
+    },
+    "tariff": "My plan"
   },
   "chat": {
     "title": "Messages",
@@ -676,7 +678,8 @@
     "orAddLetter": "or add a cover letter",
     "socialProof": "{count} already applied to this job",
     "socialProofNudge": "Don't miss out",
-    "beFirst": "Be among the first — no one has applied yet."
+    "beFirst": "Be among the first — no one has applied yet.",
+    "errEarlyAccess": "Only subscribers can apply to this vacancy right now. See the plans or wait until it opens to everyone."
   },
   "applications": {
     "title": "My applications",
@@ -1408,5 +1411,226 @@
     "radiusNeedsHome": "Set your home to search by distance.",
     "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
     "sortNearest": "Nearest"
+  },
+  "tariffs": {
+    "title": "Plans",
+    "metaDescription": "Yollla plans: a monthly subscription for job seekers and employers. The free plan is open to everyone.",
+    "heroTitle": "Start free. Go faster when you need to",
+    "heroSeeker": "Looking for work is free. A plan lets you apply first to high-paying jobs.",
+    "heroEmployer": "Posting vacancies is free. A plan helps you find and sort candidates faster.",
+    "forSeekers": "For job seekers",
+    "forEmployers": "For employers",
+    "perMonth": "/ month",
+    "freePrice": "Free",
+    "popular": "Most popular",
+    "current": "Your current plan",
+    "everythingIn": "Everything in {plan}",
+    "soon": "Coming soon",
+    "unlimited": "Unlimited",
+    "perMonthCount": "{count} a month",
+    "choose": "Choose {plan}",
+    "trialCta": "Try {days} days free",
+    "freeCtaSeeker": "Find jobs",
+    "freeCtaEmployer": "Post a vacancy",
+    "disabled": "Plans have not launched yet — everything is free for now. Prices are shown in advance.",
+    "payTitle": "How payment works",
+    "payOfficial": "Official payment only: Payme, Click or a Visa / Mastercard card. No cash and no invoices.",
+    "payWallet": "Employers can also pay from their Hamyon balance, which is topped up the same ways.",
+    "noAutoRenew": "A plan lasts {days} days. Nothing is charged automatically — you renew it yourself.",
+    "eaTitle": "What early access is",
+    "eaBody": "For a vacancy paying over {salary}, only subscribers can apply in the first {hours} hours. Then it opens to everyone. Everyone sees the vacancy itself from the first minute.",
+    "faqTitle": "Questions",
+    "faq": {
+      "q1": "What stays on the free plan?",
+      "a1": "Every vacancy, applying, the résumé and chat. Applying to high-paying jobs opens after 48 hours.",
+      "q2": "Is money taken every month automatically?",
+      "a2": "No. You pay each time yourself. We remind you 3 days before the plan ends.",
+      "q3": "What happens if I change plans?",
+      "a3": "A higher plan starts at once. A lower one starts when the current one ends.",
+      "q4": "Where do I enter a promo code?",
+      "a4": "On the payment page, in the “Promo code” field. The discount comes off the price at once."
+    },
+    "tagline": {
+      "seeker_free": "Everything you need to find work",
+      "seeker_start": "First in line for high-paying jobs",
+      "seeker_plus": "Employers see you first",
+      "seeker_pro": "We look for work for you",
+      "employer_free": "Posting vacancies is free",
+      "employer_start": "Sort applications fast",
+      "employer_business": "Work from a ready list of candidates",
+      "employer_pro": "The best candidates reach you first"
+    },
+    "checkout": {
+      "title": "Payment",
+      "chosen": "Chosen plan",
+      "otherPlan": "Choose another plan",
+      "period": "{days} days",
+      "method": "Payment method",
+      "payme": "Payme",
+      "paymeDesc": "Payme app or card",
+      "click": "Click",
+      "clickDesc": "Click app or card",
+      "card": "Visa / Mastercard",
+      "cardDesc": "International bank card",
+      "wallet": "From Hamyon",
+      "walletDesc": "At once from your balance",
+      "promo": "Promo code",
+      "promoPlaceholder": "For example, YOLLLA20",
+      "promoApply": "Apply",
+      "promoApplied": "{percent}% off",
+      "listPrice": "Plan price",
+      "discount": "Discount",
+      "total": "Total",
+      "pay": "Pay {amount}",
+      "trialTitle": "Try it free for {days} days",
+      "trialBody": "Nothing is charged. When the trial ends, pay to continue if you want.",
+      "trialCta": "Start the free trial",
+      "or": "or subscribe now",
+      "cardSafe": "Yollla does not store card details — payment happens on the Payme, Click or bank page.",
+      "offer": "By paying you agree to the <link>terms of use</link>.",
+      "signInTitle": "Sign in to continue",
+      "signInBody": "The plan belongs to your account. After signing in you come back to this page.",
+      "signInCta": "Sign in",
+      "wrongSeeker": "This plan is for job seekers. See the employer plans.",
+      "wrongEmployer": "This plan is for employers. See the job seeker plans.",
+      "freePlan": "This is the free plan — no payment needed.",
+      "seePlans": "See plans",
+      "noProviders": "Online payment is not connected yet. Please try again later."
+    },
+    "errors": {
+      "disabled": "Plans have not launched yet.",
+      "unknownPlan": "This plan is not on sale right now.",
+      "wrongAudience": "This plan is not for your account type.",
+      "trialUsed": "The free trial is given only once.",
+      "noTrial": "This plan has no free trial.",
+      "insufficientFunds": "Not enough money in your Hamyon. Top it up first.",
+      "notOwner": "To pay from the Hamyon your company must be active.",
+      "promoInvalid": "There is no such promo code.",
+      "promoExpired": "This promo code has expired.",
+      "promoNotForPlan": "This promo code is for another plan.",
+      "promoUsed": "You have already used this promo code.",
+      "promoUsedUp": "This promo code has run out.",
+      "signedOut": "Please sign in first.",
+      "noGateway": "This payment method is not working right now. Choose another.",
+      "unknown": "Something went wrong. Please try again."
+    },
+    "mine": {
+      "title": "My plan",
+      "current": "Current plan",
+      "until": "until {date}",
+      "free": "Free plan",
+      "upgrade": "Upgrade",
+      "renew": "Renew",
+      "allPlans": "All plans",
+      "paidPending": "Checking your payment. It usually takes up to a minute — refresh the page.",
+      "paidOk": "Your plan is on.",
+      "trialOk": "Your free trial has started.",
+      "gives": "What the plan gives",
+      "history": "Payments",
+      "noHistory": "No payments yet.",
+      "periods": "Periods",
+      "status": {
+        "pending": "Pending",
+        "paid": "Paid",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      },
+      "source": {
+        "gateway": "Payment",
+        "wallet": "Hamyon",
+        "admin": "Yollla team",
+        "trial": "Free trial"
+      },
+      "promoUsed": "Promo code {code}",
+      "disabled": "Plans have not launched yet — everything is free for now."
+    },
+    "earlyAccess": {
+      "title": "Subscribers only for now",
+      "body": "Until {date} subscribers apply to this vacancy, then it opens to everyone.",
+      "cta": "Apply now — see plans",
+      "errApply": "Only subscribers can apply to this vacancy right now. See the plans or wait until it opens to everyone."
+    },
+    "features": {
+      "early_access": {
+        "title": "Apply to high-paying jobs at once",
+        "desc": "Apply to jobs paying over {salary} in their first {hours} hours too, and see the phone number."
+      },
+      "premium_collections": {
+        "title": "Members-only collections",
+        "desc": "The “High pay” and “Premium companies” collections."
+      },
+      "instant_alerts": {
+        "title": "Instant alerts",
+        "desc": "A message in Telegram and the app as soon as a matching job appears."
+      },
+      "saved_searches": {
+        "title": "Saved searches",
+        "desc": "Save a search and new jobs come to you."
+      },
+      "application_priority": {
+        "title": "Application on top",
+        "desc": "The employer sees your application at the top of the list."
+      },
+      "resume_priority": {
+        "title": "Résumé ranked higher",
+        "desc": "Your résumé comes up higher when employers search for candidates."
+      },
+      "resume_views": {
+        "title": "Who viewed your résumé",
+        "desc": "See which companies opened your résumé."
+      },
+      "resume_broadcast": {
+        "title": "Résumé sending",
+        "desc": "We send your résumé to matching employers for you."
+      },
+      "fast_verification": {
+        "title": "Verification without a queue",
+        "desc": "Get the “Verified” badge without waiting."
+      },
+      "applicant_filters": {
+        "title": "Applicant filters",
+        "desc": "Sort by experience, distance and licence."
+      },
+      "screening_autosort": {
+        "title": "Auto-sorting",
+        "desc": "Those who answered the questions right come first."
+      },
+      "candidate_contacts": {
+        "title": "Candidate contacts",
+        "desc": "Contact recommended candidates."
+      },
+      "candidate_invites": {
+        "title": "Invite candidates",
+        "desc": "Invite a matching candidate to your vacancy yourself."
+      },
+      "brand_listings": {
+        "title": "Brand listing",
+        "desc": "The vacancy stands out in the list with your logo."
+      },
+      "premium_listings": {
+        "title": "Every listing Premium",
+        "desc": "Each vacancy in its most visible form."
+      },
+      "vetted_shortlist": {
+        "title": "Vetted candidates",
+        "desc": "A list of experienced candidates who passed the filter."
+      },
+      "verified_shortlist": {
+        "title": "Verified candidates",
+        "desc": "Only candidates whose documents were checked."
+      },
+      "premium_employer": {
+        "title": "“Premium employer”",
+        "desc": "Your company shows with a premium badge."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "desc": "How often the vacancy was viewed and where applications came from."
+      },
+      "team_seats": {
+        "title": "Team",
+        "desc": "Add colleagues to the dashboard."
+      }
+    }
   }
 }

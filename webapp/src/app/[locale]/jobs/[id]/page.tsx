@@ -11,6 +11,7 @@ import { InterestView } from "@/components/jobs/interest-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
+import { EarlyAccessNotice } from "@/components/jobs/early-access-notice";
 import { SourceCta, safeSourceHref } from "@/components/jobs/source-cta";
 import { BookmarkButton } from "@/components/jobs/bookmark-button";
 import { PhoneLink } from "@/components/jobs/phone-link";
@@ -459,6 +460,9 @@ export default async function JobDetailsPage({
         <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
           {/* The posting itself — one panel, numbered blocks in light type. */}
           <div className="bg-card min-w-0 rounded-[2rem] p-6 sm:p-10 lg:col-span-2 lg:p-12">
+            {job.earlyAccessUntil && !imported ? (
+              <EarlyAccessNotice until={job.earlyAccessUntil} />
+            ) : null}
             {job.lat != null && job.lng != null ? (
               <div className="mb-8">
                 <CommuteStrip lat={job.lat} lng={job.lng} />

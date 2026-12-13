@@ -129,9 +129,11 @@ export function ApplyForm({
         ? t("errRequirements")
         : state.error === "closed"
           ? t("errClosed")
-          : state.error
-            ? t("errUnknown")
-            : undefined;
+          : state.error === "earlyAccess"
+            ? t("errEarlyAccess")
+            : state.error
+              ? t("errUnknown")
+              : undefined;
 
   return (
     <form

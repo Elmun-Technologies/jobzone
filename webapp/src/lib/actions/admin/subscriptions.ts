@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { adminReadClient } from "@/lib/admin/data/shared";
@@ -9,6 +9,7 @@ import {
   subscriptionSettingsValue,
 } from "@/lib/admin/subscription-plans";
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { PLANS_TAG } from "@/lib/data/subscriptions";
 import { normalizeAppLocale } from "@/lib/safe-origin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,6 +55,8 @@ async function runRpc(
     console.error(`${fn} failed`, error);
     redirect(`${backTo}?notice=err`);
   }
+  // The public price list (/tariflar) is cached under this tag.
+  updateTag(PLANS_TAG);
   revalidatePath(backTo);
   redirect(`${backTo}?notice=${notice}`);
 }
@@ -101,7 +104,15 @@ export async function setPlan(formData: FormData): Promise<void> {
   const paid = field(formData, "paid") === "1";
   const price = paid ? wholeNumber(field(formData, "priceUzs")) : null;
   const entitlements = parseEntitlements(field(formData, "entitlements"));
-  if (!PLAN_CODE_RE.test(code) || !entitlements || (paid && !price)) {
+  const trialDays = paid
+    ? wholeNumber(field(formData, "trialDays") || "0")
+    : null;
+  if (
+    !PLAN_CODE_RE.test(code) ||
+    !entitlements ||
+    (paid && !price) ||
+    (paid && (trialDays === null || trialDays > 30))
+  ) {
     redirect(`${backTo}?notice=err`);
   }
   await runRpc(
@@ -111,6 +122,7 @@ export async function setPlan(formData: FormData): Promise<void> {
       p_price_uzs: price,
       p_is_active: paid ? field(formData, "isActive") === "1" : null,
       p_entitlements: entitlements,
+      p_trial_days: trialDays,
     },
     backTo,
     "saved",
@@ -176,5 +188,61 @@ export async function revokeSubscription(formData: FormData): Promise<void> {
     { p_id: id, p_reason: reason },
     backTo,
     "saved",
+  );
+}
+
+const PROMO_RE = /^[A-Z0-9_-]{3,32}$/;
+
+/** Create a promo code or change one (same code), 0113. */
+export async function upsertPromoCode(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const code = field(formData, "code").toUpperCase();
+  const percent = wholeNumber(field(formData, "percentOff"));
+  const audience = field(formData, "audience");
+  const planCode = field(formData, "planCode");
+  const maxRaw = field(formData, "maxRedemptions");
+  const max = maxRaw === "" ? null : wholeNumber(maxRaw);
+  const untilRaw = field(formData, "validUntil");
+  // A date from the form is the end of that day in Tashkent (UTC+5).
+  const until = /^\d{4}-\d{2}-\d{2}$/.test(untilRaw)
+    ? `${untilRaw}T23:59:59+05:00`
+    : null;
+  if (
+    !PROMO_RE.test(code) ||
+    percent === null ||
+    percent < 1 ||
+    percent > 99 ||
+    (audience !== "" && audience !== "seeker" && audience !== "employer") ||
+    (planCode !== "" && !PLAN_CODE_RE.test(planCode)) ||
+    (maxRaw !== "" && (max === null || max < 1)) ||
+    (untilRaw !== "" && until === null)
+  ) {
+    redirect(`${backTo}?notice=err`);
+  }
+  await runRpc(
+    "admin_upsert_promo_code",
+    {
+      p_code: code,
+      p_percent_off: percent,
+      p_audience: audience || null,
+      p_plan_code: planCode || null,
+      p_max_redemptions: max,
+      p_valid_until: until,
+      p_note: field(formData, "note").slice(0, 200) || null,
+    },
+    backTo,
+    "promo",
+  );
+}
+
+export async function setPromoActive(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const code = field(formData, "code").toUpperCase();
+  if (!PROMO_RE.test(code)) redirect(`${backTo}?notice=err`);
+  await runRpc(
+    "admin_set_promo_active",
+    { p_code: code, p_active: field(formData, "active") === "1" },
+    backTo,
+    "promo",
   );
 }
