@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0123): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0124): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -432,6 +432,11 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   sessions (`screening_claim_scoring`, 10-min claims, 3 tries, then the test
   alone, flag `scoring_failed`) and scores each competency 1–5 with evidence
   against the rubric (`screening_complete` computes the numbers).
+  **0124** the import does not read stale posts: `claim_import_posts()`
+  first closes unread posts whose own `posted_at` is older than
+  `import_post_max_age()` (3 days) as `rejected`, reason `stale: …`, with no
+  model call, and hands out the newest first. Undated posts (web listings)
+  are never closed by age. Admin *Eʼlon importi* counts them.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

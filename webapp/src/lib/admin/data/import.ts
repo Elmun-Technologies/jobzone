@@ -113,9 +113,18 @@ export async function getAdminImportStats(): Promise<AdminImportStats | null> {
       return count ?? 0;
     }),
   );
-  return Object.fromEntries(
-    STATUSES.map((s, i) => [s, counts[i]]),
-  ) as unknown as AdminImportStats;
+  // Posts closed unread because they were too old (0124). Counted by when
+  // they were closed: a backlog's posts were queued days before.
+  const { count: stale } = await client
+    .from("imported_posts")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "rejected")
+    .like("reason", "stale:%")
+    .gte("processed_at", since);
+  return {
+    ...Object.fromEntries(STATUSES.map((s, i) => [s, counts[i]])),
+    stale: stale ?? 0,
+  } as unknown as AdminImportStats;
 }
 
 /** The latest posts that could not be read, with the reason. */

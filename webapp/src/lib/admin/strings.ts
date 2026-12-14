@@ -271,6 +271,7 @@ export const adminStrings = {
     statNotVacancy: "Vakansiya emas",
     statDuplicate: "Takror",
     statFailed: "Xato",
+    statStale: "3 kundan eski (oʻqilmadi)",
     queue: "Tasdiq kutayotgan vakansiyalar",
     queueHint:
       "Bu yerga faqat ikki xil vakansiya tushadi: «Tekshiruv bilan» qoʻyilgan manbadan kelgani " +
