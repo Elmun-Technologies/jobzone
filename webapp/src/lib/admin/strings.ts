@@ -524,6 +524,18 @@ export const adminStrings = {
     promoEnable: "Yoqish",
     promoEmpty: "Hali promokod yoʻq.",
     promoSaved: "Promokod saqlandi",
+    aiTitle: "AI saralash",
+    aiHint:
+      "Yoqilganda ish beruvchi vakansiyasida nomzodlarni test va AI suhbatdan " +
+      "oʻtkaza oladi (Sotuvchi / kassir, Call-markaz). Har bir suhbat Claude " +
+      "kaliti hisobidan ishlaydi (Integratsiyalar). Oʻchirilsa, yangi arizalar " +
+      "saralanmaydi; boshlangan saralashlar oxirigacha boradi.",
+    aiPilot: "Obunalar oʻchiq paytdagi oylik suhbat limiti",
+    aiPacks: "Paketlar (soni=narxi, soʻm)",
+    aiPacksHint:
+      "Obunalar yoqilganda oylik limit tarifning ai_screening qiymatidan " +
+      "olinadi (Business 20, Pro 60). Paket Hamyondan sotiladi va muddati " +
+      "tugamaydi. Test bepul, limitga kirmaydi.",
     stateRunning: "Amalda",
     stateQueued: "Navbatda",
     stateEnded: "Tugagan",

@@ -168,7 +168,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0124): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0125): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -437,6 +437,21 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `import_post_max_age()` (3 days) as `rejected`, reason `stale: …`, with no
   model call, and hands out the newest first. Undated posts (web listings)
   are never closed by age. Admin *Eʼlon importi* counts them.
+  **0125 AI screening pages (web):** a new session notifies the candidate
+  (`system` row, `data.event = 'screening_invite'`) and a strong result the
+  vacancy's owner (`screening_strong`, only that); both are rebuilt per
+  locale (`screeningNotice()` in web `lib/notifications.ts` ⇄
+  `screeningEvent()` / `screeningPath()` in `_shared/notification-text.ts`),
+  follow the application switches and carry a button in Telegram.
+  `my_screenings()` lists the caller's sessions. Web: candidate
+  `/account/applications/[id]/screening` (consent, timed test, interview:
+  `components/ai-screening/screening-flow.tsx`; never a score), employer
+  `/employer/jobs/[id]/screening` (switch, track, shortlist, quota, Hamyon
+  packs, ranking) and `…/screening/[appId]` (scorecard, test answers,
+  transcript), admin card on `/admin/subscriptions` (`admin_set_ai_screening`).
+  Pure readers `lib/ai-screening.ts` (named so because `screening` is the
+  apply form's own questions). Mobile screens and the plan-card entry
+  (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`) are still to come.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

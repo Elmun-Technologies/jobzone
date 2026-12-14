@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { adminReadClient } from "@/lib/admin/data/shared";
+import { parsePacks } from "@/lib/ai-screening";
 import {
   parseEntitlements,
   subscriptionSettingsValue,
@@ -87,6 +88,30 @@ export async function setSubscriptionSettings(
         earlyAccessHours,
         usdUzs,
       }),
+    },
+    backTo,
+    "saved",
+  );
+}
+
+/**
+ * AI screening (0121): the platform switch, the monthly interviews every
+ * employer gets while subscriptions are off, and the Hamyon packs
+ * ("10=50000, 50=200000"). `admin_set_ai_screening` checks and audits it.
+ */
+export async function setAiScreening(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const pilotMonthly = wholeNumber(field(formData, "pilotMonthly"));
+  const packs = parsePacks(field(formData, "packs"));
+  if (pilotMonthly === null || pilotMonthly > 100000 || packs === null) {
+    redirect(`${backTo}?notice=err`);
+  }
+  await runRpc(
+    "admin_set_ai_screening",
+    {
+      p_enabled: field(formData, "enabled") === "1",
+      p_pilot_monthly: pilotMonthly,
+      p_packs: packs,
     },
     backTo,
     "saved",

@@ -22,6 +22,8 @@ import {
   localizedNotificationText,
   type Loc,
   normalizeLocale,
+  screeningCta,
+  screeningEvent,
 } from "./notification-text.ts";
 
 export type { InviteJob, Loc };
@@ -723,8 +725,14 @@ export function notificationEmail(
 
   const isJobClosed =
     kind === "application_update" && input.data.event === "job_closed";
+  // An AI screening notice (0125) travels under the application switches but
+  // is its own message: its heading is the subject and its button says what
+  // the link opens.
+  const screening = screeningEvent(input.type, input.data);
 
-  const subject = kind === "message"
+  const subject = screening
+    ? text.title
+    : kind === "message"
     ? s.messageSubject
     : isJobClosed
     ? s.jobClosedSubject
@@ -736,7 +744,9 @@ export function notificationEmail(
     ? s.inviteSubject
     : text.title || s.openApp;
 
-  const ctaLabel = kind === "message"
+  const ctaLabel = screening
+    ? screeningCta(locale, screening)
+    : kind === "message"
     ? s.messageCta
     : kind === "application_update"
     ? s.applicationCta

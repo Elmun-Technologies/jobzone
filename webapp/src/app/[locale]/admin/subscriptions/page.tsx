@@ -7,12 +7,14 @@ import { Pagination } from "@/components/admin/pagination";
 import { ReadKeyMissing } from "@/components/admin/read-key-missing";
 import { StatusBadge, type BadgeTone } from "@/components/admin/status-badge";
 import {
+  getAdminAiScreening,
   getAdminPlans,
   getAdminPromoCodes,
   getAdminSubscriptionSettings,
   getAdminSubscriptions,
 } from "@/lib/admin/data/subscriptions";
 import { adminStrings } from "@/lib/admin/strings";
+import { formatPacks } from "@/lib/ai-screening";
 import { pickParam } from "@/lib/admin/search-params";
 import {
   describeEntitlements,
@@ -26,6 +28,7 @@ import type {
 import {
   grantSubscription,
   revokeSubscription,
+  setAiScreening,
   setPlan,
   setPromoActive,
   setSubscriptionSettings,
@@ -206,13 +209,16 @@ export default async function AdminSubscriptionsPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(pickParam(sp.page)) || 1);
 
-  const [settings, plans, list, promos] = await Promise.all([
+  const [settings, plans, list, promos, ai] = await Promise.all([
     getAdminSubscriptionSettings(),
     getAdminPlans(),
     getAdminSubscriptions(page),
     getAdminPromoCodes(),
+    getAdminAiScreening(),
   ]);
-  if (!settings || !plans || !list || !promos) return <ReadKeyMissing />;
+  if (!settings || !plans || !list || !promos || !ai) {
+    return <ReadKeyMissing />;
+  }
 
   const notice = pickParam(sp.notice);
   const now = new Date();
@@ -362,6 +368,60 @@ export default async function AdminSubscriptionsPage({
               />
             </label>
           </div>
+          <div>
+            <ConfirmSubmit>{adminStrings.save}</ConfirmSubmit>
+          </div>
+        </form>
+      </section>
+
+      {/* AI screening: its own switch, sold through the employer plans
+          (`ai_screening` in a plan's entitlements) and the Hamyon packs. */}
+      <section className="border-border bg-card mt-4 max-w-2xl rounded-xl border p-5">
+        <h2 className="text-foreground text-lg font-bold">{s.aiTitle}</h2>
+        <p className="text-muted-foreground mt-1 mb-4 text-sm">{s.aiHint}</p>
+        <form action={setAiScreening} className="flex flex-col gap-4">
+          <input type="hidden" name="locale" value={locale} />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="enabled"
+              value="1"
+              defaultChecked={ai.enabled}
+              className="size-4"
+            />
+            <span className="text-foreground text-sm font-medium">
+              {s.enabled}
+            </span>
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-foreground text-sm font-medium">
+                {s.aiPilot}
+              </span>
+              <input
+                name="pilotMonthly"
+                type="number"
+                min={0}
+                step={1}
+                required
+                defaultValue={ai.pilotMonthly}
+                className={inputClass}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-foreground text-sm font-medium">
+                {s.aiPacks}
+              </span>
+              <input
+                name="packs"
+                type="text"
+                defaultValue={formatPacks(ai.packs)}
+                placeholder="10=50000, 50=200000"
+                className={`${inputClass} font-mono`}
+              />
+            </label>
+          </div>
+          <p className="text-muted-foreground text-xs">{s.aiPacksHint}</p>
           <div>
             <ConfirmSubmit>{adminStrings.save}</ConfirmSubmit>
           </div>

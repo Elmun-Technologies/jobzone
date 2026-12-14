@@ -15,6 +15,7 @@ import {
   notificationHref,
   notificationStatus,
   notificationTitleKey,
+  screeningNotice,
 } from "@/lib/notifications";
 import { getCurrentUser } from "@/lib/auth/user";
 import { formatDate, tashkentClock } from "@/lib/format";
@@ -91,6 +92,7 @@ export default async function NotificationsPage({
               // the seeker's language rather than the one 0050 wrote it in.
               const invite = inviteParts(n.kind, n.data);
               const applicant = newApplicantBody(n.kind, n.data);
+              const screening = screeningNotice(n.kind, n.data);
               return (
                 <NotificationRow
                   key={n.id}
@@ -104,6 +106,8 @@ export default async function NotificationsPage({
                         ? t("bodyJobInvite", invite)
                         : applicant
                           ? t(applicant.key, applicant.values)
+                          : screening
+                            ? t(screening.bodyKey, screening.values)
                           : status
                             ? t("bodyApplicationUpdate", { status: ts(status) })
                             : n.body

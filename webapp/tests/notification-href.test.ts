@@ -7,6 +7,7 @@ import {
   notificationHref,
   notificationStatus,
   notificationTitleKey,
+  screeningNotice,
   toNotificationKind,
 } from "@/lib/notifications";
 
@@ -155,5 +156,76 @@ describe("new_applicant (0102)", () => {
     expect(newApplicantBody("new_applicant", { job_id: "j1" })).toBeNull();
     expect(newApplicantBody("application_update", data)).toBeNull();
     expect(notificationStatus("new_applicant", { status: "hired" })).toBeNull();
+  });
+});
+
+// 0125: the AI screening notices are `system` rows marked with `event`.
+describe("AI screening notices", () => {
+  const invite = {
+    event: "screening_invite",
+    application_id: "a1",
+    job_id: "j1",
+    job_title: "Kassir",
+  };
+  const strong = {
+    event: "screening_strong",
+    application_id: "a1",
+    job_id: "j1",
+    job_title: "Kassir",
+    applicant_name: "Dilnoza",
+  };
+
+  it("takes the candidate to their screening", () => {
+    expect(notificationTitleKey("system", invite)).toBe("typeScreeningInvite");
+    expect(notificationHref("system", invite)).toBe(
+      "/account/applications/a1/screening",
+    );
+    expect(screeningNotice("system", invite)).toMatchObject({
+      bodyKey: "bodyScreeningInvite",
+      values: { title: "Kassir" },
+    });
+    // Without the parts there is still a sentence and somewhere to go.
+    expect(
+      screeningNotice("system", { event: "screening_invite" }),
+    ).toMatchObject({
+      bodyKey: "bodyScreeningInvitePlain",
+      values: {},
+      href: "/account/applications",
+    });
+  });
+
+  it("takes the employer to the strong candidate's scorecard", () => {
+    expect(notificationTitleKey("system", strong)).toBe("typeScreeningStrong");
+    expect(notificationHref("system", strong)).toBe(
+      "/employer/jobs/j1/screening/a1",
+    );
+    expect(screeningNotice("system", strong)).toMatchObject({
+      bodyKey: "bodyScreeningStrong",
+      values: { name: "Dilnoza", title: "Kassir" },
+    });
+    expect(
+      screeningNotice("system", { ...strong, applicant_name: null }),
+    ).toMatchObject({
+      bodyKey: "bodyScreeningStrongPlain",
+      values: { title: "Kassir" },
+    });
+    expect(
+      notificationHref("system", { event: "screening_strong", job_id: "j1" }),
+    ).toBe("/employer/jobs/j1/screening");
+    expect(notificationHref("system", { event: "screening_strong" })).toBe(
+      "/employer",
+    );
+  });
+
+  it("leaves admin broadcasts and other kinds alone", () => {
+    expect(screeningNotice("system", {})).toBeNull();
+    expect(screeningNotice("system", { event: "other" })).toBeNull();
+    expect(notificationTitleKey("system", {})).toBeNull();
+    expect(notificationHref("system", {})).toBeNull();
+    // The event name on another kind means nothing.
+    expect(screeningNotice("application_update", invite)).toBeNull();
+    expect(notificationHref("application_update", invite)).toBe(
+      "/account/applications",
+    );
   });
 });

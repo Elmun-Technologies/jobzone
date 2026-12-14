@@ -21,6 +21,9 @@ import { telegramBotToken } from "../_shared/telegram-bot.ts";
 import {
   type InviteJob,
   localizedNotificationText,
+  screeningCta,
+  screeningEvent,
+  screeningPath,
 } from "../_shared/notification-text.ts";
 import {
   deliver,
@@ -68,11 +71,19 @@ function emailKindFor(
       return "invite";
     case "review":
       return "review";
-    case "system":
+    case "system": {
+      // An AI screening notice (0125) is mail about an application: the
+      // candidate's invitation under their application switch, the strong
+      // result under the employer's.
+      const screening = screeningEvent(type, data);
+      if (screening) {
+        return screening === "invite" ? "application_update" : "new_applicant";
+      }
       // Only an explicitly email-enabled broadcast (admin_broadcast's
       // p_send_email) becomes marketing mail; ordinary system notices stay
       // in-app.
       return data.email === true ? "marketing" : null;
+    }
     default:
       return null;
   }
@@ -130,6 +141,8 @@ function deepLink(
       ? `${base}/employer/jobs/${encodeURIComponent(id)}/applicants`
       : `${base}/employer`;
   }
+  const screening = screeningEvent(type, data);
+  if (screening) return `${base}${screeningPath(screening, data)}`;
   return base;
 }
 
@@ -161,7 +174,10 @@ Deno.serve(async (req) => {
   // instant channels (Telegram + push) only — email has its own switches
   // (email_*), so a user who turned push off still gets the digest they asked
   // for, and vice versa.
-  const col = PUSH_COL[type];
+  // The AI screening notices are `system` rows, but they are about an
+  // application, so they follow that switch.
+  const col = PUSH_COL[type] ??
+    (screeningEvent(type, data) ? "push_application" : undefined);
   let pushMuted = false;
   if (col) {
     const { data: settings } = await supa
@@ -219,6 +235,8 @@ Deno.serve(async (req) => {
     invite,
   );
 
+  const screening = screeningEvent(type, data);
+
   // Telegram fan-out (no-op without a bot token or a linked chat).
   let telegram = 0;
   const botToken = pushMuted ? null : await telegramBotToken();
@@ -244,6 +262,18 @@ Deno.serve(async (req) => {
             chat_id: link.telegram_chat_id,
             text: message,
             parse_mode: "Markdown",
+            // A screening notice asks for an action that lives on a page (the
+            // test), so it carries a button to it.
+            ...(screening
+              ? {
+                reply_markup: {
+                  inline_keyboard: [[{
+                    text: screeningCta(recipient.locale, screening),
+                    url: deepLink(type, data, recipient.locale),
+                  }]],
+                },
+              }
+              : {}),
           }),
         },
       ).catch(() => null);
