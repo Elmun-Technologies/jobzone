@@ -8,12 +8,15 @@ import 'package:jobzone/app/app.dart';
 import 'package:jobzone/app/router/app_router.dart';
 import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
+import 'package:jobzone/features/ai_screening/data/ai_screening_repository.dart';
+import 'package:jobzone/features/ai_screening/domain/ai_screening.dart';
 import 'package:jobzone/features/jobs/application/jobs_providers.dart';
 import 'package:jobzone/features/jobs/data/mock_jobs.dart';
 import 'package:jobzone/features/subscriptions/data/subscription_repository.dart';
 import 'package:jobzone/features/subscriptions/domain/seeker_plus.dart';
 import 'package:jobzone/features/subscriptions/domain/subscription_plan.dart';
 
+import '../ai_screening/screening_fixtures.dart';
 import '../subscriptions/plan_fixtures.dart';
 
 /// Every main screen, rendered on the smallest phone we support, a tablet,
@@ -111,6 +114,15 @@ const _routes = <String>[
   // 0119: a collection with vacancies, and the verification request.
   Routes.collections,
   Routes.verification,
+  // AI screening (0121): the candidate's consent, test, interview and end
+  // state; the employer's settings + ranking and a scorecard. The entry row
+  // on the applicants page and the card's call to action are swept with them.
+  '/account/my-applications/app-1/screening',
+  '/account/my-applications/app-test/screening',
+  '/account/my-applications/app-talk/screening',
+  '/account/my-applications/app-done/screening',
+  '/employer/jobs/mock-1/screening',
+  '/employer/jobs/mock-1/screening/app-1',
 ];
 
 const _sizes = <String, Size>{
@@ -169,6 +181,26 @@ void main() {
               note: 'Pasport rasmi oʻqilmadi, qayta yuboring',
             ),
           ),
+          // AI screening (0121): every step of the candidate's flow, the
+          // employer's page with a ranking, and one scorecard.
+          myScreeningProvider('app-1').overrideWith((ref) async => fxInvited()),
+          myScreeningProvider(
+            'app-test',
+          ).overrideWith((ref) async => fxTesting()),
+          myScreeningProvider(
+            'app-talk',
+          ).overrideWith((ref) async => fxInterview()),
+          myScreeningProvider('app-done').overrideWith((ref) async => fxDone()),
+          myScreeningsProvider.overrideWith(
+            (ref) async => const {'local-seed-1': ScreeningStatus.invited},
+          ),
+          screeningQuotaProvider.overrideWith((ref) async => fxQuota),
+          jobScreeningProvider(
+            'mock-1',
+          ).overrideWith((ref) async => fxJobState()),
+          screeningDetailProvider(
+            'app-1',
+          ).overrideWith((ref) async => fxDetail()),
           jobByIdProvider('early-1').overrideWith(
             (ref) async => mockJobs.first.copyWith(
               id: 'early-1',

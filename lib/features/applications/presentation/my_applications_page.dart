@@ -6,6 +6,7 @@ import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/enums/enums.dart';
+import '../../ai_screening/data/ai_screening_repository.dart';
 import '../../jobs/presentation/util/job_labels.dart';
 import '../application/applications_controller.dart';
 import '../domain/application.dart';
@@ -174,13 +175,21 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-class _ApplicationCard extends StatelessWidget {
+class _ApplicationCard extends ConsumerWidget {
   const _ApplicationCard({required this.application});
   final Application application;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    // The employer asked for an AI screening and the next step is the
+    // candidate's (0121): say so on the card, where they will look.
+    final screeningOpen =
+        ref
+            .watch(myScreeningsProvider)
+            .value?[application.id]
+            ?.needsCandidate ??
+        false;
     final job = application.job;
     final tags = [
       ?jobTypeLabel(context, job.jobType),
@@ -298,6 +307,21 @@ class _ApplicationCard extends StatelessWidget {
                       child: Text(t, style: context.text.labelSmall),
                     ),
                 ],
+              ),
+            ],
+            if (screeningOpen) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                context.l10n.applicationScreeningCtaHint,
+                style: context.text.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              FilledButton(
+                onPressed: () =>
+                    context.push(Routes.applicationScreening(application.id)),
+                child: Text(context.l10n.applicationScreeningCta),
               ),
             ],
           ],

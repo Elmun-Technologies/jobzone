@@ -1714,6 +1714,10 @@
       "analytics": {
         "title": "Analytics",
         "desc": "Per vacancy: views, applications, interviews and hires."
+      },
+      "ai_screening": {
+        "title": "AI screening interviews",
+        "desc": "The assistant takes new applicants through a test and a written interview, then ranks them by score. The test is free."
       }
     },
     "totalCount": "Up to {count}"

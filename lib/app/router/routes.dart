@@ -87,6 +87,10 @@ abstract final class Routes {
   static const accountAnalytics = '/account/analytics';
   static const accountApplications = '/account/my-applications';
   static String applicationStatus(String id) => '/account/my-applications/$id';
+
+  /// The candidate's AI screening for one application (0121).
+  static String applicationScreening(String id) =>
+      '/account/my-applications/$id/screening';
   static const accountArchived = '/account/archived';
   static const accountSeekingStatus = '/account/seeking-status';
   static const savedSearches = '/account/saved-searches';
@@ -132,6 +136,12 @@ abstract final class Routes {
   static String employerJobApplicantsMap(String id) =>
       '/employer/jobs/$id/applicants/map';
   static const employerApplicantsMap = '/employer/applicants/map';
+
+  /// A vacancy's AI screening: settings, quota and the ranking (0121).
+  static String employerJobScreening(String jobId) =>
+      '/employer/jobs/$jobId/screening';
+  static String employerScreeningDetail(String jobId, String applicationId) =>
+      '/employer/jobs/$jobId/screening/$applicationId';
   static String employerApplicant(String id) => '/employer/applicants/$id';
   static const employerCompanyEdit = '/employer/company/edit';
   static const employerCompanyPeople = '/employer/company/people';

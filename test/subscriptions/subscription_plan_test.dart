@@ -72,6 +72,7 @@ void main() {
           'verified_shortlist',
           'premium_employer',
           'analytics',
+          'ai_screening',
         ],
       );
     });

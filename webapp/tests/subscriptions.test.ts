@@ -93,6 +93,7 @@ describe("plan features", () => {
   it("lists the features the database enforces as live", () => {
     // Mobile twin: kLivePlanFeatures (subscription_plan.dart).
     expect([...LIVE_FEATURES].sort()).toEqual([
+      "ai_screening",
       "analytics",
       "applicant_filters",
       "application_priority",

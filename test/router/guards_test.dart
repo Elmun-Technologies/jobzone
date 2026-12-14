@@ -483,6 +483,7 @@ void main() {
         Routes.resumeViews,
         Routes.collections,
         Routes.verification,
+        Routes.applicationScreening('a1'),
       ]) {
         expect(
           resolveRedirect(
@@ -504,6 +505,8 @@ void main() {
         Routes.plans,
         Routes.planCheckout('seeker_start'),
         Routes.myPlan,
+        // The candidate's AI screening sits under their applications.
+        Routes.applicationScreening('a1'),
       ]) {
         expect(
           resolveRedirect(
@@ -523,6 +526,9 @@ void main() {
         Routes.employerPlanCheckout('employer_start'),
         Routes.employerMyPlan,
         Routes.employerAnalytics,
+        // AI screening (0121): the vacancy's page and a scorecard.
+        Routes.employerJobScreening('j1'),
+        Routes.employerScreeningDetail('j1', 'a1'),
       ]) {
         expect(
           resolveRedirect(

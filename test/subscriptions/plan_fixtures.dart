@@ -108,6 +108,7 @@ final kPlanRows = <Map<String, dynamic>>[
       'brand_listings': 3,
       'vetted_shortlist': true,
       'analytics': true,
+      'ai_screening': 20,
     },
   },
   {
@@ -128,6 +129,7 @@ final kPlanRows = <Map<String, dynamic>>[
       'verified_shortlist': true,
       'premium_employer': true,
       'analytics': true,
+      'ai_screening': 60,
     },
   },
 ];

@@ -35,7 +35,8 @@ lib/            Flutter app (feature-first: data / domain / presentation per fea
   features/     auth · onboarding · preferences · permissions · home · jobs ·
                 search · applications · profile · companies · reviews · chat ·
                 notifications · calls · account · employer · monetization · splash ·
-                channels (Telegram network screen, /account/telegram)
+                channels (Telegram network screen, /account/telegram) ·
+                subscriptions · ai_screening (AI test + interview, 0121)
 webapp/         Next.js 16 web client (see webapp/CLAUDE.md → AGENTS.md note)
   src/app/[locale]/   App Router pages (uz default / ru / en via next-intl)
   src/lib/data/       server-only Supabase readers (job_feed etc.)
@@ -450,8 +451,14 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   packs, ranking) and `…/screening/[appId]` (scorecard, test answers,
   transcript), admin card on `/admin/subscriptions` (`admin_set_ai_screening`).
   Pure readers `lib/ai-screening.ts` (named so because `screening` is the
-  apply form's own questions). Mobile screens and the plan-card entry
-  (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`) are still to come.
+  apply form's own questions). Mobile: `lib/features/ai_screening/` (twin
+  `domain/ai_screening.dart`, same fixtures in both test suites): candidate
+  `/account/my-applications/:id/screening`, employer
+  `/employer/jobs/:id/screening` and `…/screening/:appId`; the entries are a
+  call to action on the application's card and a row on the job's applicants
+  page (only while the service is on). `ai_screening` is on the plan cards of
+  both clients (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`). The test's countdown
+  reads `screeningNowProvider`, so a widget test can move time.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -544,9 +551,13 @@ employer/job`). Add a test with every security-relevant migration.
   (`git fetch origin main && git checkout -B <branch> origin/main`). While a PR
   is open, hold further work as `git format-patch` output (scratchpad) instead
   of stacking commits.
-- **Remote env quirks:** no Flutter SDK (CI is the analyze/test gate — but
-  fetch the standalone **Dart SDK** into the scratchpad to run `dart format`
-  locally; a format failure is the most common CI break). `deno.land` egress is
+- **Remote env quirks:** the Flutter SDK is not preinstalled, but
+  `storage.googleapis.com` is reachable: fetch the version `ci.yml` pins
+  (`flutter_infra_release/releases/stable/linux/flutter_linux_<v>-stable.tar.xz`)
+  into the scratchpad and run `flutter gen-l10n`, `flutter analyze`,
+  `flutter test` and `dart format` locally before pushing (a format failure is
+  the most common CI break). A scratch widget test can load the fonts with
+  `FontLoader` and write PNGs of a screen to look at it. `deno.land` egress is
   proxy-denied (typecheck edge fns against a Deno-global stub if needed).
   Package APIs can be verified against `/root/.pub-cache/hosted/pub.dev/…`.
 - **Git hygiene:** committer `Claude <noreply@anthropic.com>`; write commit

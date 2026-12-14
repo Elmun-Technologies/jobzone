@@ -86,6 +86,7 @@ const Map<PlanAudience, List<String>> kPlanFeatureOrder = {
     'verified_shortlist',
     'premium_employer',
     'analytics',
+    'ai_screening',
   ],
 };
 
@@ -112,6 +113,7 @@ const Set<String> kLivePlanFeatures = {
   'verified_shortlist',
   'premium_employer',
   'analytics',
+  'ai_screening',
 };
 
 /// Limits that count what a person holds at once, not what they use in a

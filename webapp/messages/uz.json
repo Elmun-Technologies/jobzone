@@ -1714,6 +1714,10 @@
       "analytics": {
         "title": "Tahlil",
         "desc": "Har bir vakansiya: koʻrishlar, arizalar, suhbat va ishga olinganlar."
+      },
+      "ai_screening": {
+        "title": "AI saralash suhbatlari",
+        "desc": "Yordamchi yangi nomzodlarni test va yozma suhbatdan oʻtkazib, ball boʻyicha tartiblaydi. Test bepul."
       }
     },
     "totalCount": "{count} tagacha"

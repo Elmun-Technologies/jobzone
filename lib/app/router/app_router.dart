@@ -14,6 +14,9 @@ import '../../features/account/presentation/personal_info_page.dart';
 import '../../features/account/presentation/privacy_policy_page.dart';
 import '../../features/account/presentation/seeking_status_page.dart';
 import '../../features/account/presentation/settings_page.dart';
+import '../../features/ai_screening/presentation/candidate_screening_page.dart';
+import '../../features/ai_screening/presentation/job_screening_page.dart';
+import '../../features/ai_screening/presentation/screening_scorecard_page.dart';
 import '../../features/applications/domain/application.dart';
 import '../../features/applications/presentation/application_status_page.dart';
 import '../../features/applications/presentation/application_success_page.dart';
@@ -322,6 +325,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/employer/jobs/:id/applicants/map',
         builder: (c, s) => ApplicantsMapPage(jobId: s.pathParameters['id']!),
       ),
+      GoRoute(
+        path: '/employer/jobs/:id/screening',
+        builder: (c, s) => JobScreeningPage(jobId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/employer/jobs/:id/screening/:appId',
+        builder: (c, s) => ScreeningScorecardPage(
+          jobId: s.pathParameters['id']!,
+          applicationId: s.pathParameters['appId']!,
+          candidateName: s.extra is String ? s.extra as String : null,
+        ),
+      ),
       // Must precede '/employer/applicants/:id' so "map" isn't read as an id.
       GoRoute(
         path: Routes.employerApplicantsMap,
@@ -542,6 +557,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           application: s.extra as Application?,
           applicationId: s.pathParameters['id'],
         ),
+      ),
+      GoRoute(
+        path: '/account/my-applications/:id/screening',
+        builder: (c, s) =>
+            CandidateScreeningPage(applicationId: s.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.accountArchived,

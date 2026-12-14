@@ -65,6 +65,7 @@ export const FEATURE_ORDER: Record<Audience, string[]> = {
     "verified_shortlist",
     "premium_employer",
     "analytics",
+    "ai_screening",
   ],
 };
 
@@ -93,6 +94,7 @@ export const LIVE_FEATURES: ReadonlySet<string> = new Set([
   "verified_shortlist",
   "premium_employer",
   "analytics",
+  "ai_screening",
 ]);
 
 /**

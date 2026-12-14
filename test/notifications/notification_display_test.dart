@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/features/notifications/domain/notification.dart';
 import 'package:jobzone/features/notifications/presentation/notification_display.dart';
+import 'package:jobzone/localization/generated/app_localizations.dart';
 import 'package:jobzone/shared/enums/enums.dart';
 
 AppNotification _n(NotificationType type, Map<String, dynamic> data) =>
@@ -159,6 +161,140 @@ void main() {
         newApplicantParts(_n(NotificationType.applicationUpdate, data)),
         isNull,
       );
+    });
+  });
+
+  // 0125: the AI screening notices are `system` rows marked with `event`.
+  group('AI screening notices', () {
+    final invite = {
+      'event': 'screening_invite',
+      'application_id': 'a1',
+      'job_id': 'j1',
+      'job_title': 'Kassir',
+    };
+    final strong = {
+      'event': 'screening_strong',
+      'application_id': 'a1',
+      'job_id': 'j1',
+      'job_title': 'Kassir',
+      'applicant_name': 'Dilnoza',
+    };
+
+    test('are told apart from admin-written system rows', () {
+      expect(
+        screeningEvent(_n(NotificationType.system, invite)),
+        ScreeningNotice.invite,
+      );
+      expect(
+        screeningEvent(_n(NotificationType.system, strong)),
+        ScreeningNotice.strong,
+      );
+      expect(screeningEvent(_n(NotificationType.system, {})), isNull);
+      expect(
+        screeningEvent(_n(NotificationType.system, {'event': 'job_closed'})),
+        isNull,
+      );
+      // The mark means nothing on another type.
+      expect(screeningEvent(_n(NotificationType.review, invite)), isNull);
+    });
+
+    test('an invitation opens the candidate’s screening', () {
+      expect(
+        notificationDestination(_n(NotificationType.system, invite)),
+        Routes.applicationScreening('a1'),
+      );
+      expect(
+        notificationDestination(
+          _n(NotificationType.system, {'event': 'screening_invite'}),
+        ),
+        Routes.accountApplications,
+      );
+    });
+
+    test('a strong candidate opens the scorecard, else the ranking', () {
+      expect(
+        notificationDestination(_n(NotificationType.system, strong)),
+        Routes.employerScreeningDetail('j1', 'a1'),
+      );
+      expect(
+        notificationDestination(
+          _n(NotificationType.system, {
+            'event': 'screening_strong',
+            'job_id': 'j1',
+          }),
+        ),
+        Routes.employerJobScreening('j1'),
+      );
+      expect(
+        notificationDestination(
+          _n(NotificationType.system, {'event': 'screening_strong'}),
+        ),
+        Routes.employerApplicants,
+      );
+    });
+
+    testWidgets('are written in the reader’s language, not the stored one', (
+      tester,
+    ) async {
+      Future<(String, String?)> render(
+        String locale,
+        Map<String, dynamic> data,
+      ) async {
+        late (String, String?) out;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: Locale(locale),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Builder(
+              builder: (context) {
+                // The trigger's own Uzbek title and sentence.
+                final n = AppNotification(
+                  id: 'n1',
+                  type: NotificationType.system,
+                  title: 'Saralash bosqichi',
+                  body: 'Oʻzbekcha saqlangan matn',
+                  createdAt: DateTime(2026, 1, 1),
+                  data: data,
+                );
+                out = (
+                  notificationTitle(context, n),
+                  notificationBody(context, n),
+                );
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        return out;
+      }
+
+      expect(await render('ru', invite), (
+        'Этап отбора',
+        'Пройдите короткий тест и собеседование по вакансии «Kassir».',
+      ));
+      expect(await render('en', strong), (
+        'Strong candidate',
+        'Dilnoza passed the screening for “Kassir” with a high result.',
+      ));
+      // Without the parts, the plain sentence; never a blank or "null".
+      expect(await render('uz', {'event': 'screening_invite'}), (
+        'Saralash bosqichi',
+        'Arizangiz boʻyicha qisqa test va suhbatdan oʻting.',
+      ));
+      expect(
+        (await render('uz', {
+          'event': 'screening_strong',
+          'job_title': 'Kassir',
+        })).$2,
+        '«Kassir» vakansiyasida nomzod saralashdan yuqori natija bilan oʻtdi.',
+      );
+      // An ordinary system row keeps what the admin wrote.
+      expect(await render('ru', {}), (
+        'Saralash bosqichi',
+        'Oʻzbekcha saqlangan matn',
+      ));
     });
   });
 
