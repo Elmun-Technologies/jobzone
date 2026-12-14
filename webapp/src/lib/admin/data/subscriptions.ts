@@ -12,7 +12,39 @@ import type {
   AdminPromoRow,
   AdminSubscriptionRow,
 } from "../types";
+import { readQuota, type ScreeningPack } from "@/lib/ai-screening";
+
 import { adminReadClient, pageRange, toPage } from "./shared";
+
+/** platform_settings['ai_screening'] (0121), pre-filled for the admin form. */
+export interface AdminAiScreening {
+  enabled: boolean;
+  pilotMonthly: number;
+  packs: ScreeningPack[];
+}
+
+export async function getAdminAiScreening(): Promise<AdminAiScreening | null> {
+  const client = await adminReadClient();
+  if (!client) return null;
+  try {
+    const { data } = await client
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "ai_screening")
+      .maybeSingle();
+    const v = (data as { value?: Record<string, unknown> } | null)?.value ?? {};
+    return {
+      enabled: v.enabled === true,
+      pilotMonthly:
+        typeof v.pilot_monthly === "number" ? v.pilot_monthly : 0,
+      // The same reader the employer's page uses for the packs.
+      packs: readQuota({ packs: v.packs }).packs,
+    };
+  } catch (e) {
+    console.error("getAdminAiScreening failed", e);
+    return { enabled: false, pilotMonthly: 0, packs: [] };
+  }
+}
 
 /** The whole plan catalog (eight rows), seeker plans first, cheapest first. */
 export async function getAdminPlans(): Promise<AdminPlanRow[] | null> {

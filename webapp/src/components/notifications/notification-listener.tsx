@@ -13,6 +13,7 @@ import {
   notificationHref,
   notificationStatus,
   notificationTitleKey,
+  screeningNotice,
   toNotificationKind,
 } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
@@ -69,6 +70,7 @@ export function NotificationListener({ userId }: { userId: string }) {
           const closed = isJobClosed(data);
           const invite = inviteParts(kind, data);
           const applicant = newApplicantBody(kind, data);
+          const screening = screeningNotice(kind, data);
           toast({
             title: titleKey ? t(titleKey) : String(row.title ?? t("title")),
             description: closed
@@ -77,6 +79,8 @@ export function NotificationListener({ userId }: { userId: string }) {
                 ? t("bodyJobInvite", invite)
                 : applicant
                   ? t(applicant.key, applicant.values)
+                  : screening
+                    ? t(screening.bodyKey, screening.values)
                   : status
                     ? t("bodyApplicationUpdate", { status: ts(status) })
                     : typeof row.body === "string"

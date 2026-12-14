@@ -1704,5 +1704,291 @@
   "spVerifyRequest": "Request verification",
   "spVerifyRequestAgain": "Ask again",
   "spVerifyRequested": "Request sent",
-  "spVerifyFastHint": "On the Pro plan your request skips the queue."
+  "spVerifyFastHint": "On the Pro plan your request skips the queue.",
+  "aiScrAgentName": "Assistant",
+  "aiScrAnswerPlaceholder": "Your answer",
+  "aiScrAnsweredOf": "{n} of {total} answered",
+  "@aiScrAnsweredOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrBackToApplications": "Back to my applications",
+  "aiScrCandidate": "Candidate",
+  "aiScrCandidateAnswer": "candidate's choice",
+  "aiScrCompetenciesTitle": "By competency",
+  "aiScrCorrectAnswer": "correct answer",
+  "aiScrDecline": "Decline",
+  "aiScrDeclineConfirm": "Decline the screening?",
+  "aiScrDeclineNo": "No",
+  "aiScrDeclineYes": "Yes, decline",
+  "aiScrDeclinedBody": "Your application stays: the employer may review it without the screening.",
+  "aiScrDeclinedTitle": "You declined the screening",
+  "aiScrDisclaimer": "The assistant only recommends. The score is the test's correct answers (30 %) and the interview's assessment (70 %). Whether to invite or reject is your decision.",
+  "aiScrDoneBody": "The result was sent to the employer. You will see their decision in your application's status.",
+  "aiScrDoneTitle": "Thank you, the screening is complete",
+  "aiScrEmployerLead": "The assistant takes every new applicant through a test and a written interview, then ranks them by score.",
+  "aiScrEmployerTitle": "AI screening",
+  "aiScrErrorClosed": "This step is already closed",
+  "aiScrErrorDisabled": "AI screening is not switched on yet",
+  "aiScrErrorExpired": "The screening has expired",
+  "aiScrErrorFailed": "Something went wrong. Please try again.",
+  "aiScrErrorLocked": "No interviews available",
+  "aiScrErrorLockedHint": "To turn it on, buy a pack of interviews or move to a plan that includes AI screening.",
+  "aiScrErrorRateLimited": "Too fast. Try again in a minute.",
+  "aiScrErrorTimeOver": "The test's time ran out, the answers were not accepted",
+  "aiScrErrorUnavailable": "The assistant could not answer just now. Your answer is saved.",
+  "aiScrExpiredBody": "It was not finished in time. Your application stays.",
+  "aiScrExpiredTitle": "The screening has expired",
+  "aiScrExpiresOn": "Open until {date}",
+  "@aiScrExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrFairData": "Your answers are sent to an AI service to be assessed. By starting you agree to this.",
+  "aiScrFairDecision": "Only the employer sees the result. The employer decides, not the assistant.",
+  "aiScrFairDecline": "If you decline, your application stays.",
+  "aiScrFairQuestions": "You will not be asked about your age, family, ethnicity, religion or health.",
+  "aiScrFairTitle": "Before you start",
+  "aiScrFlagEvasive": "Evasive",
+  "aiScrFlagInconsistent": "Inconsistent answers",
+  "aiScrFlagLanguageBarrier": "Language barrier",
+  "aiScrFlagLongEvasive": "Avoided giving direct answers.",
+  "aiScrFlagLongInconsistent": "Answers contradicted each other.",
+  "aiScrFlagLongLanguageBarrier": "Struggled to express themselves in the interview's language.",
+  "aiScrFlagLongLowEngagement": "Answers were very short, without examples.",
+  "aiScrFlagLongNoInterviewQuota": "No interviews were left, so the result rests on the test alone.",
+  "aiScrFlagLongOffTopic": "Answers often did not address the question.",
+  "aiScrFlagLongPossiblyAssisted": "Answers may have come from prepared text. Check in a live interview.",
+  "aiScrFlagLongScoringFailed": "The interview could not be scored, so the result rests on the test alone. The transcript is below.",
+  "aiScrFlagLowEngagement": "Very short answers",
+  "aiScrFlagNoInterviewQuota": "No interview",
+  "aiScrFlagOffTopic": "Off topic",
+  "aiScrFlagPossiblyAssisted": "Possibly assisted",
+  "aiScrFlagScoringFailed": "Interview not scored",
+  "aiScrInterviewHint": "Answer each question in one message. If you leave this screen you can continue here later, or in the bot with /suhbat if Telegram is linked.",
+  "aiScrInterviewPart": "Interview",
+  "aiScrInterviewScore": "Interview: {score}",
+  "@aiScrInterviewScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrIntroLead": "The employer selects candidates for this vacancy through a short screening. It has two steps.",
+  "aiScrKeepAnswering": "Keep answering",
+  "aiScrLangLabel": "Language of the test and interview",
+  "aiScrLangRu": "Russian",
+  "aiScrLangUz": "Uzbek",
+  "aiScrNoAnswer": "Not answered",
+  "aiScrNoTracks": "There are no screening tracks yet.",
+  "aiScrOffBody": "Once the service is live you can turn it on for your vacancy on this screen.",
+  "aiScrOffTitle": "AI screening is not switched on yet",
+  "aiScrOverall": "Overall score",
+  "aiScrPackBought": "{count, plural, one{{count} interview} other{{count} interviews}} added",
+  "@aiScrPackBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrPackConfirm": "{count, plural, one{{count} interview} other{{count} interviews}} for {price}. Charge the wallet?",
+  "@aiScrPackConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrPackConfirmNo": "Cancel",
+  "aiScrPackConfirmYes": "Yes, buy",
+  "aiScrPackName": "{count, plural, one{{count} interview} other{{count} interviews}}",
+  "@aiScrPackName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrPackNoFunds": "Not enough money in the wallet",
+  "aiScrPackTopUp": "Top up the wallet",
+  "aiScrPacksTitle": "Buy a pack (from the wallet)",
+  "aiScrPlansLink": "See the plans",
+  "aiScrQuotaHint": "The test is free and does not count. When interviews run out, a candidate takes the test only.",
+  "aiScrQuotaLeft": "left",
+  "aiScrQuotaMonth": "This month (plan)",
+  "aiScrQuotaPacks": "From packs",
+  "aiScrQuotaTitle": "AI interviews",
+  "aiScrRankLabel": "Rank {rank}",
+  "@aiScrRankLabel": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrRecConsider": "Worth a look",
+  "aiScrRecStrong": "Strong",
+  "aiScrRecWeak": "Weak",
+  "aiScrResultsCounts": "Completed: {completed} · In progress: {inProgress} · Not taken: {notTaken}",
+  "@aiScrResultsCounts": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "inProgress": {
+        "type": "int"
+      },
+      "notTaken": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrResultsEmpty": "No results yet",
+  "aiScrResultsEmptyHint": "Candidates who apply after screening is turned on appear here.",
+  "aiScrResultsTitle": "Results",
+  "aiScrRetry": "Try again",
+  "aiScrRight": "Right",
+  "aiScrSave": "Save",
+  "aiScrSavedOff": "Screening is off",
+  "aiScrSavedOn": "Screening is on",
+  "aiScrScorecardTitle": "Screening result",
+  "aiScrSend": "Send",
+  "aiScrSettingEnabled": "Screen applicants for this vacancy",
+  "aiScrSettingEnabledHint": "Every application received from now on gets an invitation. Earlier applications are not affected.",
+  "aiScrSettingShortlist": "Shortlist",
+  "aiScrSettingShortlistOption": "Top {count}",
+  "@aiScrSettingShortlistOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrSettingTrack": "Track",
+  "aiScrSettingsTitle": "Settings",
+  "aiScrShortlisted": "Shortlisted",
+  "aiScrStart": "I agree, start",
+  "aiScrStatusCompleted": "Completed",
+  "aiScrStatusDeclined": "Declined the screening",
+  "aiScrStatusExpired": "Did not finish in time",
+  "aiScrStatusInterview": "Interview in progress",
+  "aiScrStatusInvited": "Invited, waiting for an answer",
+  "aiScrStatusScoring": "Interview finished, being scored",
+  "aiScrStatusTesting": "Taking the test",
+  "aiScrStepInterviewBody": "An AI assistant asks up to 10 questions. Answer with concrete examples from your own experience.",
+  "aiScrStepInterviewTitle": "Written interview",
+  "aiScrStepTestBody": "{count, plural, one{{count} question} other{{count} questions}}, {minutes} min. The clock does not stop once you start.",
+  "@aiScrStepTestBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrStepTestTitle": "Test",
+  "aiScrSubmitAnyway": "Send anyway",
+  "aiScrSubmitTest": "Send answers",
+  "aiScrTestPart": "Test",
+  "aiScrTestScore": "Test: {score}",
+  "@aiScrTestScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrTestTitle": "Test answers",
+  "aiScrThinking": "The assistant is writing…",
+  "aiScrTimeLeft": "Time left: {time}",
+  "@aiScrTimeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrTimeUp": "Time is up, sending your answers…",
+  "aiScrTitle": "Screening step",
+  "aiScrTrackCompetencies": "Assessed: {list}.",
+  "@aiScrTrackCompetencies": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScrTrackSteps": "Test: {count, plural, one{{count} question} other{{count} questions}}, {minutes} min. Then a written interview of up to 10 questions.",
+  "@aiScrTrackSteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrTranscriptTitle": "Interview transcript",
+  "aiScrUnanswered": "{count, plural, one{{count} question is unanswered} other{{count} questions are unanswered}}",
+  "@aiScrUnanswered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiScrWrong": "Wrong",
+  "aiScrYou": "You",
+  "notifTitleScreeningInvite": "Screening step",
+  "notifBodyScreeningInvite": "Take a short test and interview for “{title}”.",
+  "@notifBodyScreeningInvite": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBodyScreeningInvitePlain": "Take a short test and interview for your application.",
+  "notifTitleScreeningStrong": "Strong candidate",
+  "notifBodyScreeningStrong": "{name} passed the screening for “{title}” with a high result.",
+  "@notifBodyScreeningStrong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBodyScreeningStrongPlain": "A candidate passed the screening for “{title}” with a high result.",
+  "@notifBodyScreeningStrongPlain": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationScreeningCta": "Take the screening",
+  "applicationScreeningCtaHint": "The employer asks for a short test and interview",
+  "employerAiScreeningLink": "AI screening",
+  "employerAiScreeningLinkHint": "Test and interview results, ranking",
+  "planFeatureAiScreening": "AI screening interviews"
 }

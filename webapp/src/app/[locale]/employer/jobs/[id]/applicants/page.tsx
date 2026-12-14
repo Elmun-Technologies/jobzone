@@ -1,4 +1,4 @@
-import { Sparkles, Users } from "lucide-react";
+import { ListChecks, Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -11,6 +11,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { applyApplicantView, readApplicantView } from "@/lib/applicant-filters";
+import {
+  getJobScreeningConfig,
+  getScreeningQuota,
+} from "@/lib/data/ai-screening";
 import { getMyCompany } from "@/lib/data/employer";
 import { getApplicantFacets } from "@/lib/data/employer-plan";
 import {
@@ -58,10 +62,15 @@ export default async function JobApplicantsPage({
 
   const t = await getTranslations("employer");
   const tApply = await getTranslations("apply");
-  const [all, facets] = await Promise.all([
+  const [all, facets, screeningQuota, screeningConfig] = await Promise.all([
     getJobApplicants(id),
     getApplicantFacets(id),
+    getScreeningQuota(),
+    getJobScreeningConfig(id),
   ]);
+  // Shown while the service is on, and for a vacancy that already has results
+  // even if it was switched off since.
+  const showScreening = screeningQuota.enabled || screeningConfig !== null;
   const newCount = all.filter((a) => a.status === "submitted").length;
   const applicants = applyApplicantView(all, facets, view);
   const hasQuestions = Object.keys(job.questionLabels).length > 0;
@@ -95,6 +104,25 @@ export default async function JobApplicantsPage({
         </span>
         <span aria-hidden>→</span>
       </Link>
+
+      {showScreening ? (
+        <Link
+          href={`/employer/jobs/${id}/screening`}
+          className="border-border bg-card text-foreground hover:border-foreground/25 -mt-3 mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-colors"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <ListChecks className="text-primary-ink size-4 shrink-0" />
+            <span className="min-w-0">
+              <span className="font-medium">{t("aiScreeningLink")}</span>
+              <span className="text-muted-foreground">
+                {" · "}
+                {t("aiScreeningLinkHint")}
+              </span>
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      ) : null}
 
       {all.length > 0 ? (
         <ApplicantFilterBar

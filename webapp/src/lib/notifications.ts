@@ -69,8 +69,62 @@ export function notificationTitleKey(
       // heading in Uzbek only.
       return inviteParts(kind, data) ? "typeJobInvite" : null;
     default:
-      return null;
+      // 0125 raises the AI screening notices as `system` rows marked with
+      // `event`; anything else under `system` is admin-written content.
+      return screeningNotice(kind, data)?.titleKey ?? null;
   }
+}
+
+/**
+ * An AI screening notice (0125), as message keys and their values: the
+ * invitation a candidate gets when a screening opens for their application,
+ * and the "strong candidate" note the vacancy's owner gets. The trigger
+ * stores an Uzbek sentence and the parts it was built from, so the sentence is
+ * rebuilt here in the reader's language. Null for every other row.
+ */
+export function screeningNotice(
+  kind: NotificationKind,
+  data: Record<string, unknown>,
+): {
+  titleKey: "typeScreeningInvite" | "typeScreeningStrong";
+  bodyKey:
+    | "bodyScreeningInvite"
+    | "bodyScreeningInvitePlain"
+    | "bodyScreeningStrong"
+    | "bodyScreeningStrongPlain";
+  values: Record<string, string>;
+  href: string;
+} | null {
+  if (kind !== "system") return null;
+  const str = (k: string): string =>
+    typeof data[k] === "string" ? (data[k] as string).trim() : "";
+  const application = str("application_id");
+  const title = str("job_title");
+  if (data.event === "screening_invite") {
+    return {
+      titleKey: "typeScreeningInvite",
+      bodyKey: title ? "bodyScreeningInvite" : "bodyScreeningInvitePlain",
+      values: title ? { title } : {},
+      href: application
+        ? `/account/applications/${application}/screening`
+        : "/account/applications",
+    };
+  }
+  if (data.event === "screening_strong") {
+    const job = str("job_id");
+    const name = str("applicant_name");
+    return {
+      titleKey: "typeScreeningStrong",
+      bodyKey: name ? "bodyScreeningStrong" : "bodyScreeningStrongPlain",
+      values: name ? { name, title } : { title },
+      href: !job
+        ? "/employer"
+        : application
+          ? `/employer/jobs/${job}/screening/${application}`
+          : `/employer/jobs/${job}/screening`,
+    };
+  }
+  return null;
 }
 
 /**
@@ -185,6 +239,6 @@ export function notificationHref(
       return id ? `/employer/jobs/${id}/applicants` : "/employer";
     }
     default:
-      return null;
+      return screeningNotice(kind, data)?.href ?? null;
   }
 }

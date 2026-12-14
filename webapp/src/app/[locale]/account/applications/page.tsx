@@ -8,7 +8,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/celebrate";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
+import { screeningNeedsCandidate } from "@/lib/ai-screening";
 import { getCurrentUser } from "@/lib/auth/user";
+import { getMyScreenings } from "@/lib/data/ai-screening";
 import { getMyApplications } from "@/lib/data/applications";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
@@ -66,7 +68,12 @@ export default async function MyApplicationsPage({
   }
 
   const t = await getTranslations("applications");
-  const apps = await getMyApplications();
+  // An application may carry an AI screening (0121) whose next step is the
+  // candidate's; the list says so instead of leaving it to a notification.
+  const [apps, screenings] = await Promise.all([
+    getMyApplications(),
+    getMyScreenings(),
+  ]);
   // The full apply form (apply.ts:applyToJob) redirects here with ?applied=1 —
   // the seeker just typed a cover letter / answered screening questions and
   // deserves a clear "it worked", not a silent landing on a generic list.
@@ -133,6 +140,8 @@ export default async function MyApplicationsPage({
               </>
             );
             const canWithdraw = !FINAL_STATUSES.has(a.status);
+            const needsScreening =
+              canWithdraw && screeningNeedsCandidate(screenings.get(a.id));
             return (
               <li key={a.id}>
                 {isOpen ? (
@@ -145,6 +154,22 @@ export default async function MyApplicationsPage({
                 ) : (
                   <div className={cardClass}>{content}</div>
                 )}
+                {needsScreening ? (
+                  <Link
+                    href={`/account/applications/${a.id}/screening`}
+                    className="border-primary/40 bg-accent text-accent-foreground hover:border-primary mt-1.5 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-colors"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold">
+                        {t("screeningCta")}
+                      </span>
+                      <span className="block text-pretty opacity-80">
+                        {t("screeningCtaHint")}
+                      </span>
+                    </span>
+                    <span aria-hidden>→</span>
+                  </Link>
+                ) : null}
                 {/* Outside the card: the card is a link to the vacancy, and a
                     button nested in an anchor is neither valid nor clickable
                     the way a user expects. */}

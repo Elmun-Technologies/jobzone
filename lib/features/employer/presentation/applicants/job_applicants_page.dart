@@ -6,6 +6,7 @@ import '../../../../app/router/routes.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/enums/enums.dart';
+import '../../../ai_screening/data/ai_screening_repository.dart';
 import '../../data/applicants_repository.dart';
 import '../../domain/applicant_filters.dart';
 import 'widgets/applicant_card.dart';
@@ -35,6 +36,9 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
     final async = ref.watch(jobApplicantsProvider(widget.jobId));
     // Null while loading or when the plan has no filters (locked chips).
     final facets = ref.watch(jobApplicantFacetsProvider(widget.jobId)).value;
+    // The AI screening entry appears only while the service is on (0121).
+    final screeningOn =
+        ref.watch(screeningQuotaProvider).value?.enabled ?? false;
 
     return Scaffold(
       body: SafeArea(
@@ -44,6 +48,19 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: JzTopBar(title: widget.jobTitle ?? l.navApplicants),
             ),
+            if (screeningOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: _ScreeningEntry(
+                  onTap: () =>
+                      context.push(Routes.employerJobScreening(widget.jobId)),
+                ),
+              ),
             Expanded(
               child: async.when(
                 loading: () => const JzLoader(),
@@ -158,6 +175,62 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The way into the vacancy's AI screening: the switch, the ranking.
+class _ScreeningEntry extends StatelessWidget {
+  const _ScreeningEntry({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: colors.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome_outlined, color: colors.textPrimary),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.employerAiScreeningLink,
+                      style: context.text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      l.employerAiScreeningLinkHint,
+                      style: context.text.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+            ],
+          ),
         ),
       ),
     );

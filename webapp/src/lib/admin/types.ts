@@ -186,6 +186,8 @@ export interface AdminImportStats {
   not_vacancy: number;
   duplicate: number;
   failed: number;
+  /** Closed unread: older than the import's age limit (0124). */
+  stale: number;
 }
 
 export interface AdminImportFailedRow {

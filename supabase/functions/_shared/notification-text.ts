@@ -39,6 +39,18 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     inviteTitle: "Ish taklifi",
     inviteBody: '{company} sizni "{title}" lavozimiga taklif qilmoqda.',
     inviteBodyPlain: "Ish beruvchi sizni ishga taklif qilmoqda.",
+    screeningInviteTitle: "Saralash bosqichi",
+    screeningInviteBody:
+      "«{title}» vakansiyasi uchun qisqa test va suhbatdan oʻting.",
+    screeningInviteBodyPlain:
+      "Arizangiz boʻyicha qisqa test va suhbatdan oʻting.",
+    screeningInviteCta: "Saralashni boshlash",
+    screeningStrongTitle: "Kuchli nomzod",
+    screeningStrongBody:
+      "{name} «{title}» vakansiyasi saralashidan yuqori natija bilan oʻtdi.",
+    screeningStrongBodyPlain:
+      "«{title}» vakansiyasida nomzod saralashdan yuqori natija bilan oʻtdi.",
+    screeningStrongCta: "Natijani koʻrish",
     submitted: "Yuborilgan",
     viewed: "Koʻrilgan",
     shortlisted: "Qisqa roʻyxatda",
@@ -63,6 +75,18 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     inviteTitle: "Приглашение на работу",
     inviteBody: '{company} приглашает вас на должность «{title}».',
     inviteBodyPlain: "Работодатель приглашает вас на работу.",
+    screeningInviteTitle: "Этап отбора",
+    screeningInviteBody:
+      "Пройдите короткий тест и собеседование по вакансии «{title}».",
+    screeningInviteBodyPlain:
+      "Пройдите короткий тест и собеседование по вашему отклику.",
+    screeningInviteCta: "Начать отбор",
+    screeningStrongTitle: "Сильный кандидат",
+    screeningStrongBody:
+      "{name} прошёл отбор по вакансии «{title}» с высоким результатом.",
+    screeningStrongBodyPlain:
+      "Кандидат прошёл отбор по вакансии «{title}» с высоким результатом.",
+    screeningStrongCta: "Посмотреть результат",
     submitted: "Отправлено",
     viewed: "Просмотрено",
     shortlisted: "В шортлисте",
@@ -87,6 +111,18 @@ const STRINGS: Record<Loc, Record<string, string>> = {
     inviteTitle: "Job invitation",
     inviteBody: '{company} is inviting you to apply for "{title}".',
     inviteBodyPlain: "An employer is inviting you to apply.",
+    screeningInviteTitle: "Screening step",
+    screeningInviteBody:
+      "Take a short test and interview for “{title}”.",
+    screeningInviteBodyPlain:
+      "Take a short test and interview for your application.",
+    screeningInviteCta: "Start the screening",
+    screeningStrongTitle: "Strong candidate",
+    screeningStrongBody:
+      "{name} passed the screening for “{title}” with a high result.",
+    screeningStrongBodyPlain:
+      "A candidate passed the screening for “{title}” with a high result.",
+    screeningStrongCta: "See the result",
     submitted: "Submitted",
     viewed: "Viewed",
     shortlisted: "Shortlisted",
@@ -117,6 +153,51 @@ function fill(template: string, vars: Record<string, string>): string {
 export interface NotificationText {
   title: string;
   body: string;
+}
+
+/**
+ * Which AI screening notice a row is (0125 raises them as `system` rows
+ * marked with `event`): the candidate's invitation, or the "strong candidate"
+ * note for the vacancy's owner. Null for everything else.
+ */
+export function screeningEvent(
+  type: string,
+  data: Record<string, unknown>,
+): "invite" | "strong" | null {
+  if (type !== "system") return null;
+  if (data.event === "screening_invite") return "invite";
+  if (data.event === "screening_strong") return "strong";
+  return null;
+}
+
+/**
+ * Where a screening notice leads, as a locale-relative path: the same rule
+ * as the web client's screeningNotice().
+ */
+export function screeningPath(
+  event: "invite" | "strong",
+  data: Record<string, unknown>,
+): string {
+  const id = (k: string): string =>
+    typeof data[k] === "string" ? encodeURIComponent(data[k] as string) : "";
+  const application = id("application_id");
+  if (event === "invite") {
+    return application
+      ? `/account/applications/${application}/screening`
+      : "/account/applications";
+  }
+  const job = id("job_id");
+  if (!job) return "/employer";
+  return application
+    ? `/employer/jobs/${job}/screening/${application}`
+    : `/employer/jobs/${job}/screening`;
+}
+
+/** The button under a screening notice (email). */
+export function screeningCta(locale: Loc, event: "invite" | "strong"): string {
+  return STRINGS[locale][
+    event === "invite" ? "screeningInviteCta" : "screeningStrongCta"
+  ];
 }
 
 /** An invitation's job, when the caller looked it up. */
@@ -200,6 +281,31 @@ export function localizedNotificationText(
       body: company && title
         ? fill(s.inviteBody, { company, title })
         : storedBody || s.inviteBodyPlain,
+    };
+  }
+
+  const screening = screeningEvent(type, data);
+  if (screening) {
+    const title =
+      typeof data.job_title === "string" ? data.job_title.trim() : "";
+    if (screening === "invite") {
+      return {
+        title: s.screeningInviteTitle,
+        body: title
+          ? fill(s.screeningInviteBody, { title })
+          : s.screeningInviteBodyPlain,
+      };
+    }
+    const name =
+      typeof data.applicant_name === "string" ? data.applicant_name.trim() : "";
+    return {
+      title: s.screeningStrongTitle,
+      // No vacancy name to say: the stored sentence beats a broken one.
+      body: !title
+        ? storedBody
+        : name
+        ? fill(s.screeningStrongBody, { name, title })
+        : fill(s.screeningStrongBodyPlain, { title }),
     };
   }
 

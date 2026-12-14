@@ -35,7 +35,8 @@ lib/            Flutter app (feature-first: data / domain / presentation per fea
   features/     auth · onboarding · preferences · permissions · home · jobs ·
                 search · applications · profile · companies · reviews · chat ·
                 notifications · calls · account · employer · monetization · splash ·
-                channels (Telegram network screen, /account/telegram)
+                channels (Telegram network screen, /account/telegram) ·
+                subscriptions · ai_screening (AI test + interview, 0121)
 webapp/         Next.js 16 web client (see webapp/CLAUDE.md → AGENTS.md note)
   src/app/[locale]/   App Router pages (uz default / ru / en via next-intl)
   src/lib/data/       server-only Supabase readers (job_feed etc.)
@@ -168,7 +169,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
 
 ## Backend (`supabase/`)
 
-- **Schema domains** (migrations 0001–0123): profiles/CV (experiences, educations,
+- **Schema domains** (migrations 0001–0125): profiles/CV (experiences, educations,
   skills, resumes…), companies (+people/gallery/reviews), job_categories
   (seeded blue-collar set incl. Foreign-jobs), jobs (rich blue-collar fields +
   screening_questions jsonb + boost + expiry + publish_at), applications
@@ -432,6 +433,32 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   sessions (`screening_claim_scoring`, 10-min claims, 3 tries, then the test
   alone, flag `scoring_failed`) and scores each competency 1–5 with evidence
   against the rubric (`screening_complete` computes the numbers).
+  **0124** the import does not read stale posts: `claim_import_posts()`
+  first closes unread posts whose own `posted_at` is older than
+  `import_post_max_age()` (3 days) as `rejected`, reason `stale: …`, with no
+  model call, and hands out the newest first. Undated posts (web listings)
+  are never closed by age. Admin *Eʼlon importi* counts them.
+  **0125 AI screening pages (web):** a new session notifies the candidate
+  (`system` row, `data.event = 'screening_invite'`) and a strong result the
+  vacancy's owner (`screening_strong`, only that); both are rebuilt per
+  locale (`screeningNotice()` in web `lib/notifications.ts` ⇄
+  `screeningEvent()` / `screeningPath()` in `_shared/notification-text.ts`),
+  follow the application switches and carry a button in Telegram.
+  `my_screenings()` lists the caller's sessions. Web: candidate
+  `/account/applications/[id]/screening` (consent, timed test, interview:
+  `components/ai-screening/screening-flow.tsx`; never a score), employer
+  `/employer/jobs/[id]/screening` (switch, track, shortlist, quota, Hamyon
+  packs, ranking) and `…/screening/[appId]` (scorecard, test answers,
+  transcript), admin card on `/admin/subscriptions` (`admin_set_ai_screening`).
+  Pure readers `lib/ai-screening.ts` (named so because `screening` is the
+  apply form's own questions). Mobile: `lib/features/ai_screening/` (twin
+  `domain/ai_screening.dart`, same fixtures in both test suites): candidate
+  `/account/my-applications/:id/screening`, employer
+  `/employer/jobs/:id/screening` and `…/screening/:appId`; the entries are a
+  call to action on the application's card and a row on the job's applicants
+  page (only while the service is on). `ai_screening` is on the plan cards of
+  both clients (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`). The test's countdown
+  reads `screeningNowProvider`, so a widget test can move time.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten
@@ -524,9 +551,13 @@ employer/job`). Add a test with every security-relevant migration.
   (`git fetch origin main && git checkout -B <branch> origin/main`). While a PR
   is open, hold further work as `git format-patch` output (scratchpad) instead
   of stacking commits.
-- **Remote env quirks:** no Flutter SDK (CI is the analyze/test gate — but
-  fetch the standalone **Dart SDK** into the scratchpad to run `dart format`
-  locally; a format failure is the most common CI break). `deno.land` egress is
+- **Remote env quirks:** the Flutter SDK is not preinstalled, but
+  `storage.googleapis.com` is reachable: fetch the version `ci.yml` pins
+  (`flutter_infra_release/releases/stable/linux/flutter_linux_<v>-stable.tar.xz`)
+  into the scratchpad and run `flutter gen-l10n`, `flutter analyze`,
+  `flutter test` and `dart format` locally before pushing (a format failure is
+  the most common CI break). A scratch widget test can load the fonts with
+  `FontLoader` and write PNGs of a screen to look at it. `deno.land` egress is
   proxy-denied (typecheck edge fns against a Deno-global stub if needed).
   Package APIs can be verified against `/root/.pub-cache/hosted/pub.dev/…`.
 - **Git hygiene:** committer `Claude <noreply@anthropic.com>`; write commit

@@ -111,6 +111,7 @@ export default async function AdminImportPage({
         { label: s.statNotVacancy, value: stats.not_vacancy },
         { label: s.statDuplicate, value: stats.duplicate },
         { label: s.statFailed, value: stats.failed },
+        { label: s.statStale, value: stats.stale },
       ]
     : [];
 

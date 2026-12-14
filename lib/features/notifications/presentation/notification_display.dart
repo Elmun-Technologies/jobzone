@@ -41,6 +41,16 @@ String notificationTitle(BuildContext context, AppNotification n) {
   // saved-search alert jobMatch otherwise means — and 0050 wrote its heading
   // in Uzbek only, so it is copy, not content, whenever we can rebuild it.
   if (inviteParts(n) != null) return context.l10n.notifTitleJobInvite;
+  // The AI screening notices (0125) are `system` rows with a fixed Uzbek
+  // sentence; the payload has what it takes to write them in any language.
+  switch (screeningEvent(n)) {
+    case ScreeningNotice.invite:
+      return context.l10n.notifTitleScreeningInvite;
+    case ScreeningNotice.strong:
+      return context.l10n.notifTitleScreeningStrong;
+    case null:
+      break;
+  }
   if (usesStoredTitle(n.type, n.title)) return n.title;
   final l = context.l10n;
   // A vacancy closing is not a decision on the application, so it gets its own
@@ -73,6 +83,27 @@ String notificationTitle(BuildContext context, AppNotification n) {
 /// reader's own language here instead of being fixed in SQL.
 bool isJobClosed(AppNotification n) => n.data['event'] == 'job_closed';
 
+/// The two AI screening notices 0125 raises: the invitation a candidate gets
+/// when a screening opens for their application, and the "strong candidate"
+/// note the vacancy's owner gets.
+enum ScreeningNotice { invite, strong }
+
+/// Which screening notice this row is, or null for every other row. Twin of
+/// the web's `screeningNotice()` and the server's `screeningEvent()`.
+ScreeningNotice? screeningEvent(AppNotification n) {
+  if (n.type != NotificationType.system) return null;
+  return switch (n.data['event']) {
+    'screening_invite' => ScreeningNotice.invite,
+    'screening_strong' => ScreeningNotice.strong,
+    _ => null,
+  };
+}
+
+String _dataText(AppNotification n, String key) {
+  final v = n.data[key];
+  return v is String ? v.trim() : '';
+}
+
 /// The company and role an invitation names, when the payload carries them
 /// (0079). Null for a saved-search `job_match`, and for invitations written
 /// before 0079 — those keep the Uzbek sentence invite_candidate() stored,
@@ -103,6 +134,20 @@ bool isJobClosed(AppNotification n) => n.data['event'] == 'job_closed';
 }
 
 String? notificationBody(BuildContext context, AppNotification n) {
+  final screening = screeningEvent(n);
+  if (screening != null) {
+    final l = context.l10n;
+    final title = _dataText(n, 'job_title');
+    if (screening == ScreeningNotice.invite) {
+      return title.isEmpty
+          ? l.notifBodyScreeningInvitePlain
+          : l.notifBodyScreeningInvite(title);
+    }
+    final name = _dataText(n, 'applicant_name');
+    return name.isEmpty
+        ? l.notifBodyScreeningStrongPlain(title)
+        : l.notifBodyScreeningStrong(name, title);
+  }
   final applicant = newApplicantParts(n);
   if (applicant != null) {
     final name = applicant.name;
@@ -156,6 +201,24 @@ String? notificationDestination(AppNotification n) {
       nav('application_id', Routes.employerApplicant) ??
           nav('job_id', Routes.employerJobApplicants) ??
           Routes.employerApplicants,
-    NotificationType.review || NotificationType.system => null,
+    NotificationType.review => null,
+    NotificationType.system => switch (screeningEvent(n)) {
+      ScreeningNotice.invite =>
+        nav('application_id', Routes.applicationScreening) ??
+            Routes.accountApplications,
+      ScreeningNotice.strong => _strongCandidateRoute(n),
+      null => null,
+    },
   };
+}
+
+/// The scorecard of the candidate the notice names, else the vacancy's
+/// ranking, else the applicants tab.
+String _strongCandidateRoute(AppNotification n) {
+  final job = _dataText(n, 'job_id');
+  final application = _dataText(n, 'application_id');
+  if (job.isEmpty) return Routes.employerApplicants;
+  return application.isEmpty
+      ? Routes.employerJobScreening(job)
+      : Routes.employerScreeningDetail(job, application);
 }

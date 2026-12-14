@@ -9,6 +9,8 @@ import {
 import {
   localizedNotificationText,
   normalizeLocale,
+  screeningEvent,
+  screeningPath,
   type Loc,
 } from "../../functions/_shared/notification-text.ts";
 
@@ -41,6 +43,65 @@ describe("notification text", () => {
       localizedNotificationText("ru", "new_applicant", "", "stored", {}).body,
       "stored",
     );
+  });
+
+  it("AI screening: the invitation and the strong result, in every language", () => {
+    const invite = { event: "screening_invite", application_id: "a1", job_id: "j1", job_title: "Kassir" };
+    const strong = { ...invite, event: "screening_strong", applicant_name: "Dilnoza" };
+    for (const loc of LOCS) {
+      const i = localizedNotificationText(loc, "system", "Saralash bosqichi", "stored", invite);
+      assert.match(i.body, /Kassir/);
+      assert.doesNotMatch(i.body, /\{\w+\}/);
+      assert.notEqual(i.body, "stored");
+      const plain = localizedNotificationText(loc, "system", "", "stored", { event: "screening_invite" });
+      assert.ok(plain.body.length > 0 && plain.body !== "stored");
+      const st = localizedNotificationText(loc, "system", "Kuchli nomzod", "stored", strong);
+      assert.match(st.body, /Dilnoza/);
+      assert.match(st.body, /Kassir/);
+      assert.doesNotMatch(st.body, /\{\w+\}/);
+      const unnamed = localizedNotificationText(loc, "system", "", "stored", { ...strong, applicant_name: null });
+      assert.match(unnamed.body, /Kassir/);
+      assert.doesNotMatch(unnamed.body, /\{\w+\}/);
+    }
+    // Uzbek is rebuilt too, so the title is the localized one, not the column.
+    assert.equal(
+      localizedNotificationText("ru", "system", "Saralash bosqichi", "x", invite).title,
+      "Этап отбора",
+    );
+    // An admin broadcast (system without the event) passes through untouched.
+    assert.deepEqual(
+      localizedNotificationText("ru", "system", "Yangilik", "Matn", { email: true }),
+      { title: "Yangilik", body: "Matn" },
+    );
+    // The event on another type means nothing.
+    assert.equal(screeningEvent("application_update", invite), null);
+    assert.equal(screeningEvent("system", {}), null);
+    // The same paths the web client links to.
+    assert.equal(screeningPath("invite", invite), "/account/applications/a1/screening");
+    assert.equal(screeningPath("invite", {}), "/account/applications");
+    assert.equal(screeningPath("strong", strong), "/employer/jobs/j1/screening/a1");
+    assert.equal(screeningPath("strong", { job_id: "j1" }), "/employer/jobs/j1/screening");
+    assert.equal(screeningPath("strong", {}), "/employer");
+    assert.equal(screeningPath("invite", { application_id: "a/../b" }), "/account/applications/a%2F..%2Fb/screening");
+  });
+
+  it("a screening mail has its own subject and button", () => {
+    const mail = notificationEmail(
+      "uz",
+      "application_update",
+      {
+        type: "system",
+        title: "Saralash bosqichi",
+        body: "stored",
+        data: { event: "screening_invite", application_id: "a1", job_title: "Kassir" },
+        url: "https://www.yollla.uz/uz/account/applications/a1/screening",
+      },
+      { site: "https://www.yollla.uz", unsubscribeUrl: "https://www.yollla.uz/uz/unsubscribe?t=abc" },
+    );
+    assert.equal(mail.subject, "Saralash bosqichi");
+    assert.ok(mail.html.includes("Saralashni boshlash"));
+    assert.ok(mail.html.includes("https://www.yollla.uz/uz/account/applications/a1/screening"));
+    assert.ok(mail.html.includes("Kassir"));
   });
 
   it("application status: known statuses translated, unknown kept as stored", () => {

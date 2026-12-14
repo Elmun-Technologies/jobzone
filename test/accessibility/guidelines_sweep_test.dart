@@ -11,6 +11,10 @@ import 'package:jobzone/app/app.dart';
 import 'package:jobzone/app/router/app_router.dart';
 import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
+import 'package:jobzone/features/ai_screening/data/ai_screening_repository.dart';
+import 'package:jobzone/features/ai_screening/domain/ai_screening.dart';
+
+import '../ai_screening/screening_fixtures.dart';
 
 /// Every main screen against Flutter's own accessibility guidelines: tap
 /// targets of at least 48dp (Android) / 44pt (iOS), every tappable thing
@@ -91,6 +95,13 @@ const _routes = <String>[
   Routes.profileSkills,
   Routes.profileResume,
   '/account/my-applications/app-1',
+  // AI screening (0121): consent, test, interview, the employer's page and a
+  // scorecard, plus the entry points on the lists above.
+  '/account/my-applications/app-1/screening',
+  '/account/my-applications/app-test/screening',
+  '/account/my-applications/app-talk/screening',
+  '/employer/jobs/mock-1/screening',
+  '/employer/jobs/mock-1/screening/app-1',
 ];
 
 final _guidelines = <String, AccessibilityGuideline>{
@@ -124,7 +135,26 @@ void main() {
     SharedPreferences.setMockInitialValues({CacheKeys.locale: 'uz'});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        myScreeningProvider('app-1').overrideWith((ref) async => fxInvited()),
+        myScreeningProvider(
+          'app-test',
+        ).overrideWith((ref) async => fxTesting()),
+        myScreeningProvider(
+          'app-talk',
+        ).overrideWith((ref) async => fxInterview()),
+        myScreeningsProvider.overrideWith(
+          (ref) async => const {'local-seed-1': ScreeningStatus.invited},
+        ),
+        screeningQuotaProvider.overrideWith((ref) async => fxQuota),
+        jobScreeningProvider(
+          'mock-1',
+        ).overrideWith((ref) async => fxJobState()),
+        screeningDetailProvider(
+          'app-1',
+        ).overrideWith((ref) async => fxDetail()),
+      ],
     );
     addTearDown(container.dispose);
 
