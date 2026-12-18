@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/routes.dart';
+import '../../../core/feedback/feedback_settings.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
@@ -50,6 +52,8 @@ class SettingsPage extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  const _FeedbackGroup(),
                   const SizedBox(height: AppSpacing.md),
                   JzGroup(
                     children: [
@@ -222,6 +226,52 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
           ),
           child: Text(l.deleteAccount),
         ),
+      ],
+    );
+  }
+}
+
+/// Brand sounds and vibration switches. Vibration is hidden on web, where
+/// browsers give no haptics.
+class _FeedbackGroup extends ConsumerWidget {
+  const _FeedbackGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final settings = ref.watch(feedbackSettingsProvider);
+    final controller = ref.read(feedbackSettingsProvider.notifier);
+    return JzGroup(
+      children: [
+        JzGroupTile(
+          icon: Icons.volume_up_outlined,
+          label: l.soundEffects,
+          trailing: MergeSemantics(
+            child: Semantics(
+              label: l.soundEffects,
+              child: Switch.adaptive(
+                value: settings.sounds,
+                onChanged: controller.setSounds,
+              ),
+            ),
+          ),
+          onTap: () => controller.setSounds(!settings.sounds),
+        ),
+        if (!kIsWeb)
+          JzGroupTile(
+            icon: Icons.vibration_rounded,
+            label: l.vibration,
+            trailing: MergeSemantics(
+              child: Semantics(
+                label: l.vibration,
+                child: Switch.adaptive(
+                  value: settings.haptics,
+                  onChanged: controller.setHaptics,
+                ),
+              ),
+            ),
+            onTap: () => controller.setHaptics(!settings.haptics),
+          ),
       ],
     );
   }

@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/feedback/app_feedback.dart';
 import '../../features/employer/data/employer_jobs_repository.dart';
 import '../../localization/l10n_extension.dart';
 
 void showErrorSnack(BuildContext context, String message) {
+  AppFeedback.error();
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
