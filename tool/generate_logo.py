@@ -168,7 +168,8 @@ def main():
 
     # Webapp: favicon.ico for browsers that skip icon.svg, and the mark the
     # e-mail header loads from the site.
-    ICON_SMALL.convert("RGB").save(
+    # Next.js decodes each frame as an RGBA PNG, so the frames keep alpha.
+    ICON_SMALL.save(
         ROOT / "webapp/src/app/favicon.ico",
         sizes=[(16, 16), (32, 32), (48, 48), (64, 64)],
     )
