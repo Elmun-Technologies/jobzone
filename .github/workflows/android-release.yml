@@ -1,0 +1,106 @@
+name: Build Android App Bundle
+
+# Produces the Google Play upload artifact (.aab). The rolling test APK stays
+# in android-apk.yml; this workflow is for the store.
+#
+# Signing: when the repository has the four secrets below, the bundle is
+# signed with the real upload keystore (docs/android-signing.md) and is ready
+# to upload to Play Console. Without them it is signed with the debug key —
+# it still proves the release build compiles, but Play will refuse it.
+#
+#   ANDROID_KEYSTORE_BASE64   base64 of yolla-upload.jks
+#   ANDROID_KEYSTORE_PASSWORD store password
+#   ANDROID_KEY_ALIAS         usually "upload"
+#   ANDROID_KEY_PASSWORD      key password
+#
+# versionCode = github.run_number + 100, so every run is higher than the last.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "lib/**"
+      - "android/**"
+      - "assets/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android-release.yml"
+
+concurrency:
+  group: aab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.2
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+
+      - name: Write upload keystore (when the secrets exist)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::No upload keystore secrets: the bundle is debug-signed and Play will refuse it. See docs/android-signing.md."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+          echo "signed=release" >> "$GITHUB_OUTPUT"
+
+      - name: Build app bundle
+        run: >
+          flutter build appbundle --release
+          --build-number=$(( ${{ github.run_number }} + 100 ))
+          --obfuscate --split-debug-info=build/symbols
+          --dart-define=FLAVOR=prod
+          --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
+          --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
+
+      - name: Show the signing certificate
+        run: |
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | head -12
+          echo "Signed with: ${{ steps.keystore.outputs.signed }}"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-aab-${{ steps.keystore.outputs.signed }}
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-aab-symbols
+          path: build/symbols
+          if-no-files-found: warn
