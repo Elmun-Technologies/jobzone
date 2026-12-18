@@ -426,7 +426,7 @@ function layout(input: LayoutInput): { html: string; text: string } {
         <a href="${
       esc(site)
     }" style="text-decoration:none;display:inline-block;">
-          <span style="display:inline-block;background:${VOLT};color:${INK};font-size:18px;font-weight:800;line-height:1;padding:8px 10px;border-radius:10px 10px 10px 2px;">yo</span>
+          <img src="${esc(site)}/brand/yolla-mark.png" width="26" height="34" alt="" style="display:inline-block;border:0;vertical-align:middle;" />
           <span style="color:${PAPER};font-size:20px;font-weight:800;letter-spacing:-0.3px;padding-left:8px;vertical-align:middle;">yollla</span>
         </a>
         <div style="color:#9A9A93;font-size:12px;padding-top:8px;">${

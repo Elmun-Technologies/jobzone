@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="11" fill="#c7fb00" />
-  <text x="24" y="26" text-anchor="middle" dominant-baseline="central"
-    fill="#0a0a0a" font-family="Archivo, system-ui, sans-serif"
-    font-weight="800" font-size="24">yo</text>
+  <rect width="48" height="48" rx="11" fill="#0a0a0a" />
+  <g transform="translate(7.87 7.71) scale(0.3226)">
+    <path d="M50 97C41 85 14 66 14 40A36 36 0 1 1 86 40C86 66 59 85 50 97Z" fill="#c7fb00" />
+    <path d="M37 25L50 41L63 25M50 41V57" fill="none" stroke="#0a0a0a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
 </svg>

@@ -119,7 +119,7 @@ flutter_launcher_icons:
     theme_color: "#C7FB00"
 
 # Native splash screen (run: dart run flutter_native_splash:create).
-# Yolla: ink-black background with the volt "yo" speech-bubble mark.
+# Yolla: ink-black background with the volt pin mark (a map pin with a Y).
 flutter_native_splash:
   color: "#0A0A0A"
   color_dark: "#0A0A0A"
