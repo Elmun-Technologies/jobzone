@@ -555,7 +555,11 @@ export function PostJobForm({
     }
     return {
       title: g("title"),
-      category: categories.find((c) => c.id === catId)?.name ?? null,
+      // The reader's language, not the stored (English) name.
+      category: (() => {
+        const c = categories.find((c) => c.id === catId);
+        return c ? categoryLabel(locale, c) : null;
+      })(),
       companyName,
       salary,
       location:
