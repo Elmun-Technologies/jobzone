@@ -1,5 +1,5 @@
-# Yandex MapKit 4.x (official SDK) requires iOS 13+.
-platform :ios, '13.0'
+# Firebase, Yandex MapKit and other Swift Package plugins require iOS 15+.
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
