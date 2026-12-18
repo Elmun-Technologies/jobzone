@@ -26,9 +26,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
   /// How long the splash holds at minimum, so the animation is seen.
   static const _minShow = Duration(milliseconds: 1900);
 
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-  );
+  late final AnimationController _controller = AnimationController(vsync: this);
 
   @override
   void initState() {
