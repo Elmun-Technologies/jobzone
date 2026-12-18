@@ -246,9 +246,14 @@ class _FeedbackGroup extends ConsumerWidget {
         JzGroupTile(
           icon: Icons.volume_up_outlined,
           label: l.soundEffects,
-          trailing: Switch.adaptive(
-            value: settings.sounds,
-            onChanged: controller.setSounds,
+          trailing: MergeSemantics(
+            child: Semantics(
+              label: l.soundEffects,
+              child: Switch.adaptive(
+                value: settings.sounds,
+                onChanged: controller.setSounds,
+              ),
+            ),
           ),
           onTap: () => controller.setSounds(!settings.sounds),
         ),
@@ -256,9 +261,14 @@ class _FeedbackGroup extends ConsumerWidget {
           JzGroupTile(
             icon: Icons.vibration_rounded,
             label: l.vibration,
-            trailing: Switch.adaptive(
-              value: settings.haptics,
-              onChanged: controller.setHaptics,
+            trailing: MergeSemantics(
+              child: Semantics(
+                label: l.vibration,
+                child: Switch.adaptive(
+                  value: settings.haptics,
+                  onChanged: controller.setHaptics,
+                ),
+              ),
             ),
             onTap: () => controller.setHaptics(!settings.haptics),
           ),
