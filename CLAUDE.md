@@ -14,8 +14,9 @@ clients:
 - **Web app** (`webapp/`) — Next.js 16. A public, SEO-friendly marketplace where
   a guest can do everything and only signs in at the last step.
 
-Brand: **Yolla** — volt `#C7FB00` on ink `#0A0A0A`, Archivo type, the "yo"
-speech-bubble mark (`assets/icon/`). UI copy is Uzbek-first (uz default, ru, en).
+Brand: **Yolla** — volt `#C7FB00` on ink `#0A0A0A`, Archivo type, the pin mark
+(a map pin with a Y inside; rasters from `tool/generate_logo.py` into
+`assets/icon/`). UI copy is Uzbek-first (uz default, ru, en).
 
 > ⚠️ Identity constants that must NEVER change: Android/iOS app id
 > **`io.jobzone.jobzone`** and the Dart package name **`jobzone`** — auth deep

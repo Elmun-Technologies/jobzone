@@ -27,8 +27,8 @@ One shared **Supabase** backend serves **three** deliberately different clients:
 > **`jobzone`**. Auth deep links and store identity depend on them.
 > **"Yolla" is the display brand only.**
 
-**Brand:** volt `#C7FB00` on ink `#0A0A0A`, Archivo type, the "yo" speech-bubble
-mark (`assets/icon/`). UI copy is **Uzbek-first** (uz default, then ru, en).
+**Brand:** volt `#C7FB00` on ink `#0A0A0A`, Archivo type, the pin mark (a map
+pin with a Y inside; `python3 tool/generate_logo.py` renders `assets/icon/`). UI copy is **Uzbek-first** (uz default, then ru, en).
 
 ---
 

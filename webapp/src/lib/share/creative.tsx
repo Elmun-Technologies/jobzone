@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 
 import type { Job } from "@/lib/data/types";
 import { salaryText } from "@/lib/format";
+import { ShareMark } from "@/lib/share/brand-mark";
 import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
 /**
@@ -167,12 +168,15 @@ export async function jobCreative(
         <div
           style={{
             display: "flex",
+            alignItems: "center",
+            gap: 10 * u,
             fontSize: 44 * u,
             fontWeight: 800,
             letterSpacing: -2 * u,
             color: INK,
           }}
         >
+          <ShareMark height={46 * u} pin={INK} y={VOLT} />
           yolla
         </div>
         {/* Company name as a soft "kicker" chip — reads as a label, not body

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
+import { ShareMark } from "@/lib/share/brand-mark";
 import { CREATIVE_SIZES } from "@/lib/share/creative";
 import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
@@ -36,12 +37,15 @@ export default async function Image({
       <div
         style={{
           display: "flex",
+          alignItems: "center",
+          gap: 28,
           fontSize: 150,
           fontWeight: 900,
           letterSpacing: -6,
           color: "#C7FB00",
         }}
       >
+        <ShareMark height={150} pin="#C7FB00" y="#0A0A0A" />
         yolla
       </div>
       <div
