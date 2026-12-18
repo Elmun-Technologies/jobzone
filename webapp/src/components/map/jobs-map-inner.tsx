@@ -17,6 +17,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { baseTiles } from "@/lib/map-tiles";
 
 import { categoryLabel } from "@/lib/category-label";
 import { useDocumentDark } from "@/lib/use-document-dark";
@@ -63,14 +64,6 @@ const JOB_TYPES = [
 ] as const;
 // A *JavaScript API* key switches the engine to Yandex; empty → OSM/Leaflet.
 const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
-// Light, low-contrast streets by default — the pins are the only strong
-// marks on the map. The toggle switches to the dark basemap.
-const TILES_LIGHT =
-  "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const TILES_DARK =
-  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const TILES_ATTR =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 type Located = Job & {
   lat: number;
@@ -652,8 +645,8 @@ export default function JobsMapInner({
             className="h-full w-full"
           >
             <TileLayer
-              url={mapDark ? TILES_DARK : TILES_LIGHT}
-              attribution={TILES_ATTR}
+              key={mapDark ? "dark" : "light"}
+              {...baseTiles(mapDark)}
             />
             <LeafletBridge onApi={setApi} onZoom={setZoom} />
             {loc ? (
