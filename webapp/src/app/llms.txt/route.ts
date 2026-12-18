@@ -29,18 +29,18 @@ export async function GET(): Promise<Response> {
   ]);
 
   const lines: string[] = [];
-  lines.push(`# Yollla`);
+  lines.push(`# Yolla`);
   lines.push("");
   lines.push(
-    `> Yollla (yollla.uz) — Uzbekistan's mobile-first job marketplace. Blue-collar and mass-hiring focus. Guest-first: browse and even apply without signing up.`,
+    `> Yolla (yollla.uz) — Uzbekistan's mobile-first job marketplace. Blue-collar and mass-hiring focus. Guest-first: browse and even apply without signing up.`,
   );
   lines.push("");
   lines.push(
-    `Yollla connects job seekers and employers across Uzbekistan. Every posting shows the pay, schedule, and contract type up front, and applications go through in two taps. The platform serves ${jobCount.toLocaleString("en")} open vacancies at the moment across ${categories.length} categories and ${cities.length} cities.`,
+    `Yolla connects job seekers and employers across Uzbekistan. Every posting shows the pay, schedule, and contract type up front, and applications go through in two taps. The platform serves ${jobCount.toLocaleString("en")} open vacancies at the moment across ${categories.length} categories and ${cities.length} cities.`,
   );
   lines.push("");
   lines.push(
-    `_UZ_: Yollla — O'zbekistondagi mobil-birinchi ish bozori. Blue-collar va ommaviy ishga yollash uchun. Mehmon rejimida: ro'yxatdan o'tmasdan ham ish topib ariza berish mumkin.`,
+    `_UZ_: Yolla — O'zbekistondagi mobil-birinchi ish bozori. Blue-collar va ommaviy ishga yollash uchun. Mehmon rejimida: ro'yxatdan o'tmasdan ham ish topib ariza berish mumkin.`,
   );
   lines.push("");
 
@@ -113,7 +113,7 @@ export async function GET(): Promise<Response> {
     `- Extended context (longer, quotable): [${base}/llms-full.txt](${base}/llms-full.txt)`,
   );
   lines.push(
-    `- Brand names / spellings: Yolla, Yollla (double-l is the design mark). Identity constants (never change): Android/iOS app id \`io.jobzone.jobzone\`.`,
+    `- Brand names / spellings: Yolla, Yolla (double-l is the design mark). Identity constants (never change): Android/iOS app id \`io.jobzone.jobzone\`.`,
   );
   lines.push(
     `- Contact for corrections: open a GitHub issue against \`Elmun-Technologies/jobzone\`.`,

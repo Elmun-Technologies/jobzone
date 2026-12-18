@@ -56,7 +56,7 @@ class TelegramRepository {
     return '$res';
   }
 
-  /// The Yollla bot's username. The server stores it when the token is
+  /// The Yolla bot's username. The server stores it when the token is
   /// checked (0116, `telegram_bot_username()`), so the app needs no build
   /// flag; `TELEGRAM_BOT` stays as the fallback. Empty when no bot is set up.
   Future<String> botUsername() async {

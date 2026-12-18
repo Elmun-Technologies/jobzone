@@ -100,9 +100,9 @@ async function onChannelMember(update: any): Promise<void> {
   await tgCall(token, "sendMessage", {
     chat_id: fromId,
     text:
-      `✅ «${title}» Yollla kanallar tarmogʻiga qoʻshildi. Administrator soha va viloyatni ` +
+      `✅ «${title}» Yolla kanallar tarmogʻiga qoʻshildi. Administrator soha va viloyatni ` +
       `tanlagach, vakansiyalar shu kanalga avtomatik chiqa boshlaydi.\n\n` +
-      `✅ «${title}» добавлен в сеть каналов Yollla. Как только администратор выберет сферу ` +
+      `✅ «${title}» добавлен в сеть каналов Yolla. Как только администратор выберет сферу ` +
       `и регион, вакансии начнут публиковаться в канале автоматически.`,
   });
 }

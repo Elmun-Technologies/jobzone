@@ -529,7 +529,7 @@ describe("0096 — Telegram link handshake & channel CMS / dispatch", () => {
     );
     expect(replay.rows[0].ok).toBe(false);
 
-    // Now seekerB links the SAME Telegram chat 777001 (e.g., user created a new Yollla account):
+    // Now seekerB links the SAME Telegram chat 777001 (e.g., user created a new Yolla account):
     // must atomically move 777001 from seekerA to seekerB instead of failing with 23505!
     const tokBRes = await asAuth(seekerB, (tx) =>
       tx.query<{ tok: string }>(`select public.start_telegram_link() as tok`),

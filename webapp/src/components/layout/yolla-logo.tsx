@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Yollla brand lockup: the "yo" speech-bubble mark + the "yolla" wordmark.
+ * Yolla brand lockup: the "yo" speech-bubble mark + the "yolla" wordmark.
  * Per the brand board both the glyph and wordmark are Archivo 900 (not Anton).
  * The mark is theme-aware: ink bubble + volt "yo" on light, inverted on dark —
  * so it stays high-contrast on either surface. Wordmark uses the foreground.
@@ -19,10 +19,10 @@ export function YollaLogo({
         viewBox="0 0 44 48"
         className="size-7 shrink-0"
         // With the wordmark beside it the mark is decoration: the visible
-        // "yollla" names the link, so the name matches what is on screen.
+        // "yolla" names the link, so the name matches what is on screen.
         {...(withWordmark
           ? { "aria-hidden": true }
-          : { role: "img", "aria-label": "Yollla" })}
+          : { role: "img", "aria-label": "Yolla" })}
       >
         <path
           className="fill-[#0a0a0a] dark:fill-[#c7fb00]"
@@ -46,7 +46,7 @@ export function YollaLogo({
       </svg>
       {withWordmark ? (
         <span className="text-foreground font-logo text-2xl leading-none font-black tracking-[-0.05em]">
-          yollla
+          yolla
         </span>
       ) : null}
     </span>

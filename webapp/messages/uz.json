@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Yollla — Oʻzbekistondagi ishlar",
-    "description": "Yollla — Oʻzbekistonda ishonchli ish topish va xodim yollash platformasi."
+    "title": "Yolla — Oʻzbekistondagi ishlar",
+    "description": "Yolla — Oʻzbekistonda ishonchli ish topish va xodim yollash platformasi."
   },
   "nav": {
     "home": "Asosiy",
@@ -94,7 +94,7 @@
     "sendResetLink": "Tiklash havolasini yuborish",
     "backToSignIn": "Kirish sahifasiga qaytish",
     "resetTitle": "Yangi parol oʻrnatish",
-    "resetSubtitle": "Yollla hisobingiz uchun yangi parol tanlang.",
+    "resetSubtitle": "Yolla hisobingiz uchun yangi parol tanlang.",
     "newPassword": "Yangi parol",
     "confirmPassword": "Parolni takrorlang",
     "updatePassword": "Parolni yangilash",
@@ -490,7 +490,7 @@
       "disabilityFriendly": "Nogironlar uchun qulay",
       "saveDraft": "Qoralamaga saqlash",
       "screening": "Saralash uchun savollar",
-      "screeningSub": "Nomzod Yollla orqali ariza yuborishdan oldin javob beradi.",
+      "screeningSub": "Nomzod Yolla orqali ariza yuborishdan oldin javob beradi.",
       "optional": "(ixtiyoriy)",
       "questionHint": "Savolingizni kiriting",
       "qtype": {
@@ -527,7 +527,7 @@
       "previewScreening": "{n} ta saralash savoli",
       "previewShowFull": "To‘liq ko‘rish",
       "previewShowLess": "Yig‘ish",
-      "paymentFree": "Joylash bepul. Eʼlon saytda, ilovada va Yollla Telegram kanallarida chiqadi.",
+      "paymentFree": "Joylash bepul. Eʼlon saytda, ilovada va Yolla Telegram kanallarida chiqadi.",
       "paymentDue": "Ushbu vakansiya uchun {price} Hamyondan yechiladi",
       "paymentBalance": "Joriy balans: {balance}",
       "paymentInsufficientTitle": "Hamyoningizda mablagʻ yetarli emas",
@@ -540,14 +540,14 @@
       "aiOverwriteConfirm": "Ha, qayta yozilsin",
       "aiOverwriteCancel": "Yoʻq, qolsin",
       "whyLabel": "Nega soʻraymiz?",
-      "inviteTitle": "Bu vakansiyani siz uchun Yollla jamoasi toʻldirdi",
+      "inviteTitle": "Bu vakansiyani siz uchun Yolla jamoasi toʻldirdi",
       "inviteBody": "Suhbatimiz asosida yozdik. Tekshiring, kerak boʻlsa oʻzgartiring va eʼlon qiling — joylash bepul, eʼlon sizning kompaniyangiz nomidan chiqadi.",
       "stepCounter": "{n}-qadam, jami {total} ta",
       "whyBasic": "Aniq lavozim va soha eʼlonni oʻz boʻlimiga va Telegramʼdagi soha kanaliga olib boradi. Talablarni yozsangiz, mos kelmaydigan nomzodlar oldindan oʻzi ajraladi.",
       "whySalary": "Maosh — izlovchi birinchi qaraydigan narsa. Maoshi yozilgan eʼlon maosh boʻyicha filtrlarda ham chiqadi.",
       "whyEmployment": "Izlovchilar jadval va bandlik turi boʻyicha saralaydi. Aniq jadval (masalan, 6/1, 08:00–20:00) suhbatdagi savollarni kamaytiradi.",
       "whyLocation": "Manzil boʻyicha eʼlon xaritada va viloyatingiz Telegram kanalida chiqadi, izlovchi esa ish qancha uzoqligini koʻradi.",
-      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yollla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi.",
+      "whyContacts": "Nomzod sizga qanday yetib borishini shu yerda belgilaysiz. Yolla orqali kelgan arizalar «Nomzodlar» boʻlimiga tushadi.",
       "reachTitle": "Eʼlon qayerda chiqadi",
       "reachApp": "Saytda va ilovada — oʻz sohasida va xaritada",
       "reachMain": "Telegram: asosiy kanal",
@@ -834,12 +834,12 @@
     "categoriesLead": "Kasbingizni tanlang — shu sohadagi barcha ochiq eʼlonlar bir joyda.",
     "allCategories": "Barcha sohalar",
     "appsEyebrow": "Ilova va Telegram",
-    "appsTitle": "Yollla doim yoningizda",
+    "appsTitle": "Yolla doim yoningizda",
     "appsLead": "Telefoningizda qidiring, ariza bering va javobni kuting. Telegram botni ulasangiz, ariza holati va mos ishlar haqidagi xabarlar shu yerga keladi.",
     "appsTelegramBot": "Telegram bot",
     "appsTelegramChannel": "Telegram kanal",
     "appsInstagram": "Instagram",
-    "whyEyebrow": "Nega Yollla",
+    "whyEyebrow": "Nega Yolla",
     "whyTitle": "Ish izlash oson boʻlishi kerak",
     "why": {
       "salary": {
@@ -880,8 +880,8 @@
   },
   "homeFaq": {
     "heading": "Koʻp beriladigan savollar",
-    "q1": "Yollla nima?",
-    "a1": "Yollla — Oʻzbekistondagi mobil-birinchi ish bozori: har bir vakansiyada maosh, jadval va rasmiy shakl ochiq koʻrsatilgan, ariza ikki klikda topshiriladi. Blue-collar va ommaviy ishga yollashga qaratilgan.",
+    "q1": "Yolla nima?",
+    "a1": "Yolla — Oʻzbekistondagi mobil-birinchi ish bozori: har bir vakansiyada maosh, jadval va rasmiy shakl ochiq koʻrsatilgan, ariza ikki klikda topshiriladi. Blue-collar va ommaviy ishga yollashga qaratilgan.",
     "q2": "Ish topish uchun roʻyxatdan oʻtish shartmi?",
     "a2": "Yoʻq. Mehmon rejimida vakansiyalarni koʻrish, filtrlash va hatto ariza berishni boshlashingiz mumkin. Faqat oxirgi tugmada tizimga kirish soʻraladi va yozgan matnlaringiz saqlanadi.",
     "q3": "Ariza qanday beriladi?",
@@ -892,7 +892,7 @@
     "a5": "Har bir eʼlonda maosh soʻmda («2 500 000 – 4 000 000 soʻm» kabi) va soliqdan oldingi/keyingi (gross/net) belgisi bilan koʻrinadi. Baʼzi ish beruvchilar «kelishiladi» deb qoldiradi — bunday hollarda maosh intervyuda muhokama qilinadi.",
     "q6": "Rezyume qanday yarataman?",
     "a6": "«Rezyume yaratish» tugmasi orqali qadam-baqadam forma toʻldirasiz: shaxsiy maʼlumot, tajriba, taʼlim, aloqa. AI yordamchi «Oʻzim haqimda» qismini avtomatik loyihalab beradi. Rezyume darhol saqlanadi va har bir arizada ish beruvchiga yuboriladi.",
-    "q7": "Yollla ish izlovchilar uchun bepulmi?",
+    "q7": "Yolla ish izlovchilar uchun bepulmi?",
     "a7": "Ha. Ish izlovchilar uchun hammasi bepul: qidirish, ariza berish, obuna va xabar yozish. Ish beruvchilar uchun vakansiya joylash ham bepul."
   },
   "landingFaq": {
@@ -917,10 +917,10 @@
     "titleCategoryCity": "{city}da {category} ishi",
     "metaTitleCategory": "{category} ishi — Oʻzbekiston",
     "metaTitleCategoryCity": "{city}da {category} ishi",
-    "metaDescriptionCategory": "Bugun {category} sohasidagi ochiq vakansiyalar — maosh, jadval va tez ariza bilan. Yollla — Oʻzbekistondagi ishonchli ish bozori.",
-    "metaDescriptionCategoryCity": "{city} shahridagi {category} vakansiyalari — maosh, jadval va tez ariza. Yolllaʼda yangi eʼlonlar har kuni.",
+    "metaDescriptionCategory": "Bugun {category} sohasidagi ochiq vakansiyalar — maosh, jadval va tez ariza bilan. Yolla — Oʻzbekistondagi ishonchli ish bozori.",
+    "metaDescriptionCategoryCity": "{city} shahridagi {category} vakansiyalari — maosh, jadval va tez ariza. Yollaʼda yangi eʼlonlar har kuni.",
     "introCategory": "Bugun {category} sohasidagi ochiq vakansiyalarni koʻring. Maosh, jadval, formalizatsiya — hammasi kartaning ustida. Ariza — ikki klikda, roʻyxatdan oʻtmasdan.",
-    "introCategoryCity": "{city}dagi {category} ishlariga tez ariza. Yaqin ishlar, aniq maosh, ishonchli ish beruvchilar — Yolllaʼda.",
+    "introCategoryCity": "{city}dagi {category} ishlariga tez ariza. Yaqin ishlar, aniq maosh, ishonchli ish beruvchilar — Yollaʼda.",
     "resultsCount": "{count} ta vakansiya topildi",
     "empty": "Hozircha bu boʻyicha ochiq vakansiya yoʻq — tez orada shu yerda paydo boʻladi.",
     "byCity": "Shaharlar boʻyicha",
@@ -932,7 +932,7 @@
     "guideRoles": "Odatiy lavozimlar",
     "guideTips": "Arizada nimani koʻrsatish kerak",
     "seoBlockTitle": "{category} boʻyicha ish — nima muhim",
-    "seoBlockBody": "Yolllaʼda {category} sohasidagi ochiq vakansiyalar toʻgʻridan-toʻgʻri ish beruvchidan. Har bir eʼlon ustida real maosh, jadval, formalizatsiya (rasmiy/GPH), tajriba talabi va aloqa aniq koʻrsatilgan. Sizga eng yaqin joyni tanlash uchun xaritadan foydalaning; kompaniya reytingiga qarab yakuniy qarorni qabul qiling.",
+    "seoBlockBody": "Yollaʼda {category} sohasidagi ochiq vakansiyalar toʻgʻridan-toʻgʻri ish beruvchidan. Har bir eʼlon ustida real maosh, jadval, formalizatsiya (rasmiy/GPH), tajriba talabi va aloqa aniq koʻrsatilgan. Sizga eng yaqin joyni tanlash uchun xaritadan foydalaning; kompaniya reytingiga qarab yakuniy qarorni qabul qiling.",
     "quickFactsLabel": "Qisqacha faktlar",
     "factVacancies": "Ochiq vakansiyalar",
     "factSalaryRange": "Maosh diapazoni",
@@ -1069,7 +1069,7 @@
     "category": "Soha",
     "resultsZeroHint": "Filtrlarni kamaytirib yoki boshqa soʻz bilan qidirib koʻring.",
     "marketEmptyTitle": "Vakansiyalar tez orada",
-    "marketEmptyBody": "Yollla endi ishga tushdi — birinchi eʼlonlar shu yerda paydo boʻladi. Hozirdan rezyume tuzib qoʻying: ish beruvchilar sizni oʻzlari topadi.",
+    "marketEmptyBody": "Yolla endi ishga tushdi — birinchi eʼlonlar shu yerda paydo boʻladi. Hozirdan rezyume tuzib qoʻying: ish beruvchilar sizni oʻzlari topadi.",
     "marketEmptyResume": "Rezyume yaratish",
     "marketEmptyPost": "Vakansiya joylash — bepul"
   },
@@ -1077,7 +1077,7 @@
     "about": "Kompaniya haqida",
     "openJobs": "Ochiq ish oʻrinlari",
     "noOpenJobs": "Hozircha ochiq ish oʻrni yoʻq",
-    "metaDescription": "{name}: ochiq vakansiyalar va sharhlar — Yollla",
+    "metaDescription": "{name}: ochiq vakansiyalar va sharhlar — Yolla",
     "reviews": "Sharhlar",
     "noReviews": "Hali sharhlar yoʻq",
     "visitWebsite": "Veb-saytga oʻtish",
@@ -1097,7 +1097,7 @@
     "terms": "Shartlar",
     "byRegion": "Hududlar boʻyicha ish",
     "byCategory": "Sohalar boʻyicha",
-    "aboutHeading": "Yollla"
+    "aboutHeading": "Yolla"
   },
   "common": {
     "loading": "Yuklanmoqda…",
@@ -1157,7 +1157,7 @@
   "pricing": {
     "title": "Narxlar",
     "heroTitle": "Ishga eng tez va arzon yoʻl",
-    "heroSubtitle": "Minglab ishchi Yolllaʼda ish qidiradi. Birinchi vakansiyangiz — mutlaqo bepul.",
+    "heroSubtitle": "Minglab ishchi Yollaʼda ish qidiradi. Birinchi vakansiyangiz — mutlaqo bepul.",
     "tiers": {
       "heading": "Har bir eʼlon — oʻz koʻrinishi bilan",
       "sub": "Birinchi eʼlon bepul. Har bir daraja oʻzidan pastdagining hamma imkoniyatini oʻz ichiga oladi — qancha koʻrinsa, shuncha koʻp nomzod.",
@@ -1204,7 +1204,7 @@
     "cta": "Shikoyat",
     "openDialog": "Ushbu kontent haqida shikoyat qilish",
     "title": "Kontentga shikoyat",
-    "subtitle": "Yolllani xavfsiz saqlashga yordam bering. Shikoyatlar moderatsiya jamoasi tomonidan koʻrib chiqiladi.",
+    "subtitle": "Yollani xavfsiz saqlashga yordam bering. Shikoyatlar moderatsiya jamoasi tomonidan koʻrib chiqiladi.",
     "reasonLegend": "Sabab",
     "reason": {
       "spam": "Spam yoki takroriy eʼlon",
@@ -1252,7 +1252,7 @@
   },
   "consent": {
     "title": "Cookie fayllardan foydalanamiz",
-    "body": "Yolllani qanday ishlatilishini tushunish va xizmatni yaxshilash uchun analitik cookie ishlatamiz. Birinchi tarafli ishlash cookie qanday boʻlsa ham ishlaydi.",
+    "body": "Yollani qanday ishlatilishini tushunish va xizmatni yaxshilash uchun analitik cookie ishlatamiz. Birinchi tarafli ishlash cookie qanday boʻlsa ham ishlaydi.",
     "learnMore": "Batafsil",
     "accept": "Roziman",
     "reject": "Rad etish",
@@ -1286,7 +1286,7 @@
     "emailApplication": "Ariza holati haqida email",
     "emailMessages": "Yangi xabarlar haqida email",
     "emailReviews": "Sharhlar haqida email",
-    "emailMarketing": "Yollla yangiliklari va tavsiyalari",
+    "emailMarketing": "Yolla yangiliklari va tavsiyalari",
     "emailMarketingHint": "Platforma yangiliklari, foydali maslahatlar. Istalgan vaqtda bekor qilishingiz mumkin.",
     "notifSave": "Saqlash",
     "notifSaving": "Saqlanmoqda…",
@@ -1317,7 +1317,7 @@
   "regionPage": {
     "title": "{region}da ish va boʻsh ish oʻrinlari",
     "metaTitle": "{region}da ish — boʻsh ish oʻrinlari",
-    "metaDescription": "{region}dagi ochiq vakansiyalar: maosh, jadval va ish beruvchi haqida toʻliq maʼlumot. Roʻyxatdan oʻtmasdan ariza topshiring — Yollla.",
+    "metaDescription": "{region}dagi ochiq vakansiyalar: maosh, jadval va ish beruvchi haqida toʻliq maʼlumot. Roʻyxatdan oʻtmasdan ariza topshiring — Yolla.",
     "intro": "{region}dagi barcha ochiq vakansiyalar bir joyda. Soha boʻyicha tanlang yoki eng yangi eʼlonlarni koʻring — maosh va jadval kartaning ustida, ariza esa ikki bosishda.",
     "latest": "{region}dagi eng yangi vakansiyalar",
     "guideTitle": "{region}: hudud haqida qisqacha",
@@ -1338,7 +1338,7 @@
     "q4": "Vakansiyalar qanchalik yangi?",
     "a4": "Roʻyxat ish beruvchilar joylagan tartibda yangilanadi va muddati oʻtganlari avtomatik chiqib ketadi. Eng yangi eʼlonlar ushbu sahifaning \"eng yangi vakansiyalar\" boʻlimida turadi.",
     "q5": "Maosh koʻrsatilganmi?",
-    "a5": "Ha, Yollla qoidasi boʻyicha har bir eʼlonda maosh koʻrsatiladi — aniq summa yoki oraliq. Bundan tashqari ish jadvali, rasmiylashtirish va qoʻshimcha shartlar ham kartada koʻrinadi."
+    "a5": "Ha, Yolla qoidasi boʻyicha har bir eʼlonda maosh koʻrsatiladi — aniq summa yoki oraliq. Bundan tashqari ish jadvali, rasmiylashtirish va qoʻshimcha shartlar ham kartada koʻrinadi."
   },
   "employerLanding": {
     "metaTitle": "Ish beruvchilar uchun — vakansiya joylash bepul",
@@ -1370,7 +1370,7 @@
   "employerFaq": {
     "heading": "Ish beruvchilar uchun savol-javob",
     "q1": "Vakansiya joylash rostdan bepulmi?",
-    "a1": "Ha. Vakansiya joylash va nomzodlardan ariza olish bepul — eʼlonlar soni cheklanmaydi. Har bir eʼlon Yollla Telegram kanallariga ham avtomatik yuboriladi.",
+    "a1": "Ha. Vakansiya joylash va nomzodlardan ariza olish bepul — eʼlonlar soni cheklanmaydi. Har bir eʼlon Yolla Telegram kanallariga ham avtomatik yuboriladi.",
     "q2": "Eʼlonim qayerlarda koʻrinadi?",
     "a2": "Saytda (bosh sahifa, soha va hudud sahifalari, xarita va qidiruv), mobil ilovada, hamda sohangiz va hududingizga mos Telegram kanalimizda. Bularning hammasi avtomatik.",
     "q3": "Roʻyxatdan oʻtmasdan eʼlon yozsam boʻladimi?",
@@ -1402,10 +1402,10 @@
   },
   "telegramPage": {
     "metaTitle": "Telegram kanallar — vakansiyalar soha va viloyat boʻyicha",
-    "metaDescription": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanal, soha va viloyat kanallari. Obuna boʻling — yangi ish lentangizga tushadi.",
+    "metaDescription": "Yollaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanal, soha va viloyat kanallari. Obuna boʻling — yangi ish lentangizga tushadi.",
     "eyebrow": "Telegram kanallar",
     "title": "Ish Telegramʼda oʻzi keladi.",
-    "lead": "Yolllaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanalga, sohasi va viloyati kanaliga. Kerakli kanalga obuna boʻling — yangi ish lentangizga tushadi.",
+    "lead": "Yollaʼdagi har bir ochiq vakansiya Telegram kanallarimizga ham chiqadi: asosiy kanalga, sohasi va viloyati kanaliga. Kerakli kanalga obuna boʻling — yangi ish lentangizga tushadi.",
     "joinMain": "Asosiy kanalga qoʻshilish",
     "openBot": "Botni ochish",
     "seeChannels": "Kanallarni koʻrish",
@@ -1459,14 +1459,14 @@
       },
       "s4": {
         "title": "Siz ariza berasiz",
-        "body": "Postdagi «Ariza qoldirish» tugmasi Yolllaʼdagi vakansiyani ochadi."
+        "body": "Postdagi «Ariza qoldirish» tugmasi Yollaʼdagi vakansiyani ochadi."
       }
     },
     "safetyEyebrow": "Xavfsizlik",
     "safetyTitle": "Soxta kanallardan ehtiyot boʻling",
     "safety": {
       "s1": "Rasmiy kanallar roʻyxati faqat shu sahifada.",
-      "s2": "Ish izlovchidan Yollla hech qachon pul soʻramaydi.",
+      "s2": "Ish izlovchidan Yolla hech qachon pul soʻramaydi.",
       "s3": "Ish uchun oldindan pul soʻragan eʼlon haqida vakansiya sahifasidan xabar bering."
     },
     "ctaTitle": "Eʼloningiz saytda, ilovada va Telegramʼda. Bepul.",
@@ -1502,7 +1502,7 @@
   },
   "tariffs": {
     "title": "Tariflar",
-    "metaDescription": "Yollla tariflari: ish izlovchi va ish beruvchi uchun oylik obuna. Bepul tarif hammaga ochiq.",
+    "metaDescription": "Yolla tariflari: ish izlovchi va ish beruvchi uchun oylik obuna. Bepul tarif hammaga ochiq.",
     "heroTitle": "Bepul boshlang. Kerak boʻlsa — tezroq",
     "heroSeeker": "Ish qidirish bepul. Obuna yuqori maoshli ishlarga birinchi boʻlib ariza berishga yordam beradi.",
     "heroEmployer": "Vakansiya joylash bepul. Obuna nomzodlarni tezroq topish va saralash uchun.",
@@ -1563,7 +1563,7 @@
       "wallet": "Hamyondan",
       "walletDesc": "Balansingizdan darhol",
       "promo": "Promokod",
-      "promoPlaceholder": "Masalan, YOLLLA20",
+      "promoPlaceholder": "Masalan, YOLLA20",
       "promoApply": "Qoʻllash",
       "promoApplied": "Chegirma {percent}%",
       "listPrice": "Tarif narxi",
@@ -1574,7 +1574,7 @@
       "trialBody": "Pul olinmaydi. Sinov tugagach, xohlasangiz toʻlab davom ettirasiz.",
       "trialCta": "Bepul sinovni boshlash",
       "or": "yoki darhol obuna boʻling",
-      "cardSafe": "Karta maʼlumotlari Yollla da saqlanmaydi — toʻlov Payme, Click yoki bank sahifasida oʻtadi.",
+      "cardSafe": "Karta maʼlumotlari Yolla da saqlanmaydi — toʻlov Payme, Click yoki bank sahifasida oʻtadi.",
       "offer": "Toʻlash tugmasini bosib, <link>foydalanish shartlari</link>ga rozilik bildirasiz.",
       "signInTitle": "Davom etish uchun kiring",
       "signInBody": "Tarif hisobingizga bogʻlanadi. Kirgach, shu sahifaga qaytasiz.",
@@ -1626,7 +1626,7 @@
       "source": {
         "gateway": "Toʻlov",
         "wallet": "Hamyon",
-        "admin": "Yollla jamoasi",
+        "admin": "Yolla jamoasi",
         "trial": "Bepul sinov"
       },
       "promoUsed": "Promokod {code}",

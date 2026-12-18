@@ -14,7 +14,7 @@ switched off or changed, update this file before the next release.
 
 ### App name · Play title (≤ 30)
 ```
-Yollla — ish va xodim topish
+Yolla — ish va xodim topish
 ```
 
 ### App Store subtitle (≤ 30)
@@ -34,7 +34,7 @@ Kuryer, sotuvchi, omborchi, oshpaz, haydovchi — uyingizga yaqin ishni xaritada
 
 ### Full description (≤ 4000)
 ```
-Yollla — ishchi kasblar uchun ish topish va xodim topish ilovasi. Kuryer, sotuvchi, kassir, omborchi, oshpaz, haydovchi, quruvchi, farrosh va boshqa kasblar bo'yicha vakansiyalar bir joyda.
+Yolla — ishchi kasblar uchun ish topish va xodim topish ilovasi. Kuryer, sotuvchi, kassir, omborchi, oshpaz, haydovchi, quruvchi, farrosh va boshqa kasblar bo'yicha vakansiyalar bir joyda.
 
 ISH IZLOVCHILAR UCHUN
 
@@ -51,7 +51,7 @@ ISH IZLOVCHILAR UCHUN
 
 ISH BERUVCHILAR UCHUN
 
-• Vakansiya joylash bepul. E'lon darhol ilovada, saytda va Yollla Telegram kanallarida chiqadi.
+• Vakansiya joylash bepul. E'lon darhol ilovada, saytda va Yolla Telegram kanallarida chiqadi.
 • Mos nomzodlar. Vakansiya joylashingiz bilan unga mos rezyumelar ko'rsatiladi.
 • Arizalar bir joyda. Nomzodlarni bosqichlar bo'yicha yuriting: yangi, ko'rildi, suhbat, qabul qilindi, rad etildi.
 • Nomzod talablarga qanchalik mos — darhol ko'rinadi.
@@ -71,7 +71,7 @@ ish,vakansiya,ish topish,kuryer,sotuvchi,haydovchi,omborchi,oshpaz,xodim,rezyume
 
 ### What's new (first release)
 ```
-Yollla'ning birinchi versiyasi: yaqin atrofdagi ishlar xaritada, bir tugmada ariza, ish beruvchilarga bepul e'lon.
+Yolla'ning birinchi versiyasi: yaqin atrofdagi ishlar xaritada, bir tugmada ariza, ish beruvchilarga bepul e'lon.
 ```
 
 ---
@@ -80,7 +80,7 @@ Yollla'ning birinchi versiyasi: yaqin atrofdagi ishlar xaritada, bir tugmada ari
 
 ### App name · Play title (≤ 30)
 ```
-Yollla — работа рядом с домом
+Yolla — работа рядом с домом
 ```
 
 ### App Store subtitle (≤ 30)
@@ -100,7 +100,7 @@ Yollla — работа рядом с домом
 
 ### Full description (≤ 4000)
 ```
-Yollla — приложение для поиска работы и сотрудников в рабочих профессиях. Вакансии курьеров, продавцов, кассиров, кладовщиков, поваров, водителей, строителей, уборщиков и других специальностей в одном месте.
+Yolla — приложение для поиска работы и сотрудников в рабочих профессиях. Вакансии курьеров, продавцов, кассиров, кладовщиков, поваров, водителей, строителей, уборщиков и других специальностей в одном месте.
 
 СОИСКАТЕЛЯМ
 
@@ -117,7 +117,7 @@ Yollla — приложение для поиска работы и сотруд
 
 РАБОТОДАТЕЛЯМ
 
-• Размещение вакансий бесплатно. Объявление сразу появляется в приложении, на сайте и в Telegram-каналах Yollla.
+• Размещение вакансий бесплатно. Объявление сразу появляется в приложении, на сайте и в Telegram-каналах Yolla.
 • Подходящие кандидаты. Сразу после публикации вы видите резюме, подходящие под вакансию.
 • Все отклики в одном месте. Ведите кандидатов по этапам: новый, просмотрен, собеседование, принят, отказ.
 • Сразу видно, насколько кандидат соответствует требованиям.
@@ -137,7 +137,7 @@ Yollla — приложение для поиска работы и сотруд
 
 ### What's new (first release)
 ```
-Первая версия Yollla: работа рядом с домом на карте, отклик в одно касание, бесплатные вакансии для работодателей.
+Первая версия Yolla: работа рядом с домом на карте, отклик в одно касание, бесплатные вакансии для работодателей.
 ```
 
 ---
@@ -146,7 +146,7 @@ Yollla — приложение для поиска работы и сотруд
 
 ### App name · Play title (≤ 30)
 ```
-Yollla — Jobs Near You
+Yolla — Jobs Near You
 ```
 
 ### App Store subtitle (≤ 30)
@@ -166,7 +166,7 @@ Courier, sales, warehouse, cook, driver — find work near home on a map. Every 
 
 ### Full description (≤ 4000)
 ```
-Yollla is a job app for hands-on work in Uzbekistan: couriers, shop assistants, cashiers, warehouse staff, cooks, drivers, builders, cleaners and more, all in one place.
+Yolla is a job app for hands-on work in Uzbekistan: couriers, shop assistants, cashiers, warehouse staff, cooks, drivers, builders, cleaners and more, all in one place.
 
 FOR JOB SEEKERS
 
@@ -183,7 +183,7 @@ FOR JOB SEEKERS
 
 FOR EMPLOYERS
 
-• Post jobs for free. Your listing appears at once in the app, on the website and in Yollla's Telegram channels.
+• Post jobs for free. Your listing appears at once in the app, on the website and in Yolla's Telegram channels.
 • Matching candidates. As soon as you post, you see the résumés that fit the job.
 • Every applicant in one place. Move candidates through stages: new, viewed, interview, hired, rejected.
 • See at a glance how well each candidate meets your requirements.
@@ -203,7 +203,7 @@ jobs,job search,vacancy,courier,driver,warehouse,cashier,cook,resume,hiring,Tash
 
 ### What's new (first release)
 ```
-The first version of Yollla: jobs near home on a map, one-tap apply, and free job posting for employers.
+The first version of Yolla: jobs near home on a map, one-tap apply, and free job posting for employers.
 ```
 
 ---

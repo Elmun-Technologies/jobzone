@@ -31,7 +31,7 @@ void main() {
         TelegramChannel.fromRow({
           'id': '1',
           'chat_id': '@yolla_ish',
-          'title': 'Yollla jobs',
+          'title': 'Yolla jobs',
         })!,
         TelegramChannel.fromRow({
           'id': '2',

@@ -1,4 +1,4 @@
-# Yollla — holat, SEO, AI va yo'riqnoma (2026-yil dekabr)
+# Yolla — holat, SEO, AI va yo'riqnoma (2026-yil dekabr)
 
 Bu hujjat uchta savolga javob beradi:
 
@@ -197,13 +197,13 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 
 ### 3.4 Ish beruvchi boti — qilindi
 
-**Nima qiladi.** Ish beruvchi Yollla botiga vakansiyani oʻz soʻzlari bilan yozadi: *«Chilonzordagi supermarketga kassir kerak, 5/2, maosh 4–5 mln, tel 90 123 45 67»*. Bot uni AI bilan oʻqib, eʼlon qoralamasini koʻrsatadi: lavozim, maosh, joy, ish turi, telefon, tavsif.
+**Nima qiladi.** Ish beruvchi Yolla botiga vakansiyani oʻz soʻzlari bilan yozadi: *«Chilonzordagi supermarketga kassir kerak, 5/2, maosh 4–5 mln, tel 90 123 45 67»*. Bot uni AI bilan oʻqib, eʼlon qoralamasini koʻrsatadi: lavozim, maosh, joy, ish turi, telefon, tavsif.
 
 - **Tuzatish:** 30 daqiqa ichida yana yozilgan xabar shu qoralamani tuzatadi (*«maosh 6 mln»*, *«Yunusobodda»*).
 - **Yetishmasa:** maosh, ish joyi yoki soha boʻlmasa, bot nima yetishmayotganini aytadi va yozishni soʻraydi.
 - **Eʼlon qilish:** chat ish beruvchining akkauntiga ulangan va kompaniyasi bor boʻlsa, **«Eʼlon qilish»** tugmasi chiqadi. Bosilsa, vakansiya kompaniya nomidan ochiladi va hamma joyda koʻrinadi (sayt, ilovalar, Telegram kanallari). Bloklangan kompaniya va pullik eʼlon qoidasi saytdagidek ishlaydi.
 - **Akkaunt yoʻq boʻlsa:** «Saytda eʼlon qilish» tugmasi saytdagi eʼlon formasini toʻldirilgan holda ochadi, kirish faqat oxirgi qadamda soʻraladi.
-- **Chatni ulash:** ilovadagi Telegram ulash (`/start <kod>`) yoki botda **/ulash** — foydalanuvchi oʻz raqamini tugma orqali ulashadi; shu raqam bilan tasdiqlangan Yollla akkaunti boʻlsa, chat unga ulanadi.
+- **Chatni ulash:** ilovadagi Telegram ulash (`/start <kod>`) yoki botda **/ulash** — foydalanuvchi oʻz raqamini tugma orqali ulashadi; shu raqam bilan tasdiqlangan Yolla akkaunti boʻlsa, chat unga ulanadi.
 - **Til:** Telegram'i ruscha boʻlsa ruscha, aks holda oʻzbekcha.
 - **Cheklov:** bitta chat soatiga 30 ta xabargacha (har biri bitta Claude soʻrovi).
 

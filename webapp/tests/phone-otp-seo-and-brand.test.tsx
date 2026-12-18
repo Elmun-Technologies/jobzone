@@ -155,8 +155,8 @@ describe("0098: PhoneLink tel sanitization & map pin attribute escaping", () => 
   });
 });
 
-describe("0098: Yollla (3-L) brand consistency across email & i18n surfaces", () => {
-  it("contains zero 2-L 'Yolla' brand typos in outbound emails, web messages, and Flutter ARB catalogs", () => {
+describe("Yolla (2-L) brand consistency across email & i18n surfaces", () => {
+  it("contains zero 3-L 'Yollla' brand spellings in outbound emails, web messages, and Flutter ARB catalogs", () => {
     const repoRoot = join(process.cwd(), "..");
     const filesToCheck = [
       join(repoRoot, "supabase/functions/_shared/email.ts"),
@@ -176,9 +176,11 @@ describe("0098: Yollla (3-L) brand consistency across email & i18n surfaces", ()
         .split("\n")
         .filter((line) => !line.trimStart().startsWith("//"))
         .join("\n");
+      // The brand is "Yolla" (two L). The domain yollla.uz keeps its spelling,
+      // so only the capitalised display name is checked.
       expect(
-        /\bYolla(?:ga|ni|da|dagi)?\b/.test(nonComment),
-        `Found 2-L 'Yolla' brand typo in ${file}`,
+        /\bYollla(?!\.uz)/.test(nonComment),
+        `Found 3-L 'Yollla' brand spelling in ${file}`,
       ).toBe(false);
     }
   });

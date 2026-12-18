@@ -62,11 +62,11 @@ http.createServer((req,res)=>{
   }
   if(p==="/rest/v1/job_categories") return send(cats);
   if(p==="/rest/v1/telegram_channels") return send([
-    {id:"t1",category_id:null,region:null,chat_id:"@yolla_ish",title:"Yollla — Ish",job_categories:null},
-    {id:"t2",category_id:"cat0",region:null,chat_id:"@yolla_ombor",title:"Yollla — Ombor",job_categories:{name:"Logistika va ombor"}},
-    {id:"t3",category_id:"cat2",region:null,chat_id:"@yolla_oshxona",title:"Yollla — Oshxona",job_categories:{name:"Restoran va kafe"}},
-    {id:"t4",category_id:null,region:"Samarqand",chat_id:"@yolla_samarqand",title:"Yollla — Samarqand",job_categories:null},
-    {id:"t5",category_id:null,region:"Toshkent shahri",chat_id:"@yolla_toshkent",title:"Yollla — Toshkent",job_categories:null}]);
+    {id:"t1",category_id:null,region:null,chat_id:"@yolla_ish",title:"Yolla — Ish",job_categories:null},
+    {id:"t2",category_id:"cat0",region:null,chat_id:"@yolla_ombor",title:"Yolla — Ombor",job_categories:{name:"Logistika va ombor"}},
+    {id:"t3",category_id:"cat2",region:null,chat_id:"@yolla_oshxona",title:"Yolla — Oshxona",job_categories:{name:"Restoran va kafe"}},
+    {id:"t4",category_id:null,region:"Samarqand",chat_id:"@yolla_samarqand",title:"Yolla — Samarqand",job_categories:null},
+    {id:"t5",category_id:null,region:"Toshkent shahri",chat_id:"@yolla_toshkent",title:"Yolla — Toshkent",job_categories:null}]);
   if(p==="/rest/v1/companies" && (req.headers.accept||"").includes("vnd.pgrst.object")){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({id:"c1",name:"Koʻk Ombor",owner_id:USER.id,is_verified:true,logo_url:null,city:"Toshkent"}));}
   if(p==="/rest/v1/companies" && u.searchParams.get("owner_id")) return send([{id:"c1",name:"Koʻk Ombor",owner_id:USER.id,is_verified:true,logo_url:null,city:"Toshkent",description:"Onlayn savdo platformasi",industry:"Savdo"}]);
   if(p==="/rest/v1/jobs") return send(jobs.slice(0,4).map(j=>({...j,company_id:"c1"})));

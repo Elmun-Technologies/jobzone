@@ -8,7 +8,7 @@ import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 // trade or region landing, the company directory, the Telegram page…) shows
 // the brand and the tagline in the reader's language instead of a bare link.
 // A vacancy keeps its own card (jobs/[id]/opengraph-image).
-export const alt = "Yollla";
+export const alt = "Yolla";
 export const size = CREATIVE_SIZES.og;
 export const contentType = "image/png";
 
@@ -42,7 +42,7 @@ export default async function Image({
           color: "#C7FB00",
         }}
       >
-        yollla
+        yolla
       </div>
       <div
         style={{

@@ -9,11 +9,11 @@ void main() {
         'category_id': null,
         'region': null,
         'chat_id': '@yolla_ish',
-        'title': 'Yollla — ish',
+        'title': 'Yolla — ish',
       })!;
       expect(c.kind, TelegramChannelKind.main);
       expect(c.url, 'https://t.me/yolla_ish');
-      expect(c.title, 'Yollla — ish');
+      expect(c.title, 'Yolla — ish');
     });
 
     test('category only is a trade channel, with the category name', () {

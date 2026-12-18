@@ -82,7 +82,7 @@ describe("socialMetadata", () => {
   it("carries site name, locale, url and the site card for a page", () => {
     const m = socialMetadata("ru", "ish/savdo", "T", "D");
     expect(m.openGraph).toMatchObject({
-      siteName: "Yollla",
+      siteName: "Yolla",
       title: "T",
       description: "D",
       locale: "ru_RU",

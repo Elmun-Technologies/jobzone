@@ -58,9 +58,9 @@ export async function generateMetadata({
   // it — without it Next warns and drops relative URLs at build time.
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: t("title"), template: "%s · Yollla" },
+    title: { default: t("title"), template: "%s · Yolla" },
     description: t("description"),
-    applicationName: "Yollla",
+    applicationName: "Yolla",
     // Alternates on the layout only cover the localized root (/uz, /ru, /en).
     // Every child page redeclares its own alternates via localeAlternates(...)
     // so canonicals + hreflang are self-referencing on every URL Google finds.

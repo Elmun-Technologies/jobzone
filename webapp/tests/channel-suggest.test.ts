@@ -47,7 +47,7 @@ describe("suggestChannelPlacement", () => {
   it("no region for a nationwide channel", () => {
     expect(
       suggestChannelPlacement({
-        title: "Yollla — barcha vakansiyalar",
+        title: "Yolla — barcha vakansiyalar",
         username: "yollla_uz",
       }).region,
     ).toBeNull();

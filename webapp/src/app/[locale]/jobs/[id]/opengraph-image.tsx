@@ -8,7 +8,7 @@ import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 // The link-preview image for a vacancy. As a file-convention `opengraph-image`,
 // Next wires the result into the page's `og:image` / `twitter:image`
 // automatically — so every shared job link renders a branded card.
-export const alt = "Yollla — vacancy";
+export const alt = "Yolla — vacancy";
 export const size = CREATIVE_SIZES.og;
 export const contentType = "image/png";
 
@@ -39,7 +39,7 @@ export default async function Image({
           fontFamily: SHARE_FONT_FAMILY,
         }}
       >
-        yollla
+        yolla
       </div>
     ),
     {

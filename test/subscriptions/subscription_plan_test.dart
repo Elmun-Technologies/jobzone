@@ -176,8 +176,8 @@ void main() {
 
   group('promo codes', () {
     test('normalizes what a person types', () {
-      expect(normalizePromo(' yolLla 20 '), 'YOLLLA20');
-      expect(isPromoShape('YOLLLA20'), isTrue);
+      expect(normalizePromo(' yoLla 20 '), 'YOLLA20');
+      expect(isPromoShape('YOLLA20'), isTrue);
       expect(isPromoShape('AB'), isFalse);
       expect(isPromoShape('YO LLA'), isFalse);
     });

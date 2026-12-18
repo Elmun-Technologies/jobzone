@@ -50,7 +50,7 @@ export function navModel(
   return {
     employerMode: false,
     links: [
-      // No "Home" link: the Yollla wordmark to its left already goes there,
+      // No "Home" link: the Yolla wordmark to its left already goes there,
       // so it was one nav slot spent on a destination the user already has.
       { href: "/jobs", labelKey: "jobs" },
       { href: "/explore", labelKey: "mapLong" },

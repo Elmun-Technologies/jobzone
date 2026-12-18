@@ -1,4 +1,4 @@
 /* iOS system permission dialogs — English. */
-"NSLocationWhenInUseUsageDescription" = "Yollla uses your location to show jobs near you.";
-"NSPhotoLibraryUsageDescription" = "Yollla needs access to your photos to set a profile picture.";
-"NSCameraUsageDescription" = "Yollla uses the camera to set a profile picture.";
+"NSLocationWhenInUseUsageDescription" = "Yolla uses your location to show jobs near you.";
+"NSPhotoLibraryUsageDescription" = "Yolla needs access to your photos to set a profile picture.";
+"NSCameraUsageDescription" = "Yolla uses the camera to set a profile picture.";
