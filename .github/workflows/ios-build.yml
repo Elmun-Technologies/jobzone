@@ -1,0 +1,100 @@
+name: Build iOS
+
+# Compiles the Flutter app for iOS on a macOS runner, so every change to the
+# mobile app is proven to build for iPhone — not only for Android and web.
+#
+# Two outputs, both downloadable from the run's Artifacts section:
+#   - yolla-ios-unsigned-ipa: a Release build for real iPhones, NOT code-signed
+#     (the project has no Apple Developer account wired in yet). It proves the
+#     app compiles and links with every Swift Package; it cannot be installed as is.
+#     Signing + TestFlight upload is ios-testflight.yml, which needs the Apple
+#     Developer team and an App Store Connect API
+#     key (see docs/ios-release.md).
+#   - yolla-ios-simulator: a Debug build that runs in the iOS Simulator
+#     (unzip, then `xcrun simctl install booted Runner.app`).
+#
+# Same backend as the Android APK and the web preview: the self-hosted
+# Supabase stack (docs/self-hosting.md). The anon key is client-safe (RLS).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "lib/**"
+      - "ios/**"
+      - "assets/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/ios-build.yml"
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SUPABASE_URL: https://yolla-api.oymoysklad.com
+  SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
+
+jobs:
+  build:
+    name: Build iOS (unsigned + simulator)
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.2
+          cache: true
+
+      - run: flutter --version && xcodebuild -version
+      - run: flutter pub get
+      - run: flutter gen-l10n
+
+      - name: Build for iPhone (Release, unsigned)
+        run: >
+          flutter build ios --release --no-codesign
+          --obfuscate --split-debug-info=build/ios-symbols
+          --dart-define=FLAVOR=prod
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+      - name: Package unsigned IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/yolla-unsigned.ipa" Payload
+
+      - name: Build for the iOS Simulator (Debug)
+        run: >
+          flutter build ios --simulator --debug
+          --dart-define=FLAVOR=prod
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+      - name: Package simulator app
+        run: |
+          cd build/ios/iphonesimulator
+          zip -qry "$GITHUB_WORKSPACE/yolla-simulator.zip" Runner.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-ios-unsigned-ipa
+          path: yolla-unsigned.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-ios-simulator
+          path: yolla-simulator.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-ios-symbols
+          path: build/ios-symbols
+          if-no-files-found: warn
