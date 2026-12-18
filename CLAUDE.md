@@ -16,7 +16,10 @@ clients:
 
 Brand: **Yolla** — volt `#C7FB00` on ink `#0A0A0A`, Archivo type, the pin mark
 (a map pin with a Y inside; rasters from `tool/generate_logo.py` into
-`assets/icon/`). UI copy is Uzbek-first (uz default, ru, en).
+`assets/icon/`). Motion and sound: Lottie splash and loader in
+`assets/lottie/`, three UI sounds in `assets/sounds/`, haptics and sounds
+through `AppFeedback` (`lib/core/feedback/`, off in tests, user switches in
+Settings). UI copy is Uzbek-first (uz default, ru, en).
 
 > ⚠️ Identity constants that must NEVER change: Android/iOS app id
 > **`io.jobzone.jobzone`** and the Dart package name **`jobzone`** — auth deep

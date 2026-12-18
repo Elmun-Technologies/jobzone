@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/feedback/app_feedback.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 
@@ -68,7 +69,10 @@ class JzNavBar extends StatelessWidget {
                   child: _NavButton(
                     item: item,
                     selected: i == selectedIndex,
-                    onTap: () => onSelected(i),
+                    onTap: () {
+                      if (i != selectedIndex) AppFeedback.select();
+                      onSelected(i);
+                    },
                   ),
                 ),
             ],

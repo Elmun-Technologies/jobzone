@@ -53,6 +53,8 @@
   "settings": "Settings",
   "language": "Language",
   "appearance": "Appearance",
+  "soundEffects": "Sounds",
+  "vibration": "Vibration",
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",

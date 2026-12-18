@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/feedback/app_feedback.dart';
 import '../../../core/storage/local_cache.dart';
 import '../../../core/supabase/supabase_providers.dart';
 
@@ -43,6 +44,7 @@ class BookmarksController extends AsyncNotifier<Set<String>> {
               if (id != jobId) id,
           };
     state = AsyncData(next);
+    AppFeedback.select();
 
     try {
       if (Env.hasSupabase) {

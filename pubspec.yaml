@@ -81,6 +81,11 @@ dependencies:
   # nonce, Apple wants the hash — we hash locally before calling
   # getAppleIDCredential).
   crypto: ^3.0.7
+  # Yolla brand motion: the splash and loader are Lottie files exported from
+  # the brand kit (assets/lottie/).
+  lottie: ^3.3.1
+  # Short brand UI sounds (assets/sounds/), played by AppFeedback.
+  audioplayers: ^6.5.1
 
 # win32 is Windows-only, but both file_picker and package_info_plus compile
 # their Windows implementation even for an Android build (their conditional
@@ -149,6 +154,8 @@ flutter:
     - assets/images/
     - assets/images/jobs/
     - assets/onboarding/
+    - assets/lottie/
+    - assets/sounds/
 
   # Yolla brand type, bundled as static weights so it renders offline and in
   # tests (no runtime fetch). Manrope is the UI face (AppTypography.fontFamily)

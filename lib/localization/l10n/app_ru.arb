@@ -53,6 +53,8 @@
   "settings": "Настройки",
   "language": "Язык",
   "appearance": "Оформление",
+  "soundEffects": "Звуки",
+  "vibration": "Вибрация",
   "themeSystem": "Системная",
   "themeLight": "Светлая",
   "themeDark": "Тёмная",

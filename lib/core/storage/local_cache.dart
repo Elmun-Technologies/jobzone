@@ -26,4 +26,6 @@ abstract final class CacheKeys {
   static const String interestSignals = 'pref_interest_signals';
   static const String feedVisits = 'pref_feed_visits';
   static const String feedSeen = 'pref_feed_seen';
+  static const String soundsEnabled = 'pref_sounds_enabled';
+  static const String hapticsEnabled = 'pref_haptics_enabled';
 }
