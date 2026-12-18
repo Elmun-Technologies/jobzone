@@ -8,7 +8,7 @@ import '../../jobs/presentation/category_label.dart';
 import '../../notifications/data/telegram_repository.dart';
 import '../data/telegram_channels_repository.dart';
 
-/// The Yollla Telegram network inside the app: what the channels are, how a
+/// The Yolla Telegram network inside the app: what the channels are, how a
 /// vacancy reaches them, and the real list of active channels to join.
 ///
 /// Only what is configured renders: the main-channel button needs a main
@@ -243,7 +243,7 @@ class _ChannelTile extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
               children: [
-                // Every channel is titled "Yollla — …", so a first letter
+                // Every channel is titled "Yolla — …", so a first letter
                 // would make them all look alike; the kind says more.
                 CircleAvatar(
                   radius: 20,

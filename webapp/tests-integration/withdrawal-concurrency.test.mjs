@@ -178,7 +178,7 @@ beforeEach(async () => {
     [applicant, employer, applicant2, outsider],
   );
   await admin.query(
-    "insert into public.companies (id, owner_id, name, slug) values ($1, $2, 'Yollla Test Co', 'yollla-test-co')",
+    "insert into public.companies (id, owner_id, name, slug) values ($1, $2, 'Yolla Test Co', 'yollla-test-co')",
     [company, employer],
   );
   await admin.query(
@@ -1227,7 +1227,7 @@ test("0101 telegram network: main and region channels need no category, one per 
 
   await admin.query(
     `insert into public.telegram_channels (category_id, region, chat_id, title) values
-       (null, null, '@yolla_ish', 'Yollla — ish'),
+       (null, null, '@yolla_ish', 'Yolla — ish'),
        (null, 'Samarqand', '@yolla_samarqand', 'Samarqand'),
        ($1, null, '@yolla_ombor', 'Ombor')`,
     [cat],

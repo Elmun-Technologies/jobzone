@@ -5,7 +5,7 @@
  * copy may stay inline in the page components.
  */
 export const adminStrings = {
-  brand: "Yollla Admin",
+  brand: "Yolla Admin",
   panelTitle: "Boshqaruv paneli",
   loadError: "Maʼlumotlarni yuklab boʻlmadi",
   loadErrorHint:

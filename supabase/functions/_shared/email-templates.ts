@@ -120,12 +120,12 @@ const COPY: Record<Loc, Strings> = {
     tagline: "Oʻzbekistondagi ishonchli ish bozori",
     greeting: "Assalomu alaykum, {name}!",
     greetingPlain: "Assalomu alaykum!",
-    welcomeSubject: "Yolllaʼga xush kelibsiz",
+    welcomeSubject: "Yollaʼga xush kelibsiz",
     welcomeConfirmed: "Email manzilingiz tasdiqlandi — hisobingiz tayyor.",
     welcomeSeekerIntro:
-      "Yollla — ishchi kasblar uchun ish eʼlonlari platformasi. Bu yerda ish beruvchilar tekshiriladi, maosh esa eʼlonda ochiq yoziladi.",
+      "Yolla — ishchi kasblar uchun ish eʼlonlari platformasi. Bu yerda ish beruvchilar tekshiriladi, maosh esa eʼlonda ochiq yoziladi.",
     welcomeEmployerIntro:
-      "Yollla — ishchi kasblar uchun xodim topish platformasi. Vakansiyangiz mobil ilova va saytda bir vaqtda koʻrinadi.",
+      "Yolla — ishchi kasblar uchun xodim topish platformasi. Vakansiyangiz mobil ilova va saytda bir vaqtda koʻrinadi.",
     welcomeSeekerSteps: [
       "Rezyumeni toʻldiring — ish beruvchilar sizni oʻzi topadi.",
       "Yoʻnalish va shaharni saqlab qoʻying — yangi vakansiya chiqsa, xabar beramiz.",
@@ -159,27 +159,27 @@ const COPY: Record<Loc, Strings> = {
     inviteSubject: "Sizga ish taklifi bor",
     inviteCta: "Taklifni koʻrish",
     reviewCta: "Sharhni koʻrish",
-    marketingCta: "Yolllani ochish",
-    openApp: "Yolllani ochish",
+    marketingCta: "Yollani ochish",
+    openApp: "Yollani ochish",
     footerWhyAlert:
-      "Bu xat Yolllaʼda saqlagan qidiruvingiz yoki obuna boʻlgan kompaniyangiz boʻyicha yuborildi.",
-    footerWhyAccount: "Bu xat Yolllaʼdagi hisobingiz boʻyicha yuborildi.",
+      "Bu xat Yollaʼda saqlagan qidiruvingiz yoki obuna boʻlgan kompaniyangiz boʻyicha yuborildi.",
+    footerWhyAccount: "Bu xat Yollaʼdagi hisobingiz boʻyicha yuborildi.",
     footerWhyMarketing:
-      "Bu xat Yollla yangiliklariga obuna boʻlganingiz uchun yuborildi.",
+      "Bu xat Yolla yangiliklariga obuna boʻlganingiz uchun yuborildi.",
     unsubscribe: "Obunani bekor qilish",
     managePrefs: "Bildirishnoma sozlamalari",
-    footerLegal: "Yollla — ish qidirish va xodim topish platformasi.",
+    footerLegal: "Yolla — ish qidirish va xodim topish platformasi.",
   },
   ru: {
     tagline: "Надёжный рынок труда Узбекистана",
     greeting: "Здравствуйте, {name}!",
     greetingPlain: "Здравствуйте!",
-    welcomeSubject: "Добро пожаловать в Yollla",
+    welcomeSubject: "Добро пожаловать в Yolla",
     welcomeConfirmed: "Ваш email подтверждён — аккаунт готов к работе.",
     welcomeSeekerIntro:
-      "Yollla — площадка вакансий для рабочих профессий. Работодатели проходят проверку, а зарплата указывается прямо в объявлении.",
+      "Yolla — площадка вакансий для рабочих профессий. Работодатели проходят проверку, а зарплата указывается прямо в объявлении.",
     welcomeEmployerIntro:
-      "Yollla — площадка для найма рабочих специальностей. Ваша вакансия появляется в мобильном приложении и на сайте одновременно.",
+      "Yolla — площадка для найма рабочих специальностей. Ваша вакансия появляется в мобильном приложении и на сайте одновременно.",
     welcomeSeekerSteps: [
       "Заполните резюме — работодатели найдут вас сами.",
       "Сохраните направление и город — сообщим о новых вакансиях.",
@@ -213,27 +213,27 @@ const COPY: Record<Loc, Strings> = {
     inviteSubject: "Вас приглашают на работу",
     inviteCta: "Посмотреть приглашение",
     reviewCta: "Посмотреть отзыв",
-    marketingCta: "Открыть Yollla",
-    openApp: "Открыть Yollla",
+    marketingCta: "Открыть Yolla",
+    openApp: "Открыть Yolla",
     footerWhyAlert:
-      "Вы получили это письмо по сохранённому поиску или подписке на компанию в Yollla.",
-    footerWhyAccount: "Вы получили это письмо как владелец аккаунта в Yollla.",
+      "Вы получили это письмо по сохранённому поиску или подписке на компанию в Yolla.",
+    footerWhyAccount: "Вы получили это письмо как владелец аккаунта в Yolla.",
     footerWhyMarketing:
-      "Вы получили это письмо, потому что подписаны на новости Yollla.",
+      "Вы получили это письмо, потому что подписаны на новости Yolla.",
     unsubscribe: "Отписаться",
     managePrefs: "Настройки уведомлений",
-    footerLegal: "Yollla — площадка поиска работы и найма.",
+    footerLegal: "Yolla — площадка поиска работы и найма.",
   },
   en: {
     tagline: "Uzbekistan's trusted job marketplace",
     greeting: "Hi {name},",
     greetingPlain: "Hi there,",
-    welcomeSubject: "Welcome to Yollla",
+    welcomeSubject: "Welcome to Yolla",
     welcomeConfirmed: "Your email is confirmed — your account is ready.",
     welcomeSeekerIntro:
-      "Yollla is a job marketplace for blue-collar work. Employers are verified and the pay is stated right in the posting.",
+      "Yolla is a job marketplace for blue-collar work. Employers are verified and the pay is stated right in the posting.",
     welcomeEmployerIntro:
-      "Yollla is where you hire for blue-collar roles. Your vacancy shows up in the mobile app and on the web at the same time.",
+      "Yolla is where you hire for blue-collar roles. Your vacancy shows up in the mobile app and on the web at the same time.",
     welcomeSeekerSteps: [
       "Fill in your résumé — employers will find you.",
       "Save a field and a city — we'll email you when a matching job appears.",
@@ -267,16 +267,16 @@ const COPY: Record<Loc, Strings> = {
     inviteSubject: "You've been invited to apply",
     inviteCta: "See the invitation",
     reviewCta: "See the review",
-    marketingCta: "Open Yollla",
-    openApp: "Open Yollla",
+    marketingCta: "Open Yolla",
+    openApp: "Open Yolla",
     footerWhyAlert:
-      "You're getting this because of a search you saved or a company you follow on Yollla.",
-    footerWhyAccount: "You're getting this because you have a Yollla account.",
+      "You're getting this because of a search you saved or a company you follow on Yolla.",
+    footerWhyAccount: "You're getting this because you have a Yolla account.",
     footerWhyMarketing:
-      "You're getting this because you're subscribed to Yollla news.",
+      "You're getting this because you're subscribed to Yolla news.",
     unsubscribe: "Unsubscribe",
     managePrefs: "Notification settings",
-    footerLegal: "Yollla — find work, hire people.",
+    footerLegal: "Yolla — find work, hire people.",
   },
 };
 
@@ -427,7 +427,7 @@ function layout(input: LayoutInput): { html: string; text: string } {
       esc(site)
     }" style="text-decoration:none;display:inline-block;">
           <img src="${esc(site)}/brand/yolla-mark.png" width="26" height="34" alt="" style="display:inline-block;border:0;vertical-align:middle;" />
-          <span style="color:${PAPER};font-size:20px;font-weight:800;letter-spacing:-0.3px;padding-left:8px;vertical-align:middle;">yollla</span>
+          <span style="color:${PAPER};font-size:20px;font-weight:800;letter-spacing:-0.3px;padding-left:8px;vertical-align:middle;">yolla</span>
         </a>
         <div style="color:#9A9A93;font-size:12px;padding-top:8px;">${
       esc(s.tagline)

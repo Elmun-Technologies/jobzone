@@ -1,6 +1,6 @@
 # Store kit — Google Play and App Store
 
-Everything needed to fill in the two store consoles for Yollla. The code side
+Everything needed to fill in the two store consoles for Yolla. The code side
 is done. What is left needs your developer accounts.
 
 | File | What it is |
@@ -15,13 +15,13 @@ is done. What is left needs your developer accounts.
 ## Identity — never change
 
 - App id / bundle id: **`io.jobzone.jobzone`** (auth deep links and store
-  identity depend on it). The store shows the display name "Yollla" only.
+  identity depend on it). The store shows the display name "Yolla" only.
 - Version: `pubspec.yaml` → `version: 1.0.0+1`. Raise the build number
   (`+2`, `+3`…) for every upload.
 
 ## Google Play — steps
 
-1. Play Console → *Create app* → name "Yollla — ish va xodim topish",
+1. Play Console → *Create app* → name "Yolla — ish va xodim topish",
    default language **Uzbek (uz)**, App, Free.
 2. *Store presence → Main store listing*: texts from `listing.md` (uz), then
    *Manage translations* → add ru and en.
@@ -58,7 +58,7 @@ is done. What is left needs your developer accounts.
    `--dart-define`s), upload with Transporter or Xcode, send to TestFlight,
    then *Submit for Review*.
 7. *App Review Information*: a test account (as on Play) and this note:
-   > Yollla is a job marketplace for Uzbekistan. Sign in with the test
+   > Yolla is a job marketplace for Uzbekistan. Sign in with the test
    > account to browse jobs, apply and chat. To see the employer side, use
    > the second test account. Phone sign-in delivers its code through
    > Telegram, so please use email sign-in.

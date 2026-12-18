@@ -1,4 +1,4 @@
-# Yollla — Topshirish va ishga tushirish qo‘llanmasi (Handover)
+# Yolla — Topshirish va ishga tushirish qo‘llanmasi (Handover)
 
 Bu hujjat loyihani **qabul qilib oluvchi jamoa** uchun: kod tayyor, quyidagi
 qadamlar bilan mahsulotni App Store, Play Market va veb’da **jonli** qilasiz.
@@ -7,13 +7,13 @@ Chuqur texnik tafsilot: [`docs/go-live-checklist.md`](./go-live-checklist.md).
 
 > ⚠️ **O‘zgartirmang:** ilova id’si `io.jobzone.jobzone` va Dart paket nomi
 > `jobzone`. Auth deep-link va Store identifikatsiyasi shularga bog‘liq.
-> Brend nomi — **Yollla** (3 ta L), domen **yollla.uz**.
+> Brend nomi — **Yolla** (3 ta L), domen **yollla.uz**.
 
 ---
 
 ## 0. Loyiha bir qarashda
 
-**Yollla** — O‘zbekiston uchun ishonchli, xarita asosidagi ish bozori (ommaviy /
+**Yolla** — O‘zbekiston uchun ishonchli, xarita asosidagi ish bozori (ommaviy /
 ishchi kasblar). Bitta **Supabase** backend + **4 qism**:
 
 | Qism | Texnologiya | Papka |
@@ -246,10 +246,10 @@ sahifasi → ko‘rib chiqish. Sign in with Apple, maxfiylik yorlig‘i
 - **Yillik/bir martalik:** Apple $99/yil · Google Play $25 · domen ~$20/yil.
 - **To‘lovlar:** tranzaksiyadan ~1–3% (oylik fiks yo‘q).
 
-Batafsil taqdimotda (`Yollla-Presentatsiya.pdf`).
+Batafsil taqdimotda (`Yolla-Presentatsiya.pdf`).
 
 ---
 
-**Xulosa:** kod tayyor. §2 → §8 ni bajarib, Yollla’ni jonli qiling. Har bir
+**Xulosa:** kod tayyor. §2 → §8 ni bajarib, Yolla’ni jonli qiling. Har bir
 qadam yuqorida aniq buyruqlar bilan berilgan; chuqurroq detal —
 `docs/go-live-checklist.md`.

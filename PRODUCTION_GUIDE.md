@@ -1,6 +1,6 @@
 # Jobzone Production Deployment Guide
 
-This guide outlines the mandatory steps to deploy the **Jobzone (Yollla)** platform to a live production environment.
+This guide outlines the mandatory steps to deploy the **Jobzone (Yolla)** platform to a live production environment.
 
 ## 1. Supabase Backend Setup
 

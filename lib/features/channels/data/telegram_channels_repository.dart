@@ -7,7 +7,7 @@ import '../../../core/supabase/supabase_providers.dart';
 /// one trade, one region, or one trade in one region (the 0058 pair).
 enum TelegramChannelKind { main, trade, region, pair }
 
-/// One active channel of the Yollla Telegram network, as the admin CMS
+/// One active channel of the Yolla Telegram network, as the admin CMS
 /// mapped it. The same rows drive the web `/telegram` page.
 class TelegramChannel {
   const TelegramChannel({

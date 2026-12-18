@@ -83,14 +83,14 @@ export function socialMetadata(
               url: `/${locale}/opengraph-image`,
               width: 1200,
               height: 630,
-              alt: "Yollla",
+              alt: "Yolla",
             },
           ],
         };
   return {
     openGraph: {
       type: "website",
-      siteName: "Yollla",
+      siteName: "Yolla",
       title,
       description,
       ...(path === null
@@ -230,11 +230,11 @@ export function jobPostingJsonLd(
     datePosted: job.postedAt ?? undefined,
     validThrough: job.expiresAt ?? undefined,
     employmentType: (job.jobType && EMPLOYMENT_TYPE[job.jobType]) ?? undefined,
-    // Applications are taken on Yollla itself (the apply form / one tap), so
+    // Applications are taken on Yolla itself (the apply form / one tap), so
     // Google may show its "Apply directly" label.
     // An imported vacancy (0110) is applied for at its source.
     directApply: !job.sourceUrl,
-    identifier: { "@type": "PropertyValue", name: "Yollla", value: job.id },
+    identifier: { "@type": "PropertyValue", name: "Yolla", value: job.id },
     hiringOrganization: {
       "@type": "Organization",
       name: job.companyName,
@@ -319,12 +319,12 @@ export function orgJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Yollla",
-    alternateName: ["Yolla", "Yolla.uz", "Yollla.uz"],
+    name: "Yolla",
+    alternateName: ["Yolla.uz", "Yollla", "Yollla.uz"],
     url: base,
     logo: `${base}/icon.svg`,
     description:
-      "O'zbekistondagi ishonchli ish bozori — Yollla. Maosh, jadval, masofa va ikki klikda ariza.",
+      "O'zbekistondagi ishonchli ish bozori — Yolla. Maosh, jadval, masofa va ikki klikda ariza.",
     // Uzbekistan + every oblast + Republic of Karakalpakstan + Tashkent city.
     areaServed: [
       { "@type": "Country", name: "Uzbekistan" },
@@ -396,7 +396,7 @@ export function collectionPageJsonLd(input: {
     dateModified: input.dateModified,
     isPartOf: {
       "@type": "WebSite",
-      name: "Yollla",
+      name: "Yolla",
       url: siteUrl(),
     },
     mainEntity: {
@@ -488,7 +488,7 @@ export function companiesItemListJsonLd(
     url,
     name,
     inLanguage: locale,
-    isPartOf: { "@type": "WebSite", name: "Yollla", url: base },
+    isPartOf: { "@type": "WebSite", name: "Yolla", url: base },
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: listed.length,
@@ -511,7 +511,7 @@ export function websiteJsonLd(locale: string): Record<string, unknown> {
     "@context": "https://schema.org",
     "@type": "WebSite",
     url: base,
-    name: "Yollla",
+    name: "Yolla",
     inLanguage: locale,
     potentialAction: {
       "@type": "SearchAction",

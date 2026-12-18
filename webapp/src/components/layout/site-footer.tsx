@@ -152,7 +152,7 @@ export async function SiteFooter() {
             <SoundToggle />
           </div>
           <p>
-            © {year} Yollla. {t("rights")}
+            © {year} Yolla. {t("rights")}
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export async function SiteFooter() {
           aria-hidden
           className="font-logo text-foreground -mb-[0.2em] pt-6 text-center text-[clamp(5rem,22vw,20rem)] leading-[0.9] font-black tracking-[-0.06em] select-none"
         >
-          yollla
+          yolla
         </p>
       </div>
     </footer>
