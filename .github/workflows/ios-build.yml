@@ -7,8 +7,8 @@ name: Build iOS
 #   - yolla-ios-unsigned-ipa: a Release build for real iPhones, NOT code-signed
 #     (the project has no Apple Developer account wired in yet). It proves the
 #     app compiles and links with every pod; it cannot be installed as is.
-#     Signing + TestFlight upload is a separate step that needs the Apple
-#     Developer team, a distribution certificate and an App Store Connect API
+#     Signing + TestFlight upload is ios-testflight.yml, which needs the Apple
+#     Developer team and an App Store Connect API
 #     key (see docs/ios-release.md).
 #   - yolla-ios-simulator: a Debug build that runs in the iOS Simulator
 #     (unzip, then `xcrun simctl install booted Runner.app`).
