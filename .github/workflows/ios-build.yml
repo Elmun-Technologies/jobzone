@@ -6,7 +6,7 @@ name: Build iOS
 # Two outputs, both downloadable from the run's Artifacts section:
 #   - yolla-ios-unsigned-ipa: a Release build for real iPhones, NOT code-signed
 #     (the project has no Apple Developer account wired in yet). It proves the
-#     app compiles and links with every pod; it cannot be installed as is.
+#     app compiles and links with every Swift Package; it cannot be installed as is.
 #     Signing + TestFlight upload is ios-testflight.yml, which needs the Apple
 #     Developer team and an App Store Connect API
 #     key (see docs/ios-release.md).
