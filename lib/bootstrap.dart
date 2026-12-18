@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/env.dart';
+import 'core/feedback/app_feedback.dart';
 import 'core/storage/local_cache.dart';
 import 'core/utils/provider_retry.dart';
 import 'features/notifications/application/push_providers.dart';
@@ -70,6 +71,9 @@ Future<void> bootstrap() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+
+  // Brand sounds and haptics, armed with the user's Settings switches.
+  await AppFeedback.init(prefs);
 
   // Wrap runApp() with SentryFlutter.init when a DSN is baked in via
   // --dart-define=SENTRY_DSN=…. Without a DSN we call runApp directly:

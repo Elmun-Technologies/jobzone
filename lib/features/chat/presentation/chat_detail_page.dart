@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/feedback/app_feedback.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
@@ -60,6 +61,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
       await ref
           .read(chatRepositoryProvider)
           .sendMessage(conversationId: widget.conversationId, content: text);
+      AppFeedback.messageSent();
       if (mounted) {
         ref.invalidate(conversationsProvider);
       }
@@ -131,6 +133,8 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
                     isNewMessage &&
                     messages.isNotEmpty &&
                     !messages.last.isMine) {
+                  // A new message from the other side: the Yolla chime.
+                  AppFeedback.messageReceived();
                   Future.microtask(_markRead);
                 }
                 _lastMessageCount = messages.length;

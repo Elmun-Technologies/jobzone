@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/feedback/app_feedback.dart';
 import '../../theme/app_theme.dart';
 
-/// Primary call-to-action button with an integrated loading state.
+/// Primary call-to-action button with an integrated loading state and a light
+/// haptic tap.
 class JzPrimaryButton extends StatelessWidget {
   const JzPrimaryButton({
     super.key,
@@ -20,7 +22,12 @@ class JzPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
-      onPressed: loading ? null : onPressed,
+      onPressed: loading || onPressed == null
+          ? null
+          : () {
+              AppFeedback.tap();
+              onPressed!();
+            },
       child: loading
           ? SizedBox(
               height: 22,
