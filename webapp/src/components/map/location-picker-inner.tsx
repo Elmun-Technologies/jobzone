@@ -14,6 +14,7 @@ import {
 } from "react-leaflet";
 
 import { useUserLocation } from "@/lib/geo";
+import { baseTiles } from "@/lib/map-tiles";
 import { useDocumentDark } from "@/lib/use-document-dark";
 import { cityLatLng } from "@/lib/uz-geo";
 
@@ -131,19 +132,7 @@ export default function LocationPickerInner({
             scrollWheelZoom
             className="h-full w-full"
           >
-            <TileLayer
-              key={dark ? "dark" : "light"}
-              url={
-                dark
-                  ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                  : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              }
-              attribution={
-                dark
-                  ? "&copy; OpenStreetMap &copy; CARTO"
-                  : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              }
-            />
+            <TileLayer key={dark ? "dark" : "light"} {...baseTiles(dark)} />
             <ClickCapture onPick={pick} />
             <RecenterWhileUnset to={center} active={!pin} />
             {pin ? (
