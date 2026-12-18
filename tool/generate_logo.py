@@ -1,137 +1,180 @@
 #!/usr/bin/env python3
-"""Render the Jobzone brand logo (magnifying glass + location pin + person)
-into the launcher-icon / splash PNG sources consumed by flutter_launcher_icons
-and flutter_native_splash. Drawn at high resolution and downsampled with
-LANCZOS for crisp anti-aliased edges. Re-run with: python3 tool/generate_logo.py
+"""Render the Yolla mark (a map pin with a Y inside) into every raster the
+app ships: the flutter_launcher_icons / flutter_native_splash sources in
+assets/icon/, the files those tools generate for Android, iOS and Flutter web,
+the map pins, and the webapp's favicon.ico and e-mail mark.
+
+The vector source is the brand book's 100x100 mark, kept here as the single
+source of truth (webapp/src/app/icon.svg and the React <YollaLogo> use the
+same two paths).
+
+    pip install cairosvg pillow
+    python3 tool/generate_logo.py
+
+Running `dart run flutter_launcher_icons` and
+`dart run flutter_native_splash:create` afterwards regenerates the same
+native files from the assets/icon/ sources; this script writes them too so
+the repo stays consistent without a Flutter toolchain.
 """
-import math
-from PIL import Image, ImageDraw, ImageChops
+import io
+import pathlib
 
-# ---- Brand palette (sampled from the provided logo) ----
-NAVY = (44, 90, 160, 255)      # magnifying-glass frame + handle
-LAV = (221, 228, 245, 255)     # location-pin teardrop + halo ring
-AZ = (13, 128, 242, 255)       # person silhouette
-GROUND = (44, 62, 80, 255)     # ground ellipse outline
-WHITE = (255, 255, 255, 255)
+import cairosvg
+from PIL import Image
 
-# ---- Master sprite (high-res, transparent) ----
-W = H = 3000
-cx, cy = 1500, 1190             # lens center
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+# ---- Brand palette -------------------------------------------------------
+VOLT = "#C7FB00"
+INK = "#0A0A0A"
+WHITE = "#FFFFFF"
 
-def _disc(draw, x, y, r, fill):
-    draw.ellipse([x - r, y - r, x + r, y + r], fill=fill)
-
-
-def build_sprite(mark_only=False):
-    """The full brand logo, or — when [mark_only] — just the magnifying glass +
-    person (no downward pin tail / ground ellipse). The mark is compact and
-    near-square, so it fills a small launcher icon far better than the full
-    illustration, which wastes the icon on the light pin tail."""
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-
-    # White base under the lens so the inner gap stays white even on a
-    # transparent canvas (matters for the adaptive foreground).
-    _disc(d, cx, cy, 700, WHITE)
-
-    # Lavender location-pin: round head + (full logo only) downward teardrop.
-    rp = 655
-    _disc(d, cx, cy, rp, LAV)
-    if not mark_only:
-        ang = math.radians(33)
-        lx, ly = cx - rp * math.sin(ang), cy + rp * math.cos(ang)
-        rx, ry = cx + rp * math.sin(ang), cy + rp * math.cos(ang)
-        d.polygon([(lx, ly), (rx, ry), (cx, 2570)], fill=LAV)
-
-    # White interior leaves a lavender halo ring (590..655).
-    _disc(d, cx, cy, 590, WHITE)
-
-    # Person (head + bust), clipped to the lens interior so the body bottom
-    # follows the lens curve.
-    person = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(person)
-    hr, hcy = 172, cy - 210
-    pd.ellipse([cx - hr, hcy - hr, cx + hr, hcy + hr], fill=AZ)
-    br, bcy = 388, cy + 372
-    pd.ellipse([cx - br, bcy - br, cx + br, bcy + br], fill=AZ)
-    mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).ellipse([cx - 575, cy - 575, cx + 575, cy + 575], fill=255)
-    person.putalpha(ImageChops.multiply(person.split()[3], mask))
-    img.alpha_composite(person)
-
-    # Magnifying-glass frame (thick ring): inner 677, outer 735.
-    rr, rw = 706, 58
-    d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=NAVY, width=rw)
-
-    # Handle to the lower-right with rounded caps.
-    a1 = math.radians(47)
-    p1 = (cx + rr * math.cos(a1), cy + rr * math.sin(a1))
-    p2 = (cx + 1080 * math.cos(a1), cy + 1080 * math.sin(a1))
-    hw = 72
-    d.line([p1, p2], fill=NAVY, width=hw)
-    for p in (p1, p2):
-        d.ellipse([p[0] - hw / 2, p[1] - hw / 2, p[0] + hw / 2, p[1] + hw / 2], fill=NAVY)
-
-    # Ground ellipse (full logo only).
-    if not mark_only:
-        gcy = 2585
-        d.ellipse(
-            [cx - 620, gcy - 95, cx + 620, gcy + 95], outline=GROUND, width=12
-        )
-
-    return img.crop(img.getbbox())
+# ---- The mark, in a 100x100 box ------------------------------------------
+# Pin body spans x 14..86, y 4..97; the Y is a round-capped 11-unit stroke.
+PIN = "M50 97C41 85 14 66 14 40A36 36 0 1 1 86 40C86 66 59 85 50 97Z"
+Y = "M37 25L50 41L63 25M50 41V57"
+PIN_H = 97 - 4
+PIN_CY = (4 + 97) / 2
 
 
-def place(sprite, size, frac, bg):
-    canvas = Image.new("RGBA", (size, size), bg)
-    maxd = int(size * frac)
-    sw, sh = sprite.size
-    scale = min(maxd / sw, maxd / sh)
-    nw, nh = int(sw * scale), int(sh * scale)
-    rs = sprite.resize((nw, nh), Image.LANCZOS)
-    canvas.alpha_composite(rs, ((size - nw) // 2, (size - nh) // 2))
-    return canvas
+def mark_group(pin_fill, y_stroke, scale, cx, cy):
+    """The mark at `scale`, its pin's bounding box centred on (cx, cy)."""
+    tx = cx - 50 * scale
+    ty = cy - PIN_CY * scale
+    return (
+        f'<g transform="translate({tx:.3f} {ty:.3f}) scale({scale:.5f})">'
+        f'<path d="{PIN}" fill="{pin_fill}"/>'
+        f'<path d="{Y}" fill="none" stroke="{y_stroke}" stroke-width="11"'
+        ' stroke-linecap="round" stroke-linejoin="round"/></g>'
+    )
+
+
+def render(svg, w, h):
+    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=w, output_height=h)
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def canvas(w, h, body, bg=None):
+    rect = f'<rect width="{w}" height="{h}" fill="{bg}"/>' if bg else ""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+        f'viewBox="0 0 {w} {h}">{rect}{body}</svg>'
+    )
+
+
+def mark_on(side, pin_h_ratio, bg=None):
+    """A square image with the volt pin / ink Y mark centred, the pin
+    `pin_h_ratio` of the side tall."""
+    scale = side * pin_h_ratio / PIN_H
+    body = mark_group(VOLT, INK, scale, side / 2, side / 2)
+    return render(canvas(side, side, body, bg), side, side)
+
+
+def save(img, rel, rgb=False):
+    path = ROOT / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if rgb:
+        flat = Image.new("RGB", img.size, INK)
+        flat.paste(img, mask=img.getchannel("A"))
+        img = flat
+    img.save(path, optimize=True)
+
+
+def resized(img, side):
+    return img.resize((side, side), Image.LANCZOS)
+
+
+# ---- Sources -------------------------------------------------------------
+# App icon: volt pin, ink Y, full-bleed ink square (iOS masks the corners;
+# in-app uses clip it with ClipRRect).
+ICON = mark_on(1024, 0.49, bg=INK)
+# Small sizes get a larger mark so the Y stays readable.
+ICON_SMALL = mark_on(1024, 0.62, bg=INK)
+# Android adaptive foreground: the launcher insets it by 16% and masks to the
+# 66/108 safe zone, so the pin fills more of this layer than of the icon.
+FOREGROUND = mark_on(1024, 0.66)
+# Splash: kept inside Android 12's circular icon mask (2/3 of the image).
+SPLASH = mark_on(1024, 0.58)
+
+
+def map_pin(pin_fill, dot_fill, ring):
+    """96x120 tip-anchored map pin: the brand pin shape with a dot."""
+    w, h = 96, 120
+    scale = 1.16
+    tx = w / 2 - 50 * scale
+    ty = h - 3 - 97 * scale
+    body = (
+        f'<g transform="translate({tx:.3f} {ty:.3f}) scale({scale})">'
+        f'<path d="{PIN}" fill="{pin_fill}" stroke="{ring}" stroke-width="5" '
+        'stroke-linejoin="round"/>'
+        f'<circle cx="50" cy="40" r="14" fill="{dot_fill}"/></g>'
+    )
+    return render(canvas(w, h, body), w, h)
 
 
 def main():
-    sprite = build_sprite()
-    # The compact glass+person mark reads far better at launcher size than the
-    # full illustration (whose light pin tail/ground would shrink the glass).
-    mark = build_sprite(mark_only=True)
+    save(ICON, "assets/icon/icon.png", rgb=True)
+    save(FOREGROUND, "assets/icon/icon_foreground.png")
+    save(resized(SPLASH, 512), "assets/icon/splash_logo.png")
+    save(map_pin(INK, VOLT, WHITE), "assets/icon/pin_job.png")
+    save(map_pin(VOLT, INK, INK), "assets/icon/pin_applicant.png")
 
-    # Legacy / iOS / web icon — bold mark on white, filling the canvas.
-    place(mark, 1024, 0.84, WHITE).convert("RGB").save("assets/icon/icon.png")
+    # Android launcher (legacy + adaptive foreground) and splash.
+    res = "android/app/src/main/res"
+    for dpi, legacy, fg, splash in [
+        ("mdpi", 48, 108, 256),
+        ("hdpi", 72, 162, 384),
+        ("xhdpi", 96, 216, 512),
+        ("xxhdpi", 144, 324, 768),
+        ("xxxhdpi", 192, 432, 1024),
+    ]:
+        src = ICON_SMALL if legacy < 96 else ICON
+        save(resized(src, legacy), f"{res}/mipmap-{dpi}/ic_launcher.png", rgb=True)
+        save(resized(FOREGROUND, fg), f"{res}/drawable-{dpi}/ic_launcher_foreground.png")
+        img = resized(SPLASH, splash)
+        save(img, f"{res}/drawable-{dpi}/splash.png")
+        save(img, f"{res}/drawable-{dpi}/android12splash.png")
+        save(img, f"{res}/drawable-night-{dpi}/android12splash.png")
 
-    # Android adaptive foreground — mark large within the safe zone, transparent.
-    place(mark, 1024, 0.70, (0, 0, 0, 0)).save("assets/icon/icon_foreground.png")
+    # iOS app icon set and launch image.
+    appicon = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+    for name, side in [
+        ("1024x1024@1x", 1024),
+        ("20x20@1x", 20), ("20x20@2x", 40), ("20x20@3x", 60),
+        ("29x29@1x", 29), ("29x29@2x", 58), ("29x29@3x", 87),
+        ("40x40@1x", 40), ("40x40@2x", 80), ("40x40@3x", 120),
+        ("50x50@1x", 50), ("50x50@2x", 100),
+        ("57x57@1x", 57), ("57x57@2x", 114),
+        ("60x60@2x", 120), ("60x60@3x", 180),
+        ("72x72@1x", 72), ("72x72@2x", 144),
+        ("76x76@1x", 76), ("76x76@2x", 152),
+        ("83.5x83.5@2x", 167),
+    ]:
+        src = ICON_SMALL if side < 64 else ICON
+        save(resized(src, side), f"{appicon}/Icon-App-{name}.png", rgb=True)
+    launch = "ios/Runner/Assets.xcassets/LaunchImage.imageset"
+    for suffix, side in [("", 256), ("@2x", 512), ("@3x", 768)]:
+        save(resized(SPLASH, side), f"{launch}/LaunchImage{suffix}.png")
 
-    # Splash — the FULL logo in a white badge, reads on the indigo splash bg.
-    splash = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    ImageDraw.Draw(splash).ellipse([512 - 472, 512 - 472, 512 + 472, 512 + 472], fill=WHITE)
-    logo = place(sprite, 1024, 0.62, (0, 0, 0, 0))
-    splash.alpha_composite(logo)
-    splash.save("assets/icon/splash_logo.png")
+    # Flutter web build.
+    save(resized(ICON_SMALL, 64), "web/favicon.png", rgb=True)
+    for side in (192, 512):
+        save(resized(ICON, side), f"web/icons/Icon-{side}.png", rgb=True)
+        save(resized(ICON, side), f"web/icons/Icon-maskable-{side}.png", rgb=True)
+    for k, side in [(1, 256), (2, 512), (3, 768), (4, 1024)]:
+        img = resized(SPLASH, side)
+        save(img, f"web/splash/img/light-{k}x.png")
+        save(img, f"web/splash/img/dark-{k}x.png")
 
-    # Web / PWA icons + favicon (bold mark on white; maskable variants keep the
-    # mark in the ~66% safe zone so launcher masking never clips it).
-    place(mark, 64, 0.92, WHITE).convert("RGB").save("web/favicon.png")
-    place(mark, 192, 0.90, WHITE).convert("RGB").save("web/icons/Icon-192.png")
-    place(mark, 512, 0.90, WHITE).convert("RGB").save("web/icons/Icon-512.png")
-    place(mark, 192, 0.70, WHITE).convert("RGB").save("web/icons/Icon-maskable-192.png")
-    place(mark, 512, 0.70, WHITE).convert("RGB").save("web/icons/Icon-maskable-512.png")
-
-    # Side-by-side preview for review (not shipped).
-    prev = Image.new("RGB", (1100, 360), (235, 236, 240))
-    prev.paste(Image.open("assets/icon/icon.png").resize((320, 320)), (20, 20))
-    fg = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-    fg.alpha_composite(Image.open("assets/icon/icon_foreground.png"))
-    prev.paste(fg.convert("RGB").resize((320, 320)), (390, 20))
-    ind = Image.new("RGBA", (1024, 1024), (58, 54, 219, 255))
-    ind.alpha_composite(Image.open("assets/icon/splash_logo.png"))
-    prev.paste(ind.convert("RGB").resize((320, 320)), (760, 20))
-    prev.save("tool/logo_preview.png")
-    print("Wrote icon.png, icon_foreground.png, splash_logo.png + tool/logo_preview.png")
+    # Webapp: favicon.ico for browsers that skip icon.svg, and the mark the
+    # e-mail header loads from the site.
+    # Next.js decodes each frame as an RGBA PNG, so the frames keep alpha.
+    ICON_SMALL.save(
+        ROOT / "webapp/src/app/favicon.ico",
+        sizes=[(16, 16), (32, 32), (48, 48), (64, 64)],
+    )
+    email = mark_on(192, 0.96)
+    save(email.crop(email.getbbox()), "webapp/public/brand/yolla-mark.png")
 
 
 if __name__ == "__main__":

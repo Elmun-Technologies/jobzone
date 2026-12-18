@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { getJobById } from "@/lib/data/jobs";
 import { siteUrl } from "@/lib/seo";
+import { ShareMark } from "@/lib/share/brand-mark";
 import { CREATIVE_SIZES, jobCreative } from "@/lib/share/creative";
 import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
@@ -31,6 +32,7 @@ export default async function Image({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          gap: 20,
           backgroundColor: "#0A0A0A",
           color: "#F3F3F1",
           fontSize: 96,
@@ -39,6 +41,7 @@ export default async function Image({
           fontFamily: SHARE_FONT_FAMILY,
         }}
       >
+        <ShareMark height={104} pin="#C7FB00" y="#0A0A0A" />
         yollla
       </div>
     ),
