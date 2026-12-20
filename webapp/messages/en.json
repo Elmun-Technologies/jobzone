@@ -827,6 +827,8 @@
     },
     "statJobs": "open vacancies",
     "statToday": "added in the last 24 hours",
+    "statCompanies": "companies hiring now",
+    "statRegions": "regions with open vacancies",
     "statFreeValue": "Free",
     "statFree": "for job seekers",
     "liveLabel": "Just posted",

@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 
 import type { Job } from "@/lib/data/types";
 import { salaryText } from "@/lib/format";
+import { formatJobLocation } from "@/lib/job-location";
 import { ShareMark } from "@/lib/share/brand-mark";
 import { loadShareFonts, SHARE_FONT_FAMILY } from "@/lib/share/fonts";
 
@@ -95,7 +96,7 @@ function lang(locale: string): Lang {
 
 /** Location line: prefer the free-text location, fall back to city/country. */
 function creativeLocation(job: Job): string {
-  return job.location ?? [job.city, job.country].filter(Boolean).join(", ");
+  return job.location ?? formatJobLocation(job.city, job.country);
 }
 
 /** Short host for the on-image CTA (e.g. "yolla.uz"), never a scheme. */

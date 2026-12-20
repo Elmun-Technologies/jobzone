@@ -7,9 +7,16 @@ import { CountUp } from "@/components/ui/count-up";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
-import { groupNumber, keepFiguresTogether, salaryText } from "@/lib/format";
+import {
+  groupNumber,
+  keepFiguresTogether,
+  locationText,
+  salaryText,
+} from "@/lib/format";
+import type { FreshStat } from "@/lib/home-stats";
 import { placeLabel } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
+import { UZ_REGIONS } from "@/lib/uz-regions";
 
 /** The quick picks under the search — each one a real /jobs filter. */
 const QUICK = [
@@ -30,15 +37,14 @@ const QUICK = [
 export async function HomeHero({
   locale,
   total,
-  today,
+  fresh,
   latest,
-  regions,
 }: {
   locale: string;
   total: number;
-  today: number;
+  /** The second figure (pickFreshStat); null shows none. */
+  fresh: FreshStat | null;
   latest: Job[];
-  regions: string[];
 }) {
   const t = await getTranslations("home");
   const tj = await getTranslations("jobs");
@@ -47,8 +53,20 @@ export async function HomeHero({
 
   const stats = [
     total > 0 ? { value: groupNumber(total), label: t("statJobs") } : null,
-    today > 0
-      ? { value: `+${groupNumber(today)}`, label: t("statToday") }
+    fresh
+      ? {
+          value:
+            fresh.kind === "today"
+              ? `+${groupNumber(fresh.value)}`
+              : groupNumber(fresh.value),
+          label: t(
+            fresh.kind === "today"
+              ? "statToday"
+              : fresh.kind === "companies"
+                ? "statCompanies"
+                : "statRegions",
+          ),
+        }
       : null,
     { value: t("statFreeValue"), label: t("statFree") },
   ].filter((s): s is { value: string; label: string } => s !== null);
@@ -114,16 +132,19 @@ export async function HomeHero({
               <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-center">
                 <label className="bg-muted flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-4 sm:flex-none">
                   <MapPin className="text-muted-foreground size-4 shrink-0" />
+                  {/* The 14 regions, the same list and the same `region`
+                      parameter as the /jobs Hudud filter — not the hundreds
+                      of raw city strings imported vacancies carry. */}
                   <select
-                    name="city"
+                    name="region"
                     defaultValue=""
                     aria-label={t("allRegions")}
                     className="h-12 w-full min-w-0 truncate bg-transparent pr-3 text-sm outline-none min-[400px]:max-w-[11rem]"
                   >
                     <option value="">{t("allRegions")}</option>
-                    {regions.map((c) => (
-                      <option key={c} value={c}>
-                        {placeLabel(locale, c).name}
+                    {UZ_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {placeLabel(locale, r).name}
                       </option>
                     ))}
                   </select>
@@ -200,7 +221,7 @@ export async function HomeHero({
                         {job.title}
                       </span>
                       <span className="text-muted-foreground block truncate text-xs">
-                        {[job.companyName, job.city]
+                        {[job.companyName, locationText(job)]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>

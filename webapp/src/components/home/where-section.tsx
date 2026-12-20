@@ -13,6 +13,8 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { appLinks } from "@/lib/app-links";
 
+import courierRide from "../../../public/images/hero/courier-ride.webp";
+
 import { Panel, SectionHeading } from "./section-heading";
 
 interface WhereOption {
@@ -102,12 +104,17 @@ export async function WhereSection({ index }: { index: string }) {
           </ul>
         </div>
         {/* A courier on the road — the people these channels reach — graded
-            into the card so it reads as part of the panel, not a sticker. */}
+            into the card so it reads as part of the panel, not a sticker.
+            Imported statically so the build inlines a blurred preview: the
+            photo is far down the page and lazy, and until it arrived (or in
+            a full-page capture, which never scrolls to it) the column was a
+            bare dark block. */}
         <div className="bg-muted relative hidden min-h-96 overflow-hidden rounded-[1.5rem] lg:block">
           <Image
-            src="/images/hero/courier-ride.webp"
+            src={courierRide}
             alt=""
             fill
+            placeholder="blur"
             sizes="(min-width: 1024px) 35vw, 0px"
             className="object-cover object-[35%_center]"
           />
