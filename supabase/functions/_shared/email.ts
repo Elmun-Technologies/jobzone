@@ -11,7 +11,7 @@
 //
 // Secrets:
 //   RESEND_API_KEY   enables the channel
-//   EMAIL_FROM       "Yollla <bildirishnoma@yollla.uz>"  (must be a verified domain)
+//   EMAIL_FROM       "Yolla <bildirishnoma@yollla.uz>"  (must be a verified domain)
 //   EMAIL_REPLY_TO   optional, e.g. "yordam@yollla.uz"
 //   EMAIL_API_BASE   optional override (default https://api.resend.com)
 //   WEBAPP_URL       link base for every CTA (default https://www.yollla.uz)
@@ -25,7 +25,7 @@ import {
 } from "./email-templates.ts";
 
 const DEFAULT_SITE = "https://www.yollla.uz";
-const DEFAULT_FROM = "Yollla <noreply@yollla.uz>";
+const DEFAULT_FROM = "Yolla <noreply@yollla.uz>";
 
 export type DeliveryStatus = "sent" | "failed" | "skipped";
 

@@ -39,7 +39,7 @@ select optgroup {
      and section panels use rounded-[2rem]/[2.5rem] directly. */
   --radius: 1rem;
 
-  /* Yollla — Canvas / Paper / Ink / Volt.
+  /* Yolla — Canvas / Paper / Ink / Volt.
      The page is a warm light-grey canvas and content sits on white panels
      (--card) above it, so a listing, a form or a hero is one clear object
      instead of lines on a white sheet. Volt stays an accent (≤10%). */

@@ -201,12 +201,12 @@ describe("paySubscription", () => {
     await expect(
       paySubscription(
         {},
-        form({ plan: "seeker_start", provider: "payme", promo: " yollla20 " }),
+        form({ plan: "seeker_start", provider: "payme", promo: " yolla20 " }),
       ),
     ).rejects.toThrow(/REDIRECT:https:\/\/checkout\.paycom\.uz\//);
     expect(mocks.rpc).toHaveBeenCalledWith("create_subscription_order", {
       p_plan_code: "seeker_start",
-      p_promo_code: "YOLLLA20",
+      p_promo_code: "YOLLA20",
     });
     const url = String(mocks.redirect.mock.calls[0][0]);
     expect(atob(url.split("/").pop()!)).toBe(

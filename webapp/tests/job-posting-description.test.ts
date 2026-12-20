@@ -65,7 +65,7 @@ describe("jobPostingJsonLd for Google for Jobs", () => {
     expect(ld.directApply).toBe(true);
     expect(ld.identifier).toEqual({
       "@type": "PropertyValue",
-      name: "Yollla",
+      name: "Yolla",
       value: "j-1",
     });
     expect(ld.jobLocation).toMatchObject({

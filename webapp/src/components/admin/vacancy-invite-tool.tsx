@@ -27,8 +27,8 @@ function inviteLink(origin: string, lang: Lang, invite: JobInvite): string {
 
 function message(lang: Lang, title: string, link: string): string {
   return lang === "ru"
-    ? `Здравствуйте! Мы подготовили вашу вакансию «${title}» на Yollla. Проверьте и опубликуйте её одним нажатием — это бесплатно: ${link}`
-    : `Assalomu alaykum! «${title}» vakansiyangizni Yolllaʼda tayyorlab qoʻydik. Tekshirib, bir tugma bilan eʼlon qiling — bu bepul: ${link}`;
+    ? `Здравствуйте! Мы подготовили вашу вакансию «${title}» на Yolla. Проверьте и опубликуйте её одним нажатием — это бесплатно: ${link}`
+    : `Assalomu alaykum! «${title}» vakansiyangizni Yollaʼda tayyorlab qoʻydik. Tekshirib, bir tugma bilan eʼlon qiling — bu bepul: ${link}`;
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {

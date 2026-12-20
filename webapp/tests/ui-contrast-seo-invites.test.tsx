@@ -66,7 +66,7 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
         description="6/1 smena & tushlik"
         datePosted="2026-12-04T10:00:00.000Z"
         employmentType="part-time"
-        hiringOrganizationName="Yollla <Logistika>"
+        hiringOrganizationName="Yolla <Logistika>"
         city="Toshkent"
         salaryMin={600}
         currency="USD"

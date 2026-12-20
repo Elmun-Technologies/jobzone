@@ -1,4 +1,4 @@
-# Jobzone (Yollla) Developer Guide
+# Jobzone (Yolla) Developer Guide
 
 Welcome to the **Jobzone** engineering documentation. This guide outlines the core architecture, state management conventions, database guidelines, and local development setup for developers contributing to the project.
 

@@ -268,7 +268,7 @@ const MISSING: Record<BotLang, Record<Missing, string>> = {
 export const TEXT = {
   uz: {
     welcome:
-      "👋 Assalomu alaykum! Bu — <b>Yollla</b> boti.\n\n" +
+      "👋 Assalomu alaykum! Bu — <b>Yolla</b> boti.\n\n" +
       "🏢 <b>Ish beruvchimisiz?</b> Vakansiyangizni shu yerga bitta xabar qilib yozing: " +
       "kim kerak, maosh, qayerda, ish vaqti, telefon. Men uni eʼlonga aylantiraman, " +
       "siz bir bosishda saytga, ilovaga va Telegram kanallarimizga chiqarasiz.\n\n" +
@@ -276,7 +276,7 @@ export const TEXT = {
     help:
       "✍️ Vakansiyani oddiy xabar qilib yozing: lavozim, maosh, shahar yoki tuman, ish vaqti, telefon.\n" +
       "Qoralamani tuzatish uchun yana yozing, masalan: <i>«maosh 6 mln»</i>.\n\n" +
-      "📱 /ulash — Yollla akkauntingizni telefon raqami orqali ulash (keyin eʼlonni shu yerdan chiqarasiz).\n" +
+      "📱 /ulash — Yolla akkauntingizni telefon raqami orqali ulash (keyin eʼlonni shu yerdan chiqarasiz).\n" +
       "🧑‍💼 /suhbat — nomzodlar uchun: saralash suhbatini shu yerda davom ettirish.",
     textOnly: "Hozircha faqat matnli xabarni oʻqiy olaman. Vakansiyani yozib yuboring ✍️",
     rateLimited: "Bir soatda juda koʻp xabar yuborildi. Birozdan keyin qayta urinib koʻring.",
@@ -297,7 +297,7 @@ export const TEXT = {
     readyBlocked: "Kompaniyangiz moderator tomonidan bloklangan, shuning uchun eʼlonni bot orqali chiqarib boʻlmaydi.",
     readyGuest:
       "Saytda bir bosishda eʼlon qiling — kirish faqat oxirgi qadamda soʻraladi.\n" +
-      "Yollla akkauntingiz bormi? /ulash — keyingi safar shu yerdan eʼlon qilasiz.",
+      "Yolla akkauntingiz bormi? /ulash — keyingi safar shu yerdan eʼlon qilasiz.",
     publish: "✅ Eʼlon qilish",
     editOnSite: "✏️ Saytda tahrirlash",
     postOnSite: "🌐 Saytda eʼlon qilish",
@@ -314,19 +314,19 @@ export const TEXT = {
     notLinked: "Eʼlonni chiqarish uchun saytda kiring — qoralama u yerda toʻldirilgan holda turadi:",
     error: "Eʼlon qilib boʻlmadi. Saytda urinib koʻring:",
     shareAsk:
-      "📱 Telefon raqamingizni ulashing: shu raqam bilan Yollla akkauntingiz boʻlsa, bot unga ulanadi " +
+      "📱 Telefon raqamingizni ulashing: shu raqam bilan Yolla akkauntingiz boʻlsa, bot unga ulanadi " +
       "va eʼlonlarni shu yerdan chiqarasiz.",
     shareButton: "📱 Raqamni ulashish",
     shareOwn: "Faqat oʻz raqamingizni tugma orqali ulashing.",
     linked: "✅ Akkauntingiz ulandi. Endi vakansiyani yozing — shu yerdan eʼlon qilasiz.",
     noAccount:
-      "Bu raqam bilan Yollla akkaunti topilmadi. Saytda shu raqam bilan Telegram orqali kiring, " +
+      "Bu raqam bilan Yolla akkaunti topilmadi. Saytda shu raqam bilan Telegram orqali kiring, " +
       "soʻng /ulash ni qayta bosing.",
-    linkedStart: "✅ Yollla ulandi! Endi vakansiya va arizalar boʻyicha bildirishnomalar shu yerga keladi.",
+    linkedStart: "✅ Yolla ulandi! Endi vakansiya va arizalar boʻyicha bildirishnomalar shu yerga keladi.",
   },
   ru: {
     welcome:
-      "👋 Здравствуйте! Это бот <b>Yollla</b>.\n\n" +
+      "👋 Здравствуйте! Это бот <b>Yolla</b>.\n\n" +
       "🏢 <b>Вы работодатель?</b> Напишите вакансию одним сообщением: кто нужен, зарплата, где, график, " +
       "телефон. Я превращу её в объявление, а вы одной кнопкой опубликуете его на сайте, в приложении " +
       "и в наших Telegram-каналах.\n\n" +
@@ -334,7 +334,7 @@ export const TEXT = {
     help:
       "✍️ Напишите вакансию обычным сообщением: должность, зарплата, город или район, график, телефон.\n" +
       "Чтобы поправить черновик, напишите ещё раз, например: <i>«зарплата 6 млн»</i>.\n\n" +
-      "📱 /ulash — привязать аккаунт Yollla по номеру телефона (и публиковать прямо отсюда).\n" +
+      "📱 /ulash — привязать аккаунт Yolla по номеру телефона (и публиковать прямо отсюда).\n" +
       "🧑‍💼 /suhbat — для кандидатов: продолжить отборочное собеседование здесь.",
     textOnly: "Пока я читаю только текстовые сообщения. Напишите вакансию текстом ✍️",
     rateLimited: "За час отправлено слишком много сообщений. Попробуйте чуть позже.",
@@ -355,7 +355,7 @@ export const TEXT = {
     readyBlocked: "Ваша компания заблокирована модератором, поэтому публикация через бота недоступна.",
     readyGuest:
       "Опубликуйте на сайте в один клик — вход понадобится только на последнем шаге.\n" +
-      "Есть аккаунт Yollla? /ulash — в следующий раз опубликуете прямо здесь.",
+      "Есть аккаунт Yolla? /ulash — в следующий раз опубликуете прямо здесь.",
     publish: "✅ Опубликовать",
     editOnSite: "✏️ Изменить на сайте",
     postOnSite: "🌐 Опубликовать на сайте",
@@ -371,15 +371,15 @@ export const TEXT = {
     notLinked: "Чтобы опубликовать, войдите на сайте — черновик там уже заполнен:",
     error: "Не удалось опубликовать. Попробуйте на сайте:",
     shareAsk:
-      "📱 Поделитесь номером телефона: если с ним есть аккаунт Yollla, бот привяжется к нему " +
+      "📱 Поделитесь номером телефона: если с ним есть аккаунт Yolla, бот привяжется к нему " +
       "и вы будете публиковать прямо отсюда.",
     shareButton: "📱 Поделиться номером",
     shareOwn: "Поделитесь только своим номером, кнопкой.",
     linked: "✅ Аккаунт привязан. Теперь напишите вакансию — опубликуете прямо здесь.",
     noAccount:
-      "Аккаунт Yollla с этим номером не найден. Войдите на сайте через Telegram с этим номером, " +
+      "Аккаунт Yolla с этим номером не найден. Войдите на сайте через Telegram с этим номером, " +
       "затем снова нажмите /ulash.",
-    linkedStart: "✅ Yollla подключён! Уведомления о вакансиях и откликах будут приходить сюда.",
+    linkedStart: "✅ Yolla подключён! Уведомления о вакансиях и откликах будут приходить сюда.",
   },
 } as const;
 

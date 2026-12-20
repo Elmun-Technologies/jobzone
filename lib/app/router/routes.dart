@@ -103,7 +103,7 @@ abstract final class Routes {
   static const accountPrivacy = '/account/privacy';
   static const accountInvite = '/account/invite';
 
-  /// The Yollla Telegram channel network — reachable by both roles.
+  /// The Yolla Telegram channel network — reachable by both roles.
   static const telegramChannels = '/account/telegram';
 
   // Subscription plans (0109). One account is one role, so each side has its

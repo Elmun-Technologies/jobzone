@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 /// `textTheme.apply(...)`. The UI face is Manrope, bundled as static weights
 /// (see pubspec `fonts:`) so it renders offline and in tests, and it covers
 /// Latin and Cyrillic, so uz, ru and en all render in the brand face.
-/// Archivo is kept for the "yollla" wordmark only.
+/// Archivo is kept for the "yolla" wordmark only.
 abstract final class AppTypography {
   static const String fontFamily = 'Manrope';
 

@@ -1,4 +1,4 @@
 /* iOS system permission dialogs — Uzbek (product default). */
-"NSLocationWhenInUseUsageDescription" = "Yaqin atrofdagi vakansiyalarni koʻrsatish uchun Yollla joylashuvingizdan foydalanadi.";
-"NSPhotoLibraryUsageDescription" = "Profil rasmini oʻrnatish uchun Yollla suratlaringizga ruxsat soʻraydi.";
-"NSCameraUsageDescription" = "Profil rasmini olish uchun Yollla kameradan foydalanadi.";
+"NSLocationWhenInUseUsageDescription" = "Yaqin atrofdagi vakansiyalarni koʻrsatish uchun Yolla joylashuvingizdan foydalanadi.";
+"NSPhotoLibraryUsageDescription" = "Profil rasmini oʻrnatish uchun Yolla suratlaringizga ruxsat soʻraydi.";
+"NSCameraUsageDescription" = "Profil rasmini olish uchun Yolla kameradan foydalanadi.";

@@ -623,7 +623,7 @@ function PromoSection({
             required
             pattern="[A-Za-z0-9_\-]{3,32}"
             maxLength={32}
-            placeholder="YOLLLA20"
+            placeholder="YOLLA20"
             className={`${inputClass} font-mono uppercase`}
           />
         </label>

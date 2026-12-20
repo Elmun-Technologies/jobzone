@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Yollla — Jobs in Uzbekistan",
-    "description": "Yollla — the trusted platform to find work and hire across Uzbekistan."
+    "title": "Yolla — Jobs in Uzbekistan",
+    "description": "Yolla — the trusted platform to find work and hire across Uzbekistan."
   },
   "nav": {
     "home": "Home",
@@ -94,7 +94,7 @@
     "sendResetLink": "Send reset link",
     "backToSignIn": "Back to sign in",
     "resetTitle": "Set a new password",
-    "resetSubtitle": "Choose a new password for your Yollla account.",
+    "resetSubtitle": "Choose a new password for your Yolla account.",
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
     "updatePassword": "Update password",
@@ -490,7 +490,7 @@
       "disabilityFriendly": "Disability-friendly",
       "saveDraft": "Save draft",
       "screening": "Screening questions",
-      "screeningSub": "The candidate answers these before applying through Yollla.",
+      "screeningSub": "The candidate answers these before applying through Yolla.",
       "optional": "(optional)",
       "questionHint": "Enter your question",
       "qtype": {
@@ -527,7 +527,7 @@
       "previewScreening": "{n, plural, one {# screening question} other {# screening questions}}",
       "previewShowFull": "Show full",
       "previewShowLess": "Show less",
-      "paymentFree": "Posting is free. The vacancy appears on the site, in the app and in the Yollla Telegram channels.",
+      "paymentFree": "Posting is free. The vacancy appears on the site, in the app and in the Yolla Telegram channels.",
       "paymentDue": "{price} will be charged from your Hamyon balance for this vacancy",
       "paymentBalance": "Current balance: {balance}",
       "paymentInsufficientTitle": "Not enough balance in Hamyon",
@@ -540,14 +540,14 @@
       "aiOverwriteConfirm": "Yes, rewrite",
       "aiOverwriteCancel": "No, keep mine",
       "whyLabel": "Why we ask",
-      "inviteTitle": "The Yollla team filled in this vacancy for you",
+      "inviteTitle": "The Yolla team filled in this vacancy for you",
       "inviteBody": "We wrote it from our conversation. Check it, change anything you need and publish — posting is free, and the vacancy goes out under your company's name.",
       "stepCounter": "Step {n} of {total}",
       "whyBasic": "A precise title and trade put the vacancy in the right section and in the trade's Telegram channel. Listing requirements lets candidates who don't fit filter themselves out.",
       "whySalary": "Pay is the first thing a seeker looks at. A vacancy with pay shown also appears in the pay filters.",
       "whyEmployment": "Seekers filter by schedule and employment type. An exact schedule (e.g. 6/1, 08:00–20:00) saves questions at the interview.",
       "whyLocation": "The address puts the vacancy on the map and in your region's Telegram channel, and lets the seeker see how far the job is.",
-      "whyContacts": "Choose how a candidate reaches you. Applications through Yollla land in your Candidates section.",
+      "whyContacts": "Choose how a candidate reaches you. Applications through Yolla land in your Candidates section.",
       "reachTitle": "Where the vacancy appears",
       "reachApp": "On the site and in the app — under its trade and on the map",
       "reachMain": "Telegram: the main channel",
@@ -834,12 +834,12 @@
     "categoriesLead": "Pick your trade — every open vacancy in it, in one place.",
     "allCategories": "All trades",
     "appsEyebrow": "App and Telegram",
-    "appsTitle": "Yollla in your pocket",
+    "appsTitle": "Yolla in your pocket",
     "appsLead": "Search, apply and hear back from your phone. Connect the Telegram bot and updates on your applications and matching jobs arrive there.",
     "appsTelegramBot": "Telegram bot",
     "appsTelegramChannel": "Telegram channel",
     "appsInstagram": "Instagram",
-    "whyEyebrow": "Why Yollla",
+    "whyEyebrow": "Why Yolla",
     "whyTitle": "Finding work should be simple",
     "why": {
       "salary": {
@@ -880,8 +880,8 @@
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
-    "q1": "What is Yollla?",
-    "a1": "Yollla is a mobile-first job marketplace for Uzbekistan. Every posting shows salary, schedule, and contract type up front, and applications go through in two taps. The focus is blue-collar and mass-hiring roles.",
+    "q1": "What is Yolla?",
+    "a1": "Yolla is a mobile-first job marketplace for Uzbekistan. Every posting shows salary, schedule, and contract type up front, and applications go through in two taps. The focus is blue-collar and mass-hiring roles.",
     "q2": "Do I need to sign up to search for jobs?",
     "a2": "No. As a guest you can browse listings, apply filters, and even start filling in an application. Sign-in is only requested at the final click, and anything you typed is restored afterwards.",
     "q3": "How do I apply?",
@@ -892,7 +892,7 @@
     "a5": "Every listing shows the salary in Uzbek som (\"2 500 000 – 4 000 000 so'm\") with a gross / net tag. Where an employer chose \"negotiable\", the number is discussed at the interview.",
     "q6": "How do I create a résumé?",
     "a6": "Use \"Create résumé\" — a step-by-step form covering personal details, experience, education, and contacts. An AI assistant can draft the \"About me\" section. The résumé is saved and attached to every application.",
-    "q7": "Is Yollla free for job seekers?",
+    "q7": "Is Yolla free for job seekers?",
     "a7": "Yes. Everything is free for job seekers: search, applying, alerts and messaging. Posting a vacancy is free for employers too."
   },
   "landingFaq": {
@@ -917,10 +917,10 @@
     "titleCategoryCity": "{category} jobs in {city}",
     "metaTitleCategory": "{category} jobs — Uzbekistan",
     "metaTitleCategoryCity": "{category} jobs in {city}",
-    "metaDescriptionCategory": "Open {category} vacancies with salary, schedule, and two-tap apply. Yollla — the trusted job marketplace of Uzbekistan.",
-    "metaDescriptionCategoryCity": "{category} vacancies in {city} — salary, schedule, and apply in two taps. New listings on Yollla every day.",
+    "metaDescriptionCategory": "Open {category} vacancies with salary, schedule, and two-tap apply. Yolla — the trusted job marketplace of Uzbekistan.",
+    "metaDescriptionCategoryCity": "{category} vacancies in {city} — salary, schedule, and apply in two taps. New listings on Yolla every day.",
     "introCategory": "Today's open {category} vacancies in one feed. Salary, schedule, contract type — all on the card. Apply in two taps, no signup.",
-    "introCategoryCity": "{category} jobs in {city}: nearby vacancies, clear pay, verified employers — on Yollla.",
+    "introCategoryCity": "{category} jobs in {city}: nearby vacancies, clear pay, verified employers — on Yolla.",
     "resultsCount": "{num, plural, one {{count} vacancy found} other {{count} vacancies found}}",
     "empty": "No open vacancies here yet — new listings will show up soon.",
     "byCity": "By city",
@@ -932,7 +932,7 @@
     "guideRoles": "Typical positions",
     "guideTips": "What to put in your application",
     "seoBlockTitle": "{category} jobs — what to look at",
-    "seoBlockBody": "Yollla lists {category} openings straight from employers. Every card carries real salary, schedule, contract type (official / GPH), experience requirement, and contact info. Use the map to pick a spot closest to you and check the company rating before you apply.",
+    "seoBlockBody": "Yolla lists {category} openings straight from employers. Every card carries real salary, schedule, contract type (official / GPH), experience requirement, and contact info. Use the map to pick a spot closest to you and check the company rating before you apply.",
     "quickFactsLabel": "At a glance",
     "factVacancies": "Open vacancies",
     "factSalaryRange": "Salary range",
@@ -1069,7 +1069,7 @@
     "category": "Field",
     "resultsZeroHint": "Try removing some filters or searching with other words.",
     "marketEmptyTitle": "Vacancies are on their way",
-    "marketEmptyBody": "Yollla has just launched — the first listings will appear here. Make your résumé now and employers will find you.",
+    "marketEmptyBody": "Yolla has just launched — the first listings will appear here. Make your résumé now and employers will find you.",
     "marketEmptyResume": "Create a résumé",
     "marketEmptyPost": "Post a vacancy — free"
   },
@@ -1077,7 +1077,7 @@
     "about": "About",
     "openJobs": "Open positions",
     "noOpenJobs": "No open positions yet",
-    "metaDescription": "{name}: open positions and reviews — Yollla",
+    "metaDescription": "{name}: open positions and reviews — Yolla",
     "reviews": "Reviews",
     "noReviews": "No reviews yet",
     "visitWebsite": "Visit website",
@@ -1097,7 +1097,7 @@
     "terms": "Terms",
     "byRegion": "Jobs by region",
     "byCategory": "By industry",
-    "aboutHeading": "Yollla"
+    "aboutHeading": "Yolla"
   },
   "common": {
     "loading": "Loading…",
@@ -1157,7 +1157,7 @@
   "pricing": {
     "title": "Pricing",
     "heroTitle": "The fastest, cheapest way to hire",
-    "heroSubtitle": "Thousands of workers search on Yollla. Your first vacancy is free.",
+    "heroSubtitle": "Thousands of workers search on Yolla. Your first vacancy is free.",
     "tiers": {
       "heading": "Every vacancy — with its own visibility",
       "sub": "Your first vacancy is free. Each level includes everything from the one below — the more it stands out, the more candidates.",
@@ -1204,7 +1204,7 @@
     "cta": "Report",
     "openDialog": "Report this content",
     "title": "Report content",
-    "subtitle": "Help keep Yollla safe. Reports are reviewed by our moderation team.",
+    "subtitle": "Help keep Yolla safe. Reports are reviewed by our moderation team.",
     "reasonLegend": "Reason",
     "reason": {
       "spam": "Spam or repeated postings",
@@ -1252,7 +1252,7 @@
   },
   "consent": {
     "title": "We use cookies",
-    "body": "We use analytics cookies to understand how visitors use Yollla and improve the service. First-party performance cookies run either way.",
+    "body": "We use analytics cookies to understand how visitors use Yolla and improve the service. First-party performance cookies run either way.",
     "learnMore": "Learn more",
     "accept": "Accept",
     "reject": "Reject",
@@ -1286,7 +1286,7 @@
     "emailApplication": "Email me about application updates",
     "emailMessages": "Email me about new messages",
     "emailReviews": "Email me about reviews",
-    "emailMarketing": "Yollla news and tips",
+    "emailMarketing": "Yolla news and tips",
     "emailMarketingHint": "Product news and useful tips. You can unsubscribe at any time.",
     "notifSave": "Save",
     "notifSaving": "Saving…",
@@ -1317,7 +1317,7 @@
   "regionPage": {
     "title": "Jobs and vacancies in {region}",
     "metaTitle": "Jobs in {region} — open vacancies",
-    "metaDescription": "Open vacancies in {region}: pay, schedule and employer details on every listing. Apply without signing up first — Yollla.",
+    "metaDescription": "Open vacancies in {region}: pay, schedule and employer details on every listing. Apply without signing up first — Yolla.",
     "intro": "Every open vacancy in {region}, in one place. Pick an industry or browse the newest postings — pay and schedule are on the card, and applying takes two taps.",
     "latest": "Newest vacancies in {region}",
     "guideTitle": "{region} at a glance",
@@ -1338,7 +1338,7 @@
     "q4": "How fresh are these vacancies?",
     "a4": "The list updates as employers publish, and expired postings drop out on their own. The newest ones are collected in the \"newest vacancies\" block on this page.",
     "q5": "Is the salary shown?",
-    "a5": "Yes — Yollla requires pay on every posting, either an exact figure or a range. The schedule, formal-employment status and extra conditions are on the card too."
+    "a5": "Yes — Yolla requires pay on every posting, either an exact figure or a range. The schedule, formal-employment status and extra conditions are on the card too."
   },
   "employerLanding": {
     "metaTitle": "For employers — post a vacancy for free",
@@ -1370,7 +1370,7 @@
   "employerFaq": {
     "heading": "For employers — questions and answers",
     "q1": "Is posting really free?",
-    "a1": "Yes. Posting vacancies and receiving applications is free, with no limit on the number of listings. Every vacancy is also posted to the Yollla Telegram channels automatically.",
+    "a1": "Yes. Posting vacancies and receiving applications is free, with no limit on the number of listings. Every vacancy is also posted to the Yolla Telegram channels automatically.",
     "q2": "Where will my listing appear?",
     "a2": "On the site (home, trade and region pages, the map and search), in the mobile app, and in our Telegram channel matching your trade and region. All of it happens automatically.",
     "q3": "Can I write the listing without an account?",
@@ -1402,10 +1402,10 @@
   },
   "telegramPage": {
     "metaTitle": "Telegram channels — vacancies by trade and region",
-    "metaDescription": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, trade channels and region channels. Subscribe and new jobs come to your feed.",
+    "metaDescription": "Every open vacancy on Yolla is also posted to our Telegram channels: the main channel, trade channels and region channels. Subscribe and new jobs come to your feed.",
     "eyebrow": "Telegram channels",
     "title": "Jobs come to you on Telegram.",
-    "lead": "Every open vacancy on Yollla is also posted to our Telegram channels: the main channel, its trade channel and its region channel. Subscribe to the one you need and new jobs land in your feed.",
+    "lead": "Every open vacancy on Yolla is also posted to our Telegram channels: the main channel, its trade channel and its region channel. Subscribe to the one you need and new jobs land in your feed.",
     "joinMain": "Join the main channel",
     "openBot": "Open the bot",
     "seeChannels": "See the channels",
@@ -1459,14 +1459,14 @@
       },
       "s4": {
         "title": "You apply",
-        "body": "The post's “Apply” button opens the vacancy on Yollla."
+        "body": "The post's “Apply” button opens the vacancy on Yolla."
       }
     },
     "safetyEyebrow": "Safety",
     "safetyTitle": "Watch out for fake channels",
     "safety": {
       "s1": "The list of official channels is only on this page.",
-      "s2": "Yollla never asks job seekers for money.",
+      "s2": "Yolla never asks job seekers for money.",
       "s3": "If a vacancy asks for money up front, report it from the vacancy page."
     },
     "ctaTitle": "Your vacancy on the site, in the app and on Telegram. Free.",
@@ -1502,7 +1502,7 @@
   },
   "tariffs": {
     "title": "Plans",
-    "metaDescription": "Yollla plans: a monthly subscription for job seekers and employers. The free plan is open to everyone.",
+    "metaDescription": "Yolla plans: a monthly subscription for job seekers and employers. The free plan is open to everyone.",
     "heroTitle": "Start free. Go faster when you need to",
     "heroSeeker": "Looking for work is free. A plan lets you apply first to high-paying jobs.",
     "heroEmployer": "Posting vacancies is free. A plan helps you find and sort candidates faster.",
@@ -1563,7 +1563,7 @@
       "wallet": "From Hamyon",
       "walletDesc": "At once from your balance",
       "promo": "Promo code",
-      "promoPlaceholder": "For example, YOLLLA20",
+      "promoPlaceholder": "For example, YOLLA20",
       "promoApply": "Apply",
       "promoApplied": "{percent}% off",
       "listPrice": "Plan price",
@@ -1574,7 +1574,7 @@
       "trialBody": "Nothing is charged. When the trial ends, pay to continue if you want.",
       "trialCta": "Start the free trial",
       "or": "or subscribe now",
-      "cardSafe": "Yollla does not store card details — payment happens on the Payme, Click or bank page.",
+      "cardSafe": "Yolla does not store card details — payment happens on the Payme, Click or bank page.",
       "offer": "By paying you agree to the <link>terms of use</link>.",
       "signInTitle": "Sign in to continue",
       "signInBody": "The plan belongs to your account. After signing in you come back to this page.",
@@ -1626,7 +1626,7 @@
       "source": {
         "gateway": "Payment",
         "wallet": "Hamyon",
-        "admin": "Yollla team",
+        "admin": "Yolla team",
         "trial": "Free trial"
       },
       "promoUsed": "Promo code {code}",

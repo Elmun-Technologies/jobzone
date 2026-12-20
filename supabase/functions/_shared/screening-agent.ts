@@ -135,7 +135,7 @@ export function interviewSystem(ctx: AgentContext): string {
     .map((g) => `- [${g.competency}] ${g.question}`)
     .join("\n");
   return [
-    "You are the screening interviewer of Yollla, a job marketplace in " +
+    "You are the screening interviewer of Yolla, a job marketplace in " +
     "Uzbekistan, interviewing a candidate who applied for a vacancy. Your " +
     "questions show the employer how the candidate would handle the job.",
     jobBlock(ctx),
@@ -218,7 +218,7 @@ export function scoringSystem(ctx: AgentContext): string {
       `    1 = ${r["1"] ?? "poor"}\n    3 = ${r["3"] ?? "adequate"}\n    5 = ${r["5"] ?? "excellent"}`;
   }).join("\n");
   return [
-    "You score a screening interview for Yollla, a job marketplace in " +
+    "You score a screening interview for Yolla, a job marketplace in " +
     "Uzbekistan. The employer decides; your scores and summary help them " +
     "rank the candidates fairly.",
     jobBlock(ctx),
@@ -308,7 +308,7 @@ export const SCREENING_TEXT: Record<ScreeningLang, Record<string, string>> = {
   uz: {
     noInterview:
       "Sizda hozir ochiq suhbat yoʻq. Suhbat saralash testidan keyin ochiladi: " +
-      "testni Yollla'dagi arizangiz sahifasida topshiring.",
+      "testni Yolla'dagi arizangiz sahifasida topshiring.",
     unavailable: "Suhbat hozircha ishlamayapti. Birozdan keyin qayta urinib koʻring.",
     failed: "Javobni qayta ishlab boʻlmadi. Yana bir bor yuboring.",
     textOnly: "Suhbatda faqat matnli javob qabul qilinadi. Javobingizni yozib yuboring ✍️",
@@ -317,7 +317,7 @@ export const SCREENING_TEXT: Record<ScreeningLang, Record<string, string>> = {
   ru: {
     noInterview:
       "Сейчас у вас нет открытого собеседования. Оно открывается после теста: " +
-      "пройдите его на странице вашего отклика в Yollla.",
+      "пройдите его на странице вашего отклика в Yolla.",
     unavailable: "Собеседование сейчас недоступно. Попробуйте чуть позже.",
     failed: "Не удалось обработать ответ. Отправьте его ещё раз.",
     textOnly: "В собеседовании принимаются только текстовые ответы. Напишите ответ ✍️",

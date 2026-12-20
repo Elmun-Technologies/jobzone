@@ -31,7 +31,7 @@ const fs = require("fs");
      h1{font-size:${68*s}px} p{font-size:${28*s}px}
      .phone{left:auto;right:${60*s}px;transform:rotate(-6deg);top:${h*0.12}px;width:${w*0.34}px}` : ""}
   </style></head><body><div class="bg"></div>
-  <div class="cap"><div class="mark"><i>yo</i>yollla</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>
+  <div class="cap"><div class="mark"><i>yo</i>yolla</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>
   <div class="phone"><img src="${img}"></div></body></html>`;
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
