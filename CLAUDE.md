@@ -463,6 +463,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   page (only while the service is on). `ai_screening` is on the plan cards of
   both clients (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`). The test's countdown
   reads `screeningNowProvider`, so a widget test can move time.
+  **0126 import quality:** only work in Uzbekistan is imported (the model's
+  `country`; `abroad` → post `rejected`), a fraud signal rejects the advert
+  instead of holding a draft, a courier role needs an employer on
+  `import_courier_employers`, a contact-less repost with the same role,
+  region and pay (14 days) is a duplicate, and the town the advert names
+  (`uz_places`, `uz_place_key()` / `uz_place_lookup()`) gives the region and
+  a jittered point (`lat/lng`), so imported vacancies show on the map.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

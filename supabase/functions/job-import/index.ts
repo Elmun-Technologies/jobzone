@@ -330,15 +330,20 @@ async function readPost(
       return true;
     }
     let imported = 0;
+    let rejected = 0;
     let lastError: string | null = null;
     for (const v of vacancies.slice(0, MAX_VACANCIES_PER_POST)) {
-      const { error } = await supa.rpc("import_vacancy", { p_post_id: post.post_id, p_vacancy: v });
+      const { data, error } = await supa.rpc("import_vacancy", { p_post_id: post.post_id, p_vacancy: v });
       if (error) lastError = error.message;
-      else imported++;
+      else if (data) imported++;
+      else rejected++;
     }
-    // import_vacancy marks the post (imported, or duplicate) itself.
+    // import_vacancy marks the post (imported, duplicate or rejected) itself.
     if (imported > 0) count("imported", imported);
-    else await mark("failed", (lastError ?? "no vacancy").slice(0, 500), (post.attempts ?? 0) + 1);
+    if (rejected > 0) count("rejected", rejected);
+    if (imported === 0 && rejected === 0) {
+      await mark("failed", (lastError ?? "no vacancy").slice(0, 500), (post.attempts ?? 0) + 1);
+    }
     return true;
   } catch (e) {
     const reason = String(e instanceof Error ? e.message : e).slice(0, 500);

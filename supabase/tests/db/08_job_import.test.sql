@@ -126,16 +126,18 @@ begin
   assert job4 <> job1, 'two roles of one employer merged';
   assert (select status from public.jobs where id = job4) = 'open', 'default source did not publish';
 
-  -- A fraud signal holds the vacancy for an admin, even on an auto source.
+  -- A fraud signal keeps the vacancy out altogether (0126), even on an auto source.
   insert into public.imported_posts (source_id, external_id, external_url, text_hash, raw_text)
   values (src_def, '9', 'https://t.me/uz_ish_bozori/9', md5('g'), 'Operator kerak')
   returning id into post4;
   job4 := public.import_vacancy(post4, jsonb_build_object(
     'title', 'Operator', 'contact_telegram', '@easy_job',
     'description', 'Ishga joylash uchun oldindan toʻlov 200 000 soʻm'));
-  assert (select status from public.jobs where id = job4) = 'draft', 'scam signal was published';
-  assert (select reason from public.imported_posts where id = post4) = 'held: upfront_fee', 'hold not explained';
-  assert not exists (select 1 from public.job_feed where id = job4 and status = 'open'), 'held vacancy in the feed';
+  assert job4 is null, 'scam signal was imported';
+  assert not exists (select 1 from public.jobs where title = 'Operator' and source_contact = '@easy_job'),
+    'scam vacancy stored';
+  assert (select status = 'rejected' and reason = 'scam: upfront_fee'
+            from public.imported_posts where id = post4), 'rejection not explained';
 
   -- A listing page: each vacancy links to its own page, and that page tells
   -- two contact-less vacancies with one title apart.
