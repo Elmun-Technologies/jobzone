@@ -22,6 +22,12 @@ describe("salaryText", () => {
     ).toBe("3 000 000 - 5 000 000 soʻm");
   });
 
+  it("shows one figure when both ends are the same", () => {
+    expect(
+      salaryText({ ...base, salaryMin: 200000, salaryMax: 200000 }),
+    ).toBe("200 000 soʻm");
+  });
+
   it("formats a USD minimum with the symbol prefix", () => {
     expect(
       salaryText({

@@ -61,7 +61,9 @@ export function salaryText(
   const fmt = (n: number) =>
     isUsd ? `${cur}${groupDigits(n)}` : groupDigits(n);
   let amount: string;
-  if (min != null && max != null) amount = `${fmt(min)} - ${fmt(max)}`;
+  // Same both ends ("200 000 - 200 000"): one figure.
+  if (min != null && max != null && min === max) amount = fmt(min);
+  else if (min != null && max != null) amount = `${fmt(min)} - ${fmt(max)}`;
   else if (min != null) amount = `${fmt(min)}+`;
   else amount = `${fmt(max!)}`;
   const withCurrency = isUsd ? amount : `${amount} ${cur}`;
