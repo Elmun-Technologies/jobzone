@@ -213,7 +213,7 @@ export async function EmployerLanding() {
 
       <FaqSection heading={tfaq("heading")} items={faqItems} />
 
-      <Container className="pb-16">
+      <Container className="mt-6 pb-16 sm:mt-10">
         <div className="border-border bg-card flex flex-col items-center gap-4 rounded-3xl border p-8 text-center sm:p-12">
           <h2 className="text-foreground text-2xl font-bold text-balance sm:text-3xl">
             {t("ctaTitle")}
