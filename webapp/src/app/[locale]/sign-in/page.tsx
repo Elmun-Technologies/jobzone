@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 import { AuthMethods } from "@/components/auth/auth-methods";
+import { getAuthProviders } from "@/lib/auth-providers";
 import { Link } from "@/i18n/navigation";
 
 export async function generateMetadata({
@@ -33,6 +34,7 @@ export default async function SignInPage({
   // Set by signUpAction when email confirmation is pending.
   const confirmPending = sp.notice === "confirm";
   const t = await getTranslations("auth");
+  const providers = await getAuthProviders();
 
   // Carry next/role across to sign-up so a guest who came from an auth-last
   // flow (e.g. publishing a job) doesn't lose their way back if they don't
@@ -63,7 +65,7 @@ export default async function SignInPage({
         </p>
       ) : null}
 
-      <AuthMethods mode="signIn" next={next} />
+      <AuthMethods mode="signIn" next={next} providers={providers} />
 
       <p className="text-muted-foreground mt-6 text-center text-sm">
         {t("noAccount")}{" "}

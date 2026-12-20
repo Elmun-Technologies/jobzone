@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import type { AuthProviders } from "@/lib/auth-providers";
+
 import { GoogleButton } from "./google-button";
 import { PhoneOtpForm } from "./phone-otp-form";
 import { SignInForm } from "./sign-in-form";
@@ -17,18 +19,25 @@ import { SignUpForm } from "./sign-up-form";
  * matches what mobile offers first), Google sits under it as one tap, and
  * email+password is a text link that swaps the form in. Nothing is removed —
  * only one thing is asked at a time.
+ *
+ * `providers` (from the auth server's settings) hides a method the backend
+ * has not switched on, so nobody lands on a raw "provider is not enabled"
+ * error. With email the only method left, its form shows straight away.
  */
 export function AuthMethods({
   mode,
   next,
   initialRole,
+  providers = { email: true, google: true, phone: true },
 }: {
   mode: "signIn" | "signUp";
   next?: string;
   initialRole?: string;
+  providers?: AuthProviders;
 }) {
   const t = useTranslations("auth");
-  const [emailOpen, setEmailOpen] = useState(false);
+  const emailOnly = providers.email && !providers.google && !providers.phone;
+  const [emailOpen, setEmailOpen] = useState(emailOnly);
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,33 +48,39 @@ export function AuthMethods({
           ) : (
             <SignInForm next={next} />
           )}
-          <button
-            type="button"
-            onClick={() => setEmailOpen(false)}
-            className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors"
-          >
-            {t("otherMethods")}
-          </button>
+          {emailOnly ? null : (
+            <button
+              type="button"
+              onClick={() => setEmailOpen(false)}
+              className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors"
+            >
+              {t("otherMethods")}
+            </button>
+          )}
         </>
       ) : (
         <>
-          <PhoneOtpForm next={next} />
+          {providers.phone ? <PhoneOtpForm next={next} /> : null}
 
-          <div className="text-muted-foreground flex items-center gap-3 text-xs">
-            <span className="bg-border h-px flex-1" />
-            {t("or")}
-            <span className="bg-border h-px flex-1" />
-          </div>
+          {providers.phone && providers.google ? (
+            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+              <span className="bg-border h-px flex-1" />
+              {t("or")}
+              <span className="bg-border h-px flex-1" />
+            </div>
+          ) : null}
 
-          <GoogleButton next={next} />
+          {providers.google ? <GoogleButton next={next} /> : null}
 
-          <button
-            type="button"
-            onClick={() => setEmailOpen(true)}
-            className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors"
-          >
-            {t("continueWithEmail")}
-          </button>
+          {providers.email ? (
+            <button
+              type="button"
+              onClick={() => setEmailOpen(true)}
+              className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors"
+            >
+              {t("continueWithEmail")}
+            </button>
+          ) : null}
         </>
       )}
     </div>
