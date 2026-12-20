@@ -10,7 +10,8 @@ import { placeNameLabel } from "@/lib/place-label";
 import { categoryNameLabel } from "@/lib/category-label";
 import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
-import { getCities, getJobCount, getOpenJobs } from "@/lib/data/jobs";
+import { getJobCount, getOpenJobs } from "@/lib/data/jobs";
+import { UZ_REGIONS } from "@/lib/uz-regions";
 import type { JobQuery } from "@/lib/data/types";
 import { groupNumber } from "@/lib/format";
 import { localeAlternates, socialMetadata } from "@/lib/seo";
@@ -32,6 +33,10 @@ export async function generateMetadata({
     Array.isArray(v) ? v[0] : v;
   const category = pick(sp.category);
   const city = pick(sp.city);
+  const regionParam = pick(sp.region);
+  const region = (UZ_REGIONS as readonly string[]).includes(regionParam ?? "")
+    ? regionParam
+    : undefined;
   const q = pick(sp.q);
   // Compose a keyword-rich title from the active filters — searchers land on
   // /jobs?category=Kassir&city=Toshkent from a "toshkentda kassir ishi"
@@ -40,6 +45,7 @@ export async function generateMetadata({
     q,
     categoryNameLabel(locale, category),
     placeNameLabel(locale, city),
+    placeNameLabel(locale, region),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -82,6 +88,9 @@ export default async function JobsPage({
     q: pick(sp.q),
     category: pick(sp.category),
     city: pick(sp.city),
+    region: (UZ_REGIONS as readonly string[]).includes(pick(sp.region) ?? "")
+      ? pick(sp.region)
+      : undefined,
     jobType: pick(sp.jobType),
     workingModel: pick(sp.workingModel),
     experienceLevel: pick(sp.experienceLevel),
@@ -102,10 +111,9 @@ export default async function JobsPage({
     limit: PAGE_SIZE,
   };
 
-  const [jobs, count, cities, savedIds] = await Promise.all([
+  const [jobs, count, savedIds] = await Promise.all([
     getOpenJobs(query),
     getJobCount(query),
-    getCities(),
     getBookmarkedJobIds(),
   ]);
 
@@ -118,6 +126,7 @@ export default async function JobsPage({
     query.q ||
     query.category ||
     query.city ||
+    query.region ||
     query.jobType ||
     query.schedule ||
     query.formal ||
@@ -169,7 +178,7 @@ export default async function JobsPage({
         {/* Filters — under the search on phones (collapsed), the left rail
             on desktop. */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <JobFilters cities={cities} />
+          <JobFilters />
         </aside>
 
         <div className="min-w-0">

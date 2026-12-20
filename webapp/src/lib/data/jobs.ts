@@ -72,6 +72,7 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
       );
   }
   if (query.city) r = r.eq("city", query.city);
+  if (query.region) r = r.eq("region", query.region);
   if (query.category) r = r.eq("category_name", query.category);
   if (query.jobType) r = r.eq("job_type", query.jobType);
   if (query.workingModel) r = r.eq("working_model", query.workingModel);
