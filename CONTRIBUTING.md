@@ -106,7 +106,7 @@ flutter run --dart-define-from-file=env/dev.json
 For Android, install Android Studio/SDK and JDK 21 (the Gradle project targets
 Java/Kotlin JVM 21), accept licenses with
 `flutter doctor --android-licenses`, and start an emulator or connect a device.
-For iOS, use macOS with Xcode and CocoaPods; follow `flutter doctor` for missing
+For iOS, use macOS with Xcode (every plugin comes in as a Swift Package, no CocoaPods); follow `flutter doctor` for missing
 components. Firebase push, Yandex maps, signing, and store release configuration
 are separate integration steps; see `docs/phase-8-realtime-and-push.md` and
 `docs/android-signing.md`.
