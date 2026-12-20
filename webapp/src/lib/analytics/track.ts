@@ -50,6 +50,8 @@ type W = Window & {
   gtag?: (...args: unknown[]) => void;
   fbq?: (...args: unknown[]) => void;
   ym?: (id: number, action: string, ...args: unknown[]) => void;
+  /** Set by our Metrika loader: the counter its goals go to. */
+  __yollaYmId?: number | string;
   posthog?: { capture?: (name: string, props?: EventProps) => void };
 };
 
@@ -73,13 +75,14 @@ export function track(name: EventName, props: EventProps = {}): void {
 
   // Yandex.Metrica reachGoal — the counter id must match the loader.
   // Metrica does not accept arbitrary props on goals; we pass them
-  // as params for filtering in the report. Env-only (no hardcoded fallback);
-  // when `NEXT_PUBLIC_YANDEX_METRICA_ID` is unset the loader also skipped,
-  // so `w.ym` is undefined and this branch never fires — but the env read
-  // stays first so a misconfigured `w.ym` (stray SDK on the page) can't
-  // accidentally receive events aimed at production.
+  // as params for filtering in the report. The counter id is the one our
+  // own loader set (`window.__yollaYmId`, components/analytics/
+  // yandex-metrica.tsx; the id itself comes from the admin panel). With no
+  // counter configured the loader skipped, so the id is missing and this
+  // branch never fires — and a stray `w.ym` (another SDK on the page) can't
+  // receive events aimed at production.
   try {
-    const idNum = Number(process.env.NEXT_PUBLIC_YANDEX_METRICA_ID ?? "");
+    const idNum = Number(w.__yollaYmId ?? "");
     if (idNum && w.ym) {
       w.ym(idNum, "reachGoal", name, props as Record<string, unknown>);
     }

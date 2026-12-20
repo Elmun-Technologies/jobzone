@@ -21,6 +21,7 @@ import {
   CLAUDE_MODELS,
   type ClaudeModelId,
   costPer1000Posts,
+  INTEGRATION_GROUPS,
   integrationState,
   isClaudeModel,
   isIntegrationName,
@@ -49,16 +50,21 @@ function Notice({
   check,
   bot,
   formatHint,
+  isPublic,
 }: {
   notice: string;
   check: string | undefined;
   bot: string | null;
   formatHint: string;
+  isPublic: boolean;
 }) {
-  if (notice === "empty") return <ActionNote error={s.empty} />;
+  if (notice === "empty")
+    return <ActionNote error={isPublic ? s.emptyPublic : s.empty} />;
   if (notice === "format") return <ActionNote error={formatHint} />;
   if (notice === "rejected") return <ActionNote error={s.rejected} />;
-  if (notice === "cleared") return <ActionNote ok={s.cleared} />;
+  if (notice === "cleared")
+    return <ActionNote ok={isPublic ? s.clearedPublic : s.cleared} />;
+  if (notice === "saved_plain") return <ActionNote ok={s.savedPlain} />;
   if (notice !== "saved" && notice !== "checked") return null;
 
   const code = asCheckCode(check);
@@ -113,7 +119,7 @@ function ModelCard({
 }) {
   return (
     <section className="border-border bg-card rounded-xl border p-5">
-      <h2 className="text-foreground text-lg font-bold">{s.model.title}</h2>
+      <h3 className="text-foreground text-lg font-bold">{s.model.title}</h3>
       <p className="text-muted-foreground mt-2 text-sm">{s.model.hint}</p>
       {notice}
       <form action={saveClaudeModel} className="mt-4 flex flex-col gap-3">
@@ -176,11 +182,21 @@ function IntegrationCard({
   const copy = s.items[row.name];
   const state = integrationState(row.isSet, row.source);
   const inputId = `key-${row.name}`;
+  const isPublic = row.entry.kind === "public";
+  const checkable = row.entry.checkable;
+  const canCheck = checkable && state !== "none";
+  const saveLabel = checkable
+    ? state === "panel"
+      ? s.replace
+      : s.save
+    : state === "panel" && !isPublic
+      ? s.replaceOnly
+      : s.saveOnly;
 
   return (
     <section className="border-border bg-card rounded-xl border p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-foreground text-lg font-bold">{copy.title}</h2>
+        <h3 className="text-foreground text-lg font-bold">{copy.title}</h3>
         <StatusBadge tone={state === "none" ? "warn" : "ok"}>
           {s.state[state]}
         </StatusBadge>
@@ -188,7 +204,7 @@ function IntegrationCard({
       <p className="text-muted-foreground mt-2 text-sm">{copy.what}</p>
       <p className="text-muted-foreground mt-2 text-sm">{copy.where}</p>
 
-      {state === "panel" && row.endsWith ? (
+      {state === "panel" && !isPublic && row.endsWith ? (
         <p className="text-foreground mt-3 text-sm font-medium break-words">
           {s.savedLine(
             row.endsWith,
@@ -197,8 +213,18 @@ function IntegrationCard({
           )}
         </p>
       ) : null}
+      {state === "panel" && isPublic ? (
+        <p className="text-muted-foreground mt-3 text-sm break-words">
+          {s.savedLinePublic(
+            row.updatedByName,
+            row.updatedAt ? formatDate(row.updatedAt) : "",
+          )}
+        </p>
+      ) : null}
       {state === "env" ? (
-        <p className="text-muted-foreground mt-3 text-sm">{s.envLine}</p>
+        <p className="text-muted-foreground mt-3 text-sm">
+          {isPublic ? s.envLinePublic : s.envLine}
+        </p>
       ) : null}
 
       {notice}
@@ -212,35 +238,53 @@ function IntegrationCard({
         >
           {copy.field}
         </label>
-        <input
-          id={inputId}
-          name="value"
-          type="password"
-          required
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={copy.placeholder}
-          className={adminInputClass}
-        />
+        {isPublic ? (
+          <input
+            // Remount on a new saved value, so the field shows it.
+            key={row.publicValue ?? ""}
+            id={inputId}
+            name="value"
+            type="text"
+            required
+            autoComplete="off"
+            spellCheck={false}
+            defaultValue={row.publicValue ?? ""}
+            placeholder={copy.placeholder}
+            className={adminInputClass}
+          />
+        ) : (
+          <input
+            id={inputId}
+            name="value"
+            type="password"
+            required
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={copy.placeholder}
+            className={adminInputClass}
+          />
+        )}
         <div>
           <button
             type="submit"
             className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-5 py-2 text-sm font-semibold"
           >
-            {state === "panel" ? s.replace : s.save}
+            {saveLabel}
           </button>
         </div>
       </form>
 
-      {state !== "none" ? (
+      {canCheck || state === "panel" ? (
         <div className="border-border mt-4 flex flex-wrap gap-2 border-t pt-4">
-          <form action={checkIntegrationKey}>
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="name" value={row.name} />
-            <button type="submit" className={buttonClass}>
-              {s.check}
-            </button>
-          </form>
+          {canCheck ? (
+            <form action={checkIntegrationKey}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="name" value={row.name} />
+              <button type="submit" className={buttonClass}>
+                {s.check}
+              </button>
+            </form>
+          ) : null}
           {state === "panel" ? (
             <form action={clearIntegrationKey}>
               <input type="hidden" name="locale" value={locale} />
@@ -304,38 +348,60 @@ export default async function AdminIntegrationsPage({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4">
-        {rows.map((row) => [
-          <IntegrationCard
-            key={row.name}
-            row={row}
-            locale={locale}
-            notice={
-              isIntegrationName(about) && about === row.name ? (
-                <Notice
-                  notice={notice}
-                  check={check}
-                  bot={bot}
-                  formatHint={s.items[row.name].formatHint}
-                />
-              ) : null
-            }
-          />,
-          row.name === "anthropic_api_key" ? (
-            <ModelCard
-              key="claude-model"
-              current={currentModel}
-              locale={locale}
-              notice={
-                <ModelNotice
-                  notice={notice}
-                  model={isClaudeModel(noticeModel) ? noticeModel : null}
-                  check={check}
-                />
-              }
-            />
-          ) : null,
-        ])}
+      <div className="flex flex-col gap-8">
+        {INTEGRATION_GROUPS.map((group) => {
+          const groupRows = rows.filter((r) => r.entry.group === group);
+          if (groupRows.length === 0) return null;
+          return (
+            <section key={group} aria-labelledby={`group-${group}`}>
+              <h2
+                id={`group-${group}`}
+                className="text-foreground text-xl font-bold"
+              >
+                {s.groups[group].title}
+              </h2>
+              <p className="text-muted-foreground mt-1 mb-3 text-sm">
+                {s.groups[group].hint}
+              </p>
+              <div className="flex flex-col gap-4">
+                {groupRows.map((row) => [
+                  <IntegrationCard
+                    key={row.name}
+                    row={row}
+                    locale={locale}
+                    notice={
+                      isIntegrationName(about) && about === row.name ? (
+                        <Notice
+                          notice={notice}
+                          check={check}
+                          bot={bot}
+                          formatHint={s.items[row.name].formatHint}
+                          isPublic={row.entry.kind === "public"}
+                        />
+                      ) : null
+                    }
+                  />,
+                  row.name === "anthropic_api_key" ? (
+                    <ModelCard
+                      key="claude-model"
+                      current={currentModel}
+                      locale={locale}
+                      notice={
+                        <ModelNotice
+                          notice={notice}
+                          model={
+                            isClaudeModel(noticeModel) ? noticeModel : null
+                          }
+                          check={check}
+                        />
+                      }
+                    />
+                  ) : null,
+                ])}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

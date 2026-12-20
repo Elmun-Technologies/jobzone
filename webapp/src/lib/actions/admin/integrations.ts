@@ -1,12 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { askIntegrations } from "@/lib/admin/data/integrations";
 import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import {
   type IntegrationName,
+  isCheckable,
   isClaudeModel,
   isIntegrationName,
   keyFormatProblem,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/admin/integrations";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { normalizeAppLocale } from "@/lib/safe-origin";
+import { forgetServerIntegrationSecrets } from "@/lib/server-integrations";
+import { SITE_INTEGRATIONS_TAG } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 
 function field(formData: FormData, name: string): string {
@@ -48,10 +51,23 @@ function checkQuery(
 }
 
 /**
- * Saves a key: the candidate is tried first, so a mistyped key never replaces
- * a working one; an account problem (no credit, a limit) does not stop the
- * save, the page says what is wrong instead. The value goes to the database
- * RPC and to the check only — never into a URL or a log.
+ * A saved or removed value is in use at once: the pages' cached public values
+ * (analytics ids, verification codes, the Maps key — read by the root layout)
+ * expire now, and this server forgets the secrets it remembered. The edge
+ * functions pick a change up within their own minute.
+ */
+function applyEverywhere(backTo: string): void {
+  updateTag(SITE_INTEGRATIONS_TAG);
+  forgetServerIntegrationSecrets();
+  revalidatePath(backTo);
+}
+
+/**
+ * Saves a value. A key with a live check (Claude, the bot token) is tried
+ * first, so a mistyped key never replaces a working one; an account problem
+ * (no credit, a limit) does not stop the save, the page says what is wrong
+ * instead. The others are checked by their format only. A secret goes to the
+ * database RPC and to the check only — never into a URL or a log.
  */
 export async function saveIntegrationKey(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
@@ -61,7 +77,8 @@ export async function saveIntegrationKey(formData: FormData): Promise<void> {
   const problem = keyFormatProblem(name, value);
   if (problem) redirect(`${backTo}?notice=${problem}&name=${name}`);
 
-  const tried = await askIntegrations(name, value);
+  const checkable = isCheckable(name);
+  const tried = checkable ? await askIntegrations(name, value) : null;
   if (tried?.check?.code === "invalid_key") {
     redirect(`${backTo}?notice=rejected&name=${name}`);
   }
@@ -79,7 +96,8 @@ export async function saveIntegrationKey(formData: FormData): Promise<void> {
   // A new bot token: point Telegram at our webhook with it right away.
   if (name === "telegram_bot_token") await getTelegramBotStatus(true);
 
-  revalidatePath(backTo);
+  applyEverywhere(backTo);
+  if (!checkable) redirect(`${backTo}?notice=saved_plain&name=${name}`);
   redirect(`${backTo}?notice=saved&${checkQuery(name, tried?.check ?? null)}`);
 }
 
@@ -87,6 +105,7 @@ export async function saveIntegrationKey(formData: FormData): Promise<void> {
 export async function checkIntegrationKey(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
   const name = nameOf(formData, backTo);
+  if (!isCheckable(name)) redirect(`${backTo}?notice=err`);
   const tried = await askIntegrations(name);
   redirect(
     `${backTo}?notice=checked&${checkQuery(name, tried?.check ?? null)}`,
@@ -104,7 +123,7 @@ export async function clearIntegrationKey(formData: FormData): Promise<void> {
     console.error("admin_clear_integration_secret failed", error.message);
     redirect(`${backTo}?notice=err`);
   }
-  revalidatePath(backTo);
+  applyEverywhere(backTo);
   redirect(`${backTo}?notice=cleared&name=${name}`);
 }
 

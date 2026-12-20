@@ -12,10 +12,12 @@ import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteBanner } from "@/components/layout/site-banner";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SiteConfigProvider } from "@/components/site-config/site-config-provider";
 import { Toaster } from "@/components/ui/toast";
 import { routing } from "@/i18n/routing";
 import { THEME_COOKIE, themeCookieString } from "@/lib/theme";
 import { localeAlternates, siteUrl, socialMetadata } from "@/lib/seo";
+import { getSiteIntegrations } from "@/lib/site-integrations";
 
 import "@fontsource-variable/archivo/wght.css";
 import "@fontsource-variable/manrope/wght.css";
@@ -38,14 +40,12 @@ export const viewport: Viewport = {
   ],
 };
 
-// Public verification / analytics IDs. All env-only, NO hardcoded fallbacks:
-// a hardcoded default runs on every preview branch too, contaminating the
-// production stream with dev traffic and violating the "dev/preview stays
-// silent" invariant. Set each on the production environment in Vercel and
-// leave preview/local unset — see .env.example for the full list.
-const GOOGLE_SITE_VERIFICATION =
-  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "";
-const YANDEX_VERIFICATION = process.env.NEXT_PUBLIC_YANDEX_VERIFICATION ?? "";
+// Public verification / analytics IDs and the Maps key come from the admin
+// panel (Integratsiyalar, public_integrations()), with the old NEXT_PUBLIC_*
+// env vars as a fallback (lib/site-integrations.ts). NO hardcoded defaults: a
+// hardcoded value runs on every preview branch too, contaminating the
+// production stream with dev traffic. The read is a cached fetch, so this
+// layout stays static / ISR; a save in the panel expires it at once.
 
 export async function generateMetadata({
   params,
@@ -53,7 +53,10 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "meta" });
+  const [t, site] = await Promise.all([
+    getTranslations({ locale, namespace: "meta" }),
+    getSiteIntegrations(),
+  ]);
   // metadataBase resolves every relative canonical/og:url/twitter:image below
   // it — without it Next warns and drops relative URLs at build time.
   return {
@@ -69,8 +72,11 @@ export async function generateMetadata({
     manifest: "/manifest.webmanifest",
     icons: { icon: "/icon.svg" },
     verification: {
-      google: GOOGLE_SITE_VERIFICATION,
-      ...(YANDEX_VERIFICATION ? { yandex: YANDEX_VERIFICATION } : {}),
+      ...(site.googleVerification ? { google: site.googleVerification } : {}),
+      ...(site.yandexVerification ? { yandex: site.yandexVerification } : {}),
+      ...(site.bingVerification
+        ? { other: { "msvalidate.01": site.bingVerification } }
+        : {}),
     },
   };
 }
@@ -101,6 +107,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const site = await getSiteIntegrations();
 
   return (
     <html lang={locale} className="h-full antialiased" suppressHydrationWarning>
@@ -111,29 +118,31 @@ export default async function LocaleLayout({
           `md` up, where the bar is hidden (see globals.css). */}
       <body className="bg-background text-foreground flex min-h-full flex-col pb-[var(--tabbar)] font-sans">
         <NextIntlClientProvider>
-          {/* Both providers resolve who is looking in the browser: the session
+          <SiteConfigProvider value={site}>
+            {/* Both providers resolve who is looking in the browser: the session
               (header, drawer, tab bar) and the visitor's saved jobs. Asking the
               server for either is what used to keep every page — including the
               vacancy pages Google crawls — off the CDN, because one
               per-visitor read anywhere in this tree makes the whole route
               render per request. */}
-          <SessionProvider>
-            <SavedJobsProvider>
-              <SiteBanner />
-              <SiteHeader />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
-              <MobileTabBar />
-              {/* Cookie bar, first-visit language sheet and the trackers they
+            <SessionProvider>
+              <SavedJobsProvider>
+                <SiteBanner />
+                <SiteHeader />
+                <main className="flex-1">{children}</main>
+                <SiteFooter />
+                <MobileTabBar />
+                {/* Cookie bar, first-visit language sheet and the trackers they
                 gate — all read from document.cookie / navigator, one tick after
                 hydration. Nothing here paints above the fold. */}
-              <FirstVisitShell locale={locale} />
-              {/* Mounted once for the whole app: toast() pushes to a
+                <FirstVisitShell locale={locale} />
+                {/* Mounted once for the whole app: toast() pushes to a
                 module-level store, so any client component can raise one
                 without a provider in its own tree. */}
-              <Toaster />
-            </SavedJobsProvider>
-          </SessionProvider>
+                <Toaster />
+              </SavedJobsProvider>
+            </SessionProvider>
+          </SiteConfigProvider>
         </NextIntlClientProvider>
         {/* Vercel first-party analytics: Web Analytics (traffic) + Speed
             Insights (real-user Core Web Vitals — LCP/INP/CLS). No cookie

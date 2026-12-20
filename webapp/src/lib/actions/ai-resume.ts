@@ -1,6 +1,7 @@
 "use server";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { serverIntegrationSecret } from "@/lib/server-integrations";
 import { createClient } from "@/lib/supabase/server";
 
 // AI helper for the résumé wizard: writes a seeker's professional summary
@@ -67,7 +68,7 @@ export async function generateResumeSummary(input: {
     ? (EXP_LABEL[input.experienceLevel] ?? null)
     : null;
   const { locale } = input;
-  const key = process.env.GLM_API_KEY;
+  const key = await serverIntegrationSecret("glm_api_key");
 
   if (!position.trim() || !key) {
     return {

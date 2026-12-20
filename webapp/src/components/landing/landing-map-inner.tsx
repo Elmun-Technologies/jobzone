@@ -7,6 +7,7 @@ import { Minus, Navigation, Plus } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import { baseTiles } from "@/lib/map-tiles";
 
 import { useDocumentDark } from "@/lib/use-document-dark";
@@ -31,9 +32,8 @@ import { LandingYandexMap } from "./landing-yandex-map";
 // landing showcase; interaction lives on /explore).
 const TASHKENT: [number, number] = [41.3111, 69.2797];
 const LANDING_ZOOM = 12;
-// A *JavaScript API* key switches the engine to Yandex; empty → OSM/Leaflet
-// (same contract as the /explore map in components/map/jobs-map-inner.tsx).
-const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
+// A *JavaScript API* key (admin Integratsiyalar → useSiteConfig) switches the
+// engine to Yandex; empty → OSM/Leaflet (same contract as the /explore map in components/map/jobs-map-inner.tsx).
 
 type Labels = {
   chipNearMe: string;
@@ -70,7 +70,8 @@ export default function LandingMapInner({
   // The Leaflet instance, so the +/- buttons can actually drive it. Yandex
   // owns its own controls, so this stays null on that engine.
   const [map, setMap] = useState<L.Map | null>(null);
-  const useYandex = !!YANDEX_KEY && !yandexFailed;
+  const { yandexMapsKey } = useSiteConfig();
+  const useYandex = !!yandexMapsKey && !yandexFailed;
   // Hover preview card + click-through over the pins' data-job-id — the same
   // engine-agnostic delegation the /explore map uses.
   const goToJob = useCallback(

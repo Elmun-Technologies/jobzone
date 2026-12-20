@@ -1,9 +1,10 @@
 // integrations — the admin panel's Integrations page (web /admin/integrations).
 //
-// POST {}                              → where each key in use comes from
-//                                        ("panel", "env" or null)
+// POST {}                              → where each key the edge functions
+//                                        use comes from ("panel", "env" or
+//                                        null)
 // POST { "check": "<name>" }           → the same, plus a live check of the
-//                                        key in use
+//                                        key in use (Claude key, bot token)
 // POST { "check": "<name>", "value": "<candidate>" }
 //                                      → checks the candidate instead, so the
 //                                        page can refuse a wrong key before it
@@ -24,6 +25,7 @@ import { corsHeaders, json } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
 import { isClaudeModel } from "../_shared/claude.ts";
 import {
+  CHECKABLE_KEYS,
   claudeModel,
   forgetIntegrationKeys,
   INTEGRATION_ENV,
@@ -40,7 +42,11 @@ import { rememberBotUsername } from "../_shared/telegram-bot.ts";
 const NAMES = Object.keys(INTEGRATION_ENV) as IntegrationKey[];
 
 function check(name: IntegrationKey, value: string, model: string | null): Promise<CheckResult> {
-  if (name !== "anthropic_api_key") return checkTelegramToken(value);
+  if (name === "telegram_bot_token") return checkTelegramToken(value);
+  if (name !== "anthropic_api_key") {
+    const none: CheckResult = { code: "error", detail: "no check" };
+    return Promise.resolve(none);
+  }
   return isClaudeModel(model) ? checkAnthropicKey(value, fetch, model) : checkAnthropicKey(value);
 }
 
@@ -52,7 +58,8 @@ Deno.serve(async (req) => {
   if (denied) return denied;
 
   const body = await req.json().catch(() => ({}));
-  const wanted = NAMES.find((n) => n === body?.check) ?? null;
+  // Only the keys with a live check; the rest are reported by source alone.
+  const wanted = CHECKABLE_KEYS.find((n) => n === body?.check) ?? null;
   const candidate = typeof body?.value === "string" ? body.value.trim() : "";
   const askedModel = isClaudeModel(body?.model) ? body.model : null;
 

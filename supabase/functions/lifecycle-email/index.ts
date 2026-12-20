@@ -13,7 +13,7 @@
 // posting their first vacancy.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET
-// Optional: RESEND_API_KEY + EMAIL_FROM (without them this is a logged no-op)
+// Optional: a Resend key (admin Integratsiyalar, or RESEND_API_KEY) + EMAIL_FROM (without them this is a logged no-op)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
 
   const dedupeKey = `welcome:${userId}`;
 
-  if (!emailConfigured()) {
+  if (!(await emailConfigured())) {
     // Record the gap instead of failing silently: "why didn't the welcome
     // arrive?" should be answerable from the send log alone. No dedupe key —
     // the real send must still be possible once the provider is configured.

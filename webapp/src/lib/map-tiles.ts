@@ -1,7 +1,8 @@
 /**
  * The raster basemap under every Leaflet map (landing showcase, /explore,
- * the location pickers). Leaflet is the fallback engine: with
- * `NEXT_PUBLIC_YANDEX_MAPS_API_KEY` set the maps draw on Yandex instead.
+ * the location pickers). Leaflet is the fallback engine: with a Yandex Maps
+ * JS key set (admin Integratsiyalar, or `NEXT_PUBLIC_YANDEX_MAPS_API_KEY` as
+ * a fallback) the maps draw on Yandex instead.
  *
  * CARTO's basemaps used to serve anyone; they now answer every keyless tile
  * with an "API KEY REQUIRED" image, which blanked the maps. The default is

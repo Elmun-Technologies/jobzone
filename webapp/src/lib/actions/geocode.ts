@@ -1,9 +1,12 @@
 "use server";
 
-// Server-side Yandex HTTP Geocoder. Uses YANDEX_GEOCODER_API_KEY (a *Geocoder
-// API* key, distinct from the JS Maps key) — kept server-side so it's never
-// exposed to the client. Powers the post-a-job location picker's two-way
+// Server-side Yandex HTTP Geocoder. Uses the Geocoder key from the admin
+// panel's Integratsiyalar page (YANDEX_GEOCODER_API_KEY as a fallback) — a
+// *Geocoder API* key, distinct from the JS Maps key, kept server-side so it's
+// never exposed to the client. Powers the post-a-job location picker's two-way
 // address↔map fill. Every failure degrades to null (best-effort).
+
+import { serverIntegrationSecret } from "@/lib/server-integrations";
 
 export interface GeoAddress {
   city: string;
@@ -23,9 +26,9 @@ async function queryGeocoder(
   geocode: string,
   locale: string,
 ): Promise<Record<string, unknown> | null> {
-  const key = process.env.YANDEX_GEOCODER_API_KEY;
+  const key = await serverIntegrationSecret("yandex_geocoder_key");
   if (!key) return null;
-  const url = `${GEOCODER_URL}?apikey=${key}&format=json&results=1&lang=${yLang(
+  const url = `${GEOCODER_URL}?apikey=${encodeURIComponent(key)}&format=json&results=1&lang=${yLang(
     locale,
   )}&geocode=${geocode}`;
   try {

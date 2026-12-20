@@ -1,12 +1,15 @@
 "use server";
 
-// AI draft for the post-a-job wizard. Uses the employer's GLM (Z.ai) key over
-// its OpenAI-compatible chat endpoint; with no key (or on any error) it falls
+// AI draft for the post-a-job wizard. Uses the GLM (Z.ai) key from the admin
+// panel's Integratsiyalar page (GLM_API_KEY as a fallback) over its
+// OpenAI-compatible chat endpoint; with no key (or on any error) it falls
 // back to a localized template so "Fill with AI" never breaks the flow.
 //
 // Defaults to a FREE model (glm-4.5-flash) so a free-tier / coding-plan key
 // works out of the box — a paid-only model would 400 on those keys and quietly
 // drop everyone to the shallow template. Override with GLM_MODEL if desired.
+
+import { serverIntegrationSecret } from "@/lib/server-integrations";
 
 export interface JobDraftContent {
   ok: boolean;
@@ -126,7 +129,7 @@ export async function generateJobContent(input: {
   const category = input.category?.slice(0, 80) ?? null;
   const notes = input.notes?.slice(0, 800) ?? null;
   const { locale } = input;
-  const key = process.env.GLM_API_KEY;
+  const key = await serverIntegrationSecret("glm_api_key");
   const tmpl = templateDraft(locale);
 
   if (!title.trim() || !key) {

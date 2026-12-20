@@ -2,15 +2,16 @@
 // recipient's external channels: Telegram (when the user linked their chat via
 // the /start handshake and TELEGRAM_BOT_TOKEN is set), FCM push (when
 // FCM_SERVICE_ACCOUNT is set and the user has registered devices) and email
-// (when RESEND_API_KEY is set). The in-app row already exists; this only
-// mirrors it outward, and it respects the recipient's notification_settings —
-// push_* per channel, email_* per category.
+// (when a Resend key is set: admin Integratsiyalar or RESEND_API_KEY). The
+// in-app row already exists; this only mirrors it outward, and it respects
+// the recipient's notification_settings — push_* per channel, email_* per
+// category.
 //
 // Invoked by the `notifications` AFTER-INSERT pg_net trigger (migration 0026)
 // with body { type:'INSERT', table:'notifications', record:{...} }.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
-// Optional: TELEGRAM_BOT_TOKEN, FCM_SERVICE_ACCOUNT, RESEND_API_KEY + EMAIL_FROM
+// Optional: TELEGRAM_BOT_TOKEN, FCM_SERVICE_ACCOUNT, a Resend key (admin Integratsiyalar, or RESEND_API_KEY) + EMAIL_FROM
 //           (each enables its channel), EDGE_SHARED_SECRET (gate)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -192,7 +193,7 @@ Deno.serve(async (req) => {
 
   // Does this row travel by email at all, and to whom?
   const emailKind = emailKindFor(type, data);
-  const wantsEmail = emailKind !== null && emailConfigured();
+  const wantsEmail = emailKind !== null && await emailConfigured();
   if (pushMuted && !wantsEmail) return json({ ok: true, skipped: "muted" });
 
   // Render in the recipient's language before anything leaves the building.
@@ -291,7 +292,7 @@ Deno.serve(async (req) => {
     { type, ...data },
   );
 
-  // Email fan-out (no-op without RESEND_API_KEY, an address, or the recipient's
+  // Email fan-out (no-op without a Resend key, an address, or the recipient's
   // consent for this category).
   let email = "skipped";
   if (emailKind && wantsEmail) {

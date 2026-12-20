@@ -13,6 +13,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import { useUserLocation } from "@/lib/geo";
 import { baseTiles } from "@/lib/map-tiles";
 import { useDocumentDark } from "@/lib/use-document-dark";
@@ -21,7 +22,6 @@ import { cityLatLng } from "@/lib/uz-geo";
 import { YandexLocationPicker } from "./yandex-location-picker";
 
 const TASHKENT: [number, number] = [41.3111, 69.2797];
-const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
 
 const pickIcon = L.divIcon({
   className: "",
@@ -90,7 +90,8 @@ export default function LocationPickerInner({
   const dark = useDocumentDark();
   const [yandexFailed, setYandexFailed] = useState(false);
   const { loc, status, request } = useUserLocation();
-  const useYandex = !!YANDEX_KEY && !yandexFailed;
+  const { yandexMapsKey } = useSiteConfig();
+  const useYandex = !!yandexMapsKey && !yandexFailed;
 
   const pin: [number, number] | null =
     lat != null && lng != null ? [lat, lng] : null;

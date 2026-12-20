@@ -19,7 +19,7 @@
 // so this stays thin and idempotent.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET
-// Optional: RESEND_API_KEY + EMAIL_FROM (without them step 3 is a no-op)
+// Optional: a Resend key (admin Integratsiyalar, or RESEND_API_KEY) + EMAIL_FROM (without them step 3 is a no-op)
 
 import {
   createClient,
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
 
 /** Groups every un-emailed alert notification into one digest per recipient. */
 async function sendDigests(supa: SupabaseClient): Promise<number> {
-  if (!emailConfigured()) return 0;
+  if (!(await emailConfigured())) return 0;
 
   const since = new Date(Date.now() - MAX_AGE_MS).toISOString();
   const { data, error } = await supa

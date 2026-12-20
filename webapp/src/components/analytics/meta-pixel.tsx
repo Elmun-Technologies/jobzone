@@ -2,9 +2,10 @@ import Script from "next/script";
 
 /**
  * Meta (Facebook) Pixel loader — powers ads retargeting and conversion
- * measurement on FB / Instagram. Skeleton: renders nothing until the env
- * `NEXT_PUBLIC_META_PIXEL_ID` is set, so the pipeline is committed today
- * and lights up the instant an ad account is wired.
+ * measurement on FB / Instagram. Renders nothing until a pixel id is set
+ * (admin Integratsiyalar, or the `NEXT_PUBLIC_META_PIXEL_ID` fallback), so
+ * the pipeline is committed today and lights up the instant an ad account is
+ * wired.
  *
  * strategy="lazyOnload" defers the ~70KB fbevents.js loader to the idle
  * window after LCP; PageView still fires on that same idle tick so ads

@@ -5,18 +5,20 @@
 // which language they read, whether they've opted out of this category, and a
 // row in `email_deliveries` (0084) recording what happened.
 //
-// No-op — not a crash — when RESEND_API_KEY is unset, exactly like the FCM and
+// No-op — not a crash — when no Resend key is set, exactly like the FCM and
 // Telegram channels: the platform must keep working before the mail domain is
 // live, and the send log records the skip so the gap is visible.
 //
 // Secrets:
-//   RESEND_API_KEY   enables the channel
+//   Resend API key   enables the channel; entered in the admin panel's
+//                    Integratsiyalar page (0127), RESEND_API_KEY as fallback
 //   EMAIL_FROM       "Yolla <bildirishnoma@yollla.uz>"  (must be a verified domain)
 //   EMAIL_REPLY_TO   optional, e.g. "yordam@yollla.uz"
 //   EMAIL_API_BASE   optional override (default https://api.resend.com)
 //   WEBAPP_URL       link base for every CTA (default https://www.yollla.uz)
 
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { integrationKey } from "./integrations.ts";
 import {
   type EmailContent,
   type EmailLinks,
@@ -35,9 +37,9 @@ export interface SendResult {
   error?: string;
 }
 
-/** True when a real provider key is present. */
-export function emailConfigured(): boolean {
-  return Boolean(Deno.env.get("RESEND_API_KEY"));
+/** True when a real provider key is present (admin panel or env). */
+export async function emailConfigured(): Promise<boolean> {
+  return Boolean(await integrationKey("resend_api_key"));
 }
 
 /** Site origin for every link in an email, without a trailing slash. */
@@ -94,7 +96,7 @@ export interface SendEmailInput {
  * next alert run will try again.
  */
 export async function sendEmail(input: SendEmailInput): Promise<SendResult> {
-  const key = Deno.env.get("RESEND_API_KEY");
+  const key = await integrationKey("resend_api_key");
   if (!key) return { status: "skipped", error: "email not configured" };
   if (!looksLikeEmail(input.to)) {
     return { status: "skipped", error: "invalid address" };

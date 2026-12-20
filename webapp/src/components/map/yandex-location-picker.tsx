@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import { forwardGeocode, reverseGeocode } from "@/lib/actions/geocode";
 import {
   loadYmaps,
@@ -74,6 +75,7 @@ export function YandexLocationPicker({
     localeRef.current = locale;
   }, [locale]);
   const lang = locale === "en" ? "en_US" : "ru_RU";
+  const { yandexMapsKey } = useSiteConfig();
 
   /** Create/move/remove the single pin marker to match a coordinate. */
   function syncMarker(coords: [number, number] | null) {
@@ -127,7 +129,7 @@ export function YandexLocationPicker({
   // Create the map once; pin/query changes are handled by the effects below.
   useEffect(() => {
     let cancelled = false;
-    loadYmaps(lang)
+    loadYmaps(lang, yandexMapsKey)
       .then((ymaps) => {
         if (cancelled || !el.current || map.current) return;
         api.current = ymaps;
@@ -155,7 +157,7 @@ export function YandexLocationPicker({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, yandexMapsKey]);
 
   // Marker follows the pin prop; recenter, and reverse-geocode the point into
   // the address fields — unless forward-geocoding is what placed it.

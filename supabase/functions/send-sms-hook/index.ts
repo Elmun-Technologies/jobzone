@@ -11,8 +11,11 @@
 // Configure in the Supabase Dashboard: Authentication -> Hooks -> Send SMS hook
 // -> point it at this function's URL. Supabase then generates a signing secret
 // (shown once, formatted like "v1,whsec_xxx") — set it as SEND_SMS_HOOK_SECRET.
-// Required secrets: SEND_SMS_HOOK_SECRET, TELEGRAM_GATEWAY_TOKEN (from
-// https://gateway.telegram.org — a separate product from a regular bot token).
+// Required secrets: SEND_SMS_HOOK_SECRET, and the Telegram Gateway token (from
+// https://gateway.telegram.org — a separate product from a regular bot token),
+// entered in the admin panel's Integratsiyalar page (0127) or, as a fallback,
+// the TELEGRAM_GATEWAY_TOKEN env var. SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+// let it read the panel.
 //
 // Payload verification follows the Standard Webhooks spec (the same scheme
 // Supabase's other auth hooks use): headers webhook-id / webhook-timestamp /
@@ -24,6 +27,7 @@
 // re-verify field names against the live docs before relying on this in
 // production, and adjust if Telegram's response shape differs.
 
+import { integrationKey } from "../_shared/integrations.ts";
 import { verifyStandardWebhook } from "../_shared/standard-webhooks.ts";
 
 interface HookPayload {
@@ -51,10 +55,11 @@ async function sendViaTelegramGateway(
   phone: string,
   code: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const token = Deno.env.get("TELEGRAM_GATEWAY_TOKEN");
+  // Admin panel (Integratsiyalar) first, TELEGRAM_GATEWAY_TOKEN as fallback.
+  const token = await integrationKey("telegram_gateway_token");
   if (!token) {
     console.error(
-      "send-sms-hook: TELEGRAM_GATEWAY_TOKEN is not set — no code can be delivered",
+      "send-sms-hook: the Telegram Gateway token is not set (admin Integratsiyalar or TELEGRAM_GATEWAY_TOKEN) — no code can be delivered",
     );
     return { ok: false, message: "Telegram Gateway is not configured" };
   }

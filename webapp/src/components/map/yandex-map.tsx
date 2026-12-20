@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import type { Job } from "@/lib/data/types";
 import type { LatLng } from "@/lib/geo";
 import { salaryPill } from "@/lib/format";
@@ -76,10 +77,11 @@ export function YandexMap({
     onApiRef.current = onApi;
   }, [onError, onPinClick, hoverApi, onApi]);
   const lang = locale === "en" ? "en_US" : "ru_RU";
+  const { yandexMapsKey } = useSiteConfig();
 
   useEffect(() => {
     let cancelled = false;
-    loadYmaps(lang)
+    loadYmaps(lang, yandexMapsKey)
       .then((ymaps) => {
         if (cancelled || !el.current) return;
         if (!map.current) {
@@ -194,6 +196,7 @@ export function YandexMap({
     negotiable,
     youAreHere,
     wheelZoom,
+    yandexMapsKey,
   ]);
 
   useEffect(() => {
