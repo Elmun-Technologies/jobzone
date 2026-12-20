@@ -134,13 +134,104 @@ const PHOTO_RULES: { match: string[]; photo: string }[] = [
   },
 ];
 
+// One photo per seeded category, none used twice: our own files where we
+// have them, licensed Unsplash photos (free for commercial use) for the rest.
+// Keyed by slug, and matched by the stored English name for a job's
+// category. Unsplash photos are served from its CDN, as Unsplash asks.
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=75`;
+
+const CATEGORY_PHOTOS: Record<string, { name: string; photo: string }> = {
+  horeca: {
+    name: "restaurants & hospitality",
+    photo: "/images/jobs/chef.webp",
+  },
+  retail: { name: "retail & sales", photo: "/images/jobs/cashier.webp" },
+  cleaning: { name: "cleaning", photo: "/images/jobs/cleaning.webp" },
+  construction: {
+    name: "construction",
+    photo: "/images/jobs/construction.webp",
+  },
+  "logistics-delivery": {
+    name: "logistics & delivery",
+    photo: "/images/jobs/courier.webp",
+  },
+  driver: { name: "drivers", photo: "/images/jobs/truck.webp" },
+  warehouse: { name: "warehouse", photo: "/images/jobs/warehouse2.webp" },
+  sales: { name: "sales", photo: unsplash("photo-1556742049-0cfed4f6a45d") },
+  manufacturing: {
+    name: "manufacturing",
+    photo: unsplash("photo-1741183397795-324643563b7f"),
+  },
+  engineering: {
+    name: "engineering",
+    photo: unsplash("photo-1787039467622-ddec5c24320c"),
+  },
+  agriculture: {
+    name: "agriculture",
+    photo: unsplash("photo-1717702576954-c07131c54169"),
+  },
+  beauty: {
+    name: "beauty & salon",
+    photo: unsplash("photo-1580618672591-eb180b1a973f"),
+  },
+  "data-ai": {
+    name: "data & ai",
+    photo: unsplash("photo-1551288049-bebda4e38f71"),
+  },
+  design: {
+    name: "design",
+    photo: unsplash("photo-1572044162444-ad60f128bdea"),
+  },
+  finance: {
+    name: "finance",
+    photo: unsplash("photo-1772588627327-1eeddcf73c11"),
+  },
+  "foreign-jobs": {
+    name: "foreign jobs",
+    photo: unsplash("photo-1687992193298-af75164a10bd"),
+  },
+  hr: {
+    name: "human resources",
+    photo: unsplash("photo-1686771416282-3888ddaf249b"),
+  },
+  marketing: {
+    name: "marketing",
+    photo: unsplash("photo-1522071820081-009f0129c71c"),
+  },
+  operations: {
+    name: "operations",
+    photo: unsplash("photo-1761195696590-3490ea770aa1"),
+  },
+  product: {
+    name: "product",
+    photo: unsplash("photo-1557804506-669a67965ba0"),
+  },
+  security: {
+    name: "security",
+    photo: unsplash("photo-1485230405346-71acb9518d9c"),
+  },
+  support: {
+    name: "customer support",
+    photo: unsplash("photo-1766066014237-00645c74e9c6"),
+  },
+};
+
+const PHOTO_BY_NAME = new Map(
+  Object.values(CATEGORY_PHOTOS).map((c) => [c.name, c.photo]),
+);
+
 /**
  * The photo for a category card: the CMS banner when the team set one,
- * otherwise a matching stock photo from /public/images/jobs, otherwise null.
+ * otherwise the category's own photo, otherwise a keyword match, otherwise
+ * null.
  */
 export function categoryImage(category: JobCategory): string | null {
   if (category.bannerUrl) return category.bannerUrl;
-  return tradePhoto(`${category.slug} ${category.name}`);
+  return (
+    CATEGORY_PHOTOS[category.slug]?.photo ??
+    tradePhoto(`${category.slug} ${category.name}`)
+  );
 }
 
 /**
@@ -150,6 +241,8 @@ export function categoryImage(category: JobCategory): string | null {
  */
 export function tradePhoto(text: string | null | undefined): string | null {
   if (!text) return null;
+  const own = PHOTO_BY_NAME.get(text.trim().toLowerCase());
+  if (own) return own;
   const haystack = withoutApostrophes(text);
   for (const rule of PHOTO_RULES) {
     if (rule.match.some((kw) => haystack.includes(withoutApostrophes(kw))))
