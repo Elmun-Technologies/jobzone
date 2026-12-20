@@ -50,6 +50,19 @@ void main() {
       expect(job.salaryText, r'$1.5k');
     });
 
+    test('salaryText shows one figure when both ends are the same', () {
+      final job = Job.fromMap({
+        'id': 'j',
+        'title': 't',
+        'company_id': 'c',
+        'company_name': 'co',
+        'salary_min': 1500,
+        'salary_max': 1500,
+        'currency': 'USD',
+      });
+      expect(job.salaryText, r'$1.5k');
+    });
+
     test('parses blue-collar fit fields and groups UZS salary', () {
       final job = Job.fromMap({
         'id': 'j1',

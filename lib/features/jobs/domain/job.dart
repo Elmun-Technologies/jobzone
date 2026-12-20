@@ -222,7 +222,8 @@ class Job {
   /// no salary is set.
   String? get salaryText {
     final min = salaryMin;
-    final max = salaryMax;
+    // Same both ends ("200 000 - 200 000"): one figure.
+    final max = salaryMax == salaryMin ? null : salaryMax;
     if (currency == 'UZS') {
       String g(num v) => _groupDigits(v.round());
       if (min != null && max != null) {
