@@ -63,7 +63,14 @@
       "sortNewest": "Newest",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "anyDistance": "Any distance"
+      "anyDistance": "Any distance",
+      "total": "{num, plural, one {{count} job} other {{count} jobs}}",
+      "onMap": "{count} on the map",
+      "amongOnMap": "of {count} on the map",
+      "showMore": "Show more",
+      "openList": "Open the list",
+      "closeList": "Hide the list",
+      "cluster": "{num, plural, one {{count} job} other {{count} jobs}} — zoom in"
     }
   },
   "auth": {

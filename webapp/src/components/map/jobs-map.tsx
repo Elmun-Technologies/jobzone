@@ -23,11 +23,14 @@ const Inner = dynamic(() => import("./jobs-map-inner"), {
  */
 export function JobsMap({
   jobs,
+  total,
   ratings,
   height,
   fullBleed = false,
 }: {
   jobs: Job[];
+  /** Open vacancies in all (the map may hold fewer, see MAP_JOB_CAP). */
+  total?: number;
   ratings?: MapRatings;
   height?: string;
   fullBleed?: boolean;
@@ -70,7 +73,12 @@ export function JobsMap({
       )}
       style={{ height: mapHeight }}
     >
-      <Inner jobs={jobs} ratings={ratings} fullBleed={fullBleed} />
+      <Inner
+        jobs={jobs}
+        total={total ?? jobs.length}
+        ratings={ratings}
+        fullBleed={fullBleed}
+      />
     </div>
   );
 }

@@ -161,6 +161,90 @@ export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
   }
 }
 
+/** Most vacancies the /explore map draws (its clusters keep it readable). */
+export const MAP_JOB_CAP = 2000;
+/** PostgREST's `max_rows` (supabase/config.toml): one response's ceiling. */
+const MAP_PAGE = 1000;
+/**
+ * What a map pin, its hover card and its list card read — no descriptions
+ * or other long text, so two thousand points stay a light payload.
+ */
+const MAP_COLUMNS = [
+  "id",
+  "status",
+  "title",
+  "company_id",
+  "company_name",
+  "company_logo_url",
+  "company_is_verified",
+  "category_name",
+  "job_type",
+  "schedule_pattern",
+  "city",
+  "lat",
+  "lng",
+  "salary_min",
+  "salary_max",
+  "currency",
+  "salary_period",
+  "boost_active",
+  "boost_kind",
+  "posted_at",
+  "screening_questions",
+  "source_url",
+].join(",");
+
+/**
+ * The open vacancies for the /explore map, up to [cap], and how many are
+ * open in all — the same feed, order and exclusions as [getOpenJobs] (open
+ * only, the caller's archived ones hidden). The rows come in pages of the
+ * server's `max_rows`, read in parallel; the first page carries the exact
+ * total, so the map can say "2 140 vacancies, 2 000 on the map".
+ */
+export async function getMapJobs(
+  cap: number = MAP_JOB_CAP,
+): Promise<{ jobs: Job[]; total: number }> {
+  if (!hasSupabase()) return { jobs: [], total: 0 };
+  try {
+    const supabase = await createClient();
+    const dismissed = await dismissedJobIds(supabase);
+    const page = (from: number, withCount: boolean) => {
+      let req = supabase
+        .from("job_feed")
+        .select(MAP_COLUMNS, withCount ? { count: "exact" } : undefined)
+        .eq("status", "open");
+      if (dismissed.length > 0)
+        req = req.not("id", "in", `(${dismissed.join(",")})`);
+      return req
+        .order("boost_active", { ascending: false })
+        .order("posted_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, Math.min(from + MAP_PAGE, cap) - 1);
+    };
+    const first = await page(0, true);
+    if (first.error) throw first.error;
+    const total = first.count ?? first.data?.length ?? 0;
+    const rows: unknown[] = [...(first.data ?? [])];
+    const more: number[] = [];
+    for (let from = MAP_PAGE; from < Math.min(total, cap); from += MAP_PAGE)
+      more.push(from);
+    const rest = await Promise.all(more.map((from) => page(from, false)));
+    for (const r of rest) {
+      if (r.error) throw r.error;
+      rows.push(...(r.data ?? []));
+    }
+    // A vacancy that moved between pages while they were read shows once.
+    const seen = new Set<string>();
+    const jobs = (rows as Record<string, unknown>[])
+      .map(toJob)
+      .filter((j) => (seen.has(j.id) ? false : (seen.add(j.id), true)));
+    return { jobs, total: Math.max(total, jobs.length) };
+  } catch (e) {
+    console.error("getMapJobs failed", e);
+    return { jobs: [], total: 0 };
+  }
+}
+
 /** Exact count of open jobs matching [query] (for result headers + totals). */
 export async function getJobCount(query: JobQuery = {}): Promise<number> {
   if (!hasSupabase()) return 0;

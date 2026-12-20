@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { JobsMap } from "@/components/map/jobs-map";
 import { getCompanyRatings } from "@/lib/data/companies";
-import { getOpenJobs } from "@/lib/data/jobs";
+import { getMapJobs } from "@/lib/data/jobs";
 import { localeAlternates, socialMetadata } from "@/lib/seo";
 
 // The map reads the live open-job feed through the session client (it hides
@@ -35,8 +35,10 @@ export default async function ExplorePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("explore");
-  const [jobs, ratings] = await Promise.all([
-    getOpenJobs({ limit: 100 }),
+  // Every open vacancy up to the map's cap (light columns only), plus the
+  // true open total for the list heading.
+  const [{ jobs, total }, ratings] = await Promise.all([
+    getMapJobs(),
     getCompanyRatings(),
   ]);
 
@@ -46,7 +48,7 @@ export default async function ExplorePage({
           in the DOM — SEO + a11y (screen readers announce the page purpose)
           without a header bar competing with the map for space. */}
       <h1 className="sr-only">{t("title")}</h1>
-      <JobsMap jobs={jobs} ratings={ratings} fullBleed />
+      <JobsMap jobs={jobs} total={total} ratings={ratings} fullBleed />
     </div>
   );
 }

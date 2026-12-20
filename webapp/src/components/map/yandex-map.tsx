@@ -6,11 +6,27 @@ import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import type { Job } from "@/lib/data/types";
 import type { LatLng } from "@/lib/geo";
 import { salaryPill } from "@/lib/format";
-import { loadYmaps, type YmapsMap } from "@/lib/yandex-maps-loader";
+import {
+  loadYmaps,
+  type YmapsClusterer,
+  type YmapsMap,
+  type YmapsObject,
+} from "@/lib/yandex-maps-loader";
 
+import { CLUSTER_CELL_PX } from "./cluster";
 import type { PinHoverApi } from "./job-pin-card";
 import type { MapApi } from "./map-api";
-import { pinClass, SALARY_PIN_SHAPE, salaryPinMarkup } from "./pin-markup";
+import {
+  clusterMarkup,
+  clusterRadius,
+  clusterSize,
+  DOT_PIN_SHAPE,
+  dotPinMarkup,
+  escHtml,
+  pinClass,
+  SALARY_PIN_SHAPE,
+  salaryPinMarkup,
+} from "./pin-markup";
 import { mapTier } from "./tier";
 
 const TASHKENT: [number, number] = [41.3111, 69.2797];
@@ -18,10 +34,11 @@ const TASHKENT: [number, number] = [41.3111, 69.2797];
 type Located = Job & { lat: number; lng: number };
 
 /**
- * Yandex Maps (JS API v2.1) renderer for /explore — the same quiet salary
- * pills as the Leaflet fallback, on Yandex cartography. Only mounted when a
- * JS-API key is present; any load/init failure calls `onError` so the parent
- * falls back to the OSM map.
+ * Yandex Maps (JS API v2.1) renderer for /explore — the same volt salary
+ * bubbles, no-salary dots and ink clusters as the Leaflet fallback, on
+ * Yandex cartography (its own `Clusterer`, free with the JS API key). Only
+ * mounted when a JS-API key is present; any load/init failure calls
+ * `onError` so the parent falls back to the OSM map.
  *
  * The camera is the parent's: it gets a [MapApi] once the map exists and
  * moves it from there (home, GPS, the selected card), so a filter change
@@ -37,7 +54,7 @@ export function YandexMap({
   initial,
   locale,
   youAreHere,
-  negotiable,
+  activeId = null,
   wheelZoom = true,
   onPinClick,
   hoverApi,
@@ -53,8 +70,8 @@ export function YandexMap({
   initial: { to: LatLng; zoom: number } | null;
   locale: string;
   youAreHere: string;
-  /** Pill text for a job without a stated salary. */
-  negotiable: string;
+  /** The selected / hovered vacancy: its pin is raised above its neighbours. */
+  activeId?: string | null;
   wheelZoom?: boolean;
   onPinClick: (jobId: string) => void;
   hoverApi: PinHoverApi;
@@ -63,6 +80,7 @@ export function YandexMap({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<YmapsMap | null>(null);
+  const placemarks = useRef(new Map<string, YmapsObject>());
   // Keep the latest callbacks without making them marker-effect dependencies
   // (the parent passes fresh closures each render).
   const onErrorRef = useRef(onError);
@@ -108,10 +126,16 @@ export function YandexMap({
                 m.panTo([p.lat, p.lng], { flying: false, duration: 300 });
               }
             },
+            fitBounds: (b) =>
+              m.setBounds(b, {
+                checkZoomRange: true,
+                zoomMargin: 48,
+                duration: 300,
+              }),
           });
         }
 
-        // One layout class for every pin — per-pin text comes in via
+        // One layout class per pin kind — per-pin text comes in via
         // properties, which Yandex's template substitution HTML-escapes.
         const PinLayout = ymaps.templateLayoutFactory.createClass(
           salaryPinMarkup({
@@ -120,22 +144,49 @@ export function YandexMap({
             cls: "$[properties.pinClass]",
           }),
         );
+        const DotLayout = ymaps.templateLayoutFactory.createClass(
+          dotPinMarkup({
+            jobId: "$[properties.jobId]",
+            cls: "$[properties.pinClass]",
+          }),
+        );
+        const ClusterLayout = ymaps.templateLayoutFactory.createClass(
+          clusterMarkup({
+            count: "{{ properties.geoObjects.length }}",
+            size: "{{ properties.clusterSize }}",
+          }),
+        );
 
         map.current.geoObjects.removeAll();
+        placemarks.current.clear();
 
-        // `iconShape` gives the clusterer the pill's bounds (without it, it
-        // drew a stray count badge over every pill). Co-located or
-        // overlapping jobs collapse into one count bubble that expands on
-        // click; a lone job keeps its pill.
-        const placemarks = jobs.map((job) => {
+        // `iconShape` gives the clusterer each pin's real bounds (without
+        // it, it drew a stray count badge over every pin). A pin's own click
+        // selects its card; the balloon fields below are only what a
+        // same-address cluster lists when it cannot zoom apart any further.
+        const pms = jobs.map((job) => {
+          const pill = salaryPill(job, locale);
+          const title = escHtml(job.title);
           const pm = new ymaps.Placemark(
             [job.lat, job.lng],
             {
-              pill: salaryPill(job, locale) ?? negotiable,
+              pill: pill ?? "",
               jobId: job.id,
               pinClass: pinClass(mapTier(job.boostKind)),
+              clusterCaption: pill ? `${title} · ${escHtml(pill)}` : title,
+              balloonContentBody: `<a href="/${locale}/jobs/${encodeURIComponent(
+                job.id,
+              )}"><b>${title}</b></a><br>${escHtml(job.companyName)}${
+                pill ? ` · ${escHtml(pill)}` : ""
+              }`,
             },
-            { iconLayout: PinLayout, iconShape: SALARY_PIN_SHAPE },
+            {
+              iconLayout: pill ? PinLayout : DotLayout,
+              iconShape: pill ? SALARY_PIN_SHAPE : DOT_PIN_SHAPE,
+              openBalloonOnClick: false,
+              hasHint: false,
+              zIndexHover: 900,
+            },
           );
           pm.events.add("mouseenter", () =>
             hoverApiRef.current.openByJobId(job.id),
@@ -144,20 +195,46 @@ export function YandexMap({
             hoverApiRef.current.scheduleClose(),
           );
           pm.events.add("click", () => onPinClickRef.current(job.id));
+          placemarks.current.set(job.id, pm);
           return pm;
         });
         if (ymaps.Clusterer) {
-          const clusterer = new ymaps.Clusterer({
-            preset: "islands#invertedBlackClusterIcons",
-            groupByCoordinates: true,
+          const clusterer: YmapsClusterer = new ymaps.Clusterer({
+            clusterIconLayout: ClusterLayout,
+            clusterIconShape: {
+              type: "Circle",
+              coordinates: [0, 0],
+              radius: clusterRadius("m"),
+            },
+            // Nearby pins fold, not only same-address ones (the old
+            // `groupByCoordinates: true` left the city centre a heap).
+            groupByCoordinates: false,
             minClusterSize: 2,
-            gridSize: 48,
+            gridSize: CLUSTER_CELL_PX,
+            // A click zooms in until the cluster comes apart; one address
+            // that never comes apart opens the list of its vacancies.
             clusterDisableClickZoom: false,
+            clusterHideIconOnBalloonOpen: false,
+            zoomMargin: 48,
+            hasHint: false,
           });
-          clusterer.add(placemarks);
+          // Size the bubble (and its hit area) by how many it holds.
+          const base = clusterer.createCluster.bind(clusterer);
+          clusterer.createCluster = (center, geoObjects) => {
+            const c = base(center, geoObjects);
+            const size = clusterSize(geoObjects.length);
+            c.properties.set("clusterSize", size);
+            c.options.set("iconShape", {
+              type: "Circle",
+              coordinates: [0, 0],
+              radius: clusterRadius(size),
+            });
+            return c;
+          };
+          clusterer.add(pms);
           map.current.geoObjects.add(clusterer);
         } else {
-          for (const p of placemarks) map.current.geoObjects.add(p);
+          for (const p of pms) map.current.geoObjects.add(p);
         }
 
         if (loc) {
@@ -193,11 +270,19 @@ export function YandexMap({
     homeLabel,
     lang,
     locale,
-    negotiable,
     youAreHere,
     wheelZoom,
     yandexMapsKey,
   ]);
+
+  // Raise the selected pin above its neighbours (Yandex stacks each
+  // placemark in its own pane element, so CSS z-index cannot do it).
+  useEffect(() => {
+    if (!activeId) return;
+    const pm = placemarks.current.get(activeId);
+    pm?.options.set("zIndex", 800);
+    return () => pm?.options.set("zIndex", 0);
+  }, [activeId, jobs]);
 
   useEffect(() => {
     return () => {

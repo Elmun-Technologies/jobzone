@@ -23,11 +23,21 @@ export type YmapsGeocodeResult = {
 export type YmapsObject = {
   events: { add: (t: string, f: (e: YmapsEvent) => void) => void };
   geometry: { getCoordinates: () => [number, number] };
+  properties: {
+    get: (k: string) => unknown;
+    set: (k: string, v: unknown) => void;
+  };
+  options: { set: (k: string, v: unknown) => void };
 };
 /** A cluster manager — groups nearby placemarks into count bubbles. */
 export type YmapsClusterer = {
   add: (o: YmapsObject | YmapsObject[]) => void;
   removeAll: () => void;
+  /** Builds each cluster's placemark; may be overridden per instance. */
+  createCluster: (
+    center: [number, number],
+    geoObjects: YmapsObject[],
+  ) => YmapsObject;
 };
 export type YmapsMap = {
   geoObjects: {
@@ -72,7 +82,9 @@ export type YmapsApi = {
     request: string | [number, number],
     opts?: Record<string, unknown>,
   ) => Promise<YmapsGeocodeResult>;
-  templateLayoutFactory: { createClass: (tpl: string) => unknown };
+  templateLayoutFactory: {
+    createClass: (tpl: string, overrides?: Record<string, unknown>) => unknown;
+  };
 };
 
 declare global {

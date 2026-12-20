@@ -63,7 +63,14 @@
       "sortNewest": "Новые",
       "zoomIn": "Приблизить",
       "zoomOut": "Отдалить",
-      "anyDistance": "Любое расстояние"
+      "anyDistance": "Любое расстояние",
+      "total": "{num, plural, one {{count} вакансия} few {{count} вакансии} many {{count} вакансий} other {{count} вакансии}}",
+      "onMap": "{count} на карте",
+      "amongOnMap": "из {count} на карте",
+      "showMore": "Показать ещё",
+      "openList": "Открыть список",
+      "closeList": "Скрыть список",
+      "cluster": "{num, plural, one {{count} вакансия} few {{count} вакансии} many {{count} вакансий} other {{count} вакансии}} — приблизить"
     }
   },
   "auth": {
