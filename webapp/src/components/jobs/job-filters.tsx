@@ -10,6 +10,7 @@ import { COMMUTE_RADII_KM, coarse, encodePoint } from "@/lib/commute";
 import { useHomePoint } from "@/lib/home-point";
 import { placeLabel } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
+import { UZ_REGIONS } from "@/lib/uz-regions";
 
 const JOB_TYPES = [
   "full_time",
@@ -47,13 +48,14 @@ const OWNED = [
   "jobType",
   "experienceLevel",
   "city",
+  "region",
   "salaryMin",
   "currency",
   "postedWithin",
   "r",
 ];
 
-export function JobFilters({ cities }: { cities: string[] }) {
+export function JobFilters() {
   const t = useTranslations("jobs");
   const locale = useLocale();
   const tm = useTranslations("commute");
@@ -249,26 +251,26 @@ export function JobFilters({ cities }: { cities: string[] }) {
           onToggle={(v) => toggle("experienceLevel", v)}
         />
 
-        {cities.length > 0 ? (
-          <div>
-            <p className="text-muted-foreground mb-2 text-sm font-medium">
-              {t("region")}
-            </p>
-            <select
-              value={params.get("city") ?? ""}
-              onChange={(e) => update({ city: e.target.value })}
-              aria-label={t("region")}
-              className="border-border bg-card text-foreground focus-visible:ring-ring h-11 w-full rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <option value="">{t("allRegions")}</option>
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {placeLabel(locale, c).name}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
+        <div>
+          <p className="text-muted-foreground mb-2 text-sm font-medium">
+            {t("region")}
+          </p>
+          {/* The 14 regions, not the cities vacancies happen to name: imported
+              adverts spell one town many ways ("Toshkent", "Ташкент", …). */}
+          <select
+            value={params.get("region") ?? ""}
+            onChange={(e) => update({ region: e.target.value, city: "" })}
+            aria-label={t("region")}
+            className="border-border bg-card text-foreground focus-visible:ring-ring h-11 w-full rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <option value="">{t("allRegions")}</option>
+            {UZ_REGIONS.map((r) => (
+              <option key={r} value={r}>
+                {placeLabel(locale, r).name}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between">

@@ -124,6 +124,8 @@ export interface CompanyReview {
 export interface JobQuery {
   q?: string;
   city?: string;
+  /** One of the 14 regions (jobs.region), the filter panel's place. */
+  region?: string;
   category?: string;
   jobType?: string;
   workingModel?: string;
