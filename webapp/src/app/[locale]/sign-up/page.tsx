@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 import { AuthMethods } from "@/components/auth/auth-methods";
+import { getAuthProviders } from "@/lib/auth-providers";
 import { Link } from "@/i18n/navigation";
 
 export async function generateMetadata({
@@ -29,6 +30,7 @@ export default async function SignUpPage({
   const next = typeof sp.next === "string" ? sp.next : undefined;
   const role = typeof sp.role === "string" ? sp.role : undefined;
   const t = await getTranslations("auth");
+  const providers = await getAuthProviders();
 
   // Carry next/role across to sign-in for the reverse switch (e.g. a guest
   // who already has an account clicks "create account" by mistake).
@@ -48,7 +50,12 @@ export default async function SignUpPage({
         {t("signUpSubtitle")}
       </p>
 
-      <AuthMethods mode="signUp" next={next} initialRole={role} />
+      <AuthMethods
+        mode="signUp"
+        next={next}
+        initialRole={role}
+        providers={providers}
+      />
 
       <p className="text-muted-foreground mt-6 text-center text-sm">
         {t("haveAccount")}{" "}
