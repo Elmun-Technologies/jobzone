@@ -505,6 +505,13 @@ body {
   background: #1c1c1f;
 }
 
+/* Night basemap: the keyless OSM tiles turned dark (lib/map-tiles.ts).
+   Only the tile layer is filtered, so pins and popups keep their colours. */
+.leaflet-container .jz-tiles-night {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9)
+    saturate(0.6);
+}
+
 /* Layered dark: a raised card is told apart by its fill, not an outline —
    the hairline every bordered card carries in light reads as a wireframe
    on charcoal. Inputs and dividers keep theirs. */

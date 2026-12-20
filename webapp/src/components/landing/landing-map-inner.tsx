@@ -7,6 +7,7 @@ import { Minus, Navigation, Plus } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { baseTiles } from "@/lib/map-tiles";
 
 import { useDocumentDark } from "@/lib/use-document-dark";
 
@@ -163,15 +164,7 @@ export default function LandingMapInner({
             // /explore map, so the white pills never sit on a black hole.
             style={{ background: dark ? "#1c1c1f" : "#EEEFEC" }}
           >
-            <TileLayer
-              key={dark ? "dark" : "light"}
-              url={
-                dark
-                  ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                  : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-              }
-              attribution="&copy; OpenStreetMap &copy; CARTO"
-            />
+            <TileLayer key={dark ? "dark" : "light"} {...baseTiles(dark)} />
             {groups.map(({ lead, also }) => (
               <Marker
                 key={lead.id}
