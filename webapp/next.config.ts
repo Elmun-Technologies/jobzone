@@ -29,7 +29,17 @@ const nextConfig: NextConfig = {
     // avatar / company logo / résumé attachment. No third-party placeholder
     // host allowed: seed_prod.sql (which used picsum.photos) has been
     // removed, and the launch invariant is "real data only".
-    remotePatterns: storageImagePattern(),
+    // Plus the Unsplash CDN, for the licensed stock photos of the trade
+    // cards (lib/categories-meta.ts). Unsplash asks that its photos are
+    // served from its own CDN.
+    remotePatterns: [
+      ...storageImagePattern(),
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/photo-*",
+      },
+    ],
   },
 };
 
