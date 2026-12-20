@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { useEffect, useRef } from "react";
 
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import type { Job } from "@/lib/data/types";
 import { salaryPill } from "@/lib/format";
 import { jobLatLng } from "@/lib/uz-geo";
@@ -55,10 +56,11 @@ export function LandingYandexMap({
     hoverApiRef.current = hoverApi;
   }, [onError, onPinClick, hoverApi]);
   const lang = locale === "en" ? "en_US" : "ru_RU";
+  const { yandexMapsKey } = useSiteConfig();
 
   useEffect(() => {
     let cancelled = false;
-    loadYmaps(lang)
+    loadYmaps(lang, yandexMapsKey)
       .then((ymaps) => {
         if (cancelled || !el.current) return;
         if (!map.current) {
@@ -140,7 +142,7 @@ export function LandingYandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, lang, locale, negotiable]);
+  }, [jobs, lang, locale, negotiable, yandexMapsKey]);
 
   useEffect(() => {
     return () => {

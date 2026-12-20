@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ConsentBanner } from "@/components/consent/consent-banner";
 import { LanguageSheet } from "@/components/layout/language-sheet";
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import { CONSENT_COOKIE, parseConsent, type ConsentValue } from "@/lib/consent";
 import { LOCALE_CHOICE_COOKIE, shouldAskLanguage } from "@/lib/locale-choice";
 
@@ -39,6 +40,7 @@ function readCookie(name: string): string | undefined {
  */
 export function FirstVisitShell({ locale }: { locale: string }) {
   const [visit, setVisit] = useState<FirstVisit | null>(null);
+  const site = useSiteConfig();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -67,7 +69,13 @@ export function FirstVisitShell({ locale }: { locale: string }) {
         deferred={visit.askLanguage}
         onChoice={(value) => setVisit({ ...visit, consent: value })}
       />
-      {visit.consent === "granted" ? <AnalyticsScripts /> : null}
+      {visit.consent === "granted" ? (
+        <AnalyticsScripts
+          gaId={site.gaId}
+          metrikaId={site.metrikaId}
+          metaPixelId={site.metaPixelId}
+        />
+      ) : null}
     </>
   );
 }

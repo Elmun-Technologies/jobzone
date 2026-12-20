@@ -285,11 +285,42 @@ export const adminStrings = {
   },
   integrations: {
     hint:
-      "Tashqi xizmatlarning kalitlari shu yerda kiritiladi — serverga kirish yoki qayta deploy " +
-      "qilish shart emas. Kalit saqlanishidan oldin tekshiriladi va bir daqiqa ichida hamma " +
-      "joyda ishlay boshlaydi. Saqlangan kalitni hech kim qayta oʻqiy olmaydi: faqat oxirgi " +
-      "toʻrt belgisi koʻrinadi, uni almashtirish yoki olib tashlash mumkin. Har bir oʻzgarish " +
-      "jurnalga yoziladi.",
+      "Tashqi xizmatlarning barcha kalitlari va identifikatorlari shu yerda kiritiladi — " +
+      "serverga kirish yoki qayta deploy qilish shart emas: saqlangan qiymat bir daqiqa " +
+      "ichida hamma joyda ishlay boshlaydi. Maxfiy kalitni hech kim qayta oʻqiy olmaydi: " +
+      "faqat oxirgi toʻrt belgisi koʻrinadi, uni almashtirish yoki olib tashlash mumkin. " +
+      "Ochiq qiymatlar (hisoblagich raqami, tasdiqlash kodi) baribir sayt kodida " +
+      "koʻrinadi, shuning uchun toʻliq koʻrsatiladi. Har bir oʻzgarish jurnalga yoziladi.",
+    groups: {
+      ai: {
+        title: "Sunʼiy intellekt",
+        hint: "Eʼlon importi, vakansiya va rezyume matnini yozib beruvchi AI.",
+      },
+      telegram: {
+        title: "Telegram",
+        hint: "Bot, kanallarga eʼlon chiqarish va telefon orqali kirish kodlari.",
+      },
+      messaging: {
+        title: "Email xatlar",
+        hint: "Bildirishnoma va xush kelibsiz xatlarini yuboruvchi xizmat.",
+      },
+      maps: {
+        title: "Xaritalar (Yandex)",
+        hint: "Saytdagi xaritalar va manzilni nuqtaga aylantirish.",
+      },
+      analytics: {
+        title: "Analitika",
+        hint:
+          "Tashriflar va reklama natijasini oʻlchaydi. Hisoblagichlar faqat cookie’ga " +
+          "rozilik bergan tashrifchilarda yuklanadi.",
+      },
+      seo: {
+        title: "Qidiruv tizimlari (saytni tasdiqlash)",
+        hint:
+          "Saytga egalikni Google, Yandex va Bing’ga tasdiqlaydi: kod sahifa boshiga " +
+          "<meta> teg boʻlib qoʻyiladi. Saqlagach, xizmat kabinetida «Tasdiqlash»ni bosing.",
+      },
+    },
     unavailable:
       "Integratsiyalar roʻyxatini oʻqib boʻlmadi: backend hali yangilanmagan boʻlishi mumkin " +
       "(Dokploy’da supabase stekini deploy qiling).",
@@ -322,6 +353,148 @@ export const adminStrings = {
         formatHint:
           "Bu bot tokeniga oʻxshamaydi: u raqamlar, ikki nuqta va uzun kod koʻrinishida boʻladi (123456789:AA…).",
       },
+      glm_api_key: {
+        title: "GLM API (Z.ai)",
+        what:
+          "Saytdagi «AI bilan toʻldirish» tugmalari shu kalit bilan ishlaydi: vakansiya " +
+          "matnini yozib beradi va rezyumedagi «Oʻzim haqimda» qismiga andoza tayyorlaydi. " +
+          "Kalitsiz oddiy shablon chiqadi.",
+        where:
+          "Kalitni z.ai (yoki open.bigmodel.cn) → API Keys boʻlimida yarating va shu yerga " +
+          "qoʻying.",
+        field: "API kaliti",
+        placeholder: "API kaliti",
+        formatHint:
+          "Bu API kalitiga oʻxshamaydi: kalit bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
+      },
+      telegram_gateway_token: {
+        title: "Telegram Gateway (kirish kodlari)",
+        what:
+          "Telefon raqami bilan kirishda tasdiqlash kodi SMS oʻrniga Telegram orqali " +
+          "yuboriladi. Tokensiz kod yetkazilmaydi va telefon bilan kirib boʻlmaydi.",
+        where:
+          "gateway.telegram.org saytida hisob oching, balansni toʻldiring va API tokenini " +
+          "oling. Bu bot tokeni emas — alohida xizmat.",
+        field: "Gateway tokeni",
+        placeholder: "Gateway tokeni",
+        formatHint:
+          "Bu tokenga oʻxshamaydi: token bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
+      },
+      resend_api_key: {
+        title: "Resend (email)",
+        what:
+          "Bildirishnoma, xush kelibsiz va saqlangan qidiruv xatlari shu kalit bilan " +
+          "yuboriladi. Kalitsiz xat yuborilmaydi — jurnalda «oʻtkazib yuborildi» deb qoladi.",
+        where:
+          "resend.com → API Keys boʻlimida kalit yarating (re_… bilan boshlanadi). Xat " +
+          "yuboriladigan domen Resend’da tasdiqlangan boʻlishi kerak.",
+        field: "API kaliti",
+        placeholder: "re_…",
+        formatHint:
+          "Bu Resend kalitiga oʻxshamaydi: u bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
+      },
+      yandex_maps_key: {
+        title: "Yandex Xaritalar (JavaScript API)",
+        what:
+          "Saytdagi xaritalar (bosh sahifa, xarita sahifasi, manzil tanlash) shu kalit " +
+          "bilan Yandex’da chiziladi. Kalitsiz OpenStreetMap xaritasi koʻrsatiladi.",
+        where:
+          "developer.tech.yandex.ru yoki yandex.ru/maps-api/console’da «JavaScript API va " +
+          "HTTP Geokoder» kalitini oling. Kalit sahifa kodida koʻrinadi — bu odatiy hol; " +
+          "kabinetda uni sayt domeniga bogʻlab qoʻying.",
+        field: "API kaliti",
+        placeholder: "0a1b2c3d-4e5f-…",
+        formatHint:
+          "Bu Yandex kalitiga oʻxshamaydi: u harf, raqam va chiziqchalardan iborat boʻladi (0a1b2c3d-…).",
+      },
+      yandex_geocoder_key: {
+        title: "Yandex Geokoder",
+        what:
+          "Vakansiya joylashtirishda manzil va xaritadagi nuqta bir-birini toʻldiradi: " +
+          "yozilgan manzil xaritada topiladi, bosilgan nuqtaning manzili yoziladi. Kalit " +
+          "faqat serverda ishlatiladi.",
+        where:
+          "developer.tech.yandex.ru’da «HTTP Geokoder» kalitini oling. U xaritalar kaliti " +
+          "bilan bir xil boʻlishi ham mumkin.",
+        field: "API kaliti",
+        placeholder: "0a1b2c3d-4e5f-…",
+        formatHint:
+          "Bu Yandex kalitiga oʻxshamaydi: kalit bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
+      },
+      yandex_metrika_id: {
+        title: "Yandex Metrika",
+        what:
+          "Saytga tashriflar, ular qayerdan kelgani va maqsadlar (ariza, roʻyxatdan " +
+          "oʻtish) Yandex Metrika’da hisoblanadi.",
+        where:
+          "metrika.yandex.ru’da hisoblagich yarating va uning raqamini (masalan, " +
+          "98765432) shu yerga yozing.",
+        field: "Hisoblagich raqami",
+        placeholder: "98765432",
+        formatHint:
+          "Hisoblagich raqami faqat raqamlardan iborat boʻladi (5–12 ta).",
+      },
+      google_analytics_id: {
+        title: "Google Analytics 4",
+        what: "Saytga tashriflar va maqsadlar Google Analytics’da hisoblanadi.",
+        where:
+          "analytics.google.com → Administrator → Maʼlumotlar oqimlari (Data streams) → " +
+          "veb-oqim → Measurement ID (G-… bilan boshlanadi).",
+        field: "Measurement ID",
+        placeholder: "G-XXXXXXXXXX",
+        formatHint:
+          "Measurement ID G- bilan boshlanadi, keyin katta harf va raqamlar keladi (G-ABCD1234XY).",
+      },
+      meta_pixel_id: {
+        title: "Meta Pixel (Facebook, Instagram)",
+        what:
+          "Facebook va Instagram reklamalarining natijasini oʻlchaydi va retargeting " +
+          "uchun auditoriya yigʻadi.",
+        where:
+          "business.facebook.com → Events Manager → Data sources → pikselni tanlang va " +
+          "uning ID raqamini shu yerga yozing.",
+        field: "Pixel ID",
+        placeholder: "123456789012345",
+        formatHint: "Pixel ID faqat raqamlardan iborat boʻladi (10–20 ta).",
+      },
+      google_site_verification: {
+        title: "Google Search Console",
+        what:
+          "Saytga egalikni Google’ga tasdiqlaydi: shundan keyin Search Console’da qidiruv " +
+          "statistikasi va indekslash xatolari koʻrinadi.",
+        where:
+          "search.google.com/search-console → «URL prefiksi» → tasdiqlash usuli «HTML " +
+          'teg». Teg ichidagi content="…" qiymatini (faqat qoʻshtirnoq ichidagisini) ' +
+          "shu yerga qoʻying.",
+        field: "Tasdiqlash kodi",
+        placeholder: "content qiymati",
+        formatHint:
+          'Faqat content="…" ichidagi kodni kiriting — butun <meta> tegini emas.',
+      },
+      yandex_verification: {
+        title: "Yandex Vebmaster",
+        what:
+          "Saytga egalikni Yandex’ga tasdiqlaydi: Vebmaster’da qidiruv statistikasi va " +
+          "indekslash holati koʻrinadi.",
+        where:
+          'webmaster.yandex.ru → sayt qoʻshish → «Meta-teg» usuli. content="…" ' +
+          "ichidagi kodni shu yerga qoʻying.",
+        field: "Tasdiqlash kodi",
+        placeholder: "content qiymati",
+        formatHint:
+          'Faqat content="…" ichidagi kodni kiriting — butun <meta> tegini emas.',
+      },
+      bing_verification: {
+        title: "Bing Webmaster Tools",
+        what: "Saytga egalikni Bing’ga tasdiqlaydi (Bing qidiruvi va Copilot uchun).",
+        where:
+          "bing.com/webmasters → sayt qoʻshish → «HTML Meta Tag» usuli. msvalidate.01 " +
+          'tegidagi content="…" qiymatini shu yerga qoʻying.',
+        field: "Tasdiqlash kodi",
+        placeholder: "content qiymati",
+        formatHint:
+          'Faqat content="…" ichidagi kodni kiriting — butun <meta> tegini emas.',
+      },
     },
     state: {
       panel: "Kiritilgan",
@@ -330,10 +503,16 @@ export const adminStrings = {
     },
     savedLine: (tail: string, by: string | null, at: string) =>
       `Oxiri …${tail}${by ? ` · ${by}` : ""} · ${at}`,
+    savedLinePublic: (by: string | null, at: string) =>
+      `Saqlangan${by ? ` · ${by}` : ""} · ${at}`,
     envLine:
       "Kalit server sozlamasidan (Dokploy) olinmoqda. Shu yerda kiritsangiz, shu yerdagisi ishlatiladi.",
+    envLinePublic:
+      "Qiymat server sozlamasidan (Dokploy) olinmoqda. Shu yerda kiritsangiz, shu yerdagisi ishlatiladi.",
     save: "Saqlash va tekshirish",
     replace: "Almashtirish va tekshirish",
+    saveOnly: "Saqlash",
+    replaceOnly: "Almashtirish",
     check: "Tekshirish",
     remove: "Olib tashlash",
     removeConfirm: "Ha, olib tashlansin",
@@ -342,7 +521,10 @@ export const adminStrings = {
       "Xizmat bu kalitni qabul qilmadi — saqlanmadi. Kalit toʻliq nusxalanganini va bekor " +
       "qilinmaganini tekshiring.",
     cleared: "Kalit olib tashlandi.",
+    clearedPublic: "Qiymat olib tashlandi.",
+    emptyPublic: "Qiymatni kiriting.",
     saved: "Saqlandi.",
+    savedPlain: "Saqlandi — bir daqiqa ichida hamma joyda qoʻllanadi.",
     checkResult: {
       ok: "Kalit ishlayapti.",
       okBot: (bot: string) => `Kalit ishlayapti: ${bot}. Webhook ulandi.`,

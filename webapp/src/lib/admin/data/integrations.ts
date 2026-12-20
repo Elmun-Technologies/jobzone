@@ -1,6 +1,9 @@
 import "server-only";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
+import { serverSecretEnvSet } from "@/lib/server-integrations";
+import { isPublicIntegrationName } from "@/lib/site-config";
+import { publicEnvFallbackSet } from "@/lib/site-integrations";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -8,7 +11,8 @@ import {
   type CheckCode,
   type ClaudeModelId,
   DEFAULT_CLAUDE_MODEL,
-  INTEGRATION_NAMES,
+  INTEGRATION_CATALOG,
+  type IntegrationEntry,
   type IntegrationName,
   isClaudeModel,
   isIntegrationName,
@@ -16,15 +20,19 @@ import {
 
 export interface AdminIntegrationRow {
   name: IntegrationName;
+  entry: IntegrationEntry;
   /** Saved in the panel. */
   isSet: boolean;
-  /** The saved key's last four characters. The value itself is never read. */
+  /** The saved value's last four characters. A secret itself is never read. */
   endsWith: string | null;
+  /** A public value in full (it is in every page's HTML anyway); null for a secret. */
+  publicValue: string | null;
   updatedAt: string | null;
   updatedByName: string | null;
   /**
-   * Where the key the edge functions use comes from, as they see it; undefined
-   * when the `integrations` function could not be asked (backend not updated).
+   * Where the value in use comes from. For a key the edge functions read, as
+   * they see it (undefined when the `integrations` function could not be
+   * asked: backend not updated); for one the web app reads, its own env.
    */
   source: "panel" | "env" | null | undefined;
 }
@@ -93,8 +101,27 @@ export async function askIntegrations(
   }
 }
 
+/** Where the value in use comes from (see AdminIntegrationRow.source). */
+function sourceOf(
+  name: IntegrationName,
+  entry: IntegrationEntry,
+  isSet: boolean,
+  edgeSources: Record<string, "panel" | "env" | null> | undefined,
+): "panel" | "env" | null | undefined {
+  if (entry.readBy === "edge") {
+    return edgeSources ? (edgeSources[name] ?? null) : undefined;
+  }
+  if (isSet) return "panel";
+  const envSet = isPublicIntegrationName(name)
+    ? publicEnvFallbackSet(name)
+    : name === "glm_api_key" || name === "yandex_geocoder_key"
+      ? serverSecretEnvSet(name)
+      : false;
+  return envSet ? "env" : null;
+}
+
 /**
- * Every known key with its state. Null when the list cannot be read at all
+ * Every known integration with its state. Null when the list cannot be read at all
  * (no backend, or the 0111 migration is not applied yet).
  */
 export async function getAdminIntegrations(): Promise<
@@ -116,16 +143,23 @@ export async function getAdminIntegrations(): Promise<
         .filter((r) => isIntegrationName(r.name))
         .map((r) => [r.name as IntegrationName, r]),
     );
-    return INTEGRATION_NAMES.map((name) => {
+    return INTEGRATION_CATALOG.map((entry): AdminIntegrationRow => {
+      const name = entry.name;
       const r = saved.get(name);
+      const isSet = r?.is_set === true;
       return {
         name,
-        isSet: r?.is_set === true,
+        entry,
+        isSet,
         endsWith: typeof r?.ends_with === "string" ? r.ends_with : null,
+        publicValue:
+          entry.kind === "public" && typeof r?.public_value === "string"
+            ? r.public_value
+            : null,
         updatedAt: typeof r?.updated_at === "string" ? r.updated_at : null,
         updatedByName:
           typeof r?.updated_by_name === "string" ? r.updated_by_name : null,
-        source: edge ? (edge.sources[name] ?? null) : undefined,
+        source: sourceOf(name, entry, isSet, edge?.sources),
       };
     });
   } catch (e) {

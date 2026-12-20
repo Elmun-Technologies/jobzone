@@ -1,5 +1,5 @@
 // integrations.ts — third-party keys the team enters in the admin panel
-// (web /admin/integrations, migration 0111).
+// (web /admin/integrations, migrations 0111 and 0127).
 //
 // A key saved in the panel wins. The same key in the function's environment
 // stays as a fallback, so a stack configured the old way keeps working and a
@@ -12,13 +12,27 @@
 
 import { CLAUDE_MODEL, type ClaudeModel, isClaudeModel } from "./claude.ts";
 
-export type IntegrationKey = "anthropic_api_key" | "telegram_bot_token";
+// The keys the edge functions read (a subset of `integration_catalog()`,
+// migration 0127; the web app reads the rest itself).
+export type IntegrationKey =
+  | "anthropic_api_key"
+  | "telegram_bot_token"
+  | "telegram_gateway_token"
+  | "resend_api_key";
 
 /** The environment variable each key falls back to. */
 export const INTEGRATION_ENV: Record<IntegrationKey, string> = {
   anthropic_api_key: "ANTHROPIC_API_KEY",
   telegram_bot_token: "TELEGRAM_BOT_TOKEN",
+  telegram_gateway_token: "TELEGRAM_GATEWAY_TOKEN",
+  resend_api_key: "RESEND_API_KEY",
 };
+
+/** The keys the Integrations page can try live (one real call each). */
+export const CHECKABLE_KEYS: readonly IntegrationKey[] = [
+  "anthropic_api_key",
+  "telegram_bot_token",
+];
 
 /** Where the key in use came from; null when there is none. */
 export type KeySource = "panel" | "env" | null;

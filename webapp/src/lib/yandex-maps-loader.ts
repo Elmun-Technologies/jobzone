@@ -2,8 +2,10 @@
 // display map (components/map/yandex-map.tsx) and the location picker
 // (components/map/yandex-location-picker.tsx) so only one <script> tag is
 // ever injected regardless of which one mounts first.
-
-const KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
+//
+// The key is the *JavaScript API* key from the admin panel (Integratsiyalar →
+// yandex_maps_key, env NEXT_PUBLIC_YANDEX_MAPS_API_KEY as a fallback), handed
+// to the client through the site config (useSiteConfig().yandexMapsKey).
 
 /** Minimal typed surface of the bits of the Yandex JS API (v2.1) we touch. */
 export type YmapsEvent = { get: (k: string) => unknown };
@@ -82,15 +84,21 @@ declare global {
 let loader: Promise<YmapsApi> | null = null;
 
 /** Load the Yandex JS API once; reject (→ OSM fallback) on failure/timeout. */
-export function loadYmaps(lang: string): Promise<YmapsApi> {
+export function loadYmaps(
+  lang: string,
+  apiKey: string | null,
+): Promise<YmapsApi> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("no window"));
   }
+  if (!apiKey) return Promise.reject(new Error("no yandex key"));
   if (window.ymaps) return Promise.resolve(window.ymaps);
   if (!loader) {
     loader = new Promise<YmapsApi>((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = `https://api-maps.yandex.ru/2.1/?apikey=${KEY}&lang=${lang}`;
+      s.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(
+        apiKey,
+      )}&lang=${lang}`;
       s.async = true;
       s.onerror = () => reject(new Error("yandex script error"));
       s.onload = () => {
@@ -103,5 +111,3 @@ export function loadYmaps(lang: string): Promise<YmapsApi> {
   }
   return loader;
 }
-
-export const YANDEX_MAPS_KEY = KEY;

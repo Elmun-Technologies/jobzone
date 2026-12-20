@@ -17,6 +17,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import { baseTiles } from "@/lib/map-tiles";
 
 import { categoryLabel } from "@/lib/category-label";
@@ -62,8 +63,8 @@ const JOB_TYPES = [
   "contract",
   "internship",
 ] as const;
-// A *JavaScript API* key switches the engine to Yandex; empty → OSM/Leaflet.
-const YANDEX_KEY = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY;
+// A *JavaScript API* key (admin Integratsiyalar → useSiteConfig) switches the
+// engine to Yandex; empty → OSM/Leaflet.
 
 type Located = Job & {
   lat: number;
@@ -177,7 +178,8 @@ export default function JobsMapInner({
   const docDark = useDocumentDark();
   const [mapDarkOverride, setMapDark] = useState<boolean | null>(null);
   const mapDark = mapDarkOverride ?? docDark;
-  const useYandex = !!YANDEX_KEY && !yandexFailed;
+  const { yandexMapsKey } = useSiteConfig();
+  const useYandex = !!yandexMapsKey && !yandexFailed;
   const hasRatings = ratings != null && Object.keys(ratings).length > 0;
 
   const carouselRef = useRef<HTMLDivElement>(null);

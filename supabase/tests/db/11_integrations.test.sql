@@ -26,8 +26,9 @@ begin
 
   -- The list names every known key, unset at first.
   perform tests.login(admin, admin => true);
+  -- (0127 added more integrations; 26_integration_catalog covers them.)
   assert (select array_agg(name order by name) from public.admin_integrations())
-         = array['anthropic_api_key', 'telegram_bot_token'], 'the list of keys';
+         @> array['anthropic_api_key', 'telegram_bot_token'], 'the list of keys';
   assert (select bool_and(not is_set and ends_with is null and updated_at is null)
             from public.admin_integrations()), 'a key is set before anyone saved it';
 

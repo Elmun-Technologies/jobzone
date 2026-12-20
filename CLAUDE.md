@@ -158,7 +158,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   completes the credit).
 - **Admin panel (`/admin`, web-only):** dashboard (aggregate stats RPC), jobs /
   companies / reviews moderation, users, orders, finance (top-ups, promotion
-  orders, pricing), subscriptions (plans, the on/off switch, manual grants), category CMS, broadcast (one notification to an audience), integrations (API keys: Claude, Telegram bot),
+  orders, pricing), subscriptions (plans, the on/off switch, manual grants), category CMS, broadcast (one notification to an audience), integrations (every third-party key and ID, 0127),
   audit log, platform settings + site-wide banner, and **vacancy invite
   links** (`/admin/invite`, `src/lib/job-invite.ts`): the team fills in a
   vacancy for an employer it talked to (one, or many rows pasted from a
@@ -280,10 +280,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   Haiku 5.5: `platform_settings['claude_model']`, `claude_model()` /
   `admin_set_claude_model()`, read by `claudeModel()` in
   `_shared/integrations.ts`; a model the key may not use is refused; Haiku
-  gets no server-side fallbacks). To add a key:
-  `integration_names()` in a new migration + `INTEGRATION_NAMES`
-  (`webapp/src/lib/admin/integrations.ts`) + its env name in
-  `_shared/integrations.ts`.
+  gets no server-side fallbacks). To add a key (since 0127): one line in
+  `integration_catalog()` (+ its rule in `integration_value_problem()`) in a
+  new migration, one entry in `INTEGRATION_CATALOG`
+  (`webapp/src/lib/admin/integrations.ts`) + its copy in
+  `adminStrings.integrations.items`, and, if an edge function reads it, its
+  env name in `_shared/integrations.ts`.
   **0112 source catalogue:** the 364 public Telegram channels of the team's
   list are seeded as `import_sources`, each with the list's region
   (`default_region`) and, for one-trade channels, its category; active
@@ -470,6 +472,28 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   region and pay (14 days) is a duplicate, and the town the advert names
   (`uz_places`, `uz_place_key()` / `uz_place_lookup()`) gives the region and
   a jittered point (`lat/lng`), so imported vacancies show on the map.
+  **0127 integration catalog:** every third-party key and ID is entered in
+  admin *Integratsiyalar*, the env var of the same meaning is only the
+  fallback. `integration_catalog()` is the one list (name, kind, order;
+  `integration_names()` reads it). A *secret* (Claude, GLM, bot token,
+  Telegram Gateway, Resend, Yandex Geocoder) is never read back, as in 0111;
+  a *public* value (Yandex Maps JS key, Metrika, GA4, Meta Pixel, the
+  Google / Yandex / Bing verification codes) is shown to the admin in full
+  (`admin_integrations().public_value`) and served to anyone by
+  `public_integrations()` (only saved values that pass
+  `integration_value_problem()`). Web: the root layout reads them through
+  `getSiteIntegrations()` (`lib/site-integrations.ts`: a GET fetch cached
+  300 s under the tag `site-integrations`, so pages stay static / ISR; a
+  save calls `updateTag`), merged with the old `NEXT_PUBLIC_*` env per field
+  and format-checked (`lib/site-config.ts`), and hands them to the client by
+  `SiteConfigProvider` / `useSiteConfig()` (analytics loaders, Yandex maps;
+  `track()` reads the Metrika id the loader leaves on
+  `window.__yollaYmId`). The GLM and Geocoder keys are read on the server by
+  `serverIntegrationSecret()` (`lib/server-integrations.ts`, service role,
+  no-store, a minute in memory). Edge: `send-sms-hook` and `_shared/email.ts`
+  read `telegram_gateway_token` / `resend_api_key` via `integrationKey()`
+  (`emailConfigured()` is async now). Only the Claude key and the bot token
+  have a live check.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

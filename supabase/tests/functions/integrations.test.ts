@@ -4,11 +4,14 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import {
+  CHECKABLE_KEYS,
   claudeModel,
   forgetIntegrationKeys,
+  INTEGRATION_ENV,
   integrationKey,
   resolveIntegrationKey,
 } from "../../functions/_shared/integrations.ts";
+import { emailConfigured, sendEmail } from "../../functions/_shared/email.ts";
 import {
   anthropicResult,
   checkAnthropicKey,
@@ -31,6 +34,8 @@ afterEach(() => {
     "ANTHROPIC_API_KEY",
     "TELEGRAM_BOT_TOKEN",
     "TELEGRAM_WEBHOOK_SECRET",
+    "TELEGRAM_GATEWAY_TOKEN",
+    "RESEND_API_KEY",
   ]) delete process.env[k];
   globalThis.fetch = realFetch;
   forgetIntegrationKeys();
@@ -144,6 +149,56 @@ describe("where a key comes from", () => {
     assert.notEqual(panelSecret, envSecret);
     assert.equal(await requireTelegramSecret(req(panelSecret)), null);
     assert.equal((await requireTelegramSecret(req(envSecret)))?.status, 401);
+  });
+});
+
+describe("the keys added in 0127 (Telegram Gateway, Resend)", () => {
+  it("each falls back to its old environment variable", () => {
+    assert.equal(INTEGRATION_ENV.telegram_gateway_token, "TELEGRAM_GATEWAY_TOKEN");
+    assert.equal(INTEGRATION_ENV.resend_api_key, "RESEND_API_KEY");
+    // Only the Claude key and the bot token have a live check.
+    assert.deepEqual([...CHECKABLE_KEYS], ["anthropic_api_key", "telegram_bot_token"]);
+  });
+
+  it("the panel's Gateway token wins over the environment's", async () => {
+    process.env.SUPABASE_URL = "http://kong:8000";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
+    process.env.TELEGRAM_GATEWAY_TOKEN = "env-gateway-token";
+    const calls: Call[] = [];
+    const fetchFn = panel({ telegram_gateway_token: "panel-gateway-token" }, calls);
+    assert.deepEqual(await resolveIntegrationKey("telegram_gateway_token", { fetchFn }), {
+      value: "panel-gateway-token",
+      source: "panel",
+    });
+    assert.deepEqual(calls[0].body, { p_name: "telegram_gateway_token" });
+  });
+
+  it("email is on with a Resend key from the panel alone, and off with none", async () => {
+    assert.equal(await emailConfigured(), false);
+    const skipped = await sendEmail({
+      to: "a@b.uz",
+      content: { subject: "s", html: "<p>h</p>", text: "t" },
+    });
+    assert.deepEqual(skipped, { status: "skipped", error: "email not configured" });
+
+    forgetIntegrationKeys();
+    process.env.SUPABASE_URL = "http://kong:8000";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
+    const sent: { url: string; auth: string }[] = [];
+    const rpc = panel({ resend_api_key: "re_from_panel_0000000000000000" });
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (String(url).includes("/rest/v1/rpc/")) return rpc(url, init);
+      sent.push({ url: String(url), auth: (init.headers as Record<string, string>).Authorization });
+      return new Response(JSON.stringify({ id: "msg_1" }), { status: 200 });
+    }) as unknown as typeof fetch;
+    assert.equal(await emailConfigured(), true);
+    const result = await sendEmail({
+      to: "a@b.uz",
+      content: { subject: "s", html: "<p>h</p>", text: "t" },
+    });
+    assert.deepEqual(result, { status: "sent", id: "msg_1" });
+    assert.equal(sent[0].url, "https://api.resend.com/emails");
+    assert.equal(sent[0].auth, "Bearer re_from_panel_0000000000000000");
   });
 });
 
