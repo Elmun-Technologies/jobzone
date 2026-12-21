@@ -1,3 +1,4 @@
+import '../../hiring/journeys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,7 @@ class MyApplicationsPage extends ConsumerWidget {
                 ],
               ),
             ),
+            const JourneyLink(Journey.applicant),
             Expanded(
               child: async.when(
                 loading: () => const JobListSkeleton(),

@@ -1,3 +1,4 @@
+import '../../../hiring/journeys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
@@ -27,6 +28,7 @@ class JobAboutTab extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             child: EarlyAccessNotice(until: until),
           ),
+        if (!preview) JobInsights(job),
         if (!preview && job.skills.isNotEmpty) ...[
           JobMatchCard(job: job),
           const SizedBox(height: AppSpacing.lg),

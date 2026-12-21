@@ -1,3 +1,4 @@
+import '../../../hiring/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/validators.dart';
@@ -99,6 +100,51 @@ class JobSalarySection extends StatelessWidget {
           },
           onChanged: (v) => onEdit(() => fields.payType = v),
         ),
+        if (fields.salaryDisplay == 'exact') ...[
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.journeyBreakdown),
+            value: fields.guaranteed,
+            onChanged: fields.timed
+                ? null
+                : (v) => onEdit(() => fields.guaranteed = v == true),
+          ),
+          if (fields.payType == 'day')
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Yolla Smena'),
+              subtitle: Text(l.journeyShift),
+              value: fields.shift,
+              onChanged: (v) => onEdit(() {
+                fields.shift = v;
+                if (v) fields.guaranteed = true;
+              }),
+            ),
+          if (fields.timed) ...[
+            Text(l.journeyShiftNote),
+            ClockField(
+              l.journeyStart,
+              fields.start,
+              (t) => onEdit(() => fields.start = t),
+            ),
+            ClockField(
+              l.journeyEnd,
+              fields.end,
+              (t) => onEdit(() => fields.end = t),
+            ),
+            ClockField(
+              l.journeyPayment,
+              fields.payAt,
+              (t) => onEdit(() => fields.payAt = t),
+            ),
+            TextFormField(
+              initialValue: fields.places?.toString(),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l.journeyPlacesInput),
+              onChanged: (v) => fields.places = int.tryParse(v),
+            ),
+          ],
+        ],
         const SizedBox(height: AppSpacing.md),
         JobDropdown(
           label: l.payoutFreqLabel,

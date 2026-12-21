@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { getEmployerQuota } from "@/lib/data/employer-plan";
-import { getSavedSearches } from "@/lib/data/saved-searches";
+import { createClient } from "@/lib/supabase/server";
 import type { Plan } from "@/lib/subscriptions";
 import { planAdvice } from "@/lib/plan-advice";
 import { hiringCopy } from "./copy";
@@ -15,13 +15,23 @@ export async function PlanHint({
   locale: string;
 }) {
   if (!plans.length) return null;
-  const quota =
-    plans[0].audience === "employer"
-      ? await getEmployerQuota()
-      : await getSavedSearches()
-          .then((rows) => rows.length)
-          .catch(() => 0);
-  const hint = planAdvice(plans, current, quota);
+  const usage =
+    plans[0].audience === "seeker"
+      ? ((
+          await (
+            await createClient()
+          )
+            .rpc("my_saved_search_quota")
+            .maybeSingle()
+        ).data as { used: number; quota: number | null } | null)
+      : null;
+  if (plans[0].audience === "seeker" && usage?.quota == null) return null;
+  const hint = planAdvice(
+    plans,
+    current,
+    usage ? usage.used : await getEmployerQuota(),
+    usage?.quota,
+  );
   if (!hint) return null;
   const t = await getTranslations("tariffs.features"),
     h = hiringCopy(locale);

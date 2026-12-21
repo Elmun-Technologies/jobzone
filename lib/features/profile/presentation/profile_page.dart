@@ -1,3 +1,4 @@
+import '../../hiring/journeys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -137,6 +138,7 @@ class ProfilePage extends ConsumerWidget {
             AppSpacing.xxl,
           ),
           children: [
+            const JourneyLink(Journey.learn),
             _ProfileHeader(
               name: profile?.fullName ?? '—',
               completion: _completion(profile),

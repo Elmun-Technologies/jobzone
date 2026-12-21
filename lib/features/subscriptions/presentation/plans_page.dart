@@ -1,3 +1,4 @@
+import '../../hiring/plan_hint.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +90,7 @@ class _Catalog extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _Hero(employer: employer),
+                    if (enabled) PlanHint(tiers, mine.planCode, employer),
                     if (!enabled)
                       PlanNotice(
                         icon: Icons.info_outline_rounded,

@@ -1,6 +1,8 @@
 import { currentPage } from "./privacy";
 
 const publicEvents = [
+  "roi_impression",
+  "roi_open",
   "discovery_impression",
   "discovery_open",
   "discovery_refresh",
@@ -35,6 +37,14 @@ export function onPublicEvent(send: Listener) {
 export function track(name: EventName, props: EventProps = {}): void {
   if (!currentPage() || !publicEvents.some((event) => event === name)) return;
   const safe: EventProps = {};
+  if (name === "roi_impression" || name === "roi_open") {
+    if (
+      currentPage() !== "/tariflar" ||
+      !(props.variant === "a" || props.variant === "b")
+    )
+      return;
+    safe.variant = props.variant;
+  }
   if (name.startsWith("discovery_")) {
     if (props.surface === "hero" || props.surface === "grid")
       safe.surface = props.surface;

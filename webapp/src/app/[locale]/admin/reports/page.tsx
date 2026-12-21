@@ -1,3 +1,4 @@
+import { HiringHealth } from "@/components/admin/hiring-health";
 import type { Metadata } from "next";
 
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -145,6 +146,12 @@ export default async function AdminReportsPage({
 
   return (
     <div>
+      <HiringHealth
+        offset={Math.min(
+          100000,
+          Math.max(0, Math.floor(Number(pickParam(sp.audit)) || 0)),
+        )}
+      />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
           {adminStrings.nav.reports}

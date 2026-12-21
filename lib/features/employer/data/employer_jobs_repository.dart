@@ -1,3 +1,4 @@
+import '../../hiring/terms.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
@@ -75,6 +76,7 @@ class EmployerJobsRepository {
     bool womenFriendly = false,
     List<String> driverLicenses = const [],
     List<JobLanguage> languages = const [],
+    ListingTerms terms = const ListingTerms(),
     bool salaryGross = true,
     bool requireCoverLetter = false,
     bool disabilityFriendly = false,
@@ -125,6 +127,7 @@ class EmployerJobsRepository {
         womenFriendly: womenFriendly,
         driverLicenses: driverLicenses,
         languages: languages,
+        terms: terms,
         salaryGross: salaryGross,
         requireCoverLetter: requireCoverLetter,
         disabilityFriendly: disabilityFriendly,
@@ -177,6 +180,7 @@ class EmployerJobsRepository {
           'working_model': ?workingModel,
           'salary_min': ?salaryMin,
           'salary_max': ?salaryMax,
+          ...terms.write(salaryMin, salaryMax),
           'currency': currency,
           'salary_period': ?salaryPeriod,
           'payout_frequency': ?payoutFrequency,
@@ -249,6 +253,7 @@ class EmployerJobsRepository {
           'working_model': job.workingModel,
           'salary_min': job.salaryMin,
           'salary_max': job.salaryMax,
+          ...job.terms.write(job.salaryMin, job.salaryMax),
           'currency': job.currency,
           'salary_period': job.salaryPeriod,
           'payout_frequency': job.payoutFrequency,
@@ -428,13 +433,13 @@ class EmployerJobsRepository {
   }
 
   /// Flips a job's lifecycle status (`draft` / `open` / `closed`).
-  Future<void> setStatus(String jobId, String status) async {
+  Future<bool> setStatus(String jobId, String status) async {
     if (!_live) {
       final jobs = mockEmployer.jobs;
       final i = jobs.indexWhere((j) => j.id == jobId);
       if (i < 0) throw StateError('job_not_found');
       jobs[i] = jobs[i].copyWith(status: status);
-      return;
+      return true;
     }
     // A zero-row update must not announce that a vacancy went live.
     final row = await _ref
@@ -444,7 +449,9 @@ class EmployerJobsRepository {
         .eq('id', jobId)
         .select('status')
         .single();
+    if (row['status'] == 'draft' && status == 'open') return false;
     if (row['status'] != status) throw StateError('status_unchanged');
+    return true;
   }
 
   /// The caller's own vacancy, every column (phone included), read from

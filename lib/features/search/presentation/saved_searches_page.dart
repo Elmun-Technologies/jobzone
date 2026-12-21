@@ -1,3 +1,4 @@
+import '../../hiring/referral.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,7 +53,10 @@ class SavedSearchesPage extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: l.savedSearches),
+              child: JzTopBar(
+                title: l.savedSearches,
+                actions: const [ReferralButton()],
+              ),
             ),
             Expanded(
               child: async.when(

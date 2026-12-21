@@ -22,6 +22,7 @@ import type { PlanOffer } from "@/lib/data/plan-offers";
 import { groupNumber, uzsLabel } from "@/lib/format";
 import { countdown, matchingPlan, nextUpgrade } from "@/lib/plan-guidance";
 import { addedFeatures, type Audience, type Plan } from "@/lib/subscriptions";
+import { PlanReturn } from "./plan-return";
 import { PlanTile } from "./plan-tile";
 import styles from "./tariff-showcase.module.css";
 
@@ -217,6 +218,18 @@ export function TariffShowcase({
         canBuy={canBuy}
         vars={vars}
       />
+      {audience === "employer" && enabled && !other && (
+        <PlanReturn
+          options={plans
+            .filter((p) => p.priceUzs > 0)
+            .map((p) => ({
+              code: p.code,
+              price: offerFor(p)?.amount ?? p.priceUzs,
+              name: p.name,
+              durationDays: p.durationDays,
+            }))}
+        />
+      )}
       {plans.length > 0 && (
         <>
           <div className={styles.strip}>
