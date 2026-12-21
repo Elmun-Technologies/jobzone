@@ -8,6 +8,7 @@ import { useState } from "react";
 import { HomePointButton } from "@/components/commute/home-point-button";
 import { categoryLabel } from "@/lib/category-label";
 import type { CategoryWithCount } from "@/lib/data/categories";
+import { listFilters } from "@/lib/saved-filters";
 import { jobsHref } from "@/lib/job-search";
 import { groupNumber } from "@/lib/format";
 import { COMMUTE_RADII_KM, coarse, encodePoint } from "@/lib/commute";
@@ -46,6 +47,15 @@ const POSTED = [
 
 // Params this panel owns — "Clear" resets exactly these (keeps q and display preferences).
 const OWNED = [
+  "jobTypes",
+  "workingModels",
+  "schedulePatterns",
+  "experienceLevels",
+  "titles",
+  "driverLicenses",
+  "formalizations",
+  "salaryPeriods",
+  "salaryMax",
   "category",
   "schedule",
   ...FLAGS.map((f) => f.param),
@@ -98,6 +108,10 @@ export function JobFilters({
   function facetLabel(key: string, value: string) {
     const flag = FLAGS.find((f) => f.param === key);
     if (flag) return value === "1" ? t(flag.key) : null;
+    const multi = Object.values(listFilters({ [key]: value }))[0];
+    if (multi) return multi.join(" · ");
+    if (key === "salaryMax")
+      return "≤ " + groupNumber(Number(value)) + " " + currency;
     switch (key) {
       case "category":
         return categoryLabel(

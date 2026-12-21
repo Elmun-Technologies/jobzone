@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { hiringCopy } from "@/components/hiring/copy";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { JobDraft } from "./job-draft";
 
@@ -140,6 +141,7 @@ export function Check({
 }
 
 export function EmploymentFields({ draft: d }: { draft: JobDraft | null }) {
+  const h = hiringCopy(useLocale());
   const t = useTranslations("employer");
   const tp = useTranslations("employer.post");
   const tj = useTranslations("jobs");
@@ -182,6 +184,43 @@ export function EmploymentFields({ draft: d }: { draft: JobDraft | null }) {
             </select>
           </Labeled>
         </div>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1 size-4 shrink-0"
+            name="guaranteed"
+            value="1"
+            defaultChecked={d?.guaranteed}
+          />
+          {tp("breakdown")}
+        </label>
+        <details open={!!d?.shiftStart} className="bg-muted rounded-2xl p-4">
+          <summary className="cursor-pointer font-semibold">
+            Yolla Smena · {h("shift")}
+          </summary>
+          <p className="my-3 text-sm">{h("shiftNote")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["shiftStart", "start"],
+                ["shiftEnd", "end"],
+                ["shiftPayAt", "payment"],
+                ["shiftPlaces", "places"],
+              ] as const
+            ).map(([name, label]) => (
+              <Labeled key={name} label={h(label)}>
+                <input
+                  name={name}
+                  className={inputClass}
+                  defaultValue={d?.[name]}
+                  {...(name === "shiftPlaces"
+                    ? { type: "number", min: 1, max: 500 }
+                    : { type: "datetime-local" })}
+                />
+              </Labeled>
+            ))}
+          </div>
+        </details>
         <Labeled label={tp("salaryPeriod")}>
           <select
             name="salaryPeriod"

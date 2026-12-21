@@ -7,7 +7,11 @@ import { cache } from "react";
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
 import type { LocalArea } from "@/lib/local-area";
 import { canPreferLocal, localJobArgs } from "@/lib/local-job-feed";
-import { jobSearchPattern, jobSearchWords } from "@/lib/search-term";
+import {
+  ilikeSearchTerm,
+  jobSearchPattern,
+  jobSearchWords,
+} from "@/lib/search-term";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
 import { JOB_CARD_COLUMNS } from "./job-card-columns";
@@ -69,6 +73,8 @@ interface JobFilterable {
     options: { ascending: boolean; nullsFirst?: boolean },
   ): JobFilterable;
   or(filter: string): JobFilterable;
+  in(key: string, v: string[]): JobFilterable;
+  overlaps(key: string, v: string[]): JobFilterable;
   like(column: string, value: string): JobFilterable;
   eq(column: string, value: unknown): JobFilterable;
   gte(column: string, value: unknown): JobFilterable;
@@ -102,6 +108,33 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
         `salary_max.gte.${query.salaryMin},salary_min.gte.${query.salaryMin}`,
       );
   }
+  if (query.salaryMax)
+    r = r
+      .eq("currency", query.currency ?? "UZS")
+      .or(
+        `salary_min.lte.${Number(query.salaryMax)},salary_max.lte.${Number(query.salaryMax)}`,
+      );
+  const lists = query.savedLists;
+  if (lists) {
+    const columns = {
+      jobTypes: "job_type",
+      experienceLevels: "experience_level",
+      workingModels: "working_model",
+      schedulePatterns: "schedule_pattern",
+      formalizations: "formalization",
+      salaryPeriods: "salary_period",
+    };
+    for (const [key, col] of Object.entries(columns)) {
+      const v = lists[key as keyof typeof columns];
+      if (v?.length && !(query.daily && key === "salaryPeriods"))
+        r = r.in(col, v);
+    }
+    if (lists.driverLicenses?.length)
+      r = r.overlaps("driver_licenses", lists.driverLicenses);
+    const words = lists.titles?.map(ilikeSearchTerm).filter(Boolean);
+    if (words?.length)
+      r = r.or(words.map((word) => "title.ilike.%" + word + "%").join(","));
+  }
   const cutoff = postedCutoff(query);
   if (cutoff) r = r.gte("posted_at", cutoff);
   // Blue-collar facets — the columns every posting form (web + mobile)
@@ -131,7 +164,9 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
 // even if more than DISTANCE_POOL vacancies share one posting date.
 function orderJobs<T>(req: T, query: JobQuery): T {
   let r = (req as JobFilterable).order("boost_active", { ascending: false });
-  if (query.sort === "salary") {
+  if (query.sort === "salaryLow")
+    r = r.order("salary_min", { ascending: true, nullsFirst: false });
+  else if (query.sort === "salary") {
     r = r
       .order("salary_max", { ascending: false, nullsFirst: false })
       .order("salary_min", { ascending: false, nullsFirst: false });

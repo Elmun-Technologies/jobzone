@@ -1,3 +1,4 @@
+import { listFilters } from "@/lib/saved-filters";
 import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -106,6 +107,10 @@ export default async function JobsPage({
     workingModel: pick(sp.workingModel),
     experienceLevel: pick(sp.experienceLevel),
     salaryMin: num(sp.salaryMin),
+    salaryMax: num(sp.salaryMax),
+    savedLists: Object.keys(listFilters(sp)).length
+      ? listFilters(sp)
+      : undefined,
     currency: pick(sp.currency),
     postedWithin: num(sp.postedWithin),
     schedule: pick(sp.schedule),

@@ -71,15 +71,18 @@ export default async function MyJobsPage({
   // Plan highlights exist only while subscriptions are on (0118).
   const canHighlight = subs.enabled;
 
-  const banner = promoted
-    ? t("jobPromoted")
-    : updated
-      ? t("jobUpdated")
-      : posted === "draft"
-        ? t("draftSaved")
-        : posted === "open"
-          ? t("jobPosted")
-          : null;
+  const banner =
+    posted === "review"
+      ? t("status.review")
+      : promoted
+        ? t("jobPromoted")
+        : updated
+          ? t("jobUpdated")
+          : posted === "draft"
+            ? t("draftSaved")
+            : posted === "open"
+              ? t("jobPosted")
+              : null;
   // Right after a job goes LIVE (not a scheduled draft), nudge toward the
   // revenue surface — jobs are ordered newest-first, so jobs[0] is the one
   // that was just published.
@@ -220,7 +223,9 @@ export default async function MyJobsPage({
                     />
                   </div>
                   {canAct &&
-                  (job.status === "draft" ||
+                  (job.status === "review" ||
+                    job.status === "declined" ||
+                    job.status === "draft" ||
                     job.status === "open" ||
                     job.status === "closed") ? (
                     <div className="border-border mt-3 flex flex-wrap gap-2 border-t pt-3">

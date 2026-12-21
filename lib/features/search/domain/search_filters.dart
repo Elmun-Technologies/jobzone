@@ -7,6 +7,7 @@ enum SearchSort { local, newest, salaryHigh, salaryLow, nearest }
 /// Shared criteria for the results list, map and live filter count.
 class SearchFilters {
   const SearchFilters({
+    this.extra = const {},
     this.query = '',
     this.jobTypes = const {},
     this.experienceLevels = const {},
@@ -27,6 +28,7 @@ class SearchFilters {
     this.radiusKm,
   });
 
+  final Map<String, dynamic> extra;
   final String query;
   final Set<String> jobTypes;
   final Set<String> experienceLevels;
@@ -121,6 +123,7 @@ class SearchFilters {
     int? radiusKm,
     bool clearRadius = false,
   }) => SearchFilters(
+    extra: extra,
     query: query ?? this.query,
     jobTypes: jobTypes ?? this.jobTypes,
     experienceLevels: experienceLevels ?? this.experienceLevels,

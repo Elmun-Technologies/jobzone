@@ -48,7 +48,7 @@ function currencyLabel(currency: string, locale?: string): string {
  * ending. For instance, “180 000 soʻm kuniga” and “5 500 000 soʻm oyiga”.
  */
 export function salaryText(
-  job: Job,
+  job: Pick<Job, "salaryMin" | "salaryMax" | "currency" | "salaryPeriod">,
   perLabel?: string | null,
   locale?: string,
 ): string | null {

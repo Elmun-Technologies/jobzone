@@ -179,6 +179,16 @@ class SearchRepository {
     SearchFilters f,
   ) async {
     var q = query;
+    final extra = f.extra;
+    if (extra['region'] != null) q = q.eq('region', extra['region']);
+    if (extra['category'] != null) q = q.eq('category_name', extra['category']);
+    if (extra['verified'] == '1') q = q.eq('company_is_verified', true);
+    if (extra['salaryShown'] == '1') {
+      q = q.or('salary_min.not.is.null,salary_max.not.is.null');
+    }
+    if (f.salaryMin != null || f.salaryMax != null) {
+      q = q.eq('currency', extra['currency'] ?? 'UZS');
+    }
     final dismissed = await _ref.read(dismissedControllerProvider.future);
     if (dismissed.isNotEmpty) {
       q = q.not('id', 'in', '(${dismissed.join(',')})');
@@ -228,10 +238,10 @@ class SearchRepository {
     if (f.nightShift) q = q.eq('night_shift', true);
     if (f.disabilityFriendly) q = q.eq('disability_friendly', true);
     if (f.salaryMin != null && f.salaryMin! > 0) {
-      q = q.gte('salary_max', f.salaryMin!);
+      q = q.or('salary_max.gte.${f.salaryMin},salary_min.gte.${f.salaryMin}');
     }
     if (f.salaryMax != null && f.salaryMax! < _salaryCeil) {
-      q = q.lte('salary_min', f.salaryMax!);
+      q = q.or('salary_min.lte.${f.salaryMax},salary_max.lte.${f.salaryMax}');
     }
     if (f.postedWithin != null) {
       final cutoff = DateTime.now().toUtc().subtract(

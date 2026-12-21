@@ -1,3 +1,4 @@
+import { Insights } from "@/components/hiring/job-insights";
 import { ArrowUpRight, BadgeCheck, Check, MapPin, Send } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -495,6 +496,14 @@ export default async function JobDetailsPage({
         <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3">
           {/* The posting itself — one panel, numbered blocks in light type. */}
           <div className="bg-card min-w-0 rounded-[2rem] p-6 sm:p-10 lg:col-span-2 lg:p-12">
+            <Insights
+              id={job.id}
+              currency={job.currency}
+              region={job.region}
+              daily={job.salaryPeriod === "day"}
+              locale={locale}
+              unit={t.has(perKey) ? t(perKey) : ""}
+            />
             {job.earlyAccessUntil && !imported ? (
               <EarlyAccessNotice until={job.earlyAccessUntil} />
             ) : null}

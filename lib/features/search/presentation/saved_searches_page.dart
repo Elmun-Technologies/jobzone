@@ -7,10 +7,12 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../subscriptions/domain/subscription_plan.dart';
+import '../../commute/application/home_point_controller.dart';
 import '../application/search_controller.dart';
+import '../domain/filter_snapshot.dart';
 import '../data/saved_searches_repository.dart';
 import '../domain/saved_search.dart';
-import '../domain/search_filters.dart';
+
 import 'widgets/job_pay_tabs.dart';
 
 /// Saved searches ("Obunalar"): stored search criteria the seeker can re-run.
@@ -19,14 +21,7 @@ class SavedSearchesPage extends ConsumerWidget {
   const SavedSearchesPage({super.key});
 
   void _run(BuildContext context, WidgetRef ref, SavedSearch s) {
-    ref
-        .read(searchControllerProvider.notifier)
-        .applyFilters(
-          SearchFilters(
-            query: s.keywords ?? '',
-            city: s.city,
-          ).withDailyPay(s.dailyPay),
-        );
+    ref.read(searchControllerProvider.notifier).applyFilters(restoreFilters(s));
     context.push(Routes.search);
   }
 
@@ -213,6 +208,13 @@ class _SavedSearchCard extends StatelessWidget {
 }
 
 /// Bottom-sheet form to add a saved search (keywords + optional city).
+Future<void> saveCurrentSearch(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _CreateSheet(),
+    );
+
 class _CreateSheet extends ConsumerStatefulWidget {
   const _CreateSheet();
 
@@ -246,7 +248,23 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
   Future<void> _save() async {
     final kw = _keywords.text.trim();
     final city = _city.text.trim();
-    final name = kw.isNotEmpty ? kw : city;
+    final current = ref
+        .read(searchControllerProvider.notifier)
+        .filters
+        .withDailyPay(_daily);
+    final filters = snapshotFilters(
+      current,
+      ref.read(homePointProvider)?.coarse.encode(),
+    );
+    final name = kw.isNotEmpty
+        ? kw
+        : city.isNotEmpty
+        ? city
+        : filters.keys.any(
+            (k) => !const {'sort', 'currency', 'near', 'view'}.contains(k),
+          )
+        ? context.l10n.savedSearches
+        : '';
     if (_saving) return;
     if (name.isEmpty) {
       setState(() => _missing = true);
@@ -256,7 +274,13 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
     try {
       await ref
           .read(savedSearchesControllerProvider.notifier)
-          .add(name: name, keywords: kw, city: city, dailyPay: _daily);
+          .add(
+            name: name,
+            keywords: kw,
+            city: city,
+            dailyPay: _daily,
+            filters: filters,
+          );
       if (mounted) {
         Navigator.of(context).pop();
         showInfoSnack(context, context.l10n.saved);

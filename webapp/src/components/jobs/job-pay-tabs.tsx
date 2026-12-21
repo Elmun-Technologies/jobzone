@@ -24,7 +24,9 @@ export function JobPayTabs({ daily }: { daily: boolean }) {
             // Do not carry an amount in one pay unit into the other.
             const href = jobsHref("/jobs", params.toString(), {
               pay: isDaily ? "daily" : "",
-              ...(!selected ? { salaryMin: "" } : {}),
+              ...(!selected
+                ? { salaryMin: "", salaryMax: "", salaryPeriods: "" }
+                : {}),
             });
             return (
               <Link
@@ -60,7 +62,13 @@ export function JobPayTabs({ daily }: { daily: boolean }) {
       </div>
       {daily && (
         <p className="text-muted-foreground mt-2 text-sm leading-snug">
-          {t("dailyNote")}
+          {t("dailyNote")}{" "}
+          <Link
+            className="text-foreground font-bold underline"
+            href="/jobs/shifts"
+          >
+            Yolla Smena →
+          </Link>
         </p>
       )}
     </div>

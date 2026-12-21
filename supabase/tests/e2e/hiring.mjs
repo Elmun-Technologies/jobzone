@@ -62,3 +62,56 @@ assert.deepEqual(await request(outcome, seeker), [{ current_status: "hired" }]);
 console.log(
   "✓ Closed vacancy left the public feed and the candidate retained the outcome",
 );
+
+const base = {
+  company_id: company.id,
+  posted_by: employer.user.id,
+  title: "Водитель",
+  city: "Toshkent",
+  category_id: category.id,
+  status: "open",
+};
+const [held] = await request(`${rest}/jobs?select=id,status`, employer, {
+  ...base,
+  description: "Oldindan to‘lov kerak.",
+});
+assert.equal(held.status, "draft");
+assert.deepEqual(
+  await request(`${rest}/job_feed?select=id&id=eq.${held.id}`, null),
+  [],
+);
+const [newJob] = await request(`${rest}/jobs?select=id,status`, employer, base);
+assert.equal(newJob.status, "open");
+assert.deepEqual(
+  await request(
+    `${rest}/job_search_feed?select=id&id=eq.${newJob.id}&search_text=like.*driver*`,
+    null,
+  ),
+  [{ id: newJob.id }],
+);
+const [candidate] = await request(`${rest}/applications?select=id`, seeker, {
+  job_id: newJob.id,
+  applicant_id: seeker.user.id,
+});
+const slot = new Date(Date.now() + 86400000).toISOString();
+await request(`${rest}/rpc/interview_reply`, employer, {
+  p_application: candidate.id,
+  p_action: "offer",
+  p_slots: [slot],
+});
+const [proposal] = await request(`${rest}/rpc/hiring_inbox`, seeker, {
+  employer: false,
+});
+assert.equal(proposal.state, "offered");
+await request(`${rest}/rpc/interview_reply`, seeker, {
+  p_application: candidate.id,
+  p_action: "accept",
+  p_revision: proposal.revision,
+  p_time: slot,
+});
+const [accepted] = await request(`${rest}/rpc/hiring_inbox`, employer, {
+  employer: true,
+});
+assert.equal(accepted.state, "accepted");
+assert.equal(Date.parse(accepted.chosen), Date.parse(slot));
+console.log("✓ Reviewed publication, multilingual matching and two-party booking");

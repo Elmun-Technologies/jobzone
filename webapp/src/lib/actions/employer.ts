@@ -54,6 +54,12 @@ function dbDetail(error: { message?: string; code?: string } | null): string {
 const REQUIRED_JOB_COLUMNS = new Set([
   "company_id",
   "posted_by",
+  "shift_start",
+  "shift_end",
+  "shift_places",
+  "shift_pay_at",
+  "fixed_pay",
+  "bonus_cap",
   "title",
   "status",
 ]);
@@ -72,6 +78,7 @@ async function insertJobResilient(
 ): Promise<{
   id: string | null;
   error: { message?: string; code?: string } | null;
+  held?: boolean;
   dropped: string[];
 }> {
   const attempt: Record<string, unknown> = { ...payload };
@@ -80,10 +87,15 @@ async function insertJobResilient(
     const { data, error } = await supabase
       .from("jobs")
       .insert(attempt)
-      .select("id")
+      .select("id,status")
       .single();
     if (!error && data) {
-      return { id: String((data as { id: unknown }).id), error: null, dropped };
+      return {
+        held: data.status === "draft" && payload.status === "open",
+        id: String((data as { id: unknown }).id),
+        error: null,
+        dropped,
+      };
     }
     const col = error?.message?.match(
       /Could not find the '([^']+)' column/,
@@ -266,25 +278,7 @@ export async function createJob(
   if (!ownedCompany) return { noCompany: true };
 
   const locale = field(formData, "locale") || "uz";
-  const number = (name: string) => {
-    const v = field(formData, name);
-    return v ? Number(v) : null;
-  };
-  // Salary fields are typed with thousands separators ("5 000 000"); strip
-  // any non-digit before parsing so the number survives.
-  const money = (name: string) => {
-    const v = field(formData, name).replace(/\D/g, "");
-    return v ? Number(v) : null;
-  };
-  const bool = (name: string) => field(formData, name) === "1";
   const status = field(formData, "status") === "draft" ? "draft" : "open";
-
-  let screening: unknown = [];
-  try {
-    screening = JSON.parse(field(formData, "screeningQuestions") || "[]");
-  } catch {
-    screening = [];
-  }
 
   // Posting is free (0100). Only while the `listing_payment` setting is on does
   // the old pay-per-listing rule apply: the first published vacancy is free and
@@ -308,43 +302,14 @@ export async function createJob(
   const payload: Record<string, unknown> = {
     company_id: companyId,
     posted_by: user.id,
-    title,
-    description: optional(formData, "description"),
-    responsibilities: optional(formData, "responsibilities"),
-    requirements: optional(formData, "requirements"),
-    benefits: optional(formData, "benefits"),
-    category_id: optional(formData, "categoryId"),
-    city: optional(formData, "city"),
-    address_text: optional(formData, "addressText"),
-    lat: number("lat"),
-    lng: number("lng"),
+    ...jobContentFields(formData),
     country: "UZ",
-    salary_min: money("salaryMin"),
-    salary_max: money("salaryMax"),
-    currency: optional(formData, "currency") ?? "UZS",
-    salary_period: optional(formData, "salaryPeriod") ?? "month",
-    // The column is `not null default true` (0023), so leaving it unwritten
-    // published every web vacancy publicly claiming "before tax" — a figure
-    // the employer was never asked about. The form now asks; "net" is the
-    // default there because take-home is what a blue-collar candidate is
-    // quoted in practice.
-    salary_gross: bool("salaryGross"),
-    job_type: optional(formData, "jobType"),
-    experience_level: optional(formData, "experienceLevel"),
-    working_model: optional(formData, "workingModel"),
-    schedule_pattern: optional(formData, "schedulePattern"),
-    night_shift: bool("nightShift"),
-    contact_phone: optional(formData, "contactPhone"),
-    show_phone_on_listing: bool("showPhone"),
-    require_cover_letter: bool("requireCoverLetter"),
-    women_friendly: bool("womenFriendly"),
-    disability_friendly: bool("disabilityFriendly"),
-    screening_questions: Array.isArray(screening) ? screening : [],
     status: effectiveStatus,
   };
 
   const {
     id: insertedId,
+    held,
     error,
     dropped,
   } = await insertJobResilient(supabase, payload);
@@ -360,6 +325,7 @@ export async function createJob(
       `createJob: posted without unknown columns [${dropped.join(", ")}] — the jobs table / PostgREST schema cache is behind the app`,
     );
   }
+  if (held) redirect(`/${locale}/employer/jobs?posted=review`);
   const inserted = { id: insertedId };
 
   // A charged (2nd+) post is a draft awaiting payment → send the employer to
@@ -628,7 +594,23 @@ function jobContentFields(formData: FormData): Record<string, unknown> {
     lat: number("lat"),
     lng: number("lng"),
     salary_min: money("salaryMin"),
-    salary_max: money("salaryMax"),
+    shift_start: optional(formData, "shiftStart")
+      ? field(formData, "shiftStart") + "+05:00"
+      : null,
+    shift_end: optional(formData, "shiftEnd")
+      ? field(formData, "shiftEnd") + "+05:00"
+      : null,
+    shift_places: number("shiftPlaces"),
+    shift_pay_at: optional(formData, "shiftPayAt")
+      ? field(formData, "shiftPayAt") + "+05:00"
+      : null,
+    salary_max:
+      money("salaryMax") ?? (bool("guaranteed") ? money("salaryMin") : null),
+    fixed_pay: bool("guaranteed") ? money("salaryMin") : null,
+    bonus_cap: bool("guaranteed")
+      ? (money("salaryMax") ?? money("salaryMin") ?? 0) -
+        (money("salaryMin") ?? 0)
+      : null,
     currency: optional(formData, "currency") ?? "UZS",
     salary_period: optional(formData, "salaryPeriod") ?? "month",
     // The column is `not null default true` (0023), so leaving it unwritten

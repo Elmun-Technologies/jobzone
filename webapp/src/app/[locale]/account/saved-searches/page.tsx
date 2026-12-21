@@ -29,8 +29,8 @@ export async function generateMetadata({
 export const dynamic = "force-dynamic";
 
 /** Builds the /jobs URL that re-runs a saved search's criteria. */
-function runHref({ keywords, city, dailyPay }: SavedSearch): string {
-  const sp = new URLSearchParams();
+function runHref({ keywords, city, dailyPay, filters }: SavedSearch): string {
+  const sp = new URLSearchParams(filters);
   if (keywords) sp.set("q", keywords);
   if (city) sp.set("city", city);
   if (dailyPay) sp.set("pay", "daily");
@@ -72,7 +72,15 @@ export default async function SavedSearchesPage({
         <ul className="border-border divide-border bg-card divide-y rounded-2xl border">
           {items.map((s) => {
             const href = runHref(s);
-            const summary = [s.dailyPay && map("daily"), s.keywords, s.city]
+            const summary = [
+              s.dailyPay && map("daily"),
+              s.keywords,
+              s.city,
+              s.filters?.region,
+              s.filters?.category,
+              s.filters?.salaryMin &&
+                [s.filters.salaryMin, s.filters.currency ?? "UZS"].join(" "),
+            ]
               .filter(Boolean)
               .join(" · ");
             return (

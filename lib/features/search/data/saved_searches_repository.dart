@@ -36,6 +36,7 @@ class SavedSearchesRepository {
     String? keywords,
     String? city,
     bool dailyPay = false,
+    Map<String, dynamic> filters = const {},
   }) async {
     final trimmedName = name.trim();
     final trimmedKw = keywords?.trim();
@@ -48,7 +49,12 @@ class SavedSearchesRepository {
         ? trimmedCity
         : null;
 
-    if (trimmedName.isEmpty || (cleanKw == null && cleanCity == null)) {
+    if (trimmedName.isEmpty ||
+        (cleanKw == null &&
+            cleanCity == null &&
+            filters.keys.every(
+              (k) => const {'near', 'sort', 'currency', 'view'}.contains(k),
+            ))) {
       throw ArgumentError('Saved search requires keywords or city');
     }
 
@@ -60,6 +66,7 @@ class SavedSearchesRepository {
           keywords: cleanKw,
           city: cleanCity,
           dailyPay: dailyPay,
+          filters: filters,
         ),
       );
       return;
@@ -73,6 +80,7 @@ class SavedSearchesRepository {
         'keywords': ?cleanKw,
         'city': ?cleanCity,
         if (dailyPay) 'daily_pay': true,
+        if (filters.isNotEmpty) 'filters': filters,
       });
     } on PostgrestException catch (e) {
       // The plan's limit (0115): the screen offers the plans.
@@ -110,10 +118,17 @@ class SavedSearchesController extends AsyncNotifier<List<SavedSearch>> {
     String? keywords,
     String? city,
     bool dailyPay = false,
+    Map<String, dynamic> filters = const {},
   }) async {
     await ref
         .read(savedSearchesRepositoryProvider)
-        .create(name: name, keywords: keywords, city: city, dailyPay: dailyPay);
+        .create(
+          name: name,
+          keywords: keywords,
+          city: city,
+          dailyPay: dailyPay,
+          filters: filters,
+        );
     final updated = await ref.read(savedSearchesRepositoryProvider).list();
     state = AsyncData(updated);
   }

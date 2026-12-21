@@ -1,6 +1,7 @@
 "use server";
 
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { listFilters, savedFilters, hasFacet } from "@/lib/saved-filters";
 import { revalidatePath } from "next/cache";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
@@ -26,6 +27,7 @@ export async function saveSearch(input: {
   keywords?: string;
   city?: string;
   dailyPay?: boolean;
+  filters?: Record<string, string>;
 }): Promise<SaveSearchResult> {
   if (input.dailyPay !== undefined && typeof input.dailyPay !== "boolean")
     return { error: true };
@@ -35,7 +37,8 @@ export async function saveSearch(input: {
   const literalKeywords = keywords?.replace(/[%_\\\s]+/g, "") || null;
 
   if (!name || name.length > 120) return { error: true };
-  if (!literalKeywords && !city) return { error: true };
+  const filters = savedFilters(input.filters ?? {});
+  if (!literalKeywords && !city && !hasFacet(filters)) return { error: true };
   if (!hasSupabase()) return { error: true };
 
   try {
@@ -51,6 +54,9 @@ export async function saveSearch(input: {
     const { error } = await supabase.from("saved_searches").insert({
       profile_id: user.id,
       name,
+      ...(Object.keys(filters).length
+        ? { filters: { ...filters, ...listFilters(filters) } }
+        : {}),
       keywords: literalKeywords ? keywords : null,
       city,
       // Old deployments can still store ordinary searches. Never retry a

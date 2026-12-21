@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { toast } from "@/components/ui/toast";
+import { savedFilters, hasFacet } from "@/lib/saved-filters";
 import { saveSearch } from "@/lib/actions/saved-search";
 import { track } from "@/lib/analytics/track";
 import { playSuccess, primeFeedback } from "@/lib/sound";
@@ -31,20 +32,22 @@ export function SaveSearchButton() {
   const dailyPay = params.get("pay") === "daily";
   const literalCriterion = (q || category).replace(/[%_\\\s]+/g, "");
   // Only worth offering when there's actually a criterion to save.
-  if (!literalCriterion && !city) return null;
+  const filters = savedFilters(Object.fromEntries(params.entries()));
+  if (!literalCriterion && !city && !hasFacet(filters)) return null;
 
-  const signature = JSON.stringify([q, category, city, dailyPay]);
+  const signature = JSON.stringify([q, category, city, dailyPay, filters]);
   const saved = savedSignature === signature;
 
   function onSave() {
     primeFeedback();
-    const name = q || category || city;
+    const name = q || category || city || filters.region || t("save");
     start(async () => {
       try {
         const res = await saveSearch({
           locale,
           name,
-          keywords: q || category,
+          keywords: q,
+          filters,
           city,
           dailyPay,
         });

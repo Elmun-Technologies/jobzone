@@ -137,7 +137,9 @@ export default async function AdminReportsPage({
       key: "actions",
       header: "Amallar",
       render: (r) =>
-        r.status === "open" ? <ReportActions reportId={r.id} /> : null,
+        r.status === "open" ? (
+          <ReportActions reportId={r.id} revision={r.revision} />
+        ) : null,
     },
   ];
 

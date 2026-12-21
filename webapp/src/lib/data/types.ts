@@ -126,6 +126,8 @@ export interface CompanyReview {
 }
 
 export interface JobQuery {
+  savedLists?: import("@/lib/saved-filters").ListFilters;
+  salaryMax?: number;
   /** The dedicated daily-rate section; absent/false = non-daily. */
   daily?: boolean;
   q?: string;

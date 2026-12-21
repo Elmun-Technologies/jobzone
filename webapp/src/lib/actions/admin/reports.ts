@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
@@ -44,4 +44,17 @@ export async function resolveReport(
     console.error("resolveReport failed", e);
     return { ok: false, error: "Failed to resolve report" };
   }
+}
+
+export async function approveJobRevision(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1 || !hasSupabase())
+    return { ok: false };
+  const db = await createClient();
+  const { error } = await db.rpc("approve_job_revision", { p_report: id });
+  if (!error) {
+    revalidatePath("/[locale]/admin/reports", "page");
+    revalidatePath("/[locale]/jobs", "page");
+    revalidateTag("jobs", "max");
+  }
+  return { ok: !error };
 }

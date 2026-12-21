@@ -1,3 +1,4 @@
+import { HiringInbox } from "@/components/hiring/insights";
 import { BadgeCheck, Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -109,6 +110,7 @@ export default async function EmployerHomePage({
         </h1>
       </div>
 
+      <HiringInbox employer />
       <GettingStarted
         state={{
           hasLogo: Boolean(company.logoUrl),
