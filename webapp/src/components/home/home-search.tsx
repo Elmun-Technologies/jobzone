@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 
+import { useLocalArea } from "@/lib/use-local-area";
+import { useDiscoveryTitles } from "@/components/home/discovery";
 import { RegionPicker } from "@/components/home/region-picker";
 import {
   AnimatedSearchInput,
@@ -25,7 +27,10 @@ export function HomeSearch({
   titles: string[];
 }) {
   const locale = useLocale();
+  const visibleTitles = useDiscoveryTitles(titles);
   const t = useTranslations("home");
+  const ta = useTranslations("localArea");
+  const { area } = useLocalArea();
   const examples = useTranslations("common").raw("searchExamples") as string[];
   const router = useRouter();
   const owner = useSearchHistoryOwner();
@@ -58,7 +63,7 @@ export function HomeSearch({
         <AnimatedSearchInput
           name="q"
           categories={categories}
-          titles={titles}
+          titles={visibleTitles}
           onPick={(choice) => search(choice.value, choice.kind === "category")}
           examples={examples}
           ariaLabel={t("searchPlaceholder")}
@@ -72,7 +77,7 @@ export function HomeSearch({
         <RegionPicker
           label={t("regionLabel")}
           options={[
-            { value: "", label: t("allRegions") },
+            { value: "", label: area ? ta("sortLocal") : t("allRegions") },
             ...UZ_REGIONS.map((r) => ({
               value: r,
               label: placeLabel(locale, r).name,

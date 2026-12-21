@@ -9,6 +9,7 @@ import '../../../core/feedback/app_feedback.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../application/recent_searches.dart';
@@ -203,6 +204,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ],
               ),
             ),
+            if (filters.useLocalOrder)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: LocalAreaPicker(),
+              ),
             Expanded(
               child: ListView.separated(
                 controller: _scroll,

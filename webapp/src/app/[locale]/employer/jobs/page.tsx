@@ -83,7 +83,8 @@ export default async function MyJobsPage({
   // Right after a job goes LIVE (not a scheduled draft), nudge toward the
   // revenue surface — jobs are ordered newest-first, so jobs[0] is the one
   // that was just published.
-  const justPublishedJobId = posted === "open" ? jobs[0]?.id : undefined;
+  const justPublishedJobId =
+    posted === "open" && jobs[0]?.canHunt ? jobs[0].id : undefined;
 
   return (
     <Container className="max-w-3xl py-10">
@@ -93,7 +94,9 @@ export default async function MyJobsPage({
               so the confirmation carries the sound the tap couldn't. Only for
               a vacancy that actually went live — a saved draft is a
               checkpoint, not an achievement. */}
-          {posted === "open" ? <Celebrate kind="publication" id={confirmation} /> : null}
+          {posted === "open" ? (
+            <Celebrate kind="publication" id={confirmation} />
+          ) : null}
           <p className="text-accent-foreground flex items-center gap-2 text-sm font-medium">
             <span aria-hidden>🎉</span>
             {banner}
@@ -221,6 +224,18 @@ export default async function MyJobsPage({
                     job.status === "open" ||
                     job.status === "closed") ? (
                     <div className="border-border mt-3 flex flex-wrap gap-2 border-t pt-3">
+                      {job.canHunt ? (
+                        <Link
+                          href={`/employer/jobs/${job.id}/matches`}
+                          prefetch={false}
+                          className={cn(
+                            actionBtn,
+                            "bg-accent text-accent-foreground hover:bg-accent/70",
+                          )}
+                        >
+                          {t("hunt.find")}
+                        </Link>
+                      ) : null}
                       {job.status === "draft" ? (
                         <JobStatusForm
                           locale={locale}

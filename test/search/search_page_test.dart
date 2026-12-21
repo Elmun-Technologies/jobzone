@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/design_system/design_system.dart';
+import 'package:jobzone/features/geo/domain/local_area.dart';
 import 'package:jobzone/features/jobs/domain/job.dart';
 import 'package:jobzone/features/jobs/presentation/widgets/job_card.dart';
 import 'package:jobzone/features/search/application/recent_searches.dart';
@@ -21,7 +22,11 @@ class _Repository implements SearchRepository {
   final counts = <Completer<int>>[];
 
   @override
-  Future<List<Job>> search(SearchFilters filters) async {
+  Future<List<Job>> search(
+    SearchFilters filters, {
+    LocalArea? area,
+    bool forMap = false,
+  }) async {
     queries.add(filters.query);
     if (filters.city == 'Nukus' || filters.query == 'no match') return [];
     return const [

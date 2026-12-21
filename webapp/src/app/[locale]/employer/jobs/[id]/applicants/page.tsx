@@ -94,16 +94,18 @@ export default async function JobApplicantsPage({
 
       {/* Beyond who applied — proactively surface open-to-work seekers the
           algorithm matched to this vacancy. */}
-      <Link
-        href={`/employer/jobs/${id}/matches`}
-        className="border-primary/40 bg-accent text-accent-foreground hover:border-primary mb-6 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition-colors"
-      >
-        <span className="flex items-center gap-2">
-          <Sparkles className="text-primary-ink size-4" />
-          {t("recommendedCandidates")}
-        </span>
-        <span aria-hidden>→</span>
-      </Link>
+      {job.canHunt ? (
+        <Link
+          href={`/employer/jobs/${id}/matches`}
+          className="border-primary/40 bg-accent text-accent-foreground hover:border-primary mb-6 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition-colors"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles className="text-primary-ink size-4" />
+            {t("recommendedCandidates")}
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      ) : null}
 
       {showScreening ? (
         <Link

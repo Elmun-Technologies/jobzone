@@ -1,4 +1,27 @@
 {
+  "localArea": {
+    "pick": "Hududni aniqlash",
+    "all": "Butun O‘zbekiston",
+    "profile": "Profildan",
+    "manual": "Tanlangan hudud",
+    "auto": "Avtomatik",
+    "heading": "Hududingizni tanlang",
+    "body": "Yaqin vakansiyalar birinchi chiqadi. Nomzodlar uchun vakansiyadagi ish joyi ustun. Xaritada barcha hududlarni ko‘rishingiz mumkin.",
+    "close": "Yopish",
+    "looking": "Hudud aniqlanmoqda…",
+    "useDevice": "Joylashuvimni aniqlash",
+    "privacy": "Ruxsatingiz bilan hudud qurilmada aniqlanadi. Saralash uchun joylashuv taxminan 1 km gacha yaxlitlanadi.",
+    "denied": "Joylashuvga ruxsat berilmadi. Quyidan hududni tanlang yoki brauzer sozlamalarida ruxsat bering.",
+    "outside": "Joylashuv O‘zbekiston hududidan tashqarida. Hududni o‘zingiz tanlang.",
+    "unavailable": "Hududni aniqlab bo‘lmadi. Quyidan hududni tanlang.",
+    "region": "Viloyat yoki shahar",
+    "district": "Tuman yoki shahar",
+    "select": "Hududni tanlang",
+    "anyDistrict": "Barcha tumanlar",
+    "apply": "Shu hududni tanlash",
+    "sortLocal": "Avval yaqinlari",
+    "broadcastNote": "Hudud tanlovi ro‘yxat tartibiga ta’sir qiladi. Rezyume ommaviy yuborilganda vakansiyalar rezyume asosida tanlanadi."
+  },
   "meta": {
     "title": "Yolla — Oʻzbekistondagi ishlar",
     "description": "Yolla — Oʻzbekistonda ishonchli ish topish va xodim yollash platformasi."
@@ -420,6 +443,28 @@
     "duplicate": "Bu nom band. Kompaniya nomini tekshiring."
   },
   "employer": {
+    "hunt": {
+      "find": "Nomzod topish",
+      "choose": "Faol vakansiyani tanlang. Ish joyi, lavozim va koʻnikmalarga mos nomzodlarni koʻrib, taklif yuborishingiz mumkin.",
+      "openOnly": "Nomzod topish uchun faol vakansiya kerak.",
+      "applications": "Kelgan arizalar",
+      "workplace": "Ish joyi",
+      "selectedArea": "Tanlangan hudud",
+      "areaPrompt": "Vakansiyada ish joyi koʻrsatilmagan. Shu hududda ishlamoqchi boʻlgan nomzodlarni topish uchun hudud tanlang.",
+      "ranking": "Ishlashni xohlagan hudud, lavozim va koʻnikmalar boʻyicha saralandi.",
+      "preferred": "Ishlamoqchi boʻlgan hududi — {area}",
+      "sameRegion": "Hudud mos",
+      "sameLocality": "Tuman yoki shahar mos",
+      "verified": "Tasdiqlangan nomzod",
+      "changeJob": "Boshqa vakansiyani tanlash",
+      "empty": "Hozircha yangi mos nomzod yoʻq",
+      "emptyHint": "Ariza yuborgan va avval taklif olgan nomzodlar bu roʻyxatga kiritilmaydi.",
+      "availability": {
+        "immediate": "Darhol ish boshlashi mumkin",
+        "two_weeks": "Ikki haftadan keyin boshlashi mumkin",
+        "flexible": "Boshlash sanasi kelishiladi"
+      }
+    },
     "dashboard": "Boshqaruv paneli",
     "postJob": "Ish eʼlon qilish",
     "myJobs": "Mening ishlarim",

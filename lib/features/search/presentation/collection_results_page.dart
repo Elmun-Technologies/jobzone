@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../geo/application/local_area_controller.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../data/search_repository.dart';
@@ -15,7 +17,9 @@ final collectionJobsProvider = FutureProvider.family<List<Job>, JobCollection>((
   ref,
   collection,
 ) {
-  return ref.read(searchRepositoryProvider).search(collection.preset);
+  return ref
+      .watch(searchRepositoryProvider)
+      .search(collection.preset, area: ref.watch(localAreaProvider));
 });
 
 /// Titled results list reached by tapping a Home quick-find card.
@@ -36,6 +40,10 @@ class CollectionResultsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: JzTopBar(title: collection.label(context)),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: LocalAreaPicker(),
             ),
             Expanded(
               child: jobsAsync.when(

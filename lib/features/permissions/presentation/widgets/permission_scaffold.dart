@@ -15,6 +15,7 @@ class PermissionScaffold extends StatelessWidget {
     required this.onPrimary,
     required this.secondaryLabel,
     required this.onSecondary,
+    this.loading = false,
     this.tertiaryLabel,
     this.onTertiary,
   });
@@ -22,6 +23,7 @@ class PermissionScaffold extends StatelessWidget {
   final IconData icon;
   final String title;
   final String body;
+  final bool loading;
   final String primaryLabel;
   final VoidCallback onPrimary;
   final String secondaryLabel;
@@ -78,11 +80,12 @@ class PermissionScaffold extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxl),
                       JzPrimaryButton(
                         label: primaryLabel,
+                        loading: loading,
                         onPressed: onPrimary,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextButton(
-                        onPressed: onSecondary,
+                        onPressed: loading ? null : onSecondary,
                         child: Text(
                           secondaryLabel,
                           style: context.text.titleMedium?.copyWith(
@@ -93,7 +96,7 @@ class PermissionScaffold extends StatelessWidget {
                       ),
                       if (tertiaryLabel != null && onTertiary != null)
                         TextButton(
-                          onPressed: onTertiary,
+                          onPressed: loading ? null : onTertiary,
                           child: Text(
                             tertiaryLabel!,
                             style: context.text.titleSmall?.copyWith(

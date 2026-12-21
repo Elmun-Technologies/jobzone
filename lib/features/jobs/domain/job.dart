@@ -207,9 +207,18 @@ class Job {
       boostKind == 'brand' || boostKind == 'premium' || boostKind == 'featured';
   bool get tierStandout => boostKind == 'premium' || boostKind == 'top';
 
-  String get locationText =>
-      location ??
-      [city, country].where((e) => e != null && e.isNotEmpty).join(', ');
+  String get locationText {
+    if (location?.trim().isNotEmpty ?? false) return location!.trim();
+    final parts = (district?.trim().isNotEmpty ?? false)
+        ? [district, region ?? city]
+        : [city, region ?? country];
+    return parts
+        .whereType<String>()
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toSet()
+        .join(', ');
+  }
 
   String get _currencySymbol => switch (currency) {
     'USD' => r'$',

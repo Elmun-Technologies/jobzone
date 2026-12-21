@@ -1,5 +1,6 @@
 import "server-only";
 
+import { canFindCandidates, jobWorkplace } from "@/lib/employer-hunt";
 import { createClient } from "@/lib/supabase/server";
 
 import { hasSupabase } from "./supabase-env";
@@ -42,6 +43,11 @@ export interface RecommendedCandidate {
   sameCity: boolean;
   roleMatch: boolean;
   skillsMatched: number;
+  /** The paid shortlists use their own RPC and have no location rating. */
+  locationLevel?: 0 | 1 | 2;
+  desiredRegion?: string | null;
+  desiredDistrict?: string | null;
+  availability?: "immediate" | "two_weeks" | "flexible" | null;
 }
 
 export interface ApplicantDetail {
@@ -58,30 +64,53 @@ export interface ApplicantDetail {
   workerVerified: boolean;
 }
 
+export type HuntVacancy = {
+  id: string;
+  title: string;
+  workplace: string | null;
+};
+
+/** Kept for callers that need the inbox alone. */
+export async function getCompanyCandidates(
+  companyId: string,
+  limit = 100,
+): Promise<CompanyCandidate[]> {
+  return (await getCandidateHub(companyId, limit)).candidates;
+}
+
 /**
  * Recent applicants across ALL of a company's jobs (the "Nomzodlar" hub).
  * RLS on `applications` already restricts reads to the job owner; scoping the
  * query to the company's own job ids keeps it correct if an owner has more
  * than one company. Public applicant fields come from profiles_public.
  */
-export async function getCompanyCandidates(
+export async function getCandidateHub(
   companyId: string,
   limit = 100,
-): Promise<CompanyCandidate[]> {
-  if (!hasSupabase()) return [];
+): Promise<{ vacancies: HuntVacancy[]; candidates: CompanyCandidate[] }> {
+  const vacancies: HuntVacancy[] = [];
+  if (!hasSupabase()) return { vacancies, candidates: [] };
   try {
     const supabase = await createClient();
     const { data: jobRows, error: jobErr } = await supabase
       .from("jobs")
-      .select("id, title")
-      .eq("company_id", companyId);
+      .select(
+        "id, title, status, blocked_at, expires_at, region, district, city",
+      )
+      .eq("company_id", companyId)
+      .order("created_at", { ascending: false });
     if (jobErr) throw jobErr;
     const titles = new Map<string, string>();
     for (const j of jobRows ?? []) {
       const r = j as Record<string, unknown>;
-      titles.set(String(r.id), String(r.title ?? ""));
+      const id = String(r.id);
+      const title = String(r.title ?? "");
+      titles.set(id, title);
+      if (canFindCandidates(r)) {
+        vacancies.push({ id, title, workplace: jobWorkplace(r) });
+      }
     }
-    if (titles.size === 0) return [];
+    if (titles.size === 0) return { vacancies, candidates: [] };
 
     const { data: apps, error } = await supabase
       .from("applications")
@@ -107,7 +136,7 @@ export async function getCompanyCandidates(
       }
     }
 
-    return rows.map((r) => {
+    const candidates = rows.map((r) => {
       const p = profiles.get(String(r.applicant_id));
       return {
         applicationId: String(r.id),
@@ -122,8 +151,9 @@ export async function getCompanyCandidates(
         avatarUrl: p?.avatar_url ? String(p.avatar_url) : null,
       };
     });
+    return { vacancies, candidates };
   } catch (e) {
-    console.error("getCompanyCandidates failed", e);
+    console.error("getCandidateHub failed", e);
     throw new Error("Company candidates unavailable", { cause: e });
   }
 }
@@ -133,6 +163,8 @@ export async function getCompanyCandidates(
 export async function getJobTitleAndCompany(jobId: string): Promise<{
   title: string;
   companyId: string;
+  workplace: string | null;
+  canHunt: boolean;
   questionLabels: Record<string, string>;
 } | null> {
   if (!hasSupabase()) return null;
@@ -140,7 +172,9 @@ export async function getJobTitleAndCompany(jobId: string): Promise<{
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("jobs")
-      .select("title, company_id, screening_questions")
+      .select(
+        "title, company_id, screening_questions, status, blocked_at, expires_at, region, district, city",
+      )
       .eq("id", jobId)
       .maybeSingle();
     if (error) throw error;
@@ -158,6 +192,8 @@ export async function getJobTitleAndCompany(jobId: string): Promise<{
     return {
       title: String(r.title ?? ""),
       companyId: String(r.company_id),
+      workplace: jobWorkplace(r),
+      canHunt: canFindCandidates(r),
       questionLabels,
     };
   } catch (e) {
@@ -224,18 +260,21 @@ export async function getJobApplicants(jobId: string): Promise<Applicant[]> {
 
 /**
  * Ranked candidate recommendations for a job — open-to-work seekers matched on
- * city / role / skills by the `recommended_candidates` definer RPC (0050),
- * gated to the job owner. Returns only safe card fields (no PII). Database
+ * work area, role and skills by the `local_candidates` definer RPC,
+ * gated to the job owner. Returns only public card fields. Database
  * errors propagate so they are not mistaken for an empty match list.
  */
 export async function getRecommendedCandidates(
   jobId: string,
+  fallback: { region: string; district: string | null } | null = null,
 ): Promise<RecommendedCandidate[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("recommended_candidates", {
+    const { data, error } = await supabase.rpc("local_candidates", {
       p_job_id: jobId,
+      p_region: fallback?.region ?? null,
+      p_district: fallback?.district ?? null,
     });
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
@@ -247,6 +286,18 @@ export async function getRecommendedCandidates(
       workerVerified: r.worker_verified === true,
       score: typeof r.score === "number" ? r.score : 0,
       sameCity: r.same_city === true,
+      locationLevel:
+        r.location_level === 2 || r.location_level === 1 ? r.location_level : 0,
+      desiredRegion:
+        typeof r.desired_region === "string" ? r.desired_region : null,
+      desiredDistrict:
+        typeof r.desired_district === "string" ? r.desired_district : null,
+      availability:
+        r.availability === "immediate" ||
+        r.availability === "two_weeks" ||
+        r.availability === "flexible"
+          ? r.availability
+          : null,
       roleMatch: r.role_match === true,
       skillsMatched:
         typeof r.skills_matched === "number" ? r.skills_matched : 0,

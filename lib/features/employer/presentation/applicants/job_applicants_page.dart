@@ -15,10 +15,16 @@ import 'widgets/applicant_sort_bar.dart';
 
 /// Applicants for a single job posting.
 class JobApplicantsPage extends ConsumerStatefulWidget {
-  const JobApplicantsPage({super.key, required this.jobId, this.jobTitle});
+  const JobApplicantsPage({
+    super.key,
+    required this.jobId,
+    this.jobTitle,
+    this.offerMatches = false,
+  });
 
   final String jobId;
   final String? jobTitle;
+  final bool offerMatches;
 
   @override
   ConsumerState<JobApplicantsPage> createState() => _JobApplicantsPageState();
@@ -46,7 +52,22 @@ class _JobApplicantsPageState extends ConsumerState<JobApplicantsPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: widget.jobTitle ?? l.navApplicants),
+              child: JzTopBar(
+                title: widget.jobTitle ?? l.navApplicants,
+                actions: [
+                  if (widget.offerMatches)
+                    Tooltip(
+                      message: l.huntTitle,
+                      child: JzCircleButton(
+                        icon: Icons.person_search_outlined,
+                        semanticLabel: l.huntTitle,
+                        onTap: () => context.push(
+                          Routes.employerJobMatches(widget.jobId),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             if (screeningOn)
               Padding(

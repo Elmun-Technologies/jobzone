@@ -153,7 +153,7 @@
   "wmRemote": "Remote",
   "wmHybrid": "Hybrid",
   "permLocationTitle": "What is Your Location?",
-  "permLocationBody": "To Find Nearby Job Availability.",
+  "permLocationBody": "Show nearby jobs first using your approximate location. You can also choose an area manually.",
   "permLocationManual": "Enter Your Location",
   "allow": "Allow",
   "enterManually": "Enter Location Manually",
@@ -2056,5 +2056,99 @@
   "applicationScreeningCtaHint": "The employer asks for a short test and interview",
   "employerAiScreeningLink": "AI screening",
   "employerAiScreeningLinkHint": "Test and interview results, ranking",
-  "planFeatureAiScreening": "AI screening interviews"
+  "planFeatureAiScreening": "AI screening interviews",
+  "huntTitle": "Find candidates",
+  "huntIntro": "These people are open to work. Matches consider location, experience and skills.",
+  "huntJobArea": "Work area · {area}",
+  "@huntJobArea": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "huntNoArea": "The vacancy has no work area. Choose one to prioritize local candidates.",
+  "huntLocalOnly": "Local matches only",
+  "huntCount": "Candidates · {count}",
+  "@huntCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntRole": "Relevant role or experience",
+  "huntRegion": "Same region",
+  "huntDistrict": "Same district or city",
+  "huntSkills": "Matching skills · {count}",
+  "@huntSkills": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntScore": "Match · {points}/11",
+  "@huntScore": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "huntDesiredArea": "Preferred work area · {area}",
+  "@huntDesiredArea": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "huntNameFallback": "Candidate",
+  "huntInvite": "Invite",
+  "huntInviteTitle": "Send an invitation?",
+  "huntInviteBody": "{name} will receive a notification about “{job}”.",
+  "@huntInviteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "huntInvited": "Invited",
+  "huntInviteLimit": "You have used all {count} invitations for this month.",
+  "@huntInviteLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntInviteLocked": "Your plan does not include invitations.",
+  "huntUnavailable": "You can invite candidates only to your own active vacancies.",
+  "huntCandidateGone": "This candidate is no longer available.",
+  "huntEmpty": "No matches yet",
+  "huntEmptyDetails": "Check the location and required skills in your vacancy, or try again later.",
+  "huntLocalEmpty": "Turn off the area filter to see matches elsewhere.",
+  "huntRefresh": "Refresh candidates",
+  "geoAreaTitle": "Choose an area",
+  "geoSortLocal": "My area first",
+  "geoAutomatic": "Detect automatically",
+  "geoAutomaticHint": "Only your approximate area is used. Your exact location stays on this device.",
+  "geoFallback": "Using your saved home or profile city.",
+  "geoUnavailable": "Couldn’t detect your area. Check location access or choose an area below.",
+  "geoNationwide": "All Uzbekistan",
+  "geoAllDistricts": "All districts and cities",
+  "geoTashkentCity": "Tashkent city",
+  "geoTashkentRegion": "Tashkent region",
+  "geoKarakalpakstan": "Karakalpakstan",
+  "geoNavoi": "Navoi",
+  "geoKashkadarya": "Kashkadarya",
+  "geoSurkhandarya": "Surkhandarya",
+  "geoJizzakh": "Jizzakh",
+  "geoSyrdarya": "Syrdarya",
+  "geoKhorezm": "Khorezm"
 }

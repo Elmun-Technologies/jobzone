@@ -41,6 +41,7 @@ class HomePointController extends Notifier<HomePoint?> {
 
   Future<void> _loadFromProfile() async {
     if (!Env.hasSupabase) return;
+    final scope = ref;
     try {
       final client = ref.read(supabaseClientProvider);
       final uid = client.auth.currentUser?.id;
@@ -52,7 +53,12 @@ class HomePointController extends Notifier<HomePoint?> {
           .maybeSingle();
       final lat = (row?['lat'] as num?)?.toDouble();
       final lng = (row?['lng'] as num?)?.toDouble();
-      if (lat != null && lng != null && ref.mounted && state == null) {
+      // A previous account's request may finish after a sign-out or switch.
+      if (lat != null &&
+          lng != null &&
+          scope.mounted &&
+          uid == _owner &&
+          state == null) {
         state = HomePoint(lat, lng);
       }
     } catch (_) {

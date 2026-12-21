@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ApplicationStatusPill } from "@/components/employer/application-status-pill";
+import { CandidateVacancies } from "@/components/employer/candidate-vacancies";
 import { PriorityBadge } from "@/components/employer/priority-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { getMyCompany } from "@/lib/data/employer";
-import { getCompanyCandidates } from "@/lib/data/employer-applicants";
+import { getCandidateHub } from "@/lib/data/employer-applicants";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import { formatDate } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
@@ -44,7 +45,8 @@ export default async function CandidatesPage({
 
   const t = await getTranslations("employer.candidates");
   const ts = await getTranslations("applications.status");
-  const candidates = await getCompanyCandidates(company.id);
+  const hunt = await getTranslations("employer.hunt");
+  const { candidates, vacancies } = await getCandidateHub(company.id);
 
   return (
     <Container className="max-w-3xl py-10">
@@ -60,6 +62,10 @@ export default async function CandidatesPage({
         </Link>
       </div>
 
+      <CandidateVacancies vacancies={vacancies} />
+      <h2 className="text-foreground mb-4 text-xl font-semibold tracking-tight">
+        {hunt("applications")}
+      </h2>
       {candidates.length === 0 ? (
         <EmptyState
           icon={<Users />}

@@ -51,7 +51,13 @@ const ALIASES: Record<string, string> = {
   ferghana: "fargona",
   фергана: "fargona",
   karshi: "qarshi",
+  // Regions whose capital has a different name. Also used by the map
+  // camera for manual areas without a device fix or known district.
   qashqadaryo: "qarshi",
+  qoraqalpogiston: "nukus",
+  surxondaryo: "termiz",
+  sirdaryo: "guliston",
+  xorazm: "urganch",
   карши: "qarshi",
   termez: "termiz",
   термез: "termiz",
@@ -159,16 +165,18 @@ function jitter(seed: string): { dLat: number; dLng: number } {
 }
 
 /**
- * The map coordinate for a job: its exact pin if set, else its city centroid
- * (jittered by id), else Tashkent. An open job is **never** dropped from the
- * map — the worst case (unknown/blank city) lands at Tashkent, most of the
- * market — so "a posted job is visible everywhere" always holds.
+ * Keep every job on the map. Only the employer's own pin is exact. Fallback
+ * place centres are jittered by job ID, matching the mobile map.
  */
 export function jobLatLng(job: Job): LatLng {
   if (job.lat != null && job.lng != null) {
     return { lat: job.lat, lng: job.lng };
   }
-  const centroid = cityLatLng(job.city) ?? CENTROIDS.toshkent;
+  const centroid =
+    cityLatLng(job.district) ??
+    cityLatLng(job.city) ??
+    cityLatLng(job.region) ??
+    CENTROIDS.toshkent;
   const { dLat, dLng } = jitter(job.id);
   return { lat: centroid.lat + dLat, lng: centroid.lng + dLng };
 }

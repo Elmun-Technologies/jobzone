@@ -1,4 +1,27 @@
 {
+  "localArea": {
+    "pick": "Find my area",
+    "all": "All Uzbekistan",
+    "profile": "From profile",
+    "manual": "Selected area",
+    "auto": "Automatic",
+    "heading": "Your area",
+    "body": "Nearby jobs appear first. Candidate matching prioritizes the workplace. You can explore all areas on the map.",
+    "close": "Close",
+    "looking": "Locating…",
+    "useDevice": "Use my location",
+    "privacy": "With permission, your device finds your area. Coordinates are rounded to about 1 km for sorting.",
+    "denied": "Location permission was denied. Choose an area below or allow access in your browser.",
+    "outside": "This location is outside Uzbekistan. Select an area below.",
+    "unavailable": "Unable to find your area. Select it below.",
+    "region": "Region or city",
+    "district": "District or city",
+    "select": "Choose an area",
+    "anyDistrict": "All districts",
+    "apply": "Use this area",
+    "sortLocal": "Nearby first",
+    "broadcastNote": "Your area changes the order of this list. Bulk applications still use your résumé to select recipients."
+  },
   "meta": {
     "title": "Yolla — Jobs in Uzbekistan",
     "description": "Yolla — the trusted platform to find work and hire across Uzbekistan."
@@ -420,6 +443,28 @@
     "duplicate": "This name is taken. Check the company name."
   },
   "employer": {
+    "hunt": {
+      "find": "Find candidates",
+      "choose": "Choose an open vacancy to see candidates who match its location, role or skills and send an invitation.",
+      "openOnly": "You need an open vacancy to find candidates.",
+      "applications": "Incoming applications",
+      "workplace": "Workplace",
+      "selectedArea": "Selected area",
+      "areaPrompt": "This vacancy has no workplace listed. Choose an area to find candidates who want to work there.",
+      "ranking": "Ranked by preferred work area, role and skills.",
+      "preferred": "Preferred work area — {area}",
+      "sameRegion": "Region match",
+      "sameLocality": "District or city match",
+      "verified": "Verified candidate",
+      "changeJob": "Choose another vacancy",
+      "empty": "No new matches yet",
+      "emptyHint": "This list excludes candidates who already applied or received an invitation for this vacancy.",
+      "availability": {
+        "immediate": "Can start now",
+        "two_weeks": "Can start in two weeks",
+        "flexible": "Flexible start date"
+      }
+    },
     "dashboard": "Dashboard",
     "postJob": "Post a job",
     "myJobs": "My jobs",

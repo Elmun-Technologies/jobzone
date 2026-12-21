@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../geo/application/local_area_controller.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../application/paginated_jobs_notifier.dart';
 import 'category_label.dart';
 import 'widgets/job_card.dart';
@@ -51,6 +53,10 @@ class _SeeAllJobsPageState extends ConsumerState<SeeAllJobsPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final state = ref.watch(paginatedJobsProvider(_recentFirst));
+    ref.listen(localAreaProvider, (_, _) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _category = '';
+    });
 
     return Scaffold(
       body: SafeArea(
@@ -68,6 +74,15 @@ class _SeeAllJobsPageState extends ConsumerState<SeeAllJobsPage> {
                   ),
                 ],
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: LocalAreaPicker(),
             ),
             Expanded(child: _buildBody(context, state, l)),
           ],

@@ -38,6 +38,9 @@ export interface Job {
   /** Blue-collar work schedule: "6_1" | "5_2" | "4_4" | "2_2" | "custom". */
   schedulePattern: string | null;
   city: string | null;
+  /** Public feed geography. Compact map projections can omit both fields. */
+  region?: string | null;
+  district?: string | null;
   country: string | null;
   location: string | null;
   lat: number | null;

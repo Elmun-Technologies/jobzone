@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import type { JobDraft } from "@/components/employer/post-job-form";
+import { canFindCandidates } from "@/lib/employer-hunt";
 import { createClient } from "@/lib/supabase/server";
 
 import { toCompany } from "./mappers";
@@ -63,6 +64,7 @@ export interface EmployerJob {
   title: string;
   status: string;
   applicantsCount: number;
+  canHunt: boolean;
   postedAt: string | null;
   /** Set when an admin took the job down (0038) — owners can't clear it. */
   blockedAt: string | null;
@@ -91,6 +93,7 @@ export async function getMyJobs(companyId: string): Promise<EmployerJob[]> {
         title: String(r.title ?? ""),
         status: String(r.status ?? "open"),
         applicantsCount: Number(r.applicants_count ?? 0),
+        canHunt: canFindCandidates(r),
         postedAt: typeof r.posted_at === "string" ? r.posted_at : null,
         blockedAt: typeof r.blocked_at === "string" ? r.blocked_at : null,
         highlight:

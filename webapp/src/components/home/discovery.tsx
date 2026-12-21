@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSession } from "@/components/auth/session-provider";
 import { track } from "@/lib/analytics/track";
 import { hasAuthCookie } from "@/lib/auth/browser-session";
 import {
@@ -28,15 +29,21 @@ import {
   recentDraws,
   writeSeen,
 } from "@/lib/interests";
+import { toJob } from "@/lib/data/mappers";
+import type { LocalArea } from "@/lib/local-area";
+import { localJobArgs } from "@/lib/local-job-feed";
+import { useLocalArea } from "@/lib/use-local-area";
 import { useNow } from "@/lib/use-now";
 
 type Surface = "hero" | "grid";
 type DiscoveryState = {
   hero: Job[];
   grid: Job[];
+  titles: string[];
   seed: number | null;
   refresh: (surface: Surface) => void;
   canRefresh: boolean;
+  loadingArea: boolean;
 };
 const Context = createContext<DiscoveryState | null>(null);
 
@@ -46,10 +53,34 @@ export function useDiscovery() {
   return value;
 }
 
+/** Search uses the same eligible pool as the recommendations, with the
+ * static titles still available before hydration and outside the provider. */
+export function useDiscoveryTitles(fallback: string[]) {
+  return useContext(Context)?.titles ?? fallback;
+}
+
 // In-memory only. A client navigation to a detail and back keeps its order.
 // A new page load starts a new visit. Neither the private filters nor the
 // point are ever written to the shared HTML cache.
-let current: Draw | null = null;
+let current: (Draw & { scope: string }) | null = null;
+
+// Never trim the nationwide HTML pool to guess nearby jobs. Ask Postgres
+// to rank all open vacancies first. No browser ordering or shared cache.
+async function regionalPool(area: LocalArea, signal: AbortSignal) {
+  try {
+    const { createClient } = await import("@/lib/supabase/client");
+    const { data, error } = await createClient()
+      .rpc("local_job_feed", localJobArgs(area))
+      .select("*")
+      .eq("status", "open")
+      .limit(48)
+      .abortSignal(signal);
+    if (!error && data) return data.map(toJob) as Job[];
+  } catch {
+    // The national HTML pool still works during a backend outage.
+  }
+  return null;
+}
 
 async function exclusions(ids: string[]) {
   const out = new Set<string>();
@@ -89,12 +120,27 @@ export function DiscoveryProvider({
   children: ReactNode;
 }) {
   const { point } = useHomePoint();
+  const { userId } = useSession();
+  const { area } = useLocalArea();
+  const { region, district = null, lat = null, lng = null } = area ?? {};
+  const local = useMemo(
+    () => (region ? { region, district, lat, lng } : null),
+    [region, district, lat, lng],
+  );
+  const scope = JSON.stringify([userId, local]);
+  const [loaded, setLoaded] = useState<{ scope: string; rows: Job[] } | null>(
+    null,
+  );
+  // Never display another area’s private result while a selection loads.
+  const ready = loaded?.scope === scope;
+  const rows = ready ? loaded.rows : jobs;
   const now = useNow();
   const [excluded, setExcluded] = useState(new Set<string>());
-  const [draw, setDraw] = useState<Draw | null>(null);
+  const [lastDraw, setDraw] = useState<Draw | null>(null);
+  const draw = ready ? lastDraw : null;
   const pool = useMemo(
-    () => eligibleJobs(jobs, excluded, now ?? 0),
-    [jobs, excluded, now],
+    () => eligibleJobs(rows, excluded, now ?? 0),
+    [rows, excluded, now],
   );
   const ordered = useMemo(() => inDrawOrder(pool, draw), [pool, draw]);
   const visible = ordered.slice(0, DRAW_SIZE);
@@ -103,49 +149,74 @@ export function DiscoveryProvider({
 
   function drawNew(candidates: Job[], previous?: string[], surface?: Surface) {
     const recent = recentDraws();
-    current = drawJobs(
-      candidates,
-      point,
-      {
-        seed: nextSeed(),
-        nowMs: Date.now(),
-        interests: readInterests(),
-        seen: recent.seen,
-        previous: previous ? new Set(previous) : recent.previous,
-      },
-      surface,
-    );
+    current = {
+      scope,
+      ...drawJobs(
+        candidates,
+        point,
+        {
+          area: local,
+          seed: nextSeed(),
+          nowMs: Date.now(),
+          interests: readInterests(),
+          seen: recent.seen,
+          previous: previous ? new Set(previous) : recent.previous,
+        },
+        surface,
+      ),
+    };
     setDraw(current);
   }
-  const openVisit = useEffectEvent((removed: Set<string>, force: boolean) => {
-    const candidates = eligibleJobs(jobs, removed, Date.now());
-    setExcluded(removed);
-    if (!candidates.length) return;
-    if (
-      force ||
-      !current ||
-      Date.now() - current.at >= RETURN_AFTER ||
-      !candidates.some((j) => current?.order.includes(j.id))
-    ) {
-      drawNew(candidates);
-    } else {
-      setDraw(current);
-    }
-  });
+  const openVisit = useEffectEvent(
+    (
+      incomingScope: string,
+      incoming: Job[],
+      removed: Set<string>,
+      force: boolean,
+    ) => {
+      if (incomingScope !== scope) return;
+      const candidates = eligibleJobs(incoming, removed, Date.now());
+      // Publish the new pool atomically with its exclusions and ranking.
+      setLoaded({ scope, rows: incoming });
+      setExcluded(removed);
+      if (!candidates.length) {
+        setDraw(null);
+        return;
+      }
+      if (
+        force ||
+        !current ||
+        current.scope !== scope ||
+        Date.now() - current.at >= RETURN_AFTER ||
+        candidates.some((j) => !current?.order.includes(j.id))
+      ) {
+        drawNew(candidates);
+      } else {
+        setDraw(current);
+      }
+    },
+  );
 
   useEffect(() => {
     let sequence = 0;
+    let controller: AbortController | undefined;
     let hiddenAt: number | undefined;
     const overrides = new Map<string, boolean>();
     async function load(force: boolean) {
       const version = ++sequence;
-      const removed = await exclusions(jobs.map((j) => j.id));
+      controller?.abort();
+      controller = new AbortController();
+      const incoming = local
+        ? ((await regionalPool(local, controller.signal)) ?? jobs)
+        : jobs;
+      if (version !== sequence) return;
+      const removed = await exclusions(incoming.map((j) => j.id));
       if (version !== sequence) return;
       for (const [id, hide] of overrides) {
         if (hide) removed.add(id);
         else removed.delete(id);
       }
-      openVisit(removed, force);
+      openVisit(scope, incoming, removed, force);
     }
     const onDismiss = (e: Event) => {
       const { jobId, dismissed } = (e as CustomEvent).detail ?? {};
@@ -170,10 +241,11 @@ export function DiscoveryProvider({
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       sequence++;
+      controller?.abort();
       window.removeEventListener("yolla:dismiss", onDismiss);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [jobs]);
+  }, [jobs, local, scope]);
 
   const ids = visible.map((j) => j.id).join(",");
   useEffect(() => {
@@ -195,9 +267,11 @@ export function DiscoveryProvider({
       value={{
         hero,
         grid,
+        titles: pool.map((j) => j.title),
         seed: draw?.seed ?? null,
         refresh,
-        canRefresh: ordered.length > PREVIEW,
+        loadingArea: !!local && !ready,
+        canRefresh: (!local || ready) && ordered.length > PREVIEW,
       }}
     >
       {children}

@@ -1,6 +1,7 @@
 import { DiscoveryScene, HeroPicks } from "./discovery-picks";
 import { getTranslations } from "next-intl/server";
 
+import { LocalAreaPicker } from "@/components/geo/local-area-picker";
 import { HomeSearch } from "@/components/home/home-search";
 import type { CategoryWithCount } from "@/lib/data/categories";
 import { CountUp } from "@/components/ui/count-up";
@@ -76,13 +77,16 @@ export async function HomeHero({
           {/* min-w-0: the swipeable chip row below is w-max — without it the
               column (and the page) grows to the row's width on phones. */}
           <div className="flex min-w-0 flex-col justify-end">
-            <span className="text-foreground/80 inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-sm font-medium backdrop-blur">
-              <span className="relative flex size-2">
-                <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
-                <span className="bg-primary relative inline-flex size-2 rounded-full" />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <LocalAreaPicker />
+              <span className="text-foreground/80 hidden w-fit items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-sm font-medium backdrop-blur sm:inline-flex">
+                <span className="relative flex size-2">
+                  <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+                  <span className="bg-primary relative inline-flex size-2 rounded-full" />
+                </span>
+                {t("heroEyebrow")}
               </span>
-              {t("heroEyebrow")}
-            </span>
+            </div>
 
             <h1 className="text-foreground mt-4 text-[clamp(2.75rem,6.6vw,6rem)] leading-[0.98] font-light tracking-[-0.05em] text-balance sm:mt-6">
               {t("heroTitle")}{" "}

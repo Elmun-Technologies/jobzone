@@ -156,6 +156,8 @@ flutter:
     - assets/onboarding/
     - assets/lottie/
     - assets/sounds/
+    # Offline area lookup, also served to the web client without coordinates.
+    - webapp/public/geo/uz-v1.json
 
   # Yolla brand type, bundled as static weights so it renders offline and in
   # tests (no runtime fetch). Manrope is the UI face (AppTypography.fontFamily)

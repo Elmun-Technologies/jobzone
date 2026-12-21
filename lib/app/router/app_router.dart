@@ -39,6 +39,7 @@ import '../../features/companies/presentation/gallery_page.dart';
 import '../../features/companies/presentation/intro_video_page.dart';
 import '../../features/employer/presentation/analytics/employer_analytics_page.dart';
 import '../../features/employer/domain/applicant.dart';
+import '../../features/employer/domain/candidate_hunt.dart';
 import '../../features/employer/presentation/applicants/applicant_detail_page.dart';
 import '../../features/employer/presentation/applicants/applicants_map_page.dart';
 import '../../features/employer/presentation/applicants/applicants_page.dart';
@@ -53,6 +54,7 @@ import '../../features/employer/presentation/wallet_page.dart';
 import '../../features/monetization/presentation/checkout_page.dart';
 import '../../features/monetization/presentation/promotions_history_page.dart';
 import '../../features/monetization/presentation/tiers_page.dart';
+import '../../features/employer/presentation/hunt/candidate_hunt_page.dart';
 import '../../features/employer/presentation/jobs/my_jobs_page.dart';
 import '../../features/employer/presentation/jobs/post_job_page.dart';
 import '../../features/employer/presentation/onboarding/create_company_page.dart';
@@ -345,10 +347,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (c, s) => PostJobPage(job: s.extra as Job?, duplicate: true),
       ),
       GoRoute(
+        path: '/employer/jobs/:id/matches',
+        builder: (c, s) => CandidateHuntPage(jobId: s.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/employer/jobs/:id/applicants',
         builder: (c, s) => JobApplicantsPage(
           jobId: s.pathParameters['id']!,
           jobTitle: (s.extra as Job?)?.title,
+          offerMatches: canFindCandidates(s.extra as Job?),
         ),
       ),
       GoRoute(

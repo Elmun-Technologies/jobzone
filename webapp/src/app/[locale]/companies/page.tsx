@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompanyCard } from "@/components/companies/company-card";
+import { LocalAreaPicker } from "@/components/geo/local-area-picker";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { Link } from "@/i18n/navigation";
+import { readLocalArea } from "@/lib/local-area-server";
 import { getCompanies } from "@/lib/data/companies";
 import {
   breadcrumbJsonLd,
@@ -48,13 +50,14 @@ export default async function CompaniesPage({
   const sp = await searchParams;
   const t = await getTranslations("company");
   const tj = await getTranslations("jobs");
-  const q = Array.isArray(sp.q) ? sp.q[0] : sp.q;
-
-  const companies = await getCompanies({ q });
-  // The directory itself, not a search within it, is what gets described.
-  const listLd = q
-    ? null
-    : companiesItemListJsonLd(companies, locale, t("directoryTitle"));
+  const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 120);
+  const area = await readLocalArea();
+  const companies = await getCompanies({ q, area });
+  // Only describe the unpersonalised directory in search-engine metadata.
+  const listLd =
+    q || area
+      ? null
+      : companiesItemListJsonLd(companies, locale, t("directoryTitle"));
   const tb = await getTranslations("landingPage");
 
   return (
@@ -71,21 +74,27 @@ export default async function CompaniesPage({
           ])}
         />
       )}
-      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
-        {t("directoryTitle")}
-      </h1>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+          {t("directoryTitle")}
+        </h1>
+        <LocalAreaPicker />
+      </div>
 
       <form
+        role="search"
         action={`/${locale}/companies`}
-        className="border-border bg-card mt-4 flex max-w-xl items-center gap-2 rounded-full border p-1.5"
+        className="border-border bg-card focus-within:ring-ring mt-4 flex max-w-xl items-center gap-2 rounded-full border p-1.5 focus-within:ring-2"
       >
         <Search className="text-muted-foreground ml-2 size-5 shrink-0" />
         <input
+          key={q}
           name="q"
+          maxLength={120}
           defaultValue={q ?? ""}
           placeholder={t("searchPlaceholder")}
           aria-label={t("searchPlaceholder")}
-          className="text-foreground placeholder:text-muted-foreground h-9 w-full flex-1 bg-transparent px-1 outline-none"
+          className="text-foreground placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent px-1 outline-none"
         />
         <button
           type="submit"

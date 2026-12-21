@@ -228,6 +228,27 @@ describe("recent searches stay on this device", () => {
 });
 
 describe("jobs filter and empty-state links", () => {
+  it("distinguishes the local default from an explicit newest-first sort without leaking the area into URLs", () => {
+    search = "q=Usta&view=grid";
+    const { rerender } = renderSearch(<JobToolbar localEnabled />);
+    const sort = screen.getByRole("combobox", { name: uz.jobs.sort });
+    expect(sort).toHaveDisplayValue(uz.localArea.sortLocal);
+    fireEvent.change(sort, { target: { value: "recent" } });
+    expect(router.replace).toHaveBeenCalledWith(
+      "/uz/jobs?q=Usta&view=grid&sort=recent",
+    );
+    search += "&sort=recent";
+    rerender(
+      <NextIntlClientProvider locale="uz" messages={uz}>
+        <JobToolbar localEnabled />
+      </NextIntlClientProvider>,
+    );
+    expect(sort).toHaveDisplayValue(uz.jobs.sortNewest);
+    fireEvent.change(sort, { target: { value: "" } });
+    expect(router.replace).toHaveBeenLastCalledWith(
+      "/uz/jobs?q=Usta&view=grid",
+    );
+  });
   it("clears individual filters without clearing unrelated keywords or view", () => {
     search =
       "q=payvandchi&category=Construction&view=grid&salaryMin=800&currency=USD";

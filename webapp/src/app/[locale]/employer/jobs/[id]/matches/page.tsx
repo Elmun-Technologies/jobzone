@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { MessageButton } from "@/components/chat/message-button";
 import { InviteButton } from "@/components/employer/invite-button";
+import { LocalAreaPicker } from "@/components/geo/local-area-picker";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
 import { requireEmployer } from "@/lib/auth/require-employer";
@@ -18,6 +19,8 @@ import {
   getShortlist,
   type Allowance,
 } from "@/lib/data/employer-plan";
+import { areaLabel } from "@/lib/employer-hunt";
+import { readLocalArea } from "@/lib/local-area-server";
 import { EMPLOYER_PLANS_HREF } from "@/lib/plan-limit";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -63,10 +66,40 @@ export default async function JobMatchesPage({
   ]);
   if (!company) redirect(`/${locale}/employer/onboarding`);
   if (!job || job.companyId !== company.id) notFound();
-  // The plan's shortlists (0118) are narrower views of the same matches;
+  const t = await getTranslations("employer");
+  if (!job.canHunt) {
+    return (
+      <Container className="max-w-3xl py-10">
+        <EmptyState
+          headingLevel={1}
+          icon={<Users />}
+          title={job.title}
+          description={t("hunt.openOnly")}
+          action={
+            <Link
+              href="/employer/jobs"
+              className="text-primary-ink font-medium hover:underline"
+            >
+              {t("myJobs")} →
+            </Link>
+          }
+        />
+      </Container>
+    );
+  }
+  // A saved employer area is only a fallback. No candidate coordinates
+  // are needed, and no employer coordinates go to the matching RPC.
+  const area = list === "all" && !job.workplace ? await readLocalArea() : null;
+  const target = job.workplace ?? areaLabel(area?.region, area?.district);
+  // The plan's shortlists (0118) retain their own eligibility and ranking;
   // null = the plan does not include the chosen list.
   const [all, shortlist, quota] = await Promise.all([
-    list === "all" ? getRecommendedCandidates(id) : Promise.resolve([]),
+    list === "all"
+      ? getRecommendedCandidates(
+          id,
+          area ? { region: area.region, district: area.district } : null,
+        )
+      : Promise.resolve([]),
     list === "all"
       ? Promise.resolve(null)
       : getShortlist(id, list === "verified"),
@@ -86,26 +119,55 @@ export default async function JobMatchesPage({
       x[1].quota !== null,
   );
 
-  const t = await getTranslations("employer");
-
   const chipClass =
     "bg-muted text-foreground rounded-full px-2.5 py-1 text-xs font-medium";
 
   return (
     <Container className="max-w-3xl py-10">
-      <Link
-        href={`/employer/jobs/${id}/applicants`}
-        className="text-muted-foreground hover:text-foreground text-sm"
-      >
-        ← {t("backToApplicants")}
-      </Link>
-      <h1 className="text-foreground mt-4 flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
-        <Sparkles className="text-primary-ink size-6" />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Link
+          href={`/employer/jobs/${id}/applicants`}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          ← {t("backToApplicants")}
+        </Link>
+        <Link
+          href="/employer/candidates"
+          className="text-primary-ink font-medium hover:underline"
+        >
+          {t("hunt.changeJob")}
+        </Link>
+      </div>
+      <h1 className="text-foreground mt-5 flex items-center gap-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+        <Sparkles className="text-primary-ink size-6 shrink-0" aria-hidden />
         {t("recommendedCandidates")}
       </h1>
-      <p className="text-muted-foreground mt-1 text-sm">
-        {job.title} · {t("recommendedSubtitle")}
-      </p>
+      <section className="border-border bg-card mt-5 rounded-3xl border p-5">
+        <h2 className="text-foreground text-xl font-semibold tracking-tight wrap-anywhere">
+          {job.title}
+        </h2>
+        {target && (
+          <p className="text-foreground mt-2 flex items-center gap-2 text-sm">
+            <MapPin aria-hidden className="text-primary-ink size-4 shrink-0" />
+            <span>
+              {t(job.workplace ? "hunt.workplace" : "hunt.selectedArea")} ·{" "}
+              <strong>{target}</strong>
+            </span>
+          </p>
+        )}
+        {list === "all" && (
+          <>
+            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+              {t(target ? "hunt.ranking" : "hunt.areaPrompt")}
+            </p>
+            {!job.workplace && (
+              <div className="mt-3">
+                <LocalAreaPicker />
+              </div>
+            )}
+          </>
+        )}
+      </section>
       {limited.length > 0 ? (
         <div className="border-border bg-card mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-4 py-3 text-sm">
           {limited.map(([key, a]) => (
@@ -182,73 +244,105 @@ export default async function JobMatchesPage({
         <div className="mt-8">
           <EmptyState
             icon={<Users />}
-            title={t("noMatches")}
-            description={t("noMatchesHint")}
+            title={t(list === "all" ? "hunt.empty" : "noMatches")}
+            description={t(list === "all" ? "hunt.emptyHint" : "noMatchesHint")}
+            action={
+              <Link
+                href="/employer/candidates"
+                className="text-primary-ink text-sm font-medium hover:underline"
+              >
+                {t("hunt.changeJob")} →
+              </Link>
+            }
           />
         </div>
       ) : (
         <ul className="mt-8 space-y-4">
-          {candidates.map((c) => (
-            <li
-              key={c.id}
-              className="border-border bg-card rounded-xl border p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 gap-3">
-                  {c.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={c.avatarUrl}
-                      alt={c.name}
-                      width={44}
-                      height={44}
-                      className="size-11 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
-                      {c.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-foreground flex items-center gap-1 font-semibold">
-                      <span className="truncate">{c.name}</span>
-                      {c.workerVerified ? (
-                        <BadgeCheck className="text-primary-ink size-4 shrink-0" />
+          {candidates.map((c) => {
+            const desired = areaLabel(c.desiredRegion, c.desiredDistrict);
+            return (
+              <li
+                key={c.id}
+                className="border-border bg-card rounded-2xl border p-4 sm:p-5"
+              >
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+                  <div className="flex w-full min-w-0 gap-3 sm:flex-1">
+                    {c.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.avatarUrl}
+                        alt={c.name}
+                        width={44}
+                        height={44}
+                        className="size-11 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-11 shrink-0 items-center justify-center rounded-full font-bold">
+                        {c.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-foreground flex items-center gap-1 font-semibold">
+                        <span className="truncate">{c.name}</span>
+                        {c.workerVerified ? (
+                          <BadgeCheck
+                            role="img"
+                            aria-label={t("hunt.verified")}
+                            className="text-primary-ink size-4 shrink-0"
+                          />
+                        ) : null}
+                      </p>
+                      {c.headline ? (
+                        <p className="text-muted-foreground truncate text-sm">
+                          {c.headline}
+                        </p>
                       ) : null}
-                    </p>
-                    {c.headline ? (
-                      <p className="text-muted-foreground truncate text-sm">
-                        {c.headline}
-                      </p>
-                    ) : null}
-                    {c.city ? (
-                      <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs">
-                        <MapPin className="size-3" /> {c.city}
-                      </p>
-                    ) : null}
+                      {desired || c.city ? (
+                        <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm wrap-anywhere">
+                          <MapPin aria-hidden className="size-3.5 shrink-0" />
+                          {desired
+                            ? t("hunt.preferred", { area: desired })
+                            : c.city}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-end">
+                    <InviteButton jobId={id} candidateId={c.id} />
+                    <MessageButton profileId={c.id} />
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <InviteButton jobId={id} candidateId={c.id} />
-                  <MessageButton profileId={c.id} />
-                </div>
-              </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                {c.sameCity ? (
-                  <span className={chipClass}>{t("matchSameCity")}</span>
-                ) : null}
-                {c.roleMatch ? (
-                  <span className={chipClass}>{t("matchRole")}</span>
-                ) : null}
-                {c.skillsMatched > 0 ? (
-                  <span className={chipClass}>
-                    {t("matchSkills", { count: c.skillsMatched })}
-                  </span>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {c.locationLevel ? (
+                    <span className="bg-accent text-accent-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
+                      <MapPin className="size-3.5" aria-hidden />
+                      {t(
+                        c.locationLevel === 2
+                          ? "hunt.sameLocality"
+                          : "hunt.sameRegion",
+                      )}
+                    </span>
+                  ) : c.sameCity ? (
+                    <span className={chipClass}>{t("matchSameCity")}</span>
+                  ) : null}
+                  {c.roleMatch ? (
+                    <span className={chipClass}>{t("matchRole")}</span>
+                  ) : null}
+                  {c.skillsMatched > 0 ? (
+                    <span className={chipClass}>
+                      {t("matchSkills", { count: c.skillsMatched })}
+                    </span>
+                  ) : null}
+                  {c.availability && (
+                    <span className={chipClass}>
+                      {t(`hunt.availability.${c.availability}`)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Container>

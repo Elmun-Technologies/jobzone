@@ -6,17 +6,18 @@ import 'package:latlong2/latlong.dart';
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
-import '../../../shared/utils/uz_geo.dart';
 import '../../../shared/widgets/jz_map/jz_map.dart';
 import '../../feed/application/feed_resume.dart';
 import '../../feed/application/for_you_providers.dart';
+import '../../geo/application/local_area_controller.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/category_label.dart';
 import '../../jobs/presentation/category_photo.dart';
+import '../../jobs/presentation/util/job_map.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../notifications/application/notifications_providers.dart';
-import '../../profile/data/profile_repository.dart';
 import '../../search/presentation/category_results_page.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/for_you_section.dart';
@@ -56,7 +57,7 @@ class _HomePageState extends ConsumerState<HomePage>
     }
   }
 
-  Future<void> _refresh({bool all = false}) async {
+  Future<void> _refresh({bool all = false, bool refreshArea = false}) async {
     if (_refreshing) return;
     _refreshing = true;
     try {
@@ -70,6 +71,8 @@ class _HomePageState extends ConsumerState<HomePage>
       await Future.wait([
         ref.read(forYouJobsProvider.future),
         if (all) ref.read(recentJobsProvider.future),
+        if (refreshArea)
+          ref.read(localAreaControllerProvider.notifier).refresh(),
       ]);
     } catch (_) {
       // Each section shows its own retry state while preserving prior data.
@@ -89,7 +92,7 @@ class _HomePageState extends ConsumerState<HomePage>
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: () => _refresh(all: true),
+        onRefresh: () => _refresh(all: true, refreshArea: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
@@ -182,10 +185,6 @@ class _HomeHeader extends ConsumerWidget {
     final l = context.l10n;
     final colors = context.colors;
     final unread = ref.watch(unreadNotificationsCountProvider);
-    final profile = ref.watch(currentProfileProvider).value;
-    final location = (profile?.locationText.isNotEmpty ?? false)
-        ? profile!.locationText
-        : l.homeLocationDefault;
     final cats = ref.watch(categoryCountsProvider).value;
     final total = cats?.fold<int>(0, (sum, c) => sum + c.count);
     final topPad = MediaQuery.of(context).padding.top;
@@ -237,48 +236,8 @@ class _HomeHeader extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      label: l.locationLabel,
-                      child: InkWell(
-                        onTap: () =>
-                            context.push('${Routes.permLocationManual}?pick=1'),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        child: JzTapTarget(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l.locationLabel,
-                                style: context.text.labelSmall?.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      location,
-                                      style: context.text.titleSmall,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.keyboard_arrow_down_rounded,
-                                    color: colors.textSecondary,
-                                    size: 18,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const Expanded(child: LocalAreaPicker()),
+                  const SizedBox(width: AppSpacing.sm),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -520,6 +479,7 @@ class _HomeMapPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
+    final area = ref.watch(localAreaProvider);
     final jobs = ref.watch(recentJobsProvider).value ?? const <Job>[];
     final markers = [
       // Every job gets a pin — pinless postings fall back to their city
@@ -527,11 +487,13 @@ class _HomeMapPreview extends ConsumerWidget {
       for (final j in jobs)
         JzMapMarker(
           id: j.id,
-          point: jobLatLng(lat: j.lat, lng: j.lng, city: j.city, id: j.id),
+          point: jobMapPoint(j),
           label: j.salaryPillText ?? l.mapSalaryNegotiable,
         ),
     ];
 
+    final center =
+        markers.firstOrNull?.point ?? areaMapCenter(area) ?? _tashkent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -559,9 +521,8 @@ class _HomeMapPreview extends ConsumerWidget {
                 children: [
                   IgnorePointer(
                     child: JzMapView(
-                      initialCenter: markers.isNotEmpty
-                          ? markers.first.point
-                          : _tashkent,
+                      key: ValueKey(center),
+                      initialCenter: center,
                       initialZoom: 11,
                       markers: markers,
                       cluster: true,
@@ -637,9 +598,10 @@ class _RecentSectionState extends State<_RecentSection> {
         if (j.categoryName != null && j.categoryName!.isNotEmpty)
           j.categoryName!,
     }.toList();
-    final filtered = _selected.isEmpty
+    final selected = categories.contains(_selected) ? _selected : '';
+    final filtered = selected.isEmpty
         ? widget.jobs
-        : widget.jobs.where((j) => j.categoryName == _selected).toList();
+        : widget.jobs.where((j) => j.categoryName == selected).toList();
 
     return Column(
       children: [
@@ -650,13 +612,13 @@ class _RecentSectionState extends State<_RecentSection> {
             children: [
               _CategoryChip(
                 label: l.categoryAll,
-                selected: _selected.isEmpty,
+                selected: selected.isEmpty,
                 onTap: () => setState(() => _selected = ''),
               ),
               for (final c in categories)
                 _CategoryChip(
                   label: localizedCategory(l, name: c),
-                  selected: _selected == c,
+                  selected: selected == c,
                   onTap: () => setState(() => _selected = c),
                 ),
             ],

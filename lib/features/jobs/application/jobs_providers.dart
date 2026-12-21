@@ -1,22 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../geo/application/local_area_controller.dart';
 import '../data/jobs_repository_impl.dart';
 import '../domain/job.dart';
 import 'bookmarks_controller.dart';
 import 'dismissed_controller.dart';
 
 final suggestedJobsProvider = FutureProvider<List<Job>>(
-  (ref) => ref.watch(jobsRepositoryProvider).suggested(),
+  (ref) => ref
+      .watch(jobsRepositoryProvider)
+      .suggested(area: ref.watch(localAreaProvider)),
 );
 
 final recentJobsProvider = FutureProvider<List<Job>>(
-  (ref) => ref.watch(jobsRepositoryProvider).recent(),
+  (ref) => ref
+      .watch(jobsRepositoryProvider)
+      .recent(area: ref.watch(localAreaProvider)),
 );
 
 /// Jobs matched to the signed-in seeker's résumé (shared `recommended_jobs`
 /// RPC). Backs the "Recommended for you" home section.
 final recommendedJobsProvider = FutureProvider<List<Job>>(
-  (ref) => ref.watch(jobsRepositoryProvider).recommended(),
+  (ref) => ref
+      .watch(jobsRepositoryProvider)
+      .recommended(area: ref.watch(localAreaProvider)),
 );
 
 final jobByIdProvider = FutureProvider.family<Job?, String>(
@@ -42,5 +49,7 @@ final archivedJobsProvider = FutureProvider<List<Job>>((ref) async {
 
 /// Open jobs posted by a given company (Company Details → Open Jobs tab).
 final companyJobsProvider = FutureProvider.family<List<Job>, String>(
-  (ref, companyId) => ref.watch(jobsRepositoryProvider).byCompany(companyId),
+  (ref, companyId) => ref
+      .watch(jobsRepositoryProvider)
+      .byCompany(companyId, area: ref.watch(localAreaProvider)),
 );

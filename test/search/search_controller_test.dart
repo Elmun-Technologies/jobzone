@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/core/supabase/supabase_providers.dart';
+import 'package:jobzone/features/geo/domain/local_area.dart';
 import 'package:jobzone/features/jobs/domain/job.dart';
 import 'package:jobzone/features/search/application/recent_searches.dart';
 import 'package:jobzone/features/search/application/search_controller.dart';
@@ -17,7 +18,11 @@ class _ControlledRepository implements SearchRepository {
   final requests = <Completer<List<Job>>>[];
 
   @override
-  Future<List<Job>> search(SearchFilters filters) {
+  Future<List<Job>> search(
+    SearchFilters filters, {
+    LocalArea? area,
+    bool forMap = false,
+  }) {
     queries.add(filters.query);
     final response = Completer<List<Job>>();
     requests.add(response);

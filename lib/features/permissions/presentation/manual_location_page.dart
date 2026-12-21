@@ -10,9 +10,9 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/options/option_lists.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../profile/data/offline_profile.dart';
 import '../../profile/data/profile_repository.dart';
-import '../data/permission_service.dart';
 
 class ManualLocationPage extends ConsumerStatefulWidget {
   const ManualLocationPage({super.key});
@@ -34,19 +34,7 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
   bool get _isPicker =>
       GoRouterState.of(context).uri.queryParameters['pick'] == '1';
 
-  Future<void> _useCurrent() async {
-    final isPicker = _isPicker;
-    await ref.read(permissionServiceProvider).requestLocation();
-    if (!mounted) return;
-    if (isPicker) {
-      Navigator.of(context).maybePop();
-    } else {
-      context.push(Routes.permNotifications);
-    }
-  }
-
   Future<void> _select(String city, String country) async {
-    final isPicker = _isPicker;
     try {
       if (Env.hasSupabase) {
         final client = ref.read(supabaseClientProvider);
@@ -68,11 +56,7 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
       }
       ref.invalidate(currentProfileProvider);
       if (!mounted) return;
-      if (isPicker) {
-        Navigator.of(context).maybePop();
-      } else {
-        context.push(Routes.permNotifications);
-      }
+      Navigator.of(context).maybePop();
     } catch (e) {
       if (mounted) showErrorSnack(context, localizedError(context, e));
     }
@@ -80,6 +64,17 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Onboarding sets a local discovery preference. The profile editor
+    // separately asks which city the user wants to share with employers.
+    if (!_isPicker) {
+      return Scaffold(
+        body: SafeArea(
+          child: LocalAreaOptions(
+            onSelected: () => context.push(Routes.permNotifications),
+          ),
+        ),
+      );
+    }
     final l = context.l10n;
     final colors = context.colors;
     final q = _query.trim().toLowerCase();
@@ -145,28 +140,6 @@ class _ManualLocationPageState extends ConsumerState<ManualLocationPage> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              InkWell(
-                onTap: _useCurrent,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Row(
-                    children: [
-                      Icon(IconsaxPlusBold.location, color: colors.primary),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Text(
-                          l.useCurrentLocation,
-                          style: context.text.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
               Divider(color: colors.border),
               const SizedBox(height: AppSpacing.md),
               Align(

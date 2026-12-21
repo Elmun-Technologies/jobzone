@@ -490,6 +490,7 @@ class EmployerJobsRepository {
     if (company == null) return row;
     return {
       ...row,
+      if (row['blocked_at'] != null) 'status': 'blocked',
       'company_name': company['name'],
       'company_logo_url': company['logo_url'],
       'company_is_verified': company['is_verified'],

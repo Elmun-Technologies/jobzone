@@ -11,6 +11,7 @@ import '../../features/employer/data/employer_jobs_repository.dart';
 import '../../features/employer/data/employer_stats_provider.dart';
 import '../../features/employer/data/wallet_repository.dart';
 import '../../features/feed/application/for_you_providers.dart';
+import '../../features/geo/application/local_area_controller.dart';
 import '../../features/jobs/application/bookmarks_controller.dart';
 import '../../features/jobs/application/dismissed_controller.dart';
 import '../../features/jobs/application/jobs_providers.dart';
@@ -101,6 +102,7 @@ void invalidateAccountScope(WidgetRef ref) {
   ref.invalidate(walletProvider);
   ref.invalidate(myOrdersProvider);
   ref.invalidate(homePointProvider);
+  ref.invalidate(localAreaControllerProvider);
   ref.invalidate(interestsProvider);
   ref.invalidate(forYouPoolProvider);
   ref.invalidate(forYouJobsProvider);
