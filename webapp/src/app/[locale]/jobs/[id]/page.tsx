@@ -1,4 +1,4 @@
-import { ArrowUpRight, BadgeCheck, Check, MapPin } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Check, MapPin, Send } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -15,7 +15,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
 import { EarlyAccessNotice } from "@/components/jobs/early-access-notice";
-import { SourceCta, safeSourceHref } from "@/components/jobs/source-cta";
+import { telegramContactHref } from "@/lib/telegram-link";
+import { cn } from "@/lib/utils";
 import { BookmarkButton } from "@/components/jobs/bookmark-button";
 import { PhoneLink } from "@/components/jobs/phone-link";
 import { RichText } from "@/components/jobs/rich-text";
@@ -220,13 +221,44 @@ export default async function JobDetailsPage({
   // QuickApplyButton routes an unauthenticated tap to sign-in and back.
   const needsForm =
     job.requireCoverLetter || job.screeningQuestions.some((q) => q.required);
-  // Imported from a public source (0110): no applications here — the
-  // seeker goes to the original post or writes to the employer.
+  // Imported vacancies accept direct employer contact only. A missing
+  // username must not fall back to the original post or to an application.
   const imported = Boolean(job.sourceUrl);
-  const source = {
-    sourceName: job.sourceName,
-    sourceUrl: job.sourceUrl,
-    sourceContact: job.sourceContact,
+  const telegram = imported ? telegramContactHref(job.sourceContact) : null;
+  const hasAction = !imported || Boolean(telegram);
+  const sourceName = job.sourceName?.trim();
+  const sourceNote = imported
+    ? sourceName
+      ? t("sourceNote", { source: sourceName })
+      : t("importNoApply")
+    : null;
+
+  const renderAction = (className: string) => {
+    if (!imported) {
+      return (
+        <ApplyCta
+          jobId={id}
+          needsForm={needsForm}
+          className={className}
+          category={job.categoryName}
+        />
+      );
+    }
+    if (!telegram) return null;
+    return (
+      <a
+        href={telegram}
+        target="_blank"
+        rel="noopener noreferrer nofollow ugc"
+        className={cn(
+          "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors",
+          className,
+        )}
+      >
+        {t("sourceTelegram")}
+        <Send className="size-4" aria-hidden />
+      </a>
+    );
   };
 
   const tb = await getTranslations("landingPage");
@@ -414,18 +446,12 @@ export default async function JobDetailsPage({
               <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums">
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
-              {imported ? (
-                <div className="mt-5 mb-2">
-                  <SourceCta {...source} className="h-12 w-full text-base" />
-                </div>
-              ) : (
-                <ApplyCta
-                  jobId={id}
-                  needsForm={needsForm}
-                  className="mt-5 mb-2 h-12 w-full text-base"
-                  category={job.categoryName}
-                />
-              )}
+              {renderAction("mt-5 mb-2 h-12 w-full text-base")}
+              {sourceNote ? (
+                <p className="text-muted-foreground mt-3 mb-2 text-xs leading-relaxed">
+                  {sourceNote}
+                </p>
+              ) : null}
               <BookmarkButton
                 jobId={id}
                 initial={false}
@@ -526,32 +552,21 @@ export default async function JobDetailsPage({
             {/* Wide screens: after a long posting the hero's button is a
                 long way up — close on the same action. Phones have the bar
                 pinned above the tab bar. */}
-            <div className="bg-muted mt-12 hidden items-center justify-between gap-6 rounded-3xl p-6 lg:flex">
-              <div className="min-w-0">
-                <p className="text-foreground text-2xl font-light tracking-[-0.03em]">
-                  {t("closerTitle")}
-                </p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {salary ? keepFiguresTogether(salary) : t("negotiable")}
-                </p>
+            {hasAction ? (
+              <div className="bg-muted mt-12 hidden items-center justify-between gap-6 rounded-3xl p-6 lg:flex">
+                <div className="min-w-0">
+                  <p className="text-foreground text-2xl font-light tracking-[-0.03em]">
+                    {t("closerTitle")}
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {salary ? keepFiguresTogether(salary) : t("negotiable")}
+                  </p>
+                </div>
+                <div className="w-56 shrink-0">
+                  {renderAction("h-12 w-full text-base")}
+                </div>
               </div>
-              <div className="w-56 shrink-0">
-                {imported ? (
-                  <SourceCta
-                    {...source}
-                    compact
-                    className="h-12 w-full text-base"
-                  />
-                ) : (
-                  <ApplyCta
-                    jobId={id}
-                    needsForm={needsForm}
-                    className="h-12 w-full text-base"
-                    category={job.categoryName}
-                  />
-                )}
-              </div>
-            </div>
+            ) : null}
           </div>
 
           {/* Who is hiring, and the quieter tools. */}
@@ -604,17 +619,9 @@ export default async function JobDetailsPage({
               {/* Phones: saving and the phone number live here — the hero
                   keeps only the pay, and the bar below holds "apply". */}
               <div className="mt-3 lg:hidden">
-                {imported && safeSourceHref(job.sourceUrl) ? (
+                {sourceNote ? (
                   <p className="text-muted-foreground mb-3 text-xs leading-relaxed">
-                    {t("sourceNote", { source: job.sourceName ?? "" })}{" "}
-                    <a
-                      href={safeSourceHref(job.sourceUrl)!}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow ugc"
-                      className="text-foreground underline underline-offset-2"
-                    >
-                      {t("sourceOpen")}
-                    </a>
+                    {sourceNote}
                   </p>
                 ) : null}
                 <BookmarkButton
@@ -660,33 +667,26 @@ export default async function JobDetailsPage({
             page exists for was a long scroll away. `data-bottom-bar` makes
             the body reserve its height too (globals.css), so the footer's
             last lines are not left under it at the end of the page. */}
-        <div
-          data-bottom-bar
-          className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="text-muted-foreground text-xs">{t("salary")}</p>
-            {/* Two lines at most, broken between the ends of a range:
-                "6 000 000 - 8 0…" hid the number the bar is there to show. */}
-            <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
-              {salary ? keepFiguresTogether(salary) : t("negotiable")}
-            </p>
+        {hasAction ? (
+          <div
+            data-bottom-bar
+            className="border-border bg-card/95 fixed inset-x-0 bottom-[var(--tabbar)] z-40 flex items-center gap-3 border-t px-4 py-3 backdrop-blur lg:hidden"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-muted-foreground text-xs">{t("salary")}</p>
+              {/* Two lines at most, broken between the ends of a range:
+                  "6 000 000 - 8 0…" hid the number the bar is there to show. */}
+              <p className="text-foreground line-clamp-2 text-sm leading-tight font-bold min-[400px]:text-base">
+                {salary ? keepFiguresTogether(salary) : t("negotiable")}
+              </p>
+            </div>
+            {/* The button renders full-width by default; boxed here so the
+                salary keeps its half of the bar. */}
+            <div className="shrink-0">
+              {renderAction("h-11 px-5")}
+            </div>
           </div>
-          {/* The button renders full-width by default; boxed here so the
-              salary keeps its half of the bar. */}
-          <div className="shrink-0">
-            {imported ? (
-              <SourceCta {...source} compact className="h-11 px-5" />
-            ) : (
-              <ApplyCta
-                jobId={id}
-                needsForm={needsForm}
-                className="h-11 px-5"
-                category={job.categoryName}
-              />
-            )}
-          </div>
-        </div>
+        ) : null}
       </Container>
     </>
   );

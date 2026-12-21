@@ -173,7 +173,7 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 - Google/Yandex'ga yuboriladi.
 
 - Ish beruvchi nomi postda boʻlsa, oʻsha nomda egasiz kompaniya ochiladi: "OOO «Korzinka»" va "Korzinka" bitta boʻladi. Nomi boʻlmasa, manba nomi ishlatiladi (kanal nomi kanalning oʻz sahifasidan olinadi).
-- Import qilingan vakansiyaga **ilova yoki sayt orqali ariza yuborilmaydi**: ish beruvchi platformada yoʻq. Uning oʻrnida "Telegramda yozish", telefon va "Eʼlonni manbada ochish" tugmalari chiqadi, manba nomi ham koʻrsatiladi.
+- Import qilingan vakansiyaga **ilova yoki sayt orqali ariza yuborilmaydi**. Ish beruvchining Telegram manzili yoki telefoni berilgan boʻlsa, bevosita bogʻlanish tugmalari chiqadi. Manba nomi oddiy matn sifatida koʻrsatiladi.
 - Hech kim oʻz vakansiyasini "import qilingan" qilib koʻrsata olmaydi: bu maydonlarni faqat import funksiyasi yozadi.
 
 **Odam qachon kerak boʻladi.** Faqat ikki holatda vakansiya admin paneldagi *Tasdiq kutayotgan vakansiyalar* roʻyxatida kutadi (*Chiqarish* yoki *Rad etish*):
@@ -191,7 +191,7 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
 
 **Xarajat va tezlik.** Har bir yangi post bitta Claude soʻrovi (`effort: low`). Bitta ishga tushish taxminan 30–60 post oʻqiydi, ya'ni kuniga 20 mingdan ortiq post sigʻadi. Bir vaqtdagi oʻquvchilar soni `JOB_IMPORT_CONCURRENCY` (standart 8, eng koʻpi 16). Birinchi kunlarda Anthropic Console'da sarfni kuzatib boring.
 
-**Siz hal qiladigan narsa (yuridik):** qaysi manbadan eʼlon olish mumkinligi. Faqat eʼlonlarini olishga ruxsat bor yoki eʼlonlari ochiq boʻlgan manbalarni qoʻshing. Har vakansiyada manba nomi va havolasi koʻrsatiladi. hh.uz kabi saytlarning foydalanish shartlari koʻpincha avtomatik yigʻishni taqiqlaydi.
+**Siz hal qiladigan narsa (yuridik):** qaysi manbadan eʼlon olish mumkinligi. Faqat eʼlonlarini olishga ruxsat bor yoki eʼlonlari ochiq boʻlgan manbalarni qoʻshing. Asl eʼlon havolasi moderatorlar uchun saqlanadi. hh.uz kabi saytlarning foydalanish shartlari koʻpincha avtomatik yigʻishni taqiqlaydi.
 
 **Hali yoʻq:** Instagram'ga avtomatik joylash. U Meta biznes hisobi, Facebook ilovasi va Meta'ning ruxsat tekshiruvini talab qiladi. Shular tayyor boʻlgach, kodni qoʻshaman.
 

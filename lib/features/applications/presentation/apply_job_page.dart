@@ -12,6 +12,7 @@ import '../../../shared/widgets/snackbars.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/domain/screening_question.dart';
+import '../../jobs/presentation/widgets/job_source_actions.dart';
 import '../../profile/application/cv_providers.dart';
 import '../../profile/data/cv_repository.dart';
 import '../../profile/domain/cv_models.dart';
@@ -238,11 +239,11 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
                   title: l.noJobsTitle,
                 )
               // Imported from a public source (0110): the database refuses
-              // an application, so say where to apply instead of a form.
+              // in-app applications, including on a direct link to this page.
               : job.isImported
               ? JzEmptyState(
-                  icon: Icons.open_in_new_rounded,
-                  title: l.jobSourceNote(job.sourceName ?? ''),
+                  icon: Icons.info_outline_rounded,
+                  title: importedJobNotice(context, job),
                 )
               : Column(
                   children: [

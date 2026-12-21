@@ -10,6 +10,7 @@ import '../../employer/data/employer_plan_repository.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
 import '../application/jobs_providers.dart';
 import '../domain/job.dart';
+import '../domain/job_source.dart';
 import 'util/job_labels.dart';
 import 'widgets/job_about_tab.dart';
 import 'widgets/job_detail_header.dart';
@@ -209,7 +210,13 @@ class _ApplyBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
-    final applied = ref.watch(hasAppliedProvider(job.id));
+    final contact = job.isImported
+        ? telegramContactUri(job.sourceContact)
+        : null;
+    // Salary is already in the header and any public phone in the About tab.
+    // Leave no sticky footer when there is no direct employer chat.
+    if (job.isImported && contact == null) return const SizedBox.shrink();
+    final applied = !job.isImported && ref.watch(hasAppliedProvider(job.id));
     final salary = job.salaryText;
     final period = salaryPeriodLabel(context, job.salaryPeriod);
     return DecoratedBox(
@@ -272,8 +279,8 @@ class _ApplyBar extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
-              if (job.isImported)
-                JobSourceButton(job: job)
+              if (contact != null)
+                EmployerTelegramButton(contact: contact)
               else
                 JzPrimaryButton(
                   label: applied ? l.appliedLabel : l.applyForJob,
