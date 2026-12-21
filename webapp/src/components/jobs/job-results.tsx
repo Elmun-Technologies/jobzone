@@ -1,6 +1,7 @@
 "use client";
 
 import { Sparkles, SearchX } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
@@ -9,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/states";
 import { loadMoreJobs } from "@/lib/actions/jobs";
 import type { Job, JobQuery } from "@/lib/data/types";
+import { relaxedSearchLinks } from "@/lib/job-search";
 import { cn } from "@/lib/utils";
 
 import { JobCard } from "./job-card";
@@ -89,6 +91,7 @@ export function JobResults({
         icon={<SearchX />}
         title={t("resultsZero")}
         description={t("resultsZeroHint")}
+        action={<RelaxSearch />}
       />
     );
 
@@ -121,6 +124,28 @@ export function JobResults({
           </button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function RelaxSearch() {
+  const t = useTranslations("jobSearch");
+  const params = useSearchParams();
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {relaxedSearchLinks(params.toString()).map(({ href, label }, index) => (
+        <Link
+          key={href}
+          href={href}
+          prefetch={false}
+          className={cn(
+            buttonVariants({ variant: index === 0 ? "primary" : "outline" }),
+            "h-auto min-h-11 whitespace-normal",
+          )}
+        >
+          {t(label)}
+        </Link>
+      ))}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { kmTo } from "@/lib/commute";
 import type { Job } from "@/lib/data/types";
 import { haversineMeters, type LatLng } from "@/lib/geo";
+import { foldJobSearch, jobSearchWords } from "@/lib/search-term";
 import { jobLatLng } from "@/lib/uz-geo";
 
 import { LIST_PAGE, mapHeading, visibleCards } from "./map-heading";
@@ -106,17 +107,15 @@ export function useMapResults({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [located]);
 
-  const q = query.trim().toLowerCase();
+  const q = useMemo(() => jobSearchWords(query), [query]);
   const shown = useMemo(
     () =>
       located.filter((j) => {
-        if (
-          q &&
-          !j.title.toLowerCase().includes(q) &&
-          !j.companyName.toLowerCase().includes(q) &&
-          !(j.categoryName ?? "").toLowerCase().includes(q)
-        ) {
-          return false;
+        if (q.length) {
+          const text = foldJobSearch(
+            [j.title, j.companyName, j.categoryName].join(" "),
+          );
+          if (!q.every((word) => text.includes(word))) return false;
         }
         if (jobType && j.jobType !== jobType) return false;
         if (
@@ -209,7 +208,7 @@ export function useMapResults({
     total,
     onMap: located.length,
     shown: listed.length,
-    filtered: !!q || !!jobType || sheetCount > 0,
+    filtered: q.length > 0 || !!jobType || sheetCount > 0,
   });
 
   return {

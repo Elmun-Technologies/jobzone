@@ -101,7 +101,9 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
       </NextIntlClientProvider>,
     );
 
-    const input = screen.getByRole("textbox") as HTMLInputElement;
+    const input = screen.getByRole("combobox", {
+      name: uzMessages.jobs.search,
+    }) as HTMLInputElement;
     expect(input.value).toBe("Kassir");
 
     // Clicking the inline clear button removes `q` cleanly
@@ -115,9 +117,13 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
         <JobToolbar />
       </NextIntlClientProvider>,
     );
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
-      "Haydovchi",
-    );
+    expect(
+      (
+        screen.getByRole("combobox", {
+          name: uzMessages.jobs.search,
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("Haydovchi");
   });
 
   it("validates UUIDs in inviteCandidate and checks Edge Function 0097 invariants", async () => {

@@ -16,8 +16,8 @@ import {
 import { useRouter } from "@/i18n/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
+import { prepareConfirmation } from "@/components/ui/celebrate";
 import { applyToJob, type ApplyState } from "@/lib/actions/apply";
-import { track } from "@/lib/analytics/track";
 import type { ScreeningQuestion } from "@/lib/data/types";
 import { registerDraftCapture } from "@/lib/draft-stash";
 import { cn } from "@/lib/utils";
@@ -46,10 +46,12 @@ function readDraft(data: FormData): Stashed {
 
 export function ApplyForm({
   jobId,
+  category,
   questions,
   requireCoverLetter = false,
 }: {
   jobId: string;
+  category?: string | null;
   questions: ScreeningQuestion[];
   requireCoverLetter?: boolean;
 }) {
@@ -60,6 +62,7 @@ export function ApplyForm({
   const [state, action, pending] = useActionState<ApplyState, FormData>(
     (previous, data) => {
       submitted.current = data;
+      prepareConfirmation(data, { kind: "application", jobId, category });
       return applyToJob(previous, data);
     },
     {},
@@ -117,11 +120,6 @@ export function ApplyForm({
     setFormVersion((version) => version + 1);
   }, [state]);
 
-  // The success path redirects (server-side) so we never see an `ok`
-  // state — fire the conversion at submit-intent time via onSubmit
-  // below. Duplicate is the one server-visible failure that stays
-  // client-side; the "user tried to apply" signal is what we track.
-
   const errorMsg =
     state.error === "duplicate"
       ? t("errDuplicate")
@@ -144,13 +142,6 @@ export function ApplyForm({
       key={`${restored ? "restored" : "initial"}-${formVersion}`}
       ref={formRef}
       action={action}
-      onSubmit={() => {
-        // Fires just before the server action runs — the intent-to-apply
-        // signal used as the funnel-bottom conversion. GA4 / Meta count
-        // this even when the server later 4xxs, matching how other job
-        // sites report "apply submit" in their SEM dashboards.
-        track("job_apply_submit", { job_id: jobId, path: "form" });
-      }}
       className="flex flex-col gap-5"
     >
       <input type="hidden" name="jobId" value={jobId} />
@@ -251,9 +242,9 @@ export function ApplyForm({
       <button
         type="submit"
         disabled={pending}
-        className={cn(buttonVariants({ variant: "ink", size: "lg" }))}
+        className={cn(buttonVariants({ variant: "ink", size: "lg" }), "motion-safe:active:scale-[0.98]")}
       >
-        {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+        {pending ? <Loader2 className="size-4 motion-safe:animate-spin" /> : null}
         {t("submit")}
       </button>
     </form>

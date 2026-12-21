@@ -6,6 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { HomePointButton } from "@/components/commute/home-point-button";
+import { categoryLabel } from "@/lib/category-label";
+import type { CategoryWithCount } from "@/lib/data/categories";
+import { jobsHref } from "@/lib/job-search";
+import { groupNumber } from "@/lib/format";
 import { COMMUTE_RADII_KM, coarse, encodePoint } from "@/lib/commute";
 import { useHomePoint } from "@/lib/home-point";
 import { placeLabel } from "@/lib/place-label";
@@ -40,8 +44,9 @@ const POSTED = [
   { value: "30", key: "last30days" },
 ];
 
-// Params this panel owns — "Clear" resets exactly these (keeps q + category).
+// Params this panel owns — "Clear" resets exactly these (keeps q and display preferences).
 const OWNED = [
+  "category",
   "schedule",
   ...FLAGS.map((f) => f.param),
   "workingModel",
@@ -55,10 +60,15 @@ const OWNED = [
   "r",
 ];
 
-export function JobFilters() {
+export function JobFilters({
+  categories,
+}: {
+  categories: CategoryWithCount[];
+}) {
   const t = useTranslations("jobs");
   const locale = useLocale();
   const tm = useTranslations("commute");
+  const ts = useTranslations("jobSearch");
   const { urlPoint } = useHomePoint();
   const router = useRouter();
   const pathname = usePathname();
@@ -66,12 +76,7 @@ export function JobFilters() {
   const [open, setOpen] = useState(false);
 
   function update(patch: Record<string, string>) {
-    const next = new URLSearchParams(params.toString());
-    for (const [key, value] of Object.entries(patch)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    router.replace(`${pathname}?${next.toString()}`);
+    router.replace(jobsHref(pathname, params.toString(), patch));
   }
 
   /** Toggles a single-select param: clicking the active value clears it. */
@@ -84,18 +89,67 @@ export function JobFilters() {
   }
 
   const currency = params.get("currency") ?? "UZS";
-  const activeCount = OWNED.filter((k) => params.get(k)).length;
+  const category = params.get("category") ?? "";
+  const choices = categories.filter((c) => c.count > 0 || c.name === category);
+  const salaryMin = params.get("salaryMin") ?? "";
+
+  function facetLabel(key: string, value: string) {
+    const flag = FLAGS.find((f) => f.param === key);
+    if (flag) return value === "1" ? t(flag.key) : null;
+    switch (key) {
+      case "category":
+        return categoryLabel(
+          locale,
+          choices.find((c) => c.name === value) ?? { name: value },
+        );
+      case "city":
+      case "region":
+        return placeLabel(locale, value).name;
+      case "salaryMin":
+        return Number(value) > 0
+          ? [t("salaryMin"), groupNumber(Number(value)), currency].join(" ")
+          : null;
+      case "currency":
+        return null;
+      case "r":
+        return tm("radiusWithin", { km: value });
+      case "postedWithin": {
+        const posted = POSTED.find((p) => p.value === value);
+        return posted ? t(posted.key) : value;
+      }
+      case "schedule":
+        return value.replace("_", "/");
+      case "workingModel":
+        return WORKING_MODELS.includes(value) ? t(`model.${value}`) : value;
+      case "jobType":
+        return JOB_TYPES.includes(value) ? t(`type.${value}`) : value;
+      case "experienceLevel":
+        return EXPERIENCE.includes(value) ? t(`exp.${value}`) : value;
+      default:
+        return value;
+    }
+  }
+  const active = OWNED.flatMap((key) => {
+    const value = params.get(key);
+    const label = value && facetLabel(key, value);
+    return label ? [{ key, label }] : [];
+  });
+  const activeCount = active.length;
 
   return (
     <div className="bg-card rounded-3xl p-4 sm:p-5">
       {/* One header row. On phones the title itself is the toggle — it used
           to be a "Filters" heading with a second "Filters" button beside it. */}
       <div className="flex items-center justify-between gap-2">
+        <h2 className="hidden items-center gap-2 font-semibold lg:flex">
+          <SlidersHorizontal aria-hidden className="size-4" />
+          {t("filters")}
+        </h2>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="text-foreground -my-2 flex flex-1 items-center gap-2 py-2 text-left font-semibold lg:pointer-events-none"
+          className="text-foreground -my-2 flex flex-1 items-center gap-2 py-2 text-left font-semibold lg:hidden"
         >
           <SlidersHorizontal className="size-4" />
           {t("filters")}
@@ -122,6 +176,29 @@ export function JobFilters() {
           </button>
         ) : null}
       </div>
+
+      {activeCount > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {active.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              className="bg-muted hover:bg-foreground/10 flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-sm font-medium"
+              aria-label={ts("removeFilter", { value: label })}
+              onClick={() =>
+                update(
+                  key === "salaryMin"
+                    ? { salaryMin: "", currency: "" }
+                    : { [key]: "" },
+                )
+              }
+            >
+              <span className="truncate">{label}</span>
+              <X aria-hidden className="size-3.5 shrink-0" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className={cn("mt-5 space-y-6", open ? "block" : "hidden lg:block")}>
         {/* Distance from home leads the panel: the commute is the question
@@ -184,6 +261,31 @@ export function JobFilters() {
             </p>
           )}
         </div>
+
+        {(choices.length > 0 || category) && (
+          <label className="block">
+            <span className="text-muted-foreground mb-2 block text-sm font-medium">
+              {t("category")}
+            </span>
+            <select
+              value={category}
+              onChange={(event) => update({ category: event.target.value })}
+              className="border-border bg-card text-foreground focus-visible:ring-ring h-11 w-full truncate rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <option value="">{ts("allCategories")}</option>
+              {category && !choices.some((c) => c.name === category) && (
+                <option value={category}>
+                  {categoryLabel(locale, { name: category })}
+                </option>
+              )}
+              {choices.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {categoryLabel(locale, c)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <ChipGroup
           label={t("schedule")}
@@ -299,13 +401,17 @@ export function JobFilters() {
             type="number"
             inputMode="numeric"
             min={0}
-            defaultValue={params.get("salaryMin") ?? ""}
+            key={salaryMin}
+            defaultValue={salaryMin}
             placeholder={t("salaryMin")}
             aria-label={t("salaryMin")}
-            onBlur={(e) => update({ salaryMin: e.target.value.trim() })}
+            onBlur={(e) => {
+              const next = e.target.valueAsNumber > 0 ? e.target.value : "";
+              if (next !== salaryMin) update({ salaryMin: next });
+              else e.target.value = next;
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter")
-                update({ salaryMin: e.currentTarget.value.trim() });
+              if (e.key === "Enter") e.currentTarget.blur();
             }}
             className="border-border bg-card text-foreground placeholder:text-muted-foreground focus-visible:ring-ring h-11 w-full rounded-full border px-4 text-sm focus-visible:ring-2 focus-visible:outline-none"
           />

@@ -4,20 +4,16 @@ import { Archive, Bookmark, Check, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
-import {
-  useSavedJob,
-  useSetSavedJob,
-} from "@/components/jobs/saved-jobs-provider";
+import { useBookmark } from "@/components/jobs/use-bookmark";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "@/i18n/navigation";
-import { toggleBookmark } from "@/lib/actions/bookmark";
 import { toggleDismiss } from "@/lib/actions/dismiss";
 import { FOR_YOU } from "@/lib/for-you";
 import { recordInterest } from "@/lib/interests";
 import { cn } from "@/lib/utils";
 
 const iconButton =
-  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60";
+  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-safe:active:scale-95 disabled:opacity-60";
 
 /**
  * Compact share + save + archive controls overlaid on a job card. Lives inside
@@ -43,14 +39,14 @@ export function JobCardActions({
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
-  const hydrated = useSavedJob(jobId);
-  const syncSavedJob = useSetSavedJob();
-  const [saved, setSaved] = useState(initialSaved);
-  const [touched, setTouched] = useState(false);
-  const shown = touched || hydrated === null ? saved : initialSaved || hydrated;
+  const { shown, pending, toggle, pop } = useBookmark(
+    jobId,
+    initialSaved,
+    category,
+    initialSaved ? () => router.refresh() : undefined,
+  );
   const [dismissed, setDismissed] = useState(initialDismissed);
   const [copied, setCopied] = useState(false);
-  const [pending, startTransition] = useTransition();
   const [dismissPending, startDismissTransition] = useTransition();
 
   function cancel(event: React.MouseEvent) {
@@ -60,33 +56,7 @@ export function JobCardActions({
 
   function onBookmark(event: React.MouseEvent) {
     cancel(event);
-    const previous = shown;
-    setTouched(true);
-    setSaved(!previous);
-    startTransition(async () => {
-      try {
-        const result = await toggleBookmark(jobId, previous);
-        if (result.signedOut) {
-          setSaved(false);
-          const next = encodeURIComponent(window.location.pathname);
-          window.location.href = `/${locale}/sign-in?next=${next}`;
-          return;
-        }
-        setSaved(result.saved);
-        if (result.error) {
-          toast({ title: tc("error"), variant: "error" });
-          return;
-        }
-        syncSavedJob(jobId, result.saved);
-        if (result.saved && !previous) recordInterest(category, FOR_YOU.save);
-        if (initialSaved && !result.saved) {
-          router.refresh();
-        }
-      } catch {
-        setSaved(previous);
-        toast({ title: tc("error"), variant: "error" });
-      }
-    });
+    toggle();
   }
 
   function onDismiss(event: React.MouseEvent) {
@@ -107,6 +77,11 @@ export function JobCardActions({
           toast({ title: tc("error"), variant: "error" });
           return;
         }
+        window.dispatchEvent(
+          new CustomEvent("yolla:dismiss", {
+            detail: { jobId, dismissed: result.dismissed },
+          }),
+        );
         if (result.dismissed && !previous) {
           recordInterest(category, FOR_YOU.dismiss);
         }
@@ -164,8 +139,7 @@ export function JobCardActions({
         )}
       >
         <Bookmark
-          key={touched ? `saved-${shown}` : "initial"}
-          className={cn("size-4", touched && "tap-pop")}
+          className={cn("size-4", pop && "tap-pop")}
           fill={shown ? "currentColor" : "none"}
         />
       </button>

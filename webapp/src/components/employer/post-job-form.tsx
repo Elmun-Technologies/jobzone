@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { prepareConfirmation } from "@/components/ui/celebrate";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { generateJobContent } from "@/lib/actions/ai-content";
 import { track } from "@/lib/analytics/track";
@@ -109,6 +110,9 @@ export function PostJobForm({
   const [state, action, pending] = useActionState<JobFormState, FormData>(
     (prevState, formData) => {
       submittedFormDataRef.current = formData;
+      if (!isEdit && formData.get("status") !== "draft") {
+        prepareConfirmation(formData, { kind: "publication" });
+      }
       return (isEdit ? updateJob : createJob)(prevState, formData);
     },
     {},
@@ -446,13 +450,6 @@ export function PostJobForm({
       key={`${restored ? "restored" : "initial"}-${formVersion}`}
       ref={formRef}
       action={action}
-      onSubmit={() => {
-        // Post-vacancy is the top employer conversion. Fire only on new
-        // postings (edits aren't acquisition events). The server may still
-        // 4xx (auth expired, missing company) — "employer clicked publish"
-        // is the funnel signal that matters for acquisition reporting.
-        if (!isEdit) track("vacancy_post_complete");
-      }}
       className="mx-auto max-w-2xl"
     >
       <input type="hidden" name="locale" value={locale} />
@@ -565,10 +562,10 @@ export function PostJobForm({
                   type="button"
                   onClick={() => fillWithAi()}
                   disabled={aiPending}
-                  className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 motion-safe:active:scale-[0.98] disabled:opacity-60"
                 >
                   <Sparkles
-                    className={cn("size-4", aiPending && "animate-spin")}
+                    className={cn("size-4", aiPending && "motion-safe:animate-spin")}
                   />
                   {aiPending ? tp("aiGenerating") : tp("aiGenerate")}
                 </button>
@@ -818,7 +815,7 @@ export function PostJobForm({
           <button
             type="submit"
             disabled={pending}
-            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 motion-safe:active:scale-[0.98] disabled:opacity-60"
           >
             {t("saveChanges")}
           </button>
@@ -838,7 +835,7 @@ export function PostJobForm({
               name="status"
               value="open"
               disabled={pending}
-              className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background h-11 rounded-lg px-6 text-sm font-bold transition-opacity hover:opacity-90 motion-safe:active:scale-[0.98] disabled:opacity-60"
             >
               {willCharge ? tp("publishAndPay") : t("publishJob")}
             </button>

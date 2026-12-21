@@ -8,7 +8,8 @@
  *
  * The order is drawn with Gumbel-top-k (`score / T + Gumbel(seed, id)`): a new
  * seed per visit reshuffles the feed while strong matches still tend to lead;
- * the first six are capped at two per category.
+ * the first six favor fresh employers and trades before relaxing diversity
+ * for smaller pools. Jobs from the previous draw are the last fallback.
  */
 export const FOR_YOU = {
   wInterest: 3.0,
@@ -56,6 +57,7 @@ export function bumpInterest(
 export interface ForYouItem {
   id: string;
   category?: string | null;
+  companyKey?: string | null;
   /** Distance from home, or null when unknown. */
   km?: number | null;
   postedAtMs?: number | null;
@@ -106,32 +108,46 @@ export function rankForYou(
     interests: Record<string, InterestEntry>;
     seen: Set<string>;
     nowMs: number;
+    /** The immediately preceding draw, not all recently seen jobs. */
+    previous?: ReadonlySet<string>;
   },
 ): string[] {
+  const ids = new Set<string>();
   const keyed = items
+    .filter(({ id }) => {
+      if (ids.has(id)) return false;
+      ids.add(id);
+      return true;
+    })
     .map((it) => ({
       it,
+      previous: !!opts.previous?.has(it.id),
       key:
         forYouScore(it, opts.interests, opts.seen, opts.nowMs) /
           FOR_YOU.temperature -
         Math.log(-Math.log(seededUniform(opts.seed, it.id))),
     }))
-    .sort((a, b) => b.key - a.key);
+    .sort((a, b) => Number(a.previous) - Number(b.previous) || b.key - a.key);
 
-  const head: ForYouItem[] = [];
-  const rest: ForYouItem[] = [];
+  const head = new Set<string>();
+  const companies = new Set<string>();
   const perCat = new Map<string, number>();
-  for (const { it } of keyed) {
-    if (head.length < FOR_YOU.head) {
-      const c = it.category ?? "";
-      const n = perCat.get(c) ?? 0;
-      if (!c || n < FOR_YOU.perCategoryInHead) {
-        perCat.set(c, n + 1);
-        head.push(it);
-        continue;
-      }
+  // Prefer a different company, then allow repeats from the same company,
+  // then the same trade. Only repeat a previous job to fill a short page.
+  for (let pass = 0; pass < 4; pass++) {
+    for (const { it, previous } of keyed) {
+      if (head.size === FOR_YOU.head) break;
+      if (head.has(it.id) || (pass < 3 && previous)) continue;
+      const company = it.companyKey?.trim();
+      const category = it.category?.trim();
+      if (pass === 0 && company && companies.has(company)) continue;
+      const n = category ? (perCat.get(category) ?? 0) : 0;
+      if (pass < 2 && n >= FOR_YOU.perCategoryInHead) continue;
+      head.add(it.id);
+      if (company) companies.add(company);
+      if (category) perCat.set(category, n + 1);
     }
-    rest.push(it);
   }
-  return [...head, ...rest].map((it) => it.id);
+  for (const { it } of keyed) head.add(it.id);
+  return [...head];
 }

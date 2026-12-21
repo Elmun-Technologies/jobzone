@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
@@ -40,7 +41,8 @@ export async function saveSearch(input: {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) return { error: true };
+    if (authError && !isAuthSessionMissingError(authError))
+      return { error: true };
     if (!user) return { signedOut: true };
 
     const { error } = await supabase.from("saved_searches").insert({
@@ -80,7 +82,8 @@ export async function deleteSavedSearch(
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-    if (authError) return { ok: false };
+    if (authError && !isAuthSessionMissingError(authError))
+      return { ok: false };
     if (!user) return { ok: false, signedOut: true };
 
     const { error } = await supabase

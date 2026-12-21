@@ -4,6 +4,23 @@ import 'package:jobzone/features/jobs/data/categories_repository.dart';
 import 'package:jobzone/features/jobs/presentation/category_photo.dart';
 
 void main() {
+  test('keyword search aligns mixed Uzbek scripts with the SQL matcher', () {
+    expect(
+      foldJobSearch('Бошланғич ЎҚИТУВЧИ ҲАЙДОВЧИ Ёрдамчи етказиш'),
+      foldJobSearch("Boshlang‘ich o'qituvchi haydovchi yordamchi yetkazish"),
+    );
+    expect(jobSearchWords('GʹISHT, ғишт O′rinbosar C++ C#'), [
+      'gisht',
+      'orinbosar',
+      'c++',
+      'c#',
+    ]);
+    expect(jobSearchPattern('100%_test'), r'%100\%\_test%');
+    expect(jobSearchWords(" '%__ ,()*:\\ "), isEmpty);
+    expect(jobSearchWords('one one 2 3 4 5 6 7 8 9'), hasLength(8));
+    expect(jobSearchWords('${'x' * 120} b'), ['x' * 120]);
+  });
+
   test('every apostrophe variant stands for the others', () {
     for (final q in [
       "o'qituvchi",

@@ -57,10 +57,10 @@ export default async function MyApplicationsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ applied?: string }>;
+  searchParams: Promise<{ applied?: string; confirmation?: string }>;
 }) {
   const { locale } = await params;
-  const { applied } = await searchParams;
+  const { applied, confirmation } = await searchParams;
   setRequestLocale(locale);
   const user = await getCurrentUser();
   if (!user) {
@@ -85,9 +85,7 @@ export default async function MyApplicationsPage({
 
       {justApplied ? (
         <div className="border-primary/40 bg-accent text-accent-foreground success-pop mb-6 flex items-center gap-2 rounded-xl border p-4 text-sm font-medium">
-          {/* Sends the confirmation chime — the seeker landed here from a
-              redirect, so the tap that earned it is already gone. */}
-          <Celebrate />
+          <Celebrate kind="application" id={confirmation} />
           <CheckCircle2 className="text-primary-ink size-5 shrink-0" />
           {t("appliedBanner")}
         </div>

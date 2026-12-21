@@ -3,7 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
-import { ilikeSearchTerm } from "@/lib/search-term";
+import { jobSearchPattern, jobSearchWords } from "@/lib/search-term";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
 import { openCities } from "./feed-aggregates";
@@ -15,6 +15,12 @@ const COLUMNS = "*";
 /** Rows a radius / nearest read takes before the exact cut. */
 const DISTANCE_POOL = 200;
 const DAY_MS = 86_400_000;
+
+// 0130 extends job_feed only for keyword reads. The original projection
+// remains the default for landing pages, browsing and all other reads.
+function feedFor(query: JobQuery) {
+  return query.q?.trim() ? "job_search_feed" : "job_feed";
+}
 
 /**
  * The signed-in caller's dismissed job ids ("archived" / "not interested" —
@@ -53,7 +59,12 @@ function postedCutoff(query: JobQuery): string | null {
 // structurally here because resolving the real generic through the builder's
 // own recursive types makes tsc give up ("excessively deep").
 interface JobFilterable {
+  order(
+    column: string,
+    options: { ascending: boolean; nullsFirst?: boolean },
+  ): JobFilterable;
   or(filter: string): JobFilterable;
+  like(column: string, value: string): JobFilterable;
   eq(column: string, value: unknown): JobFilterable;
   gte(column: string, value: unknown): JobFilterable;
   lte(column: string, value: unknown): JobFilterable;
@@ -61,15 +72,12 @@ interface JobFilterable {
 
 function applyJobFilters<T>(req: T, query: JobQuery): T {
   let r = req as JobFilterable;
+  // Repeated .like() filters are ANDed before ordering, paging and exact
+  // counts. A token may match any one of title, company and category.
   if (query.q) {
-    const term = ilikeSearchTerm(query.q);
-    // Match title, company, AND category — mirrors the saved-search alert
-    // matcher (0036), so a saved category search (stored as its keyword and
-    // re-run as ?q=) finds its jobs instead of returning empty.
-    if (term)
-      r = r.or(
-        `title.ilike.%${term}%,company_name.ilike.%${term}%,category_name.ilike.%${term}%`,
-      );
+    for (const word of jobSearchWords(query.q)) {
+      r = r.like("search_text", jobSearchPattern(word));
+    }
   }
   if (query.city) r = r.eq("city", query.city);
   if (query.region) r = r.eq("region", query.region);
@@ -110,6 +118,21 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
   return r as T;
 }
 
+// The radius preview and its results must measure the same ordered pool,
+// even if more than DISTANCE_POOL vacancies share one posting date.
+function orderJobs<T>(req: T, query: JobQuery): T {
+  let r = (req as JobFilterable).order("boost_active", { ascending: false });
+  if (query.sort === "salary") {
+    r = r
+      .order("salary_max", { ascending: false, nullsFirst: false })
+      .order("salary_min", { ascending: false, nullsFirst: false });
+  } else {
+    r = r.order("posted_at", { ascending: false });
+  }
+  if (commuteBox(query)) r = r.order("id", { ascending: true });
+  return r as T;
+}
+
 /** A page of open jobs matching [query]. Boosted jobs first, then ordered. */
 export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
   const limit = query.limit ?? 20;
@@ -121,17 +144,10 @@ export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
   try {
     const supabase = await createClient();
     let req = supabase
-      .from("job_feed")
+      .from(feedFor(query))
       .select(COLUMNS)
-      .eq("status", "open")
-      .order("boost_active", { ascending: false });
-    if (query.sort === "salary") {
-      req = req
-        .order("salary_max", { ascending: false, nullsFirst: false })
-        .order("salary_min", { ascending: false, nullsFirst: false });
-    } else {
-      req = req.order("posted_at", { ascending: false });
-    }
+      .eq("status", "open");
+    req = orderJobs(req, query);
 
     req = applyJobFilters(req, query);
 
@@ -251,7 +267,7 @@ export async function getJobCount(query: JobQuery = {}): Promise<number> {
   try {
     const supabase = await createClient();
     let req = supabase
-      .from("job_feed")
+      .from(feedFor(query))
       .select("id", { count: "exact", head: true })
       .eq("status", "open");
 
@@ -267,10 +283,10 @@ export async function getJobCount(query: JobQuery = {}): Promise<number> {
     // candidates' coordinates and measures exactly, matching the list.
     if (query.near && query.radiusKm) {
       let rows = supabase
-        .from("job_feed")
+        .from(feedFor(query))
         .select("id, lat, lng")
         .eq("status", "open");
-      rows = applyJobFilters(rows, query);
+      rows = orderJobs(applyJobFilters(rows, query), query);
       if (dismissed.length > 0)
         rows = rows.not("id", "in", `(${dismissed.join(",")})`);
       const { data, error } = await rows.limit(DISTANCE_POOL);
@@ -317,17 +333,10 @@ const _getPublicJobs = unstable_cache(
     const offset = query.offset ?? 0;
     const supabase = createPublicClient();
     let req = supabase
-      .from("job_feed")
+      .from(feedFor(query))
       .select(COLUMNS)
-      .eq("status", "open")
-      .order("boost_active", { ascending: false });
-    if (query.sort === "salary") {
-      req = req
-        .order("salary_max", { ascending: false, nullsFirst: false })
-        .order("salary_min", { ascending: false, nullsFirst: false });
-    } else {
-      req = req.order("posted_at", { ascending: false });
-    }
+      .eq("status", "open");
+    req = orderJobs(req, query);
     req = applyJobFilters(req, query).range(offset, offset + limit - 1);
     const { data, error } = await req;
     if (error) throw error;
@@ -353,7 +362,7 @@ const _getPublicJobCount = unstable_cache(
     const supabase = createPublicClient();
     const req = applyJobFilters(
       supabase
-        .from("job_feed")
+        .from(feedFor(query))
         .select("id", { count: "exact", head: true })
         .eq("status", "open"),
       query,

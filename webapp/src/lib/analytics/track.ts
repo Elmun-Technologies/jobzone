@@ -1,3 +1,5 @@
+import { CONSENT_COOKIE } from "@/lib/consent";
+
 /**
  * Central client-side event dispatcher — fans a single call out to
  * every enabled analytics endpoint (GA4, PostHog, Meta Pixel, Yandex
@@ -16,6 +18,9 @@
  */
 
 type EventName =
+  | "discovery_impression"
+  | "discovery_open"
+  | "discovery_refresh"
   | "job_view"
   | "job_apply_click"
   | "job_apply_submit"
@@ -57,6 +62,17 @@ type W = Window & {
 
 export function track(name: EventName, props: EventProps = {}): void {
   if (typeof window === "undefined") return;
+  // Consent can be withdrawn in another tab while the SDK is still loaded.
+  try {
+    if (
+      !document.cookie
+        .split(";")
+        .some((c) => c.trim() === `${CONSENT_COOKIE}=granted`)
+    )
+      return;
+  } catch {
+    return;
+  }
   const w = window as W;
 
   // GA4 — accepts arbitrary custom event names.

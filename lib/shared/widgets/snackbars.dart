@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/app_feedback.dart';
+import '../../design_system/design_system.dart';
 import '../../features/employer/data/employer_jobs_repository.dart';
 import '../../localization/l10n_extension.dart';
 
@@ -19,10 +20,24 @@ void showInfoSnack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Visual acknowledgement only. A write may already have played a cue.
 void showSuccessSnack(BuildContext context, String message) {
+  final reduce = MediaQuery.disableAnimationsOf(context);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_outline_rounded, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(message)),
+          ],
+        ),
+      ),
+      snackBarAnimationStyle: reduce ? AnimationStyle.noAnimation : null,
+    );
 }
 
 /// Maps a caught [error] to a localized, user-safe message so raw

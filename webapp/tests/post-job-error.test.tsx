@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,7 +9,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ createJob: vi.fn(), updateJob: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  createJob: vi.fn(),
+  updateJob: vi.fn(),
+  track: vi.fn(),
+}));
 vi.mock("next-intl", () => ({
   useLocale: () => "uz",
   useTranslations: () =>
@@ -31,7 +36,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/actions/employer", () => actions);
 vi.mock("@/lib/actions/ai-content", () => ({ generateJobContent: vi.fn() }));
-vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics/track", () => ({ track: actions.track }));
 vi.mock("@/components/map/location-picker", () => ({
   LocationPicker: () => null,
 }));
@@ -60,7 +65,9 @@ describe("job form failure", () => {
     fireEvent.click(input("nightShift"));
     for (let i = 0; i < 4; i++)
       fireEvent.click(screen.getByRole("button", { name: "next →" }));
-    fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
+    });
     await screen.findByRole("alert");
     await waitFor(() => {
       expect(input("title")).toHaveValue("Driver");
@@ -68,8 +75,11 @@ describe("job form failure", () => {
       expect(input("salaryMin")).toHaveValue("5 000 000");
       expect(input("nightShift")).toBeChecked();
     });
-    fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "publishJob" }));
+    });
     await waitFor(() => expect(actions.createJob).toHaveBeenCalledTimes(2));
+    expect(actions.track).not.toHaveBeenCalledWith("vacancy_post_complete");
     await waitFor(() =>
       expect(input("description")).toHaveValue("Important details"),
     );

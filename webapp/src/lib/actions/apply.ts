@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { confirmationSuffix } from "@/lib/confirmation";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ApplyState {
@@ -111,7 +112,9 @@ export async function applyToJob(
     return { error: "unknown" };
   }
 
-  redirect(`/${locale}/account/applications?applied=1`);
+  redirect(
+    `/${locale}/account/applications?applied=1${confirmationSuffix(formData)}`,
+  );
 }
 
 export interface QuickApplyState {

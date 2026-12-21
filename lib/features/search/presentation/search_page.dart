@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router/routes.dart';
+import '../../../core/feedback/app_feedback.dart';
+import '../../../core/supabase/supabase_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
-import '../../jobs/application/jobs_providers.dart';
+import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../application/recent_searches.dart';
 import '../application/search_controller.dart';
+import '../application/search_suggestions.dart';
+import 'widgets/filter_button.dart';
+import 'widgets/search_empty.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
@@ -18,56 +25,145 @@ class SearchPage extends ConsumerStatefulWidget {
 }
 
 class _SearchPageState extends ConsumerState<SearchPage> {
-  static bool _unfiltered(WidgetRef ref) {
-    final f = ref.read(searchControllerProvider.notifier).filters;
-    return f.query.trim().isEmpty && f.activeCount == 0;
-  }
-
   late final TextEditingController _controller;
+  late final bool _autofocus;
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
   Timer? _debounce;
-  String _query = '';
 
   @override
   void initState() {
     super.initState();
-    _query = ref.read(searchControllerProvider.notifier).filters.query;
-    _controller = TextEditingController(text: _query);
+    final filters = ref.read(searchControllerProvider.notifier).filters;
+    _controller = TextEditingController(text: filters.query);
+    _autofocus = filters.query.isEmpty && filters.activeCount == 0;
+    _focus.addListener(_refreshSuggestions);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _focus.dispose();
+    _scroll.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  void _onChanged(String value) {
-    setState(() => _query = value);
+  void _refreshSuggestions() => setState(() {});
+
+  void _startEdit() {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      ref.read(searchControllerProvider.notifier).setQuery(value);
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+  }
+
+  void _onChanged(String raw) {
+    _startEdit();
+    _refreshSuggestions();
+    final query = searchLabel(raw);
+    if (query.isEmpty) {
+      ref.read(searchControllerProvider.notifier).setQuery('');
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 220), () {
+      ref.read(searchControllerProvider.notifier).setQuery(query);
     });
   }
 
-  void _runSearch(String value) {
-    _controller.text = value;
-    setState(() => _query = value);
-    ref.read(recentSearchesProvider.notifier).add(value);
-    ref.read(searchControllerProvider.notifier).setQuery(value);
+  void _submit(String raw) {
+    _startEdit();
+    final query = searchLabel(raw);
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    _focus.unfocus();
+    if (query.isNotEmpty) {
+      AppFeedback.select();
+      ref.read(recentSearchesProvider.notifier).add(query);
+    }
+    ref.read(searchControllerProvider.notifier).setQuery(query);
+    _refreshSuggestions();
+  }
+
+  void _clear() {
+    _startEdit();
+    _controller.clear();
+    _focus.requestFocus();
+    ref.read(searchControllerProvider.notifier).setQuery('');
+    _refreshSuggestions();
+  }
+
+  void _openFilters() {
+    _startEdit();
+    _focus.unfocus();
+    // The filter sheet takes its draft from the shared search immediately.
+    ref
+        .read(searchControllerProvider.notifier)
+        .setQuery(searchLabel(_controller.text));
+    context.push(Routes.filter);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final colors = context.colors;
-    final hasQuery = _query.trim().isNotEmpty;
+    ref.listen(currentUserIdProvider, (_, _) {
+      _debounce?.cancel();
+      _controller.clear();
+    });
+    final results = ref.watch(searchControllerProvider);
+    final ctrl = ref.read(searchControllerProvider.notifier);
+    final filters = ctrl.filters;
+    final query = searchLabel(_controller.text);
+    final browsing = query.isEmpty && filters.activeCount == 0;
+    final history = ref.watch(recentSearchesProvider);
+    final suggestions = (browsing || _focus.hasFocus && query.isNotEmpty)
+        ? searchSuggestions(
+            query: query,
+            history: history,
+            jobs: results.value ?? const [],
+          )
+        : const <SearchSuggestion>[];
+    // Do not show a previous query's cards during either the debounce or I/O.
+    final loading = results.isLoading || query != searchLabel(filters.query);
+    final jobs = loading || results.hasError
+        ? const <Job>[]
+        : results.requireValue;
+    final heading = context.text.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+
+    final header = <Widget>[
+      if (browsing && history.isNotEmpty)
+        _History(queries: history, onSelect: _submit),
+      if (suggestions.isNotEmpty)
+        _Suggestions(items: suggestions, onSelect: _submit),
+      if (loading)
+        const JobListSkeleton(count: 3, padding: EdgeInsets.zero)
+      else if (results.hasError)
+        JzErrorState(
+          title: l.errorTitle,
+          message: l.errUnknown,
+          onRetry: ctrl.retry,
+        )
+      else if (jobs.isEmpty)
+        SearchEmpty(onClearQuery: _clear)
+      else
+        Semantics(
+          liveRegion: !browsing,
+          header: true,
+          child: Text(
+            browsing ? l.recentJobs : l.filterShowCount(jobs.length),
+            style: heading,
+          ),
+        ),
+    ];
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Row(
                 children: [
                   JzCircleButton(
@@ -77,168 +173,146 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ).backButtonTooltip,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      autofocus: true,
+                      focusNode: _focus,
+                      autofocus: _autofocus,
                       textInputAction: TextInputAction.search,
                       onChanged: _onChanged,
-                      onSubmitted: _runSearch,
+                      onSubmitted: _submit,
                       decoration: InputDecoration(
-                        hintText: l.search,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty
+                        hintText: l.searchFieldHint,
+                        hintMaxLines: 1,
+                        prefixIcon: MediaQuery.sizeOf(context).width < 380
+                            ? null
+                            : const Icon(Icons.search_rounded),
+                        suffixIcon: _controller.text.isEmpty
                             ? null
                             : IconButton(
                                 tooltip: l.clear,
-                                icon: Icon(Icons.cancel, color: colors.primary),
-                                onPressed: () {
-                                  _controller.clear();
-                                  ref
-                                      .read(searchControllerProvider.notifier)
-                                      .setQuery('');
-                                  setState(() => _query = '');
-                                },
+                                icon: const Icon(Icons.cancel_rounded),
+                                onPressed: _clear,
                               ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilterButton(count: filters.activeCount, onTap: _openFilters),
                 ],
               ),
             ),
             Expanded(
-              child: hasQuery ? _buildResults(context) : _buildRecent(context),
+              child: ListView.separated(
+                controller: _scroll,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                itemCount: header.length + jobs.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (_, i) {
+                  if (i < header.length) return header[i];
+                  final job = jobs[i - header.length];
+                  return JobCard(key: ValueKey(job.id), job: job);
+                },
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildRecent(BuildContext context) {
+class _History extends ConsumerWidget {
+  const _History({required this.queries, required this.onSelect});
+
+  final List<String> queries;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final colors = context.colors;
-    final recents = ref.watch(recentSearchesProvider);
-    final recentJobs = ref.watch(recentJobsProvider);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
+    final history = ref.read(recentSearchesProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (recents.isNotEmpty) ...[
-          Text(
-            l.recentSearch,
-            style: context.text.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+        Row(
+          children: [
+            Expanded(
+              child: Text(l.searchRecentTitle, style: context.text.titleMedium),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final q in recents)
-            InkWell(
-              onTap: () => _runSearch(q),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        q,
-                        style: context.text.bodyLarge?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () =>
-                          ref.read(recentSearchesProvider.notifier).remove(q),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 20,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: history.clear,
+                  child: Text(l.searchClearHistory, textAlign: TextAlign.end),
                 ),
               ),
             ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        Text(
-          l.recentView,
-          style: context.text.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.md),
-        recentJobs.when(
-          loading: () =>
-              const JobListSkeleton(count: 3, padding: EdgeInsets.zero),
-          error: (_, _) => const SizedBox.shrink(),
-          data: (jobs) => Column(
-            children: [
-              for (final j in jobs)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: JobCard(job: j),
-                ),
-            ],
-          ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final q in queries)
+              InputChip(
+                key: ValueKey(q),
+                avatar: const Icon(Icons.history_rounded, size: 18),
+                label: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+                deleteIcon: const Icon(Icons.close_rounded, size: 18),
+                deleteButtonTooltipMessage: l.searchRemoveRecent(q),
+                onDeleted: () => history.remove(q),
+                onPressed: () => onSelect(q),
+              ),
+          ],
         ),
       ],
     );
   }
+}
 
-  Widget _buildResults(BuildContext context) {
-    final l = context.l10n;
-    final results = ref.watch(searchControllerProvider);
-    return results.when(
-      loading: () => const JobListSkeleton(),
-      error: (_, _) => JzErrorState(
-        title: l.errorTitle,
-        message: l.errUnknown,
-        retryLabel: l.retry,
-        onRetry: () => ref.read(searchControllerProvider.notifier).retry(),
-      ),
-      data: (jobs) => jobs.isEmpty
-          // With nothing typed and no filter set, zero means the market is
-          // empty (launch) — "change your filters" would blame the seeker.
-          ? (_unfiltered(ref)
-                ? JzEmptyState(
-                    icon: Icons.auto_awesome_rounded,
-                    title: l.launchEmptyTitle,
-                    message: l.launchEmptyBody,
-                  )
-                : JzEmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: l.noResultsTitle,
-                    message: l.noResultsBody,
-                  ))
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg,
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.items, required this.onSelect});
+
+  final List<SearchSuggestion> items;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.l10n.searchSuggestions, style: context.text.titleMedium),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final item in items)
+              ActionChip(
+                avatar: Icon(switch (item.kind) {
+                  SuggestionKind.history => Icons.history_rounded,
+                  SuggestionKind.title => Icons.work_outline_rounded,
+                  SuggestionKind.company => Icons.business_rounded,
+                }, size: 18),
+                label: Text(
+                  item.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: () => onSelect(item.text),
               ),
-              itemCount: jobs.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-              itemBuilder: (_, i) {
-                if (i == 0) {
-                  return Text(
-                    '${jobs.length} ${l.resultsFound}',
-                    style: context.text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  );
-                }
-                return JobCard(job: jobs[i - 1]);
-              },
-            ),
+          ],
+        ),
+      ],
     );
   }
 }

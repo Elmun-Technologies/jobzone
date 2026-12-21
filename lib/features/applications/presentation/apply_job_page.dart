@@ -327,6 +327,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
                       child: JzPrimaryButton(
                         label: l.submit,
                         loading: _submitting,
+                        hapticOnPress: false,
                         onPressed: () => _submit(job),
                       ),
                     ),

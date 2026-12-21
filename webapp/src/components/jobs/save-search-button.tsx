@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { toast } from "@/components/ui/toast";
 import { saveSearch } from "@/lib/actions/saved-search";
 import { track } from "@/lib/analytics/track";
+import { playSuccess, primeFeedback } from "@/lib/sound";
 
 /**
  * "Save this search" affordance on the jobs page. Captures the current URL
@@ -35,6 +36,7 @@ export function SaveSearchButton() {
   const saved = savedSignature === signature;
 
   function onSave() {
+    primeFeedback();
     const name = q || category || city;
     start(async () => {
       try {
@@ -48,12 +50,13 @@ export function SaveSearchButton() {
           const qs = params.toString();
           const next = qs ? `${pathname}?${qs}` : pathname;
           router.push(`/${locale}/sign-in?next=${encodeURIComponent(next)}`);
-        } else if (res.ok) {
+        } else if (res.ok && !res.error) {
           setSavedSignature(signature);
+          playSuccess("save");
           track("saved_search_created", {
-            q: q || null,
-            category: category || null,
-            city: city || null,
+            has_query: Boolean(q),
+            has_category: Boolean(category),
+            has_city: Boolean(city),
           });
         } else if (res.limit !== undefined) {
           toast({
@@ -77,10 +80,10 @@ export function SaveSearchButton() {
       type="button"
       onClick={onSave}
       disabled={pending || saved}
-      className="border-border text-foreground hover:border-foreground/25 flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-70"
+      className="border-border text-foreground hover:border-foreground/25 flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-70 motion-safe:active:scale-[0.98]"
     >
       {saved ? (
-        <Check className="size-4 text-emerald-600" />
+        <Check className="tap-pop size-4 text-emerald-600" />
       ) : (
         <BookmarkPlus className="size-4" />
       )}

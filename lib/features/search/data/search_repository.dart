@@ -23,6 +23,11 @@ class SearchRepository {
   // Matches the filter page's salary slider ceiling; at/above it the upper
   // bound means "no maximum", so we skip the filter (mirrors the mock).
   static const int _salaryCeil = 30000000;
+  static const int _distancePool = 200;
+
+  // 0130's search view adds folded text only to keyword reads.
+  String _feedFor(SearchFilters filters) =>
+      filters.query.trim().isEmpty ? 'job_feed' : 'job_search_feed';
 
   Future<List<Job>> search(SearchFilters filters) async {
     if (Env.hasSupabase) return _searchViaFeed(filters);
@@ -40,14 +45,19 @@ class SearchRepository {
       // The box over-counts its corners, so a radius count reads the
       // candidates' coordinates (no other columns) and measures exactly —
       // the preview must equal what "show" then lists.
-      final rows = await (await _applyFilters(
+      final candidates = await _applyFilters(
         _ref
             .read(supabaseClientProvider)
-            .from('job_feed')
+            .from(_feedFor(filters))
             .select('id, lat, lng')
             .eq('status', 'open'),
         filters,
-      )).limit(1000);
+      );
+      final rows = await _ordered(
+        candidates,
+        filters,
+        byDistance: true,
+      ).limit(_distancePool);
       final r = filters.radiusKm!.toDouble();
       return rows
           .where(
@@ -64,7 +74,7 @@ class SearchRepository {
     final q = await _applyFilters(
       _ref
           .read(supabaseClientProvider)
-          .from('job_feed')
+          .from(_feedFor(filters))
           .count(CountOption.exact)
           .eq('status', 'open'),
       filters,
@@ -76,27 +86,38 @@ class SearchRepository {
     final q = await _applyFilters(
       _ref
           .read(supabaseClientProvider)
-          .from('job_feed')
+          .from(_feedFor(f))
           .select()
           .eq('status', 'open'),
       f,
     );
 
+    final byDistance = commuteBox(f, _ref.read(homePointProvider)) != null;
+    final rows = await _ordered(
+      q,
+      f,
+      byDistance: byDistance,
+    ).limit(byDistance ? _distancePool : 60);
+    final jobs = rows.map<Job>((r) => Job.fromMap(r)).toList();
+    return applyCommute(jobs, f, _ref.read(homePointProvider));
+  }
+
+  // Count and list measure the same limited pool. Break ties in the chosen
+  // sort for the distance pass, e.g. when many imports share a timestamp.
+  PostgrestTransformBuilder<PostgrestList> _ordered(
+    PostgrestFilterBuilder<PostgrestList> q,
+    SearchFilters f, {
+    required bool byDistance,
+  }) {
     final orderCol = switch (f.sort) {
       SearchSort.newest || SearchSort.nearest => 'posted_at',
       SearchSort.salaryHigh => 'salary_max',
       SearchSort.salaryLow => 'salary_min',
     };
-    // Distance-shaped reads take a larger pool: the box already bounds them,
-    // and the exact pass below may drop the box's corners.
-    final byDistance = commuteBox(f, _ref.read(homePointProvider)) != null;
-    final rows = await q
-        // Active paid promotions float to the top, then the chosen sort.
+    final ordered = q
         .order('boost_active', ascending: false)
-        .order(orderCol, ascending: f.sort == SearchSort.salaryLow)
-        .limit(byDistance ? 200 : 60);
-    final jobs = rows.map<Job>((r) => Job.fromMap(r)).toList();
-    return applyCommute(jobs, f, _ref.read(homePointProvider));
+        .order(orderCol, ascending: f.sort == SearchSort.salaryLow);
+    return byDistance ? ordered.order('id', ascending: true) : ordered;
   }
 
   /// Applies the free-text + facet filters shared by [search] and [count] to a
@@ -115,18 +136,10 @@ class SearchRepository {
     if (dismissed.isNotEmpty) {
       q = q.not('id', 'in', '(${dismissed.join(',')})');
     }
-    final text = f.query.trim();
-    if (text.isNotEmpty) {
-      // Strip PostgREST filter delimiters so the term can't break out of the
-      // or() grammar, and let every apostrophe variant match the others; a
-      // plain substring match across the key text columns.
-      final safe = ilikeSearchTerm(text);
-      if (safe.isNotEmpty) {
-        q = q.or(
-          'title.ilike.%$safe%,company_name.ilike.%$safe%,'
-          'category_name.ilike.%$safe%',
-        );
-      }
+    // PostgREST combines the words with AND, before any count or page cut.
+    // Each .like() carries just one value, never a fragment of .or() syntax.
+    for (final word in jobSearchWords(f.query)) {
+      q = q.like('search_text', jobSearchPattern(word));
     }
     // Job-title facet (chosen in the filter sheet): a job matches if its title
     // contains any selected title. Live search skipped this — only the mock
@@ -189,13 +202,14 @@ class SearchRepository {
   }
 
   List<Job> _filterMock(SearchFilters f) {
-    final q = f.query.trim().toLowerCase();
+    final words = jobSearchWords(f.query);
     final now = DateTime.now();
     final list = mockJobs.where((j) {
-      if (q.isNotEmpty) {
-        final haystack = '${j.title} ${j.companyName} ${j.skills.join(' ')}'
-            .toLowerCase();
-        if (!haystack.contains(q)) return false;
+      if (words.isNotEmpty) {
+        final haystack = foldJobSearch(
+          "${j.title} ${j.companyName} ${j.categoryName ?? ''}",
+        );
+        if (!words.every(haystack.contains)) return false;
       }
       if (f.jobTypes.isNotEmpty && !f.jobTypes.contains(j.jobType)) {
         return false;

@@ -36,6 +36,20 @@
   "categoryAgriculture": "Agriculture",
   "categoryForeignJobs": "Foreign Jobs",
   "recentSearch": "Recent Search",
+  "searchFieldHint": "Job or company",
+  "searchSuggestions": "Search suggestions",
+  "searchRecentTitle": "Recent searches",
+  "searchClearHistory": "Clear history",
+  "searchRemoveRecent": "Remove “{query}” from history",
+  "searchClearQuery": "Clear search",
+  "searchClearFilters": "Clear filters",
+  "@searchRemoveRecent": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "recentView": "Recent View",
   "resultsFound": "Results Found",
   "removeBookmarkTitle": "Remove from Bookmark?",
@@ -1362,7 +1376,14 @@
   "radiusNeedsHome": "Set your home to search by distance.",
   "radiusPinnedOnly": "Only vacancies with an exact address on the map.",
   "forYouTitle": "For you",
-  "forYouSubtitle": "Changes every visit: by your interests, freshness and distance from home.",
+  "forYouSubtitle": "The jobs you open and save help shape your next suggestions.",
+  "forYouRefresh": "Other suggestions",
+  "forYouRefreshing": "Finding jobs…",
+  "forYouNoOther": "No other jobs yet. Try again later.",
+  "forYouRefreshError": "Couldn’t refresh. Your last suggestions are still here.",
+  "forYouCategory": "More jobs in {category}",
+  "forYouProfile": "Based on your profile",
+  "@forYouCategory": {"placeholders": {"category": {"type": "String"}}},
   "emptyBrowseJobs": "Browse jobs",
   "plansForSeeker": "For job seekers",
   "plansForEmployer": "For employers",

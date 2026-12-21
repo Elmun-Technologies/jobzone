@@ -9,7 +9,7 @@ import { quickApply } from "@/lib/actions/apply";
 import { track } from "@/lib/analytics/track";
 import { FOR_YOU } from "@/lib/for-you";
 import { recordInterest } from "@/lib/interests";
-import { playSuccess } from "@/lib/sound";
+import { playSuccess, primeFeedback } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 /**
@@ -66,6 +66,7 @@ export function QuickApplyButton({
       router.push(formHref);
       return;
     }
+    primeFeedback();
     setFailed(false);
     setEarlyAccess(false);
     start(async () => {
@@ -86,21 +87,13 @@ export function QuickApplyButton({
         router.push(formHref);
       } else if (res.earlyAccess) {
         setEarlyAccess(true);
-      } else if (res.ok || res.duplicate) {
-        // Quick path completed without a form — treat as a full apply submit,
-        // matching the full-form apply flow so the conversion count is
-        // comparable across the two paths.
-        track("job_apply_submit", {
-          job_id: jobId,
-          path: "quick",
-          duplicate: res.duplicate === true,
-        });
-        setApplied(res.duplicate ? "duplicate" : "sent");
-        if (res.ok && !res.duplicate) recordInterest(category, FOR_YOU.apply);
-        // Only for a real send. A duplicate means they had already applied —
-        // congratulating them again for one tap would be a lie about what
-        // just happened.
-        if (res.ok && !res.duplicate) playSuccess();
+      } else if (res.duplicate) {
+        setApplied("duplicate");
+      } else if (res.ok && !res.error) {
+        setApplied("sent");
+        playSuccess();
+        track("job_apply_submit", { job_id: jobId, path: "quick" });
+        recordInterest(category, FOR_YOU.apply);
       } else {
         setFailed(true);
       }
@@ -110,7 +103,14 @@ export function QuickApplyButton({
   if (applied) {
     return (
       <span
-        className={cn(base, "success-pop cursor-default", toneCls, className)}
+        role="status"
+        className={cn(
+          base,
+          "cursor-default",
+          applied === "sent" && "success-pop",
+          toneCls,
+          className,
+        )}
       >
         <Check className="size-4" />
         {t(applied === "duplicate" ? "alreadyApplied" : "quickApplied")}
@@ -124,10 +124,15 @@ export function QuickApplyButton({
         type="button"
         onClick={onClick}
         disabled={pending}
-        className={cn(base, toneCls, className)}
+        className={cn(
+          base,
+          toneCls,
+          "motion-safe:active:scale-[0.98]",
+          className,
+        )}
       >
         {pending ? (
-          <Loader2 className="size-4 animate-spin" />
+          <Loader2 className="size-4 motion-safe:animate-spin" />
         ) : needsForm ? null : (
           <Zap className="size-4" />
         )}

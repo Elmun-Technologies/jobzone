@@ -10,6 +10,7 @@ import { placeNameLabel } from "@/lib/place-label";
 import { categoryNameLabel } from "@/lib/category-label";
 import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
+import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { getJobCount, getOpenJobs } from "@/lib/data/jobs";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 import type { JobQuery } from "@/lib/data/types";
@@ -85,9 +86,9 @@ export default async function JobsPage({
     pick(v) === "1" ? true : undefined;
 
   const query: JobQuery = {
-    q: pick(sp.q),
-    category: pick(sp.category),
-    city: pick(sp.city),
+    q: pick(sp.q)?.trim() || undefined,
+    category: pick(sp.category)?.trim() || undefined,
+    city: pick(sp.city)?.trim() || undefined,
     region: (UZ_REGIONS as readonly string[]).includes(pick(sp.region) ?? "")
       ? pick(sp.region)
       : undefined,
@@ -111,10 +112,11 @@ export default async function JobsPage({
     limit: PAGE_SIZE,
   };
 
-  const [jobs, count, savedIds] = await Promise.all([
+  const [jobs, count, savedIds, categories] = await Promise.all([
     getOpenJobs(query),
     getJobCount(query),
     getBookmarkedJobIds(),
+    getCategoriesWithCounts(),
   ]);
 
   const view = pick(sp.view) === "grid" ? "grid" : "list";
@@ -140,10 +142,10 @@ export default async function JobsPage({
         <PageEvent
           name="search_performed"
           props={{
-            q: query.q ?? null,
-            category: query.category ?? null,
-            city: query.city ?? null,
-            job_type: query.jobType ?? null,
+            has_query: Boolean(query.q),
+            has_category: Boolean(query.category),
+            has_location: Boolean(query.city || query.region),
+            has_job_type: Boolean(query.jobType),
             results: count,
           }}
         />
@@ -160,7 +162,10 @@ export default async function JobsPage({
           {title}
         </h1>
         {/* The results' heading: the cards below are h3s. */}
-        <h2 className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm font-normal">
+        <h2
+          aria-live="polite"
+          className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm font-normal"
+        >
           {count > 0 ? (
             <span className="relative flex size-2">
               <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
@@ -170,15 +175,18 @@ export default async function JobsPage({
           {t("resultsCount", { count: groupNumber(count), num: count })}
         </h2>
         <div className="mt-5">
-          <JobToolbar />
+          <JobToolbar
+            categories={categories}
+            titles={jobs.map((job) => job.title)}
+          />
         </div>
       </div>
 
-      <div className="mt-2 grid gap-2 sm:mt-3 sm:gap-3 lg:grid-cols-[300px_1fr]">
+      <div className="mt-2 grid gap-2 sm:mt-3 sm:gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Filters — under the search on phones (collapsed), the left rail
             on desktop. */}
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <JobFilters />
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <JobFilters categories={categories} />
         </aside>
 
         <div className="min-w-0">
@@ -190,9 +198,14 @@ export default async function JobsPage({
             total={count}
             pageSize={PAGE_SIZE}
             view={view}
-            filtered={Object.entries(query).some(
-              ([k, v]) => k !== "limit" && k !== "sort" && v !== undefined,
-            )}
+            filtered={
+              Boolean(query.near && query.sort === "nearest") ||
+              Object.entries(query).some(
+                ([k, v]) =>
+                  !["limit", "sort", "near", "currency"].includes(k) &&
+                  Boolean(v),
+              )
+            }
           />
         </div>
       </div>

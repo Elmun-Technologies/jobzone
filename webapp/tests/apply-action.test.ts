@@ -73,25 +73,33 @@ describe("full application", () => {
     });
     expect(mocks.from).toHaveBeenCalledTimes(3);
   });
-  it("inserts a completed application and redirects", async () => {
-    const find = query(listing);
-    const insert = query(null);
-    mocks.from.mockReturnValueOnce(find).mockReturnValueOnce(insert);
-    const fd = form();
-    fd.set("coverLetter", "  Letter  ");
-    fd.set("answer:q1", "yes");
-    fd.set("answer:q2", "A");
-    await expect(applyToJob({}, fd)).rejects.toThrow(
-      "REDIRECT:/uz/account/applications?applied=1",
-    );
-    expect(find.eq).toHaveBeenCalledWith("status", "open");
-    expect(insert.insert).toHaveBeenCalledWith({
-      job_id: "job",
-      applicant_id: "user",
-      cover_letter: "Letter",
-      answers: { q1: "yes", q2: "A" },
-    });
-  });
+  it.each([null, "a".repeat(32), "invalid&extra=1"])(
+    "redirects after inserting with a validated confirmation id (%s)",
+    async (id) => {
+      const find = query(listing);
+      const insert = query(null);
+      mocks.from.mockReturnValueOnce(find).mockReturnValueOnce(insert);
+      const fd = form();
+      if (id) fd.set("confirmationId", id);
+      fd.set("coverLetter", "  Letter  ");
+      fd.set("answer:q1", "yes");
+      fd.set("answer:q2", "A");
+      await expect(applyToJob({}, fd)).rejects.toThrow(
+        "REDIRECT:/uz/account/applications?applied=1",
+      );
+      expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith(
+        "/uz/account/applications?applied=1" +
+          (id === "a".repeat(32) ? `&confirmation=${id}` : ""),
+      );
+      expect(find.eq).toHaveBeenCalledWith("status", "open");
+      expect(insert.insert).toHaveBeenCalledWith({
+        job_id: "job",
+        applicant_id: "user",
+        cover_letter: "Letter",
+        answers: { q1: "yes", q2: "A" },
+      });
+    },
+  );
   it.each([
     ["application_requirements_changed", "requirements"],
     ["application_job_unavailable", "closed"],

@@ -6,7 +6,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ apply: vi.fn(), push: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  apply: vi.fn(),
+  push: vi.fn(),
+  track: vi.fn(),
+}));
 vi.mock("next-intl", () => ({
   useLocale: () => "uz",
   useTranslations: () => (key: string) => key,
@@ -15,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 vi.mock("@/lib/actions/apply", () => ({ applyToJob: mocks.apply }));
-vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics/track", () => ({ track: mocks.track }));
 import { ApplyForm } from "@/components/jobs/apply-form";
 const questions = [
   { id: "q1", label: "Do you drive?", type: "yesno", required: true },
@@ -36,6 +40,7 @@ beforeEach(() => {
   sessionStorage.clear();
   mocks.apply.mockReset();
   mocks.push.mockReset();
+  mocks.track.mockReset();
 });
 afterEach(() => cleanup());
 describe("application draft", () => {
@@ -48,6 +53,7 @@ describe("application draft", () => {
     fill(container);
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.track).not.toHaveBeenCalled();
     expect(
       JSON.parse(sessionStorage.getItem("yolla-apply-draft:job")!),
     ).toEqual({
@@ -74,6 +80,7 @@ describe("application draft", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     await waitFor(() => expect(mocks.apply).toHaveBeenCalledTimes(2));
+    expect(mocks.track).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(container.querySelector('[name="answer:q2"]')).toHaveValue(
         "Five years",

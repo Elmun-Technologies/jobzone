@@ -70,6 +70,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
       // separate CVs deliberately and guessing sends the wrong one to a real
       // employer. No saved CV at all keeps the old profile-only apply.
       final resumes = await ref.read(resumesControllerProvider.future);
+      if (!mounted) return;
       final usable = resumes.where((r) => r.id != null).toList();
       String? resumeId;
       if (usable.length == 1) {
@@ -139,6 +140,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
         ? _buildPill(context, state)
         : _buildIcon(context, state);
 
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
       switchInCurve: Curves.easeOutBack,
@@ -161,6 +163,13 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
           child: Icon(Icons.check_circle_rounded, color: colors.primary),
         );
       case _ApplyState.pending:
+        if (MediaQuery.disableAnimationsOf(context)) {
+          return Icon(
+            Icons.hourglass_top_rounded,
+            size: 20,
+            semanticLabel: l.quickApply,
+          );
+        }
         return SizedBox(
           width: 20,
           height: 20,
@@ -174,6 +183,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
           button: true,
           label: l.quickApply,
           child: InkResponse(
+            enableFeedback: false,
             onTap: _onTap,
             child: Icon(Icons.bolt_rounded, color: colors.primary),
           ),
@@ -236,6 +246,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
             shape: shape,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              enableFeedback: false,
               onTap: pending ? null : _onTap,
               child: SizedBox(
                 height: 40,
@@ -245,14 +256,21 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
                     mainAxisSize: MainAxisSize.min,
                     children: pending
                         ? [
-                            SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+                            if (MediaQuery.disableAnimationsOf(context))
+                              Icon(
+                                Icons.hourglass_top_rounded,
+                                size: 18,
                                 color: colors.surface,
+                              )
+                            else
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colors.surface,
+                                ),
                               ),
-                            ),
                           ]
                         : [
                             Icon(

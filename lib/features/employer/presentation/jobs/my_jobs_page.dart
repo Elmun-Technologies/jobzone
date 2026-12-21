@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
 import '../../../../core/config/env.dart';
+import '../../../../core/feedback/app_feedback.dart';
 import '../../../../core/utils/figures.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
@@ -32,11 +33,19 @@ class MyJobsPage extends ConsumerStatefulWidget {
 class _MyJobsPageState extends ConsumerState<MyJobsPage> {
   /// null = all; otherwise 'open' / 'draft' / 'closed'.
   String? _status;
+  final _publishing = <String>{};
 
   Future<void> _setStatus(Job job, String status) async {
     try {
       await ref.read(employerJobsRepositoryProvider).setStatus(job.id, status);
+      if (!mounted) return;
       ref.invalidate(myJobsProvider);
+      if (status == 'open') {
+        AppFeedback.confirmed();
+        showSuccessSnack(context, context.l10n.payPublishedTitle);
+      } else {
+        AppFeedback.select();
+      }
     } catch (e) {
       if (mounted) showErrorSnack(context, localizedError(context, e));
     }
@@ -76,6 +85,7 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
   /// rule. First-time (or offline) publishes directly; otherwise the draft goes
   /// through the tier picker + Payme/Click, which publishes it on payment.
   Future<void> _publishDraft(Job job) async {
+    if (!_publishing.add(job.id)) return;
     final repo = ref.read(employerJobsRepositoryProvider);
     try {
       // Re-opening a job that has already been on the market is free — the DB
@@ -106,12 +116,14 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
                 ListingPaymentPage(jobId: job.id, jobTitle: job.title),
           ),
         );
+        if (mounted) ref.invalidate(myJobsProvider);
       } else {
-        await repo.setStatus(job.id, 'open');
+        await _setStatus(job, 'open');
       }
-      ref.invalidate(myJobsProvider);
     } catch (e) {
       if (mounted) showErrorSnack(context, localizedError(context, e));
+    } finally {
+      _publishing.remove(job.id);
     }
   }
 

@@ -52,6 +52,7 @@ class _RemoveBookmarkSheet extends StatelessWidget {
                 Expanded(
                   child: JzPrimaryButton(
                     label: l.yesRemove,
+                    hapticOnPress: false,
                     onPressed: () => Navigator.of(context).pop(true),
                   ),
                 ),

@@ -17,6 +17,7 @@ import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
 import '../application/search_controller.dart';
 import 'map_job_card.dart';
+import 'widgets/search_empty.dart';
 
 /// Map-style Explore screen. Jobs are plotted from each job's lat/lng as
 /// clustered salary markers; a search + filter bar and a Map/List toggle sit on
@@ -118,7 +119,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   @override
   Widget build(BuildContext context) {
     final results = ref.watch(searchControllerProvider);
-    final jobs = results.value ?? const <Job>[];
+    final jobs = results.isLoading || results.hasError
+        ? const <Job>[]
+        : results.requireValue;
     final l = context.l10n;
     final home = ref.watch(homePointProvider);
     // A newly set home brings the map to it — the seeker just told us where
@@ -288,12 +291,12 @@ class _MapTab extends StatelessWidget {
             child: Column(
               children: [
                 header,
-                if (status.isLoading && markers.isEmpty)
+                if (status.isLoading && carousel.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: AppSpacing.md),
                     child: _MapStatusChip.loading(),
                   ),
-                if (status.hasError)
+                if (!status.isLoading && status.hasError)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg,
@@ -307,6 +310,20 @@ class _MapTab extends StatelessWidget {
             ),
           ),
         ),
+        if (!status.isLoading && !status.hasError && carousel.isEmpty)
+          Positioned(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom: AppSpacing.lg,
+            child: Card(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .45,
+                ),
+                child: const SingleChildScrollView(child: SearchEmpty()),
+              ),
+            ),
+          ),
         // How many vacancies the map holds right now — a live count with a
         // pulsing volt dot, so the map reads as alive before a pin is tapped.
         if (carousel.isNotEmpty)
@@ -329,37 +346,36 @@ class _MapTab extends StatelessWidget {
             onTap: onMyLocation,
           ),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: AppSpacing.lg,
-          child: SizedBox(
-            // Compact cards — who, how much, how far — so the map stays the
-            // screen on a small phone; the full card is one tap away.
-            height: mapJobCardHeight(context),
-            child: carousel.isEmpty
-                ? const SizedBox.shrink()
-                : JzFadeSlideIn(
-                    dy: 16,
-                    duration: const Duration(milliseconds: 320),
-                    child: PageView.builder(
-                      controller: pages,
-                      padEnds: false,
-                      itemCount: carousel.length,
-                      onPageChanged: (i) => onCardShown(carousel[i]),
-                      // Every card settles on the same left margin, with
-                      // the next one peeking in on the right.
-                      itemBuilder: (_, i) => Padding(
-                        padding: const EdgeInsets.only(left: AppSpacing.lg),
-                        child: MapJobCard(
-                          job: carousel[i],
-                          selected: carousel[i].id == selectedId,
-                        ),
-                      ),
+        if (carousel.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: AppSpacing.lg,
+            child: SizedBox(
+              // Compact cards — who, how much, how far — so the map stays the
+              // screen on a small phone; the full card is one tap away.
+              height: mapJobCardHeight(context),
+              child: JzFadeSlideIn(
+                dy: 16,
+                duration: const Duration(milliseconds: 320),
+                child: PageView.builder(
+                  controller: pages,
+                  padEnds: false,
+                  itemCount: carousel.length,
+                  onPageChanged: (i) => onCardShown(carousel[i]),
+                  // Every card settles on the same left margin, with
+                  // the next one peeking in on the right.
+                  itemBuilder: (_, i) => Padding(
+                    padding: const EdgeInsets.only(left: AppSpacing.lg),
+                    child: MapJobCard(
+                      job: carousel[i],
+                      selected: carousel[i].id == selectedId,
                     ),
                   ),
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -385,7 +401,13 @@ class _ListTab extends StatelessWidget {
         },
       ),
       data: (jobs) => jobs.isEmpty
-          ? JzEmptyState(icon: Icons.work_outline_rounded, title: l.noJobsTitle)
+          ? RefreshIndicator(
+              onRefresh: onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [SearchEmpty()],
+              ),
+            )
           : RefreshIndicator(
               onRefresh: onRefresh,
               child: ListView.separated(
@@ -456,7 +478,9 @@ class _ExploreHeader extends ConsumerWidget {
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                l.search,
+                                filters.query.isEmpty
+                                    ? l.searchFieldHint
+                                    : filters.query,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.text.bodyMedium?.copyWith(

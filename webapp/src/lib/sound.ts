@@ -1,66 +1,69 @@
-/**
- * The two sounds Yolla makes, synthesized in the browser.
- *
- * Deliberately narrow. A job site that chirps while you scroll is a job site
- * people mute, so nothing here fires on hover, scroll, navigation or an
- * incoming notification. Sound is reserved for the two moments that are worth
- * a sound — the seeker sending an application, and the employer publishing a
- * vacancy — where a confirmation is what the person is waiting for, and where
- * a phone is often being held at arm's length rather than looked at.
- *
- * No audio files: two oscillators through a gain envelope, a couple of hundred
- * bytes of code instead of a network request for an asset that has to load
- * before the moment it belongs to. The AudioContext is created on the first
- * play, which is always inside the click that triggered it, so the browser's
- * autoplay policy is satisfied by construction.
- */
-
-/** localStorage key for the device-level preference. */
+/** Device preferences shared by the footer and the phone menu. */
 export const SOUND_KEY = "yolla:sound";
+export const HAPTICS_KEY = "yolla:haptics";
+export const SOUND_CHANGED_EVENT = "yolla:sound-changed";
+export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
-/**
- * On unless the visitor turned it off. Both sounds are a direct answer to a
- * button the person just pressed, so the default is a confirmation, not an
- * interruption — and the toggle sits next to the theme switch either way.
- */
-export function soundEnabled(): boolean {
+// Honor a mute even if private browsing blocks writes.
+const overrides = new Map<string, boolean>();
+
+function enabled(key: string): boolean {
+  const override = overrides.get(key);
+  if (override !== undefined) return override;
   try {
-    return window.localStorage.getItem(SOUND_KEY) !== "off";
+    return window.localStorage.getItem(key) !== "off";
   } catch {
     return true;
   }
 }
 
-export function setSoundEnabled(on: boolean): void {
+function setEnabled(key: string, on: boolean): void {
+  if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+    window.localStorage.setItem(key, on ? "on" : "off");
+    overrides.delete(key);
   } catch {
-    // Private mode — the preference just won't persist.
+    overrides.set(key, on);
   }
   window.dispatchEvent(new CustomEvent(SOUND_CHANGED_EVENT));
 }
 
-/** Fired on `window` when the preference changes, so toggles stay in sync. */
-export const SOUND_CHANGED_EVENT = "yolla:sound-changed";
+export const soundEnabled = () => enabled(SOUND_KEY);
+export const hapticsEnabled = () => enabled(HAPTICS_KEY);
+export const setSoundEnabled = (on: boolean) => setEnabled(SOUND_KEY, on);
+export const setHapticsEnabled = (on: boolean) => setEnabled(HAPTICS_KEY, on);
+
+export function canVibrate(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.navigator.vibrate === "function" &&
+    !window.matchMedia?.(REDUCED_MOTION).matches
+  );
+}
 
 let ctx: AudioContext | null = null;
 
-function audioContext(): AudioContext | null {
-  if (ctx) return ctx;
+/**
+ * Unlock audio during the user's gesture, before awaiting a server action.
+ * No notes are scheduled until we have a confirmed write.
+ */
+export function primeFeedback(): void {
+  if (typeof window === "undefined" || !soundEnabled()) return;
   try {
-    const Ctor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!Ctor) return null;
-    ctx = new Ctor();
-    return ctx;
+    if (!ctx || ctx.state === "closed") {
+      const Ctor =
+        window.AudioContext ??
+        (window as Window & { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!Ctor) return;
+      ctx = new Ctor();
+    }
+    if (ctx.state !== "running") void ctx.resume().catch(() => {});
   } catch {
-    return null;
+    // A browser may block audio entirely.
   }
 }
 
-/** One note: a sine with a short attack and an exponential tail. */
 function note(
   context: AudioContext,
   frequency: number,
@@ -70,8 +73,6 @@ function note(
 ): void {
   const osc = context.createOscillator();
   const gain = context.createGain();
-  // Sine, not square or saw: no harmonics means no edge, which is what keeps
-  // this readable as a confirmation rather than a game sound.
   osc.type = "sine";
   osc.frequency.setValueAtTime(frequency, startAt);
   gain.gain.setValueAtTime(0.0001, startAt);
@@ -82,24 +83,45 @@ function note(
   osc.stop(startAt + duration + 0.02);
 }
 
-/**
- * A two-note rise (E6 → A6, a rising fourth) for a completed action.
- *
- * Quiet, ~300ms, and it resolves upward — the shape every "done" sound has,
- * because a falling interval reads as a failure however nicely it's voiced.
- */
-export function playSuccess(): void {
-  if (typeof window === "undefined" || !soundEnabled()) return;
-  const context = audioContext();
-  if (!context) return;
+function chime(short: boolean): void {
+  // Never queue a note that would sound on an unrelated future gesture.
+  if (!soundEnabled() || ctx?.state !== "running") return;
   try {
-    // A context created before a gesture (or backgrounded by iOS) starts
-    // suspended; resuming inside the click is what makes it audible.
-    if (context.state === "suspended") void context.resume();
-    const now = context.currentTime;
-    note(context, 1318.5, now, 0.14, 0.09);
-    note(context, 1760, now + 0.09, 0.22, 0.075);
+    const now = ctx.currentTime;
+    if (short) {
+      note(ctx, 1174.7, now, 0.1, 0.045);
+    } else {
+      note(ctx, 1318.5, now, 0.14, 0.09);
+      note(ctx, 1760, now + 0.09, 0.22, 0.075);
+    }
   } catch {
-    // Audio is decoration. Never let it break the action it accompanies.
+    // Feedback is optional and must never fail the action.
   }
+}
+
+function vibrate(ms: number): void {
+  try {
+    if (canVibrate() && hapticsEnabled()) window.navigator.vibrate(ms);
+  } catch {
+    // Permission or platform policy may deny vibration.
+  }
+}
+
+/** Preview only the setting that was just enabled. */
+export function previewFeedback(channel: "sound" | "haptics"): void {
+  if (channel === "haptics") return vibrate(12);
+  primeFeedback();
+  chime(false);
+}
+
+let lastFeedback = -Infinity;
+
+/** A light tick for saves. Reserve the two-note rise for sending or publishing. */
+export function playSuccess(kind: "save" | "submit" = "submit"): void {
+  if (typeof document === "undefined" || document.hidden) return;
+  const now = performance.now();
+  if (now - lastFeedback < 350) return;
+  lastFeedback = now;
+  chime(kind === "save");
+  vibrate(kind === "save" ? 8 : 16);
 }

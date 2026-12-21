@@ -29,17 +29,21 @@ class ApplicationSuccessPage extends StatelessWidget {
                 ),
               ),
               const Spacer(flex: 2),
-              Container(
-                height: 120,
-                width: 120,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.check_rounded,
-                  size: 64,
-                  color: colors.onPrimary,
+              JzFadeSlideIn(
+                scaleFrom: 0.86,
+                dy: 8,
+                child: Container(
+                  height: 120,
+                  width: 120,
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 64,
+                    color: colors.onPrimary,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),

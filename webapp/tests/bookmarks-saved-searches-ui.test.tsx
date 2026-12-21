@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,6 +14,11 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   hasSupabase: vi.fn(() => true),
   toggleBookmark: vi.fn(),
+  userId: "user-1",
+  loadJobs: vi.fn(),
+  playSuccess: vi.fn(),
+  primeFeedback: vi.fn(),
+  track: vi.fn(),
   toggleDismiss: vi.fn(),
   saveSearch: vi.fn(),
   deleteSavedSearch: vi.fn(),
@@ -42,7 +48,19 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 vi.mock("@/lib/analytics/track", () => ({
-  track: vi.fn(),
+  track: mocks.track,
+}));
+vi.mock("@/lib/sound", () => ({
+  primeFeedback: mocks.primeFeedback,
+  playSuccess: mocks.playSuccess,
+}));
+vi.mock("@/components/auth/session-provider", () => ({
+  useSession: () => ({ userId: mocks.userId }),
+}));
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({
+    from: () => ({ select: mocks.loadJobs }),
+  }),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -76,6 +94,7 @@ vi.mock("@/lib/actions/saved-search", () => ({
 import { DeleteSavedSearchButton } from "@/components/account/delete-saved-search-button";
 import { BookmarkButton } from "@/components/jobs/bookmark-button";
 import { JobCardActions } from "@/components/jobs/job-card-actions";
+import { SavedJobsProvider } from "@/components/jobs/saved-jobs-provider";
 import { SaveSearchButton } from "@/components/jobs/save-search-button";
 import { getArchivedJobs, getBookmarkedJobs } from "@/lib/data/bookmarks";
 import { getRecommendedJobs } from "@/lib/data/jobs";
@@ -105,6 +124,11 @@ beforeEach(() => {
   mocks.from.mockReset();
   mocks.rpc.mockReset();
   mocks.toggleBookmark.mockReset();
+  mocks.loadJobs.mockReset();
+  mocks.userId = "user-1";
+  mocks.playSuccess.mockReset();
+  mocks.primeFeedback.mockReset();
+  mocks.track.mockReset();
   mocks.toggleDismiss.mockReset();
   mocks.saveSearch.mockReset();
   mocks.deleteSavedSearch.mockReset();
@@ -190,6 +214,86 @@ describe("BookmarkButton, JobCardActions, SaveSearchButton & DeleteSavedSearchBu
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
   });
 
+  it("shares a confirmed save with the detail button even when hydration arrives late", async () => {
+    let resolve!: (result: { data: { id: string }[] }) => void;
+    mocks.loadJobs.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    mocks.toggleBookmark.mockResolvedValueOnce({ saved: true });
+    const tree = () => (
+      <SavedJobsProvider>
+        <JobCardActions jobId="job" />
+        <BookmarkButton jobId="job" initial={false} />
+      </SavedJobsProvider>
+    );
+    const { rerender } = render(tree());
+    await waitFor(() => expect(mocks.loadJobs).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getAllByRole("button", { name: "save" })[0]);
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "saved" })).toHaveLength(2),
+    );
+    await act(async () => resolve({ data: [] }));
+    expect(screen.getAllByRole("button", { name: "saved" })).toHaveLength(2);
+    expect(mocks.track).toHaveBeenCalledWith("bookmark_added", {
+      job_id: "job",
+    });
+    expect(mocks.playSuccess).toHaveBeenCalledWith("save");
+    mocks.userId = "user-2";
+    mocks.loadJobs.mockResolvedValueOnce({ data: [] });
+    rerender(tree());
+    await waitFor(() => expect(mocks.loadJobs).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByRole("button", { name: "save" })).toHaveLength(2);
+    expect(mocks.track).toHaveBeenCalledOnce();
+    expect(mocks.playSuccess).toHaveBeenCalledOnce();
+  });
+
+  it("never celebrates a stale, failed or removed bookmark", async () => {
+    mocks.toggleBookmark
+      .mockResolvedValueOnce({ saved: true, unchanged: true })
+      .mockResolvedValueOnce({ saved: false })
+      .mockRejectedValueOnce(new Error("offline"));
+    render(<BookmarkButton jobId="job" initial={false} />);
+    const button = screen.getByRole("button");
+    for (const saved of [true, false, false]) {
+      fireEvent.click(button);
+      await waitFor(() => expect(button).toBeEnabled());
+      expect(button).toHaveAttribute("aria-pressed", String(saved));
+      expect(button.querySelector("svg")).not.toHaveClass("tap-pop");
+    }
+    expect(mocks.playSuccess).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
+  it("notifies the feed after a successful archive only", async () => {
+    const listener = vi.fn();
+    window.addEventListener("yolla:dismiss", listener);
+    try {
+      mocks.toggleDismiss
+        .mockResolvedValueOnce({ dismissed: false, error: true })
+        .mockResolvedValueOnce({ dismissed: true });
+      render(<JobCardActions jobId="job" />);
+      const dismiss = screen.getByRole("button", { name: "dismiss" });
+      await act(async () => {
+        fireEvent.click(dismiss);
+      });
+      expect(mocks.toast).toHaveBeenCalledOnce();
+      expect(listener).not.toHaveBeenCalled();
+      expect(dismiss).toBeEnabled();
+      await act(async () => {
+        fireEvent.click(dismiss);
+      });
+      expect(listener).toHaveBeenCalledOnce();
+      expect(listener.mock.calls[0][0].detail).toEqual({
+        jobId: "job",
+        dismissed: true,
+      });
+    } finally {
+      window.removeEventListener("yolla:dismiss", listener);
+    }
+  });
+
   it("re-arms SaveSearchButton when filters change and reports save/delete failures", async () => {
     mocks.saveSearch.mockResolvedValueOnce({ ok: true });
     const { rerender } = render(<SaveSearchButton />);
@@ -215,6 +319,13 @@ describe("BookmarkButton, JobCardActions, SaveSearchButton & DeleteSavedSearchBu
       }),
     );
 
+    expect(mocks.playSuccess).toHaveBeenCalledOnce();
+    expect(mocks.track).toHaveBeenCalledOnce();
+    expect(mocks.track).toHaveBeenCalledWith("saved_search_created", {
+      has_query: true,
+      has_category: false,
+      has_city: true,
+    });
     mocks.toast.mockReset();
     mocks.deleteSavedSearch.mockResolvedValueOnce({ ok: false });
     render(<DeleteSavedSearchButton id="ss-1" />);

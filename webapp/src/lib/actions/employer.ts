@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/auth/safe-next";
+import { confirmationSuffix } from "@/lib/confirmation";
 import { claimError, findClaimCompanies } from "@/lib/data/company-claims";
 import { getEmployerStats } from "@/lib/data/employer";
 import { hasSupabase } from "@/lib/data/supabase-env";
@@ -370,7 +371,8 @@ export async function createJob(
   // city facet so it shows up in those aggregates without waiting for the window.
   if (status === "open") revalidateTag("jobs", "max");
   // ?posted signals the "My jobs" page to confirm the post (draft vs open).
-  redirect(`/${locale}/employer/jobs?posted=${status}`);
+  const confirmation = status === "open" ? confirmationSuffix(formData) : "";
+  redirect(`/${locale}/employer/jobs?posted=${status}${confirmation}`);
 }
 
 /**
