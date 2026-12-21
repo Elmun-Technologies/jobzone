@@ -8,6 +8,21 @@ import 'dart:convert';
 /// in a checkout URL. Payme amounts are in tiyin (so'm × 100); Click in so'm.
 /// The order is addressed by our `order_id`.
 
+/// Confirm the exact order and tier on the web return page too. A live job
+/// can have several earlier payments before this upgrade.
+String listingPaymentReturnUrl({
+  required String webBaseUrl,
+  required String locale,
+  required String jobId,
+  required String orderId,
+  required String tierCode,
+}) => Uri.parse(webBaseUrl)
+    .replace(
+      pathSegments: [locale, 'employer', 'jobs', jobId, 'paid'],
+      queryParameters: {'order': orderId, 'tier': tierCode},
+    )
+    .toString();
+
 /// Payme checkout: a base64 of `m=…;ac.order_id=…;a=<tiyin>;c=<return>`.
 String paymeCheckoutUrl({
   required String merchantId,

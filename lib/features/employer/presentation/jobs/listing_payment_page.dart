@@ -8,24 +8,34 @@ import '../../../../core/config/env.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
+import '../../../monetization/data/monetization_repository.dart';
 import '../../../monetization/domain/checkout_url.dart';
 import '../../../monetization/domain/listing_tier.dart';
 import '../../../monetization/domain/promotion.dart' show formatUzs;
+import '../../../monetization/presentation/widgets/listing_tier_card.dart';
 import '../../data/employer_jobs_repository.dart';
+import '../../data/wallet_repository.dart';
 
-/// Direct pay-per-listing checkout for a draft vacancy (the employer's 2nd+
-/// post). Pick a tier → open Payme/Click → the gateway callback publishes the
-/// draft with that tier. The page polls the job status and turns into the
-/// "published" state on its own once the callback lands. Reached from
-/// `PostJobPage._submit` after the draft is created; the web twin is
-/// `/employer/jobs/[id]/pay` + `/paid`.
+/// A draft buys its initial tier. A live listing buys a strict upgrade.
+/// Both use the same gateway orders and confirm the exact order via RLS.
 class ListingPaymentPage extends ConsumerStatefulWidget {
   const ListingPaymentPage({
     super.key,
     required this.jobId,
     required this.jobTitle,
     this.scheduledFor,
-  });
+  }) : upgrades = null;
+
+  ListingPaymentPage.upgrade({
+    super.key,
+    required this.jobId,
+    required this.jobTitle,
+    required List<ListingTierInfo> upgrades,
+  }) : assert(upgrades.isNotEmpty),
+       upgrades = List.unmodifiable(upgrades),
+       scheduledFor = null;
+
+  final List<ListingTierInfo>? upgrades;
 
   final String jobId;
   final String jobTitle;
@@ -39,11 +49,17 @@ class ListingPaymentPage extends ConsumerStatefulWidget {
   ConsumerState<ListingPaymentPage> createState() => _ListingPaymentPageState();
 }
 
-enum _Phase { selecting, confirming, published }
+enum _Phase { selecting, confirming, paid }
 
 class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
   // Brend is the default — the nudge tier (its logo lights up).
-  ListingTier _tier = ListingTier.brand;
+  late ListingTierInfo _choice =
+      widget.upgrades?.first ??
+      kListingTiers.firstWhere((option) => option.featured);
+  bool get _upgrading => widget.upgrades != null;
+  String get _tierCode => 'tier_${_choice.tier.name}';
+  bool _checking = false;
+  bool _manualOnly = false;
   _Phase _phase = _Phase.selecting;
   bool _busy = false;
   Timer? _poll;
@@ -56,21 +72,53 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
 
   String get _locale => Localizations.localeOf(context).languageCode;
 
-  /// Opens the gateway for [provider] ("payme" | "click" | "rahmat"): creates
-  /// the order, obtains the checkout URL (Payme/Click build it inline; Rahmat
-  /// asks the `rahmat-invoice` edge fn), launches it externally, then polls.
+  /// Hamyon settles atomically. External gateways confirm asynchronously.
   Future<void> _pay(String provider) async {
+    if (_busy || _phase != _Phase.selecting) return;
     setState(() => _busy = true);
     final repo = ref.read(employerJobsRepositoryProvider);
     // Read the locale before any await so we don't touch context afterwards.
     final locale = _locale;
     try {
+      if (_upgrading) {
+        final available = await repo.canUpgradeListing(widget.jobId);
+        if (!mounted) return;
+        if (!available) {
+          ref.invalidate(listingPaymentRequiredProvider);
+          ref.invalidate(myJobsProvider);
+          showErrorSnack(context, context.l10n.payError);
+          Navigator.of(context).pop();
+          return;
+        }
+      }
+      if (provider == 'wallet') {
+        await ref
+            .read(monetizationRepositoryProvider)
+            .purchase(
+              jobId: widget.jobId,
+              productCode: _tierCode,
+              expectedPriceUzs: _choice.priceUzs,
+            );
+        if (!mounted) return;
+        ref.invalidate(walletProvider);
+        _paid();
+        return;
+      }
       final order = await repo.createListingOrder(
         jobId: widget.jobId,
-        tierCode: 'tier_${_tier.name}',
+        tierCode: _tierCode,
       );
-      final returnUrl =
-          '${Env.webBaseUrl}/$locale/employer/jobs/${widget.jobId}/paid';
+      if (!mounted) return;
+      if (_upgrading && order.amountUzs != _choice.priceUzs) {
+        throw StateError('price_changed');
+      }
+      final returnUrl = listingPaymentReturnUrl(
+        webBaseUrl: Env.webBaseUrl,
+        locale: locale,
+        jobId: widget.jobId,
+        orderId: order.orderId,
+        tierCode: _tierCode,
+      );
       final String url;
       if (provider == 'rahmat') {
         url = await repo.createRahmatCheckout(
@@ -93,6 +141,7 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           returnUrl: returnUrl,
         );
       }
+      if (!mounted) return;
       final launched = await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
@@ -102,10 +151,40 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
         showErrorSnack(context, context.l10n.payError);
         return;
       }
-      setState(() => _phase = _Phase.confirming);
-      _startPolling();
+      setState(() {
+        _phase = _Phase.confirming;
+        _manualOnly = false;
+      });
+      _orderId = order.orderId;
+      _poll = Timer.periodic(const Duration(seconds: 3), (timer) {
+        // After five minutes leave manual checks available without keeping a
+        // background network loop running indefinitely on this route.
+        if (timer.tick >= 100) {
+          timer.cancel();
+          setState(() => _manualOnly = true);
+        }
+        _checkStatus();
+      });
     } catch (e) {
-      if (mounted) showErrorSnack(context, context.l10n.payError);
+      if (!mounted) return;
+      final message = e.toString();
+      final insufficient = message.contains('insufficient_funds');
+      if (insufficient) ref.invalidate(walletProvider);
+      showErrorSnack(
+        context,
+        insufficient ? context.l10n.planErrInsufficient : context.l10n.payError,
+      );
+      if (_upgrading &&
+          (e is UnknownProductError ||
+              message.contains('not_an_upgrade') ||
+              message.contains('price_changed') ||
+              message.contains('not_open') ||
+              message.contains('unknown_product') ||
+              message.contains('not_draft'))) {
+        ref.invalidate(promotionProductsProvider);
+        ref.invalidate(myJobsProvider);
+        Navigator.of(context).pop();
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -118,25 +197,45 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
       '.${d.year} ${d.hour.toString().padLeft(2, '0')}:'
       '${d.minute.toString().padLeft(2, '0')}';
 
-  void _startPolling() {
+  late String _orderId;
+
+  void _paid() {
     _poll?.cancel();
-    _poll = Timer.periodic(const Duration(seconds: 3), (_) => _checkStatus());
+    ref.invalidate(myJobsProvider);
+    ref.invalidate(myOrdersProvider);
+    setState(() => _phase = _Phase.paid);
   }
 
-  Future<void> _checkStatus() async {
-    final repo = ref.read(employerJobsRepositoryProvider);
-    final status = await repo.jobStatus(widget.jobId);
-    // A scheduled vacancy stays a draft after payment, so waiting for 'open'
-    // would poll forever — its paid order is what confirms the purchase.
-    final done =
-        status == 'open' ||
-        (widget.scheduledFor != null &&
-            await repo.hasPaidListingOrder(widget.jobId));
-    if (!mounted) return;
-    if (done) {
-      _poll?.cancel();
-      ref.invalidate(myJobsProvider);
-      setState(() => _phase = _Phase.published);
+  Future<void> _checkStatus({bool manual = false}) async {
+    if (_checking || _phase != _Phase.confirming) return;
+    _checking = true;
+    try {
+      final status = await ref
+          .read(employerJobsRepositoryProvider)
+          .listingOrderStatus(
+            jobId: widget.jobId,
+            orderId: _orderId,
+            tierCode: _tierCode,
+          );
+      if (!mounted) return;
+      if (status == 'paid') {
+        _paid();
+      } else if (status != 'pending') {
+        _poll?.cancel();
+        setState(() => _phase = _Phase.selecting);
+        showErrorSnack(context, switch (status) {
+          'cancelled' => context.l10n.orderStatusCancelled,
+          'refunded' => context.l10n.orderStatusRefunded,
+          _ => context.l10n.errUnknown,
+        });
+      } else if (manual) {
+        showInfoSnack(context, context.l10n.orderStatusPending);
+      }
+    } catch (_) {
+      // Losing connectivity while the gateway is open isn't a failed charge.
+      if (manual && mounted) showErrorSnack(context, context.l10n.errUnknown);
+    } finally {
+      _checking = false;
     }
   }
 
@@ -149,13 +248,15 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: l.payListingTitle),
+              child: JzTopBar(
+                title: _upgrading ? l.promoteCta : l.payListingTitle,
+              ),
             ),
             Expanded(
               child: switch (_phase) {
                 _Phase.selecting => _buildSelecting(context),
                 _Phase.confirming => _buildConfirming(context),
-                _Phase.published => _buildPublished(context),
+                _Phase.paid => _buildPaid(context),
               },
             ),
           ],
@@ -167,7 +268,11 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
   Widget _buildSelecting(BuildContext context) {
     final l = context.l10n;
     final colors = context.colors;
-    final configured = Env.hasPaymentGateway;
+    final balance = _upgrading
+        ? ref.watch(walletProvider).value?.balanceUzs ?? 0
+        : 0;
+    final walletReady = _upgrading && balance >= _choice.priceUzs;
+    final configured = Env.hasPaymentGateway || walletReady;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -177,17 +282,17 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
       ),
       children: [
         Text(
-          l.payListingSubtitle(widget.jobTitle),
+          _upgrading ? widget.jobTitle : l.payListingSubtitle(widget.jobTitle),
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.lg),
-        for (final info in kListingTiers)
+        for (final info in widget.upgrades ?? kListingTiers)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: _SelectableTierCard(
+            child: ListingTierCard(
               info: info,
-              selected: info.tier == _tier,
-              onTap: () => setState(() => _tier = info.tier),
+              selected: info.tier == _choice.tier,
+              onTap: _busy ? null : () => setState(() => _choice = info),
             ),
           ),
         const SizedBox(height: AppSpacing.sm),
@@ -207,6 +312,27 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
             ),
           )
         else ...[
+          if (_upgrading) ...[
+            Text(
+              '${l.toPayLabel} · ${formatUzs(_choice.priceUzs)}',
+              textAlign: TextAlign.center,
+              style: context.text.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (walletReady) ...[
+            Text(
+              l.planPayWalletDesc(formatUzs(balance)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            JzPrimaryButton(
+              label: l.checkoutPayFromWallet,
+              loading: _busy,
+              onPressed: () => _pay('wallet'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           // Rahmat is the primary CTA when enabled — its hosted checkout gives
           // the payer every rail (Uzcard/Humo/Visa/MC/Payme/Click/Uzum) in one
           // sheet. Payme/Click stay below as direct-provider fallbacks.
@@ -245,7 +371,7 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
             ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            l.payNote,
+            _upgrading ? l.activatesAfterPayment : l.payNote,
             textAlign: TextAlign.center,
             style: context.text.bodySmall?.copyWith(
               color: colors.textSecondary,
@@ -264,10 +390,13 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircularProgressIndicator(),
+          if (_manualOnly)
+            Icon(Icons.schedule_rounded, size: 48, color: colors.primary)
+          else
+            const CircularProgressIndicator(),
           const SizedBox(height: AppSpacing.lg),
           Text(
-            l.payConfirmingTitle,
+            _manualOnly ? l.orderStatusPending : l.payConfirmingTitle,
             textAlign: TextAlign.center,
             style: context.text.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
@@ -275,20 +404,23 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            l.payConfirmingSubtitle,
+            _manualOnly ? l.activatesAfterPayment : l.payConfirmingSubtitle,
             textAlign: TextAlign.center,
             style: context.text.bodyMedium?.copyWith(
               color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          TextButton(onPressed: _checkStatus, child: Text(l.payCheckStatus)),
+          TextButton(
+            onPressed: () => _checkStatus(manual: true),
+            child: Text(l.payCheckStatus),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPublished(BuildContext context) {
+  Widget _buildPaid(BuildContext context) {
     final l = context.l10n;
     final colors = context.colors;
     // A scheduled vacancy is paid for but not live yet — saying "published"
@@ -308,7 +440,11 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
-            scheduledAt != null ? l.payScheduledTitle : l.payPublishedTitle,
+            _upgrading
+                ? l.checkoutPaid
+                : scheduledAt != null
+                ? l.payScheduledTitle
+                : l.payPublishedTitle,
             textAlign: TextAlign.center,
             style: context.text.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
@@ -316,7 +452,11 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            scheduledAt != null
+            _upgrading
+                ? (_choice.isPremium
+                      ? l.jobHighlightDonePremium
+                      : l.jobHighlightDoneBrand)
+                : scheduledAt != null
                 ? l.payScheduledSubtitle(_fmtDateTime(scheduledAt))
                 : l.payPublishedSubtitle,
             textAlign: TextAlign.center,
@@ -330,123 +470,6 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
             onPressed: () => Navigator.of(context).pop(true),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A compact, tappable tier card for the post-time picker (name · tagline ·
-/// price with a radio dot). The full marketing card lives in `tiers_page.dart`.
-class _SelectableTierCard extends StatelessWidget {
-  const _SelectableTierCard({
-    required this.info,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final ListingTierInfo info;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final colors = context.colors;
-    final name = switch (info.tier) {
-      ListingTier.standard => l.tierStandardName,
-      ListingTier.brand => l.tierBrandName,
-      ListingTier.premium => l.tierPremiumName,
-    };
-    final tagline = switch (info.tier) {
-      ListingTier.standard => l.tierStandardTagline,
-      ListingTier.brand => l.tierBrandTagline,
-      ListingTier.premium => l.tierPremiumTagline,
-    };
-    // The nudge badges from the pricing page, kept on the picker too.
-    final badge = switch (info.tier) {
-      ListingTier.standard => null,
-      ListingTier.brand => l.tierPopular,
-      ListingTier.premium => l.tierBestResult,
-    };
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: selected ? colors.chipBackground : colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: selected ? colors.primary : colors.border,
-            width: selected ? 1.8 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: selected ? colors.primary : colors.textSecondary,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          style: context.text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (badge != null) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            badge,
-                            style: context.text.labelSmall?.copyWith(
-                              color: colors.onPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    tagline,
-                    style: context.text.bodySmall?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              formatUzs(info.priceUzs),
-              style: context.text.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: colors.primary,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

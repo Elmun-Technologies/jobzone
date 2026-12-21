@@ -10,9 +10,12 @@ import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../../jobs/domain/job.dart';
 import '../../../jobs/presentation/util/job_labels.dart';
+import '../../../monetization/data/monetization_repository.dart';
+import '../../../monetization/domain/listing_upgrade.dart';
 import '../../../subscriptions/data/subscription_repository.dart';
 import '../../data/employer_jobs_repository.dart';
 import '../../data/employer_plan_repository.dart';
+import '../../data/wallet_repository.dart';
 import '../../domain/employer_analytics.dart';
 import '../../domain/publish_gate.dart';
 import 'listing_payment_page.dart';
@@ -118,6 +121,14 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
     final colors = context.colors;
     final async = ref.watch(myJobsProvider(_status));
     final plansOn = ref.watch(subscriptionsEnabledProvider);
+    final paidListings =
+        ref.watch(listingPaymentRequiredProvider).value == true;
+    final catalog = paidListings
+        ? ref.watch(promotionProductsProvider).value
+        : null;
+    final balance = paidListings && !Env.hasPaymentGateway
+        ? ref.watch(walletProvider).value?.balanceUzs ?? 0
+        : 0;
     final filters = <String?, String>{
       null: l.myJobsAll,
       'open': l.jobOpen,
@@ -191,8 +202,14 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
                     );
                   }
                   return RefreshIndicator(
-                    onRefresh: () =>
-                        ref.refresh(myJobsProvider(_status).future),
+                    onRefresh: () {
+                      ref.invalidate(listingPaymentRequiredProvider);
+                      if (paidListings) {
+                        ref.invalidate(promotionProductsProvider);
+                        ref.invalidate(walletProvider);
+                      }
+                      return ref.refresh(myJobsProvider(_status).future);
+                    },
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.lg,
@@ -203,31 +220,50 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
                       itemCount: jobs.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, i) => _MyJobCard(
-                        job: jobs[i],
-                        onTap: () => context.push(
-                          Routes.employerJobApplicants(jobs[i].id),
-                          extra: jobs[i],
-                        ),
-                        onEdit: () => context.push(
-                          Routes.employerEditJob(jobs[i].id),
-                          extra: jobs[i],
-                        ),
-                        onClose: () => _setStatus(jobs[i], 'closed'),
-                        onReopen: () => _setStatus(jobs[i], 'open'),
-                        onHighlight:
-                            plansOn &&
-                                jobs[i].status == 'open' &&
-                                !(jobs[i].isBoosted &&
-                                    jobs[i].boostKind == 'premium')
-                            ? () => _highlight(jobs[i])
-                            : null,
-                        onPublish: () => _publishDraft(jobs[i]),
-                        onDuplicate: () => context.push(
-                          Routes.employerDuplicateJob(jobs[i].id),
-                          extra: jobs[i],
-                        ),
-                      ),
+                      itemBuilder: (context, i) {
+                        final job = jobs[i];
+                        final upgrades = listingUpgrades(
+                          job: job,
+                          catalog: catalog ?? const [],
+                          hasGateway: Env.hasPaymentGateway,
+                          walletBalance: balance,
+                        );
+                        return _MyJobCard(
+                          onPromote: upgrades.isEmpty
+                              ? null
+                              : () => Navigator.of(context).push<bool>(
+                                  MaterialPageRoute(
+                                    builder: (_) => ListingPaymentPage.upgrade(
+                                      jobId: job.id,
+                                      jobTitle: job.title,
+                                      upgrades: upgrades,
+                                    ),
+                                  ),
+                                ),
+                          job: job,
+                          onTap: () => context.push(
+                            Routes.employerJobApplicants(job.id),
+                            extra: job,
+                          ),
+                          onEdit: () => context.push(
+                            Routes.employerEditJob(job.id),
+                            extra: job,
+                          ),
+                          onClose: () => _setStatus(job, 'closed'),
+                          onReopen: () => _setStatus(job, 'open'),
+                          onHighlight:
+                              plansOn &&
+                                  job.status == 'open' &&
+                                  !(job.isBoosted && job.boostKind == 'premium')
+                              ? () => _highlight(job)
+                              : null,
+                          onPublish: () => _publishDraft(job),
+                          onDuplicate: () => context.push(
+                            Routes.employerDuplicateJob(job.id),
+                            extra: job,
+                          ),
+                        );
+                      },
                     ),
                   );
                 },
@@ -282,6 +318,7 @@ class _MyJobCard extends StatelessWidget {
     required this.onClose,
     required this.onReopen,
     this.onHighlight,
+    this.onPromote,
     required this.onPublish,
     required this.onDuplicate,
   });
@@ -296,6 +333,7 @@ class _MyJobCard extends StatelessWidget {
 
   /// Null when the plan's highlight does not apply to this vacancy.
   final VoidCallback? onHighlight;
+  final VoidCallback? onPromote;
 
   @override
   Widget build(BuildContext context) {
@@ -344,7 +382,14 @@ class _MyJobCard extends StatelessWidget {
                         runSpacing: AppSpacing.xs,
                         children: [
                           _StatusChip(status: job.status),
-                          if (job.isBoosted) const JzTopBadge(),
+                          if (job.isBoosted)
+                            JzTopBadge(
+                              label: switch (job.boostKind) {
+                                'brand' => l.tierBrandName,
+                                'premium' => l.tierPremiumName,
+                                _ => 'TOP',
+                              },
+                            ),
                         ],
                       ),
                     ],
@@ -358,21 +403,12 @@ class _MyJobCard extends StatelessWidget {
                     'reopen' => onReopen(),
                     'publish' => onPublish(),
                     'highlight' => onHighlight?.call(),
+                    'promote' => onPromote?.call(),
                     _ => null,
                   },
                   itemBuilder: (_) => [
                     // A draft's primary action is publishing it (through the
                     // first-free / then-pay-per-listing gate).
-                    //
-                    // Promote menu item is hidden on mobile until the tier
-                    // upgrade mirrors the web flow — today the mobile
-                    // checkout only renders a permanently-disabled "coming
-                    // soon" Pay button, which is a dead-end for real
-                    // employers. Web employers upgrade a live listing's tier
-                    // from /employer/jobs/[id]/promote, which pays through
-                    // Payme/Click/Rahmat like the post-time picker (the
-                    // wallet-backed TOP/featured packages it used to sell
-                    // were retired by 0063).
                     if (job.status == 'draft')
                       PopupMenuItem(
                         value: 'publish',
@@ -384,6 +420,11 @@ class _MyJobCard extends StatelessWidget {
                       PopupMenuItem(
                         value: 'edit',
                         child: Text(l.jobEditAction),
+                      ),
+                    if (onPromote != null)
+                      PopupMenuItem(
+                        value: 'promote',
+                        child: Text(l.promoteCta),
                       ),
                     if (onHighlight != null)
                       PopupMenuItem(

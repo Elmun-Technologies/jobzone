@@ -61,10 +61,14 @@ class MonetizationRepository {
   Future<PromotionOrder> purchase({
     required String jobId,
     required String productCode,
+    num? expectedPriceUzs,
   }) async {
     final catalog = await products();
     final product = catalog.where((p) => p.code == productCode).firstOrNull;
     if (product == null) throw UnknownProductError(productCode);
+    if (expectedPriceUzs != null && product.priceUzs != expectedPriceUzs) {
+      throw StateError('price_changed');
+    }
 
     if (!_live) {
       final now = DateTime.now();

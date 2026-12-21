@@ -4,6 +4,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/features/monetization/domain/checkout_url.dart';
 
 void main() {
+  test('listing order and tier survive both payment URL encodings', () {
+    final returnUrl = listingPaymentReturnUrl(
+      webBaseUrl: 'https://example.test/',
+      locale: 'uz',
+      jobId: 'job-1',
+      orderId: 'ord-2',
+      tierCode: 'tier_premium',
+    );
+    expect(
+      returnUrl,
+      'https://example.test/uz/employer/jobs/job-1/paid?order=ord-2&tier=tier_premium',
+    );
+    final payme = paymeCheckoutUrl(
+      merchantId: 'M1',
+      orderId: 'ord-2',
+      amountUzs: 99900,
+      returnUrl: returnUrl,
+    );
+    final encoded = payme.substring('https://checkout.paycom.uz/'.length);
+    expect(utf8.decode(base64.decode(encoded)), endsWith(';c=$returnUrl'));
+    final click = clickCheckoutUrl(
+      serviceId: 'S1',
+      merchantId: 'M2',
+      orderId: 'ord-2',
+      amountUzs: 99900,
+      returnUrl: returnUrl,
+    );
+    final params = Uri.parse(click).queryParameters;
+    expect(params['return_url'], returnUrl);
+    expect(params, isNot(contains('tier')));
+  });
+
   group('paymeCheckoutUrl', () {
     test('base64-encodes the merchant params with the amount in tiyin', () {
       final url = paymeCheckoutUrl(

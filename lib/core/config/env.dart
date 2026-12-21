@@ -80,7 +80,9 @@ class Env {
   /// The `rahmat-invoice` edge fn authenticates to Multicard and returns a
   /// hosted checkout URL when this flag is set. Toggle at build time with
   /// `--dart-define=RAHMAT_ENABLED=1`.
-  static const bool rahmatEnabled = bool.fromEnvironment('RAHMAT_ENABLED');
+  static const bool rahmatEnabled =
+      bool.fromEnvironment('RAHMAT_ENABLED') ||
+      String.fromEnvironment('RAHMAT_ENABLED') == '1';
 
   /// Sentry DSN — enables client-side crash + performance reporting when a
   /// non-empty value is supplied via `--dart-define=SENTRY_DSN=…`. Empty →

@@ -323,6 +323,31 @@ class EmployerJobsRepository {
     return (rows as List).isNotEmpty;
   }
 
+  /// Paid upgrades are opt-in. A failed lookup must never advertise a
+  /// purchase while the platform's free-listing switch may be active.
+  Future<bool> listingPaymentRequired() async {
+    if (!_live) return false;
+    final client = _ref.read(supabaseClientProvider);
+    return await client.rpc('listing_payment_required') == true;
+  }
+
+  /// Both checkout RPCs also accept drafts. Never turn a stale upgrade
+  /// action into a request to publish a vacancy the employer took offline.
+  Future<bool> canUpgradeListing(String jobId) async {
+    if (!await listingPaymentRequired()) return false;
+    final row = await _ref
+        .read(supabaseClientProvider)
+        .from('my_jobs')
+        .select('id')
+        .eq('id', jobId)
+        .eq('status', 'open')
+        .or(
+          'expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}',
+        )
+        .maybeSingle();
+    return row != null;
+  }
+
   /// Whether publishing a vacancy now needs a paid listing tier: the
   /// platform's `listing_payment` switch (0100) is on AND the company has
   /// published before. Posting is free by default. A database that predates
@@ -331,10 +356,9 @@ class EmployerJobsRepository {
   /// to the checkout exactly as before instead of hitting `payment_required`.
   Future<bool> listingPaymentDue() async {
     if (!_live) return false;
-    final client = _ref.read(supabaseClientProvider);
     bool required;
     try {
-      required = await client.rpc('listing_payment_required') == true;
+      required = await listingPaymentRequired();
     } catch (_) {
       required = true;
     }
@@ -342,11 +366,10 @@ class EmployerJobsRepository {
     return hasPublishedBefore();
   }
 
-  /// Opens a pending pay-per-listing order for a draft vacancy and returns its
+  /// Opens a tier order for a draft or a live listing upgrade and returns its
   /// id + the (server-derived) amount to charge. The tier PRICE is resolved by
   /// `create_listing_order` server-side — a tampered client can never under-pay.
-  /// The gateway callback flips the order to paid, which publishes the draft
-  /// with its tier via the `apply_promotion` trigger.
+  /// The gateway callback marks it paid, applying the tier via `apply_promotion`.
   Future<({String orderId, int amountUzs})> createListingOrder({
     required String jobId,
     required String tierCode,
@@ -359,10 +382,16 @@ class EmployerJobsRepository {
     final row = data is List
         ? (data.first as Map<String, dynamic>)
         : (data as Map<String, dynamic>);
-    return (
-      orderId: row['order_id'].toString(),
-      amountUzs: (row['amount_uzs'] as num).toInt(),
-    );
+    final id = row['order_id'];
+    final amount = row['amount_uzs'];
+    if (id is! String ||
+        id.isEmpty ||
+        amount is! num ||
+        amount <= 0 ||
+        amount != amount.toInt()) {
+      throw StateError('invalid_listing_order');
+    }
+    return (orderId: id, amountUzs: amount.toInt());
   }
 
   /// Rahmat (Multicard) hosted-checkout URL for an existing pending order.
@@ -391,39 +420,23 @@ class EmployerJobsRepository {
     return url;
   }
 
-  /// Whether a paid per-listing (tier) order exists for [jobId]. The pay screen
-  /// polls this for a SCHEDULED vacancy, which stays a draft after payment
-  /// (0076) and so never trips the `status = 'open'` check — the paid order is
-  /// what tells the employer their purchase landed. It is also exactly what
-  /// `publish_due_jobs()` looks for when the scheduled time arrives.
-  Future<bool> hasPaidListingOrder(String jobId) async {
-    if (!_live) return false;
-    final rows = await _ref
-        .read(supabaseClientProvider)
-        .from('promotion_orders')
-        .select('id')
-        .eq('job_id', jobId)
-        .eq('status', 'paid')
-        .limit(1);
-    return (rows as List).isNotEmpty;
-  }
-
-  /// The current lifecycle status of one of the employer's jobs — polled by the
-  /// pay screen to detect when the gateway callback has published the draft.
-  Future<String?> jobStatus(String jobId) async {
-    if (!_live) {
-      for (final j in mockEmployer.jobs) {
-        if (j.id == jobId) return j.status;
-      }
-      return null;
-    }
+  /// A live vacancy is already open, and it may have older paid orders.
+  /// Confirm only this checkout, including its tier since an unused pending
+  /// order can be re-targeted from another session (0095).
+  Future<String?> listingOrderStatus({
+    required String jobId,
+    required String orderId,
+    required String tierCode,
+  }) async {
     final row = await _ref
         .read(supabaseClientProvider)
-        .from('jobs')
+        .from('promotion_orders')
         .select('status')
-        .eq('id', jobId)
+        .eq('id', orderId)
+        .eq('job_id', jobId)
+        .eq('product_code', tierCode)
         .maybeSingle();
-    return row == null ? null : row['status'] as String?;
+    return row?['status'] as String?;
   }
 
   /// Flips a job's lifecycle status (`draft` / `open` / `closed`).
@@ -481,6 +494,10 @@ class EmployerJobsRepository {
 
 final employerJobsRepositoryProvider = Provider<EmployerJobsRepository>(
   (ref) => EmployerJobsRepository(ref),
+);
+
+final listingPaymentRequiredProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(employerJobsRepositoryProvider).listingPaymentRequired(),
 );
 
 /// The employer's jobs, optionally filtered by status (`open`/`draft`/`closed`).
