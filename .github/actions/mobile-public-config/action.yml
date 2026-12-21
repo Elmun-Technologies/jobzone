@@ -1,0 +1,15 @@
+name: Mobile public configuration
+description: Prepare optional Flutter client identifiers for Android and iOS
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PAYME_MERCHANT_ID: ${{ vars.PAYME_MERCHANT_ID }}
+        CLICK_SERVICE_ID: ${{ vars.CLICK_SERVICE_ID }}
+        CLICK_MERCHANT_ID: ${{ vars.CLICK_MERCHANT_ID }}
+        RAHMAT_ENABLED: ${{ vars.RAHMAT_ENABLED }}
+        AGORA_APP_ID: ${{ vars.AGORA_APP_ID }}
+        TELEGRAM_BOT: ${{ vars.TELEGRAM_BOT }}
+        WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
+      run: python3 scripts/mobile-public-config.py > "$RUNNER_TEMP/mobile-public.json"
