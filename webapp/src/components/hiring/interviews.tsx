@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { interviewReply } from "@/lib/actions/interviews";
-import { hiringCopy } from "./copy";
+import { hiringCopy, localTime } from "./copy";
 export interface Interview {
   application_id: string;
   job_id: string;
@@ -29,13 +29,6 @@ function InterviewRow({
     t = hiringCopy(locale);
   const [busy, start] = useTransition();
   const [error, setError] = useState(false);
-  const fmt = (iso: string) =>
-    new Intl.DateTimeFormat(locale, {
-      timeZone: "Asia/Tashkent",
-      dateStyle: "medium",
-      timeStyle: "short",
-      hour12: false,
-    }).format(new Date(iso));
   function send(action: string, times: string[] = []) {
     setError(false);
     start(async () => {
@@ -52,7 +45,8 @@ function InterviewRow({
     <li className="border-border space-y-2 border-t py-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>
-          {r.participant} · {r.title}
+          {r.participant && r.participant + " · "}
+          {r.title}
         </strong>
         <span
           className={
@@ -65,7 +59,7 @@ function InterviewRow({
         </span>
       </div>
       <div className="text-muted-foreground flex flex-wrap gap-3 text-xs">
-        {fmt(r.applied_at)}
+        {localTime(r.applied_at)}
         {employer && (
           <Link
             className="underline"
@@ -75,12 +69,14 @@ function InterviewRow({
           </Link>
         )}
       </div>
-      {r.chosen && <p className="font-semibold">{fmt(r.chosen)} · UTC+5</p>}
+      {r.chosen && (
+        <p className="font-semibold">{localTime(r.chosen)} · UTC+5</p>
+      )}
       {r.state === "offered" && (
         <div className="flex flex-wrap items-center gap-2">
           {r.slots?.map((time) =>
             employer ? (
-              <span key={time}>{fmt(time)} UTC+5</span>
+              <span key={time}>{localTime(time)} UTC+5</span>
             ) : (
               <button
                 key={time}
@@ -88,7 +84,7 @@ function InterviewRow({
                 disabled={busy}
                 onClick={() => send("accept", [time])}
               >
-                {t("accept")} · {fmt(time)} UTC+5
+                {t("accept")} · {localTime(time)} UTC+5
               </button>
             ),
           )}

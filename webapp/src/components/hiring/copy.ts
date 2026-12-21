@@ -121,3 +121,12 @@ export function hiringCopy(locale: string) {
   const i = locale === "ru" ? 1 : locale === "en" ? 2 : 0;
   return (key: keyof typeof text) => text[key][i];
 }
+
+// Uzbekistan has no daylight saving. One numeric representation on Node,
+// iOS and browsers without Uzbek ICU data avoids conflicting times.
+export function localTime(iso: string) {
+  const d = new Date(Date.parse(iso) + 5 * 3600000).toISOString();
+  return (
+    d.slice(0, 10).split("-").reverse().join(".") + " · " + d.slice(11, 16)
+  );
+}

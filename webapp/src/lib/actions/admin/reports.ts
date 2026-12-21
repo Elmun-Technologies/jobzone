@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { createClient } from "@/lib/supabase/server";
@@ -54,6 +54,7 @@ export async function approveJobRevision(id: number) {
   if (!error) {
     revalidatePath("/[locale]/admin/reports", "page");
     revalidatePath("/[locale]/jobs", "page");
+    revalidateTag("jobs", "max");
   }
   return { ok: !error };
 }

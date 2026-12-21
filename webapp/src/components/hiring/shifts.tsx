@@ -1,8 +1,9 @@
 "use client";
+import { salaryText } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { changeShift } from "@/lib/actions/interviews";
-import { hiringCopy } from "./copy";
+import { hiringCopy, localTime } from "./copy";
 import { Link } from "@/i18n/navigation";
 export type Shift = {
   id: string;
@@ -23,15 +24,6 @@ export function ShiftCard({ item: s, now }: { item: Shift; now: number }) {
     t = hiringCopy(locale);
   const [busy, start] = useTransition(),
     [error, fail] = useState(false);
-  const date = (d: string) =>
-    new Intl.DateTimeFormat(locale, {
-      timeZone: "Asia/Tashkent",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(new Date(d));
   const upcoming = Date.parse(s.shift_start) > now,
     over = Date.parse(s.shift_end) <= now,
     due = Date.parse(s.shift_pay_at) <= now;
@@ -60,17 +52,27 @@ export function ShiftCard({ item: s, now }: { item: Shift; now: number }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">{s.title}</h3>
         <strong>
-          {new Intl.NumberFormat(locale).format(s.fixed_pay)} {s.currency}
+          {salaryText(
+            {
+              salaryMin: s.fixed_pay,
+              salaryMax: s.fixed_pay,
+              currency: s.currency,
+              salaryPeriod: "day",
+            },
+            null,
+            locale,
+          )}
         </strong>
       </div>
       <p className="text-muted-foreground">
-        {s.participant} · {s.address_text}
+        {s.participant && s.participant + " · "}
+        {s.address_text}
       </p>
       <p className="mt-3 font-medium">
-        {date(s.shift_start)} – {date(s.shift_end)} · UTC+5
+        {localTime(s.shift_start)} – {localTime(s.shift_end)} · UTC+5
       </p>
       <p>
-        {t("payment")} · {date(s.shift_pay_at)}
+        {t("payment")} · {localTime(s.shift_pay_at)}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {s.remaining != null ? (

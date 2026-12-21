@@ -1,4 +1,5 @@
 "use client";
+import { localTime } from "./copy";
 import { useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { completeLesson } from "@/lib/actions/interviews";
@@ -99,9 +100,7 @@ export function Lessons({
                   }
                 </strong>
                 <p className="mt-2 text-sm">
-                  {new Date(pass.completed_at).toLocaleDateString(locale, {
-                    timeZone: "Asia/Tashkent",
-                  })}
+                  {localTime(pass.completed_at).slice(0, 10)}
                 </p>
                 <code className="text-xs break-all">{pass.id}</code>
               </div>

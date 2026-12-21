@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createClient } from "@/lib/supabase/server";
 import { AUTO_REPORTER, autoFlagCodes, autoFlagText } from "../auto-flags";
 import type { AdminList } from "../types";
 import { adminReadClient, pageRange, toPage } from "./shared";
@@ -43,10 +44,13 @@ export async function getAdminReports(
       .map((r) => r.id);
     const revisions = new Map<number, string>();
     if (ids.length) {
-      const pending = await client
+      // pending_publications checks the reviewer’s JWT in public.is_admin().
+      const reviewer = await createClient();
+      const pending = await reviewer
         .from("pending_publications")
         .select("*")
         .in("report_id", ids);
+      if (pending.error) throw pending.error;
       for (const { report_id, ...row } of pending.data ?? [])
         revisions.set(
           Number(report_id),

@@ -16,7 +16,7 @@ Tizim bo‘limni `salary_period = 'day'` orqali tanlaydi. `payout_frequency` pul
 
 Kunlik e’lonlar umumiy tavsiyalar, premium to‘plamlar va avtomatik rezyume tarqatishdan chiqarilgan. Aniq kompaniyaga obuna, saqlangan e’lon, avvalgi ariza va to‘g‘ridan-to‘g‘ri havola ishlashda davom etadi. Platforma bo‘yicha jami son ikkala bo‘limni qamraydi.
 
-Saqlangan qidiruv xabarlari foydalanuvchi tanlagan bo‘limga tegishli. Oldingi qidiruvlar umumiy bo‘limda qoladi. Qidiruvni saqlash uchun kalit so‘z yoki shahar kerak.
+Saqlangan qidiruv xabarlari foydalanuvchi tanlagan bo‘limga tegishli. Oldingi qidiruvlar umumiy bo‘limda qoladi. Qidiruvni saqlash uchun kalit so‘z, shahar yoki natijani cheklaydigan boshqa filtr kerak.
 
 ## Eski importlarni tekshirish
 
@@ -31,8 +31,10 @@ Avval [0134 migratsiyasi](../supabase/migrations/0134_daily_pay_discovery.sql), 
 
 Tekshiruv uchun Toshkent va Buxoroda kunlik va oylik e’lon oching. Har ikki hududda oddiy qidiruv, xarita, keyingi sahifa, saqlangan qidiruv va bildirishnomani tekshiring. Bo‘lim almashganda boshqa davrning maosh chegarasi bekor qilinadi. Bo‘sh natijada boshqa bo‘lim e’lonlari avtomatik qo‘shilmaydi.
 
-## Keyingi bosqich uchun taklif
+## Yolla Smena · 0139
 
 Haqiqiy bir kunlik smenani belgilash uchun ish beruvchi ish sanasi, boshlanish va tugash vaqti, manzil, bo‘sh joy soni, kafolatlangan haq va pul berish vaqtini tasdiqlaydi. Shundagina «Bugun» yoki «Ertaga» tanlovi ishlaydi. Sana Toshkent vaqti bilan hisoblanadi. Agent noaniq matndan bu belgini mustaqil qo‘ymaydi.
 
-Ish izlovchi smenaga ariza beradi. Ish beruvchi joyni tasdiqlagach, ikkala tomon ham uchrashuv tafsilotlarini ko‘radi. Joylar to‘lsa yoki smena boshlansa, qabul yopiladi. Bekor qilish, kelmaslik va haq berilmagani haqidagi murojaatlar menejerga yetib boradi. Yakunlangan smenalar ulushi, bekor qilishlar va to‘lov bo‘yicha shikoyatlar alohida o‘lchanadi. Bu jarayon hozirgi relizga kirmaydi.
+Ish izlovchi smenaga ariza beradi. Ish beruvchi joyni tasdiqlagach, ikkala tomon ham uchrashuv tafsilotlarini ko‘radi. Joylar to‘lsa yoki smena boshlansa, qabul yopiladi. Smena boshlanguncha har ikki tomon joyni bekor qila oladi. Ish beruvchi ish tugaganini belgilaydi. Ishchi haq olganini tasdiqlashi yoki to‘lov muddati o‘tgach menejerga murojaat qilishi mumkin. Pulni tomonlar o‘zaro hisob-kitob qiladi.
+
+[Chiqarish tartibi va mezonlar](hiring-journeys.md)
