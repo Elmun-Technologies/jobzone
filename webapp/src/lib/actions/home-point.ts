@@ -7,12 +7,14 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * Stores the signed-in seeker's home point on their profile — snapped to the
  * ~500 m grid, never the exact point (that stays in the browser). RLS lets
- * only the owner read it back; `applicant_locations` (0027) shows it to the
- * owner of a job they applied to. A guest has no profile: a no-op.
+ * the owner read it back. An employer sees a further rounded area only
+ * for an active application and an explicit opt-in (0133). Compare the
+ * expected owner to the current session in case another tab switched accounts.
  * Pass null to forget it.
  */
 export async function saveHomePoint(
   point: { lat: number; lng: number } | null,
+  expectedOwner: string,
 ): Promise<{ ok: boolean }> {
   if (!hasSupabase()) return { ok: false };
   const parsed = point ? parsePoint(`${point.lat},${point.lng}`) : null;
@@ -22,7 +24,7 @@ export async function saveHomePoint(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: true };
+    if (!user || user.id !== expectedOwner) return { ok: false };
     const c = parsed ? coarse(parsed) : null;
     const { error } = await supabase
       .from("profiles")
@@ -35,7 +37,7 @@ export async function saveHomePoint(
 }
 
 /** The signed-in seeker's stored (coarse) home point, or null. */
-export async function loadHomePoint(): Promise<{
+export async function loadHomePoint(expectedOwner: string): Promise<{
   lat: number;
   lng: number;
 } | null> {
@@ -45,7 +47,7 @@ export async function loadHomePoint(): Promise<{
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return null;
+    if (!user || user.id !== expectedOwner) return null;
     const { data } = await supabase
       .from("profiles")
       .select("lat, lng")

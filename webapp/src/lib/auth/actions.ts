@@ -173,14 +173,13 @@ export async function deleteAccountAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "no_session" };
 
-  const reason = field(formData, "reason").slice(0, 500);
 
   try {
     const { data, error } = await supabase.functions.invoke<{ ok?: boolean }>(
       "delete-account",
-      { body: { reason } },
+      { body: {} },
     );
-    if (error || data?.ok === false) return { error: "unknown" };
+    if (error || data?.ok !== true) return { error: "unknown" };
   } catch {
     return { error: "unknown" };
   }

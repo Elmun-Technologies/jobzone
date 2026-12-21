@@ -1,9 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:jobzone/design_system/design_system.dart';
+import 'package:jobzone/features/employer/presentation/jobs/job_requirements_section.dart';
+import 'package:jobzone/localization/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/features/employer/presentation/jobs/job_post_fields.dart';
 import 'package:jobzone/features/jobs/domain/job.dart';
 import 'package:jobzone/features/jobs/domain/screening_question.dart';
 
 void main() {
+  testWidgets(
+    'legacy listing shows job qualifications without age or gender controls',
+    (tester) async {
+      final legacy = Job.fromMap({
+        'id': 'legacy',
+        'title': 'Driver',
+        'company_id': 'company',
+        'age_min': 21,
+        'age_max': 35,
+        'preferred_gender': 'male',
+        'start_availability': 'immediate',
+      });
+      final fields = JobPostFields(legacy);
+      addTearDown(fields.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: JobRequirementsSection(
+                fields: fields,
+                onEdit: (edit) => edit(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Candidate requirements'));
+      await tester.pumpAndSettle();
+      expect(find.text('When can they start?'), findsOneWidget);
+      expect(find.text('Preferred gender'), findsNothing);
+      expect(find.text('Male'), findsNothing);
+      expect(find.text('Age (min)'), findsNothing);
+      expect(find.text('Age (max)'), findsNothing);
+      expect(fields.snapshot(status: 'open').startAvailability, 'immediate');
+    },
+  );
+
   test('one snapshot normalizes editable fields for preview and save', () {
     final fields = JobPostFields(null);
     addTearDown(fields.dispose);
@@ -24,7 +69,6 @@ void main() {
     expect(snapshot.city, 'Chilonzor');
     expect(snapshot.salaryMin, 1500000);
     expect(snapshot.salaryMax, isNull);
-    expect(snapshot.ageMin, isNull);
     expect(snapshot.screeningQuestions.single.id, 'filled');
     expect(snapshot.status, 'draft');
     expect(snapshot.publishAt, scheduled);

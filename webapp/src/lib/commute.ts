@@ -154,9 +154,11 @@ export function applyCommute<
   return out;
 }
 
-/** Yandex Maps route by public transport; Yandex states the real time. */
+/** Yandex receives a 0.01° origin, one step coarser than the profile pin. */
 export function yandexRouteUrl(from: Point, to: Point): string {
-  return `https://yandex.uz/maps/?rtext=${from.lat},${from.lng}~${to.lat},${to.lng}&rtt=mt`;
+  const area = (value: number) =>
+    ((Math.sign(value) * Math.round(Math.abs(value) * 100)) / 100).toFixed(2);
+  return `https://yandex.uz/maps/?rtext=${area(from.lat)},${area(from.lng)}~${to.lat},${to.lng}&rtt=mt`;
 }
 
 /**

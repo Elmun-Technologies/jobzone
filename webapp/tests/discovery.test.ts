@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { track } from "@/lib/analytics/track";
+import { onPublicEvent, track } from "@/lib/analytics/track";
 import type { Job } from "@/lib/data/types";
 import {
   drawJobs,
@@ -121,9 +121,9 @@ describe("home discovery", () => {
       get.mockRestore();
     }
   });
-  it("sends events only while consent is granted even with an existing SDK", () => {
-    const gtag = vi.fn();
-    vi.stubGlobal("gtag", gtag);
+  it("sends events only while consent is granted even with a mounted listener", () => {
+    const send = vi.fn();
+    const unsubscribe = onPublicEvent(send);
     try {
       document.cookie = "yolla_consent=denied; Path=/";
       track("discovery_refresh", { surface: "hero" });
@@ -131,12 +131,12 @@ describe("home discovery", () => {
       track("discovery_open", { surface: "grid", position: 2 });
       document.cookie = "yolla_consent=; Max-Age=0; Path=/";
       track("discovery_refresh");
-      expect(gtag).toHaveBeenCalledExactlyOnceWith("event", "discovery_open", {
+      expect(send).toHaveBeenCalledExactlyOnceWith("discovery_open", {
         surface: "grid",
         position: 2,
       });
     } finally {
-      vi.unstubAllGlobals();
+      unsubscribe();
     }
   });
 });

@@ -3,13 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
-import '../../../../core/config/env.dart';
-import '../../../../core/supabase/supabase_providers.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
-import '../../../../shared/providers/app_flags.dart';
 import '../../../companies/domain/company.dart';
-import '../../../notifications/application/push_providers.dart';
+import '../../../auth/application/device_logout.dart';
 import '../../data/company_admin_repository.dart';
 import '../../../subscriptions/data/subscription_repository.dart';
 import 'widgets/company_logo_picker.dart';
@@ -95,12 +92,8 @@ class CompanyManagePage extends ConsumerWidget {
         ),
       ),
     );
-    if (ok != true) return;
-    if (Env.hasSupabase) {
-      await ref.read(pushServiceProvider).unregister();
-      await ref.read(supabaseClientProvider).auth.signOut();
-    }
-    await ref.read(appFlagsProvider.notifier).reset();
+    if (ok != true || !context.mounted) return;
+    await signOutOnDevice(ref);
     if (context.mounted) context.go(Routes.welcome);
   }
 

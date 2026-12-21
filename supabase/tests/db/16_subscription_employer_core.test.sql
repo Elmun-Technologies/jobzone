@@ -18,6 +18,8 @@ declare
 begin
   perform tests.superuser();
   update public.profiles set role = 'employer' where id in (boss, boss2);
+  -- These four seekers opted in to invitations. Exercise the plan limits.
+  update public.profiles set is_open_to_work = true where id in (c1, c2, c3, c4);
   perform set_config('app.granting_verification', '1', true);
   update public.profiles set role = 'job_seeker', worker_verified_at = now(),
          experience_level = '3_5'

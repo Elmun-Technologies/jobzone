@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 
 import type { AuthProviders } from "@/lib/auth-providers";
@@ -60,6 +61,32 @@ export function AuthMethods({
         </>
       ) : (
         <>
+          {providers.phone || providers.google ? (
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t.rich("newAccountNotice", {
+                terms: (chunks) => (
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener"
+                    className="text-primary-ink underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+                privacy: (chunks) => (
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener"
+                    className="text-primary-ink underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          ) : null}
           {providers.phone ? <PhoneOtpForm next={next} /> : null}
 
           {providers.phone && providers.google ? (

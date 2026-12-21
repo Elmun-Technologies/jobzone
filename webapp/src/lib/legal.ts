@@ -1,31 +1,10 @@
-/**
- * Yolla legal-text content — Privacy Policy and Terms of Service.
- *
- * Stored as structured sections per locale so the pages that render them
- * (`/[locale]/privacy`, `/[locale]/terms`) can style them uniformly and the
- * copy is version-controlled next to the code that references it. This is a
- * REASONABLE INITIAL DRAFT — mandatory legal review by counsel before public
- * launch. Effective date + last-updated stamp travel with the content so
- * users see when it was last changed.
- *
- * Both documents disclose:
- * - What data Yolla collects and why (matches PrivacyInfo.xcprivacy)
- * - Who it's shared with (Supabase, Firebase, Yandex, Google, Meta, Sentry,
- *   PostHog — every third-party processor a live build actually touches)
- * - User rights (access, correction, deletion, portability)
- * - Contact + retention
- *
- * The three locale objects share the same section shape so each page renders
- * identically regardless of language. To add a new locale, add a fourth
- * object with the same `sections[].id` keys.
- */
-
+// Versioned public copy. Legal review and operator details are tracked in
+// docs/trust-review.md. A revision date is not proof of acceptance.
 export interface LegalSection {
   id: string;
   title: string;
   paragraphs: string[];
 }
-
 export interface LegalDocument {
   title: string;
   effectiveDate: string;
@@ -34,673 +13,538 @@ export interface LegalDocument {
   contactLead: string;
   contactEmail: string;
 }
-
 export type LegalLocale = "uz" | "ru" | "en";
+export const LEGAL_EFFECTIVE_DATE = "2026-12-21";
+export const SUPPORT_EMAIL = "support@yollla.uz";
 
-// ISO date the current version of these documents took effect. Bump when the
-// legal team publishes new text so returning users can see the change.
-export const LEGAL_EFFECTIVE_DATE = "2026-07-16";
-
-const SUPPORT_EMAIL = "support@yollla.uz";
-
-// ────────────────────────────────────────────────────────────────────────────
-// PRIVACY POLICY — uz (product default)
-// ────────────────────────────────────────────────────────────────────────────
 const privacyUz: LegalDocument = {
   title: "Maxfiylik siyosati",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "Yolla — O'zbekiston uchun mobil ish qidirish va yollash bozori. Ushbu siyosat qanday ma'lumot yig'ishimizni, nima uchun, kimga uzatishimizni va sizning tanlovlaringizni tushuntiradi.",
+    "Yolla saytida va ilovasida qaysi ma’lumotlardan foydalanamiz, kimlar ularni ko‘radi va tanlovlaringizni qanday o‘zgartirasiz?",
   sections: [
     {
       id: "collect",
-      title: "1. Qanday ma'lumot yig'amiz",
+      title: "1. Hisob va xizmatlar",
       paragraphs: [
-        "Hisob ma'lumotlari: elektron pochta, parol (auth provayder tomonidan xesh qilingan), telefon raqami — hisobingizni yaratish, xavfsizligini ta'minlash va kirish uchun.",
-        "Profil va rezyume: ism, sarlavha, biografiya, rasm, ish tajribasi, ta'lim, ko'nikmalar, kutilgan maosh, mavjudlik, yuklangan rezyume fayllari, aloqa havolalari — profilingizni tuzish, ish beruvchilarga sizni baholash imkonini berish, ishlarga ariza topshirish uchun.",
-        "Joylashuv: taxminiy yoki aniq koordinatalar (faqat siz ruxsat bergan yoki joylashuv o'rnatgan taqdirda) — yaqin ish o'rinlarini ko'rsatish va masofani hisoblash uchun.",
-        "Arizalar: motivatsion maktublar, tekshiruv javoblari, biriktirilgan rezyume — ish beruvchilarga arizalaringizni yuborish uchun.",
-        "Xabarlar: ish qidiruvchi va ish beruvchi o'rtasidagi chat mazmuni — ilova ichida yozishmalar uchun.",
-        "Ish beruvchi ma'lumotlari: kompaniya nomi, profil, jamoa, ish e'lonlari — ish beruvchi tomonini boshqarish uchun.",
-        "Qurilma va foydalanish: push bildirishnoma token, qurilma platformasi, xatcho'plar, qidiruvlar — bildirishnomalar yuborish va tasmani shaxsiylashtirish uchun.",
-      ],
-    },
-    {
-      id: "use",
-      title: "2. Ma'lumotlaringizdan qanday foydalanamiz",
-      paragraphs: [
-        "Bozorni ishlatish: ish e'lon qilish, qidirish, ariza topshirish, arizachilarni boshqarish, chat.",
-        "Ish qidiruvchi va ish o'rinlarini moslashtirish (ixtiyoriy \"yaxshi mos kelish\" AI baholash bilan).",
-        "Siz yoqgan bildirishnomalarni yuborish (ilova ichida, push va — agar Telegramni ulasa — Telegram).",
-        "Xizmatni xavfsiz tutish va suiiste'mollarning oldini olish.",
-        "Biz shaxsiy ma'lumotlaringizni SOTMAYMIZ va uni uchinchi tomon reklamasi uchun ISHLATMAYMIZ.",
+        "Kirish uchun telefon raqami, email yoki tanlagan kirish xizmatingizdan olingan hisob identifikatori ishlatiladi. Profil, tajriba, ko‘nikmalar, maosh istagi, rezyume, saqlangan ishlar va qidiruvlar xizmatni ko‘rsatish va tavsiyalar uchun kerak.",
+        "So‘ragan xizmatingizni bajarish, xavfsizlikni ta’minlash va qonuniy majburiyatlar uchun zarur ma’lumotlarga ishlov beramiz. Ixtiyoriy funksiyalar alohida tanlanadi. Hisob uchun berilgan rozilik reklama roziligi hisoblanmaydi.",
       ],
     },
     {
       id: "visibility",
-      title: "3. Boshqa foydalanuvchilarga ko'rinishi",
+      title: "2. Ish beruvchiga nima ko‘rinadi?",
       paragraphs: [
-        "\"Ishga tayyor\" belgisini qo'ysangiz, ish beruvchilar sizning umumiy profil kartangizni topa oladi (ism, sarlavha, rasm, shahar, ko'nikmalar).",
-        "Aniq uy koordinatalaringiz, telefon, email, biografiya va uy manzilingiz boshqa foydalanuvchilarga KO'RSATILMAYDI; ariza bergan aniq ish uchun aniq joylashuvingiz faqat o'sha ish beruvchi bilan ulashiladi.",
-        "Ish beruvchining ish e'lonlari va kompaniya profillari ilova ichida ochiq.",
+        "Ish takliflarini yoqsangiz, mos vakansiyasi bor ish beruvchiga ismingiz, suratingiz, kasbingiz, shahringiz, istagan ish hududingiz, mavjudligingiz va moslik sabablari ko‘rinishi mumkin. Yangi profillar uchun takliflar o‘chiq. Avvalgi tanlovingizni saytda hisob sozlamalarida yoki ilovada profilingizda tekshiring.",
+        "Ariza yuborsangiz, ish beruvchi arizangiz, javoblaringiz va taqdim etgan rezyumengizni ko‘rishi mumkin. Matn yoki faylga kiritgan aloqa ma’lumotingiz ham ko‘rinadi. Suhbatdoshlar xabarlaringizni, boshqa foydalanuvchilar esa ochiq sharh va muallif ismini ko‘rishi mumkin.",
+      ],
+    },
+    {
+      id: "location",
+      title: "3. Hudud va uy manzili",
+      paragraphs: [
+        "Ruxsat bersangiz, hudud qurilmada aniqlanadi. Tavsiyalar uchun koordinatalar 0,01 darajagacha yaxlitlanadi. Avtomatik hudud brauzerda 30 daqiqagacha, ilovada xotirada saqlanadi. Qo‘lda tanlangan hudud brauzerda 180 kungacha saqlanadi. Qurilma ruxsatini bekor qilishingiz yoki boshqa hududni tanlashingiz mumkin.",
+        "Masofani hisoblash uchun alohida saqlagan uy nuqtangiz qurilmada, yaxlitlangan nusxasi esa profilingizda saqlanishi mumkin. Faqat alohida ruxsat bilan faol arizangizni ko‘rayotgan ish beruvchiga taxminiy hudud ko‘rsatiladi. Bu sozlama avvalgi faol arizalarga ham tegishli. Uni o‘chirishingiz yoki uy nuqtasini olib tashlashingiz mumkin.",
+        "Yandex’da yo‘nalishni ochsangiz, unga taxminiy boshlang‘ich nuqta va ish joyi koordinatalari uzatiladi.",
+      ],
+    },
+    {
+      id: "recommendations",
+      title: "4. Tavsiyalar va sun’iy intellekt",
+      paragraphs: [
+        "Ishlar hudud, qiziqish, e’lon sanasi va reklama ustuvorligi bo‘yicha saralanishi mumkin. Nomzodlar tavsiyasida kasb, tajriba, ko‘nikma va hudud hisobga olinadi. Ball ishga qabul qilish qarori emas. Natijani inson tekshirishini so‘rashingiz mumkin.",
+        "AI funksiyasini tanlasangiz, rezyume PDF fayli yoki suhbat javoblari Anthropic xizmatiga, matn yaratish uchun qaydlaringiz Z.ai xizmatiga yuborilishi mumkin. Suhbat yozuvi va bahosi ariza bilan saqlanishi mumkin. Rezyumeni qo‘lda to‘ldirish mumkin. Keraksiz tibbiy, pasport yoki bank ma’lumotlarini kiritmang. Ilovada ishga moslikni baholash yoki vakansiya matnini tuzish uchun lavozim, ko‘nikmalar va e’lon mazmuni Anthropic’ga yuborilishi mumkin.",
+      ],
+    },
+    {
+      id: "companies",
+      title: "5. Kompaniyalar va e’lonlar",
+      paragraphs: [
+        "Kompaniya profili va e’lonlar saytda, ilovada va Telegram kanallarida ochiq bo‘lishi mumkin. Ba’zi yozuvlar ochiq manbalardan olinadi. Kompaniya vakolatini tasdiqlash uchun yuborilgan ma’lumotlarni menejerlar tekshiradi. Tuzatish yoki olib tashlash uchun sahifa havolasi bilan murojaat qiling.",
       ],
     },
     {
       id: "processors",
-      title: "4. Xizmat provayderlar bilan ulashish",
+      title: "6. Ma’lumot oluvchilar",
       paragraphs: [
-        "Xizmatimizni ishlatish uchun quyidagi ishonchli provayderlarga cheklangan ma'lumotni uzatamiz:",
-        "Supabase — backend, auth, ma'lumotlar bazasi, fayl saqlash.",
-        "Firebase Cloud Messaging (Google) — push bildirishnomalarni yetkazish.",
-        "Yandex Maps — xarita, joylashuv va geokoderlash.",
-        "Telegram Gateway — telefon tasdiqlash kodlari va bot orqali bildirishnomalar (agar ulagan bo'lsangiz).",
-        "Sentry — xatolik va ish faoliyati monitoringi (PII yuborilmaydi).",
-        "Vercel, Google Analytics 4, Yandex.Metrica, Meta Pixel, PostHog — anonim foydalanish tahlili (ko'rish, sahifa yuklanishi).",
-        "Anthropic (Claude) — ixtiyoriy AI yordamchisi (rezyume tahlili, ish e'loni yozish).",
+        "Yolla o‘z serveridagi Supabase orqali hisoblar, fayllar va yozuvlarni boshqaradi. Tanlangan xizmatga qarab Google yoki Apple kirishni, Telegram kod va xabarlarni, Firebase push xabarlarini, Resend emailni, Yandex yoki OpenStreetMap xaritani ta’minlaydi. To‘lov xizmatiga buyurtma raqami, summasi va to‘lov holati berilishi mumkin.",
+        "Xizmat yetkazib beruvchilar IP manzili kabi tarmoq ma’lumotlarini olishi va ma’lumotlarni xorijda qayta ishlashi mumkin. Qaysi ma’lumotlar kimga va qayerga berilganini so‘rashingiz mumkin.",
+        "Asosiy server Germaniyada, Contabo infratuzilmasida joylashgan.",
       ],
     },
     {
-      id: "rights",
-      title: "5. Sizning huquqlaringiz",
+      id: "cookies",
+      title: "7. Cookie va diagnostika",
       paragraphs: [
-        "Kirish: hisobingizdagi ma'lumotlarni ko'rish va tahrirlash — Profil sozlamalari orqali.",
-        "Tuzatish: noto'g'ri ma'lumotlarni to'g'irlash — o'sha yerda.",
-        "O'chirish: hisobingizni butunlay o'chirish — Sozlamalar → Hisobni o'chirish. Barcha shaxsiy ma'lumotlaringiz 30 kun ichida o'chiriladi (ba'zi xizmat jurnallari qonun bo'yicha uzoqroq saqlanadi).",
-        "Portativlik: ma'lumotlaringizning nusxasini so'rash — quyidagi email orqali.",
-        "Norozilik: ma'lumot yig'ishga norozilik bildirish — quyidagi email orqali.",
+        "Kirish, til va sozlamalar uchun zarur cookie fayllari ishlatiladi. Saytdagi ixtiyoriy tahlil va brauzer xato hisobotlari rozilikdan keyin yoqiladi. Tanlov 365 kungacha saqlanadi. «Cookie sozlamalari» orqali uni o‘zgartiring.",
+        "Sozlamaga qarab Vercel, Google Analytics, Yandex Metrica va PostHog ochiq sahifalardagi faollik yoki tezlikni o‘lchashi mumkin. Sentry brauzerda rozilik bilan, server va mobil ilovada esa sozlangan bo‘lsa, cheklangan texnik xato ma’lumotlarini olishi mumkin.",
       ],
     },
     {
       id: "retention",
-      title: "6. Saqlash muddati",
+      title: "8. Saqlash va o‘chirish",
       paragraphs: [
-        "Faol hisob: siz hisobni o'chirmaguncha ma'lumot saqlanadi.",
-        "O'chirilgan hisob: shaxsiy ma'lumotlar 30 kun ichida o'chiriladi. Anonimlashtirilgan xizmat jurnallari (masalan, kim yollangani statistikasi) uzoqroq saqlanishi mumkin.",
-        "Ariza va yozishmalar: hisob o'chirilganda ular ham o'chiriladi.",
-        "To'lov: soliqqa oid yozuvlar O'zbekiston qonunlariga muvofiq saqlanadi.",
-      ],
-    },
-    {
-      id: "security",
-      title: "7. Xavfsizlik",
-      paragraphs: [
-        "Barcha ma'lumotlar shifrlangan holda uzatiladi (HTTPS/TLS).",
-        "Parollar bir tomonlama xesh qilinadi (hech qachon oshkora saqlanmaydi).",
-        "Fayllar (rezyume, rasmlar) Supabase Storage'da RLS siyosatlari bilan himoyalangan.",
-        "Xavfsizlik hodisasi yuz bersa, sizga darhol xabar beriladi.",
+        "Ma’lumotlardan xizmat maqsadi va tegishli qonuniy asos amal qilgan davrda foydalanamiz. Hisobni o‘chirish profil, rezyume, arizalar va shaxsiy fayllarni o‘chirish jarayonini boshlaydi. Jarayon xato bilan tugasa, qayta urinib ko‘ring yoki bizga yozing.",
+        "Kompaniya yozuvlari, qonun bo‘yicha zarur to‘lov hujjatlari, o‘chirish qaydi va zaxira nusxalari alohida muddatlarda saqlanishi mumkin. Email, Telegram yoki ish beruvchiga yetkazilgan nusxalar hisob bilan birga avtomatik o‘chmaydi.",
       ],
     },
     {
       id: "children",
-      title: "8. Bolalar",
+      title: "9. Voyaga yetmaganlar",
       paragraphs: [
-        "Yolla 16 yoshdan katta foydalanuvchilar uchun mo'ljallangan. Agar biz bilmasdan 16 yoshdan kichik bolaning ma'lumotini yig'ib qo'ygan bo'lsak, uni darhol o'chirib tashlaymiz.",
+        "Yolla 16 yoshdan boshlab foydalanishga mo‘ljallangan. Voyaga yetmagan shaxsning ma’lumotlariga ishlov berish uchun ota-ona yoki qonuniy vakilning yozma roziligi kerak. Ma’lumot kiritishdan oldin biz bilan bog‘laning.",
       ],
     },
     {
-      id: "changes",
-      title: "9. Ushbu siyosatga o'zgartirishlar",
+      id: "rights",
+      title: "10. Huquqlaringiz va murojaat",
       paragraphs: [
-        "Yolla bu siyosatni yangilashi mumkin. Muhim o'zgarishlar ilova va emailingizga xabar beriladi. Yangi versiya kuchga kirgan sanadan boshlab qo'llaniladi.",
+        "Profilingizni ko‘ring yoki tuzating. Ma’lumotlar nusxasi, manbasi, maqsadi, oluvchilari, saqlash muddati va huquqiy asosini so‘rashingiz mumkin. Rozilikni qaytarib olish, ishlov berishni vaqtincha to‘xtatish, tuzatish, o‘chirish yoki qarorga e’tiroz bildirish uchun bizga yozing. Vakolatli organga yoki sudga murojaat qilish huquqingiz saqlanadi.",
+        "Hisobni o‘chirish uchun saytda hisobingizga kiring, sozlamalarda “Hisobni o‘chirish”ni tanlang va tasdiqlang. Kira olmasangiz, support@yollla.uz orqali murojaat qiling. Parol yoki SMS kod yubormang.",
       ],
     },
   ],
-  contactLead: "Savollar bo'lsa yoki huquqlaringizni amalga oshirmoqchi bo'lsangiz, biz bilan bog'laning:",
+  contactLead:
+    "Ma’lumotlaringiz yoki xizmat bo‘yicha savollar uchun bizga yozing. Parol yoki bir martalik kodni yubormang.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// PRIVACY POLICY — ru
-// ────────────────────────────────────────────────────────────────────────────
 const privacyRu: LegalDocument = {
   title: "Политика конфиденциальности",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "Yolla — мобильная площадка поиска работы и найма для Узбекистана. Эта политика объясняет, какие данные мы собираем, зачем, кому передаём и какие у вас есть возможности.",
+    "Какие данные используются на сайте и в приложении Yolla, кто их видит и как изменить свои настройки?",
   sections: [
     {
       id: "collect",
-      title: "1. Какие данные мы собираем",
+      title: "1. Аккаунт и услуги",
       paragraphs: [
-        "Учётные данные: email, пароль (хешируется провайдером аутентификации), номер телефона — для создания и защиты аккаунта, входа.",
-        "Профиль и резюме: имя, должность, био, фото, опыт работы, образование, навыки, желаемая зарплата, доступность, загруженные файлы резюме, контактные ссылки — для построения профиля и подачи откликов.",
-        "Геолокация: приблизительные или точные координаты (только с вашего разрешения) — чтобы показывать вакансии рядом и рассчитывать расстояние.",
-        "Отклики: сопроводительные письма, ответы на скрининг, вложенные резюме — для отправки откликов работодателям.",
-        "Сообщения: содержимое чатов между соискателями и работодателями — для внутренней переписки.",
-        "Данные работодателя: название компании, профиль, команда, вакансии — для работы стороны работодателя.",
-        "Устройство и использование: токен push-уведомлений, платформа устройства, закладки, поиски — для доставки уведомлений и персонализации ленты.",
-      ],
-    },
-    {
-      id: "use",
-      title: "2. Как мы используем ваши данные",
-      paragraphs: [
-        "Работа площадки: публикация вакансий, поиск, отклики, управление кандидатами, чат.",
-        "Сопоставление соискателей и вакансий (с необязательной AI-оценкой «насколько подходит»).",
-        "Отправка включённых вами уведомлений (в приложении, push и — если подключили — Telegram).",
-        "Обеспечение безопасности сервиса и предотвращение злоупотреблений.",
-        "Мы НЕ продаём ваши персональные данные и НЕ используем их для рекламы третьих сторон.",
+        "Для входа используются телефон, почта или идентификатор аккаунта выбранного сервиса. Профиль, опыт, навыки, желаемая зарплата, резюме, сохранённые вакансии и поиски нужны для работы сервиса и рекомендаций.",
+        "Мы обрабатываем данные для выполнения вашего запроса, защиты сервиса и соблюдения закона. Дополнительные функции включаются отдельно. Регистрация не означает согласия на рекламу.",
       ],
     },
     {
       id: "visibility",
-      title: "3. Что видят другие пользователи",
+      title: "2. Что видит работодатель?",
       paragraphs: [
-        "Когда вы отмечаетесь «открыт к работе», работодатели могут найти вашу публичную карточку профиля (имя, должность, фото, город, навыки).",
-        "Точные домашние координаты, телефон, email, био и адрес НЕ показываются другим пользователям; точная геолокация кандидата передаётся работодателю только по конкретной вакансии, на которую вы откликнулись.",
-        "Вакансии работодателей и профили компаний публичны в приложении.",
+        "При включённых предложениях работодатель с подходящей вакансией может видеть имя, фото, профессию, город, желаемый район работы, доступность и причины совпадения. Для новых профилей предложения отключены. Проверьте прежний выбор в настройках аккаунта на сайте или в профиле приложения.",
+        "При отклике работодатель может видеть анкету, ответы и предоставленное резюме, включая контакты в тексте и файлах. Собеседники видят ваши сообщения. Другие пользователи могут видеть публичный отзыв и имя автора.",
+      ],
+    },
+    {
+      id: "location",
+      title: "3. Регион и дом",
+      paragraphs: [
+        "С разрешения регион определяется на устройстве. Для рекомендаций координаты округляются до 0,01 градуса. Автоматический выбор хранится в браузере до 30 минут, в приложении — в памяти. Ручной выбор хранится в браузере до 180 дней. Можно отозвать разрешение устройства или сменить регион.",
+        "Сохранённая для расчёта расстояния точка дома может храниться на устройстве, округлённая копия — в профиле. Только с отдельного разрешения работодатель по активному отклику увидит примерный район. Выбор касается и ранее отправленных активных откликов. Доступ можно отключить или удалить точку.",
+        "Если открыть маршрут в Яндексе, сервис получит приблизительную точку отправления и координаты места работы.",
+      ],
+    },
+    {
+      id: "recommendations",
+      title: "4. Рекомендации и искусственный интеллект",
+      paragraphs: [
+        "Сортировка вакансий может учитывать регион, интересы, дату и платное продвижение. Рекомендации кандидатов учитывают профессию, опыт, навыки и регион. Балл не определяет решение о найме. Вы можете запросить проверку человеком.",
+        "При выборе функций ИИ файл резюме в PDF или ответы интервью могут передаваться Anthropic, а заметки для генерации текста — Z.ai. Текст интервью и оценка могут храниться вместе с откликом. Резюме можно заполнить вручную. Не добавляйте лишние медицинские, паспортные или банковские сведения. Для оценки соответствия вакансии или составления её текста приложение может передать Anthropic должность, навыки и содержание вакансии.",
+      ],
+    },
+    {
+      id: "companies",
+      title: "5. Компании и вакансии",
+      paragraphs: [
+        "Профили компаний и объявления могут публиковаться на сайте, в приложении и каналах Telegram. Часть сведений поступает из открытых источников. Менеджеры проверяют подтверждения полномочий представителя. Для исправления или удаления пришлите ссылку на страницу.",
       ],
     },
     {
       id: "processors",
-      title: "4. Обработчики данных",
+      title: "6. Получатели данных",
       paragraphs: [
-        "Для работы сервиса мы передаём ограниченные данные проверенным провайдерам:",
-        "Supabase — бэкенд, авторизация, база данных, файловое хранилище.",
-        "Firebase Cloud Messaging (Google) — доставка push-уведомлений.",
-        "Yandex Maps — карты, геолокация и геокодирование.",
-        "Telegram Gateway — коды подтверждения телефона и уведомления через бота (если подключены).",
-        "Sentry — мониторинг ошибок и производительности (PII не передаётся).",
-        "Vercel, Google Analytics 4, Yandex.Metrica, Meta Pixel, PostHog — анонимная аналитика использования.",
-        "Anthropic (Claude) — опциональный AI-ассистент (разбор резюме, черновики вакансий).",
+        "Yolla хранит аккаунты, файлы и записи в собственной системе Supabase. В зависимости от выбранной функции Google или Apple обеспечивают вход, Telegram доставляет коды и сообщения, Firebase — push, Resend — почту, Yandex или OpenStreetMap — карты. Платёжный сервис может получить номер заказа, сумму и статус платежа.",
+        "Поставщики могут получать сетевые данные, включая IP-адрес, и обрабатывать сведения за рубежом. Вы можете запросить информацию о том, что, кому и куда передавалось.",
+        "Основной сервер находится в Германии у провайдера Contabo.",
       ],
     },
     {
-      id: "rights",
-      title: "5. Ваши права",
+      id: "cookies",
+      title: "7. Cookies и диагностика",
       paragraphs: [
-        "Доступ: просмотр и редактирование данных аккаунта — через Настройки профиля.",
-        "Исправление: корректировка неверных данных — там же.",
-        "Удаление: полное удаление аккаунта — Настройки → Удалить аккаунт. Все персональные данные удаляются в течение 30 дней (некоторые служебные журналы хранятся дольше по закону).",
-        "Портируемость: запрос копии ваших данных — по email ниже.",
-        "Возражение: возражение против обработки — по email ниже.",
+        "Необходимые cookies обеспечивают вход и сохранение языка и настроек. Необязательная аналитика сайта и отчёты об ошибках браузера включаются после согласия. Выбор хранится до 365 дней. Измените его в настройках cookies.",
+        "В зависимости от конфигурации Vercel, Google Analytics, Яндекс Метрика и PostHog могут измерять активность или скорость открытых страниц. Sentry может получать ограниченную диагностику в браузере с согласия, а на сервере и в приложении — если включён.",
       ],
     },
     {
       id: "retention",
-      title: "6. Срок хранения",
+      title: "8. Хранение и удаление",
       paragraphs: [
-        "Активный аккаунт: данные хранятся, пока вы не удалите аккаунт.",
-        "Удалённый аккаунт: персональные данные удаляются в течение 30 дней. Обезличенные служебные журналы могут храниться дольше.",
-        "Отклики и переписка: удаляются вместе с аккаунтом.",
-        "Оплата: налоговые записи хранятся согласно законам Узбекистана.",
-      ],
-    },
-    {
-      id: "security",
-      title: "7. Безопасность",
-      paragraphs: [
-        "Все данные передаются в зашифрованном виде (HTTPS/TLS).",
-        "Пароли хешируются в одном направлении (никогда не хранятся в открытом виде).",
-        "Файлы (резюме, фото) защищены политиками RLS в Supabase Storage.",
-        "При инциденте безопасности вы будете уведомлены незамедлительно.",
+        "Данные используются, пока сохраняются цель и правовое основание. Удаление аккаунта запускает удаление профиля, резюме, откликов и личных файлов. При ошибке повторите попытку или свяжитесь с нами.",
+        "Для данных компании, обязательных платёжных документов, записи об удалении и резервных копий могут действовать отдельные сроки. Удаление аккаунта не стирает автоматически копии, доставленные по почте, через Telegram или работодателю.",
       ],
     },
     {
       id: "children",
-      title: "8. Дети",
+      title: "9. Несовершеннолетние",
       paragraphs: [
-        "Yolla предназначен для пользователей 16 лет и старше. Если мы случайно собрали данные лица младше 16 лет, мы их немедленно удалим.",
+        "Yolla рассчитана на пользователей от 16 лет. Для обработки данных несовершеннолетнего нужно письменное согласие родителя или законного представителя. Свяжитесь с нами до передачи данных.",
       ],
     },
     {
-      id: "changes",
-      title: "9. Изменения политики",
+      id: "rights",
+      title: "10. Ваши права и обращения",
       paragraphs: [
-        "Yolla может обновить эту политику. О существенных изменениях вы получите уведомление в приложении и по email. Новая версия действует с даты вступления в силу.",
+        "Просматривайте и исправляйте профиль. Запросите копию данных, их источник, цель, получателей, сроки и правовое основание. Напишите нам для отзыва согласия, приостановки обработки, исправления, удаления или оспаривания решения. Вы вправе обратиться в уполномоченный орган или суд.",
+        "Чтобы удалить аккаунт, войдите на сайт, откройте настройки аккаунта, выберите удаление и подтвердите. Если войти не удаётся, напишите на support@yollla.uz. Не отправляйте пароль или код из СМС.",
       ],
     },
   ],
-  contactLead: "По вопросам и для реализации ваших прав пишите нам:",
+  contactLead:
+    "Напишите нам по вопросам данных и сервиса. Не отправляйте пароли и одноразовые коды.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// PRIVACY POLICY — en
-// ────────────────────────────────────────────────────────────────────────────
 const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "Yolla is a mobile job-search and recruitment marketplace for Uzbekistan. This policy explains what we collect, why, who we share it with, and your choices.",
+    "How Yolla uses data on the site and in the app, who can see it and how to change your preferences.",
   sections: [
     {
       id: "collect",
-      title: "1. Information we collect",
+      title: "1. Account and services",
       paragraphs: [
-        "Account: email, password (hashed by our auth provider), phone number — to create and secure your account, sign in.",
-        "Profile and CV: name, headline, bio, photo, work experience, education, skills, desired pay, availability, uploaded resume files, contact links — to build your profile, let employers evaluate you, and apply to jobs.",
-        "Location: approximate or precise coordinates (only if you grant permission or set a location) — to show nearby jobs and estimate commute distance.",
-        "Applications: cover letters, screening answers, attached resume — to submit applications to employers.",
-        "Messages: chat content between seekers and employers — for in-app messaging.",
-        "Employer data: company name, profile, team, job postings — to operate the employer side.",
-        "Device and usage: push notification token, device platform, bookmarks, searches — to deliver notifications and personalize the feed.",
-      ],
-    },
-    {
-      id: "use",
-      title: "2. How we use your information",
-      paragraphs: [
-        "Operate the marketplace: post jobs, search, apply, manage applicants, chat.",
-        "Match seekers with jobs (including an optional AI \"good match\" assessment).",
-        "Send notifications you've enabled (in-app, push, and — if you connect it — Telegram).",
-        "Keep the service secure and prevent abuse.",
-        "We do NOT sell your personal data, and we do NOT use it for third-party advertising.",
+        "Sign-in uses a phone number, email or an identifier from your chosen login provider. Your profile, experience, skills, expected pay, résumé, bookmarks and searches power the service and recommendations.",
+        "We process data to fulfil your requests, protect the service and meet legal obligations. Optional features have separate controls. Registration does not authorize advertising.",
       ],
     },
     {
       id: "visibility",
-      title: "3. Visibility to other users",
+      title: "2. What can an employer see?",
       paragraphs: [
-        "When you mark yourself \"open to work,\" employers can find your public profile card (name, headline, photo, city, skills).",
-        "Your exact home coordinates, phone, email, bio and home address are NOT shown to other users; precise applicant location is shared with an employer only for the specific job you applied to.",
-        "Employer job postings and company profiles are public within the app.",
+        "When job offers are on, employers with matching vacancies may see your name, photo, profession, city, preferred work area, availability and match reasons. Offers start off for new profiles. Check your existing preference in account settings on the site or your profile in the app.",
+        "When you apply, the employer can see your application, answers and submitted résumé, including contact details in text or files. Chat participants can see your messages. Other users may see public reviews and author names.",
+      ],
+    },
+    {
+      id: "location",
+      title: "3. Area and home location",
+      paragraphs: [
+        "With permission, your device determines the area. Coordinates for recommendations are rounded to 0.01 degrees. Automatic location is kept for up to 30 minutes in the browser and in memory in the app. Manual selection lasts up to 180 days in the browser. Revoke device access or choose another area at any time.",
+        "A home point you save for distance estimates may stay on your device, with a rounded copy on your profile. Only a separate opt-in shares an approximate area with employers reviewing active applications, including earlier active applications. Turn off sharing or remove the saved point at any time.",
+        "Opening directions in Yandex shares the approximate origin and workplace coordinates with Yandex.",
+      ],
+    },
+    {
+      id: "recommendations",
+      title: "4. Recommendations and AI",
+      paragraphs: [
+        "Job ordering can reflect area, interests, recency and paid promotion. Candidate recommendations use role, experience, skills and area. A score does not decide who is hired. You may request human review.",
+        "If you choose AI features, a résumé PDF or interview answers may go to Anthropic and writing notes to Z.ai. Interview transcripts and scores may be stored with applications. You can complete your résumé manually. Avoid unnecessary medical, identity document or banking details. For job matching or drafting a vacancy, the app may send your role, skills and job description to Anthropic.",
+      ],
+    },
+    {
+      id: "companies",
+      title: "5. Companies and listings",
+      paragraphs: [
+        "Company profiles and listings may appear on the site, in the app and in Telegram channels. Some entries come from public sources. Managers review evidence of authority to represent a company. Send the page link to request correction or removal.",
       ],
     },
     {
       id: "processors",
-      title: "4. Service providers we share data with",
+      title: "6. Service providers",
       paragraphs: [
-        "To operate our service we share limited data with trusted providers:",
-        "Supabase — backend, auth, database, file storage.",
-        "Firebase Cloud Messaging (Google) — push notification delivery.",
-        "Yandex Maps — maps, geolocation and geocoding.",
-        "Telegram Gateway — phone verification codes and bot notifications (if connected).",
-        "Sentry — error and performance monitoring (no PII sent).",
-        "Vercel, Google Analytics 4, Yandex.Metrica, Meta Pixel, PostHog — anonymous usage analytics.",
-        "Anthropic (Claude) — optional AI assistance (resume parsing, job-post drafting).",
+        "Yolla runs its own Supabase backend for accounts, records and files. Depending on your choices, Google or Apple handles sign-in, Telegram delivers codes and messages, Firebase delivers push notifications, Resend delivers email, and Yandex or OpenStreetMap provides maps. Payment services may receive order references, amounts and payment status.",
+        "Providers may receive network data such as IP addresses and may process information abroad. You may ask which data was sent where and to whom.",
+        "The primary server is hosted by Contabo in Germany.",
       ],
     },
     {
-      id: "rights",
-      title: "5. Your rights",
+      id: "cookies",
+      title: "7. Cookies and diagnostics",
       paragraphs: [
-        "Access: view and edit your account data — via Profile settings.",
-        "Correction: fix incorrect data — same place.",
-        "Deletion: fully delete your account — Settings → Delete account. All personal data is deleted within 30 days (some service logs are retained longer as required by law).",
-        "Portability: request a copy of your data — via the email below.",
-        "Objection: object to processing — via the email below.",
+        "Essential cookies support login, language and preferences. Optional website analytics and browser error reporting are opt-in. Your preference lasts up to 365 days. Change it in Cookie settings.",
+        "When configured, Vercel, Google Analytics, Yandex Metrica and PostHog may measure public page activity or speed. Sentry may receive limited technical error details in the browser with permission and on the server and mobile app when configured.",
       ],
     },
     {
       id: "retention",
-      title: "6. Retention",
+      title: "8. Retention and deletion",
       paragraphs: [
-        "Active account: data retained until you delete the account.",
-        "Deleted account: personal data deleted within 30 days. Anonymized service logs may be retained longer.",
-        "Applications and messages: deleted with the account.",
-        "Payments: tax records retained per Uzbekistan law.",
-      ],
-    },
-    {
-      id: "security",
-      title: "7. Security",
-      paragraphs: [
-        "All data is transmitted encrypted (HTTPS/TLS).",
-        "Passwords are one-way hashed (never stored in cleartext).",
-        "Files (resumes, images) are protected by RLS policies in Supabase Storage.",
-        "In case of a security incident, you will be notified promptly.",
+        "We use information while its purpose and legal basis remain valid. Deleting an account starts removal of the profile, résumés, applications and personal files. If deletion fails, retry or contact us.",
+        "Company records, legally required transaction documents, deletion receipts and backups may have separate retention periods. Deletion cannot automatically recall copies already delivered by email, Telegram or to employers.",
       ],
     },
     {
       id: "children",
-      title: "8. Children",
+      title: "9. Minors",
       paragraphs: [
-        "Yolla is intended for users 16 and older. If we accidentally collect data from a person under 16, we will delete it immediately.",
+        "Yolla is for ages 16 and up. Processing a minor’s data requires written permission from a parent or legal representative. Contact us before submitting any information.",
       ],
     },
     {
-      id: "changes",
-      title: "9. Changes to this policy",
+      id: "rights",
+      title: "10. Your rights and requests",
       paragraphs: [
-        "Yolla may update this policy. You will be notified of material changes in the app and by email. The new version takes effect on the effective date.",
+        "View or correct your profile. Ask for a copy, source, purpose, recipients, retention periods and legal basis. Contact us to withdraw consent, pause processing, correct or delete information or challenge a decision. You may also contact the competent authority or a court.",
+        "To delete your account, sign in on the website, open account settings, select Delete account and confirm. If you cannot sign in, contact support@yollla.uz. Never send a password or SMS code.",
       ],
     },
   ],
-  contactLead: "For questions or to exercise your rights, contact us:",
+  contactLead:
+    "Contact us about your data or the service. Do not send passwords or one-time codes.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// TERMS OF SERVICE — uz
-// ────────────────────────────────────────────────────────────────────────────
 const termsUz: LegalDocument = {
   title: "Foydalanish shartlari",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "Yolla xizmatidan foydalanish uchun ushbu shartlarni qabul qilishingiz kerak. Xizmatga kirsangiz — siz ular bilan roziligingizni tasdiqlaysiz.",
+    "Yolla ish izlovchilar va ish beruvchilarni bog‘laydi. Hisob ochishdan oldin ushbu shartlar va maxfiylik siyosatini o‘qing.",
   sections: [
     {
       id: "eligibility",
-      title: "1. Muvofiqlik",
+      title: "1. Kim foydalanishi mumkin?",
       paragraphs: [
-        "Yolladan foydalanish uchun kamida 16 yoshda bo'lishingiz kerak.",
-        "Rost va aniq ma'lumot berishga majbursiz. Yolg'on identifikatsiya — hisobingiz bloklanishi uchun asosdir.",
-        "Bitta jismoniy shaxs bitta hisob yaratadi. Ish beruvchi jamoasi bir nechta hisob yaratishi mumkin.",
+        "Yolla 16 yoshdan boshlab foydalanishga mo‘ljallangan. Voyaga yetmaganlar ma’lumot kiritishdan oldin qonuniy vakilining yozma roziligi bilan bizga murojaat qilishi kerak. Har bir ish uchun qonundagi yosh va mehnat shartlari alohida qo‘llanadi.",
       ],
     },
     {
       id: "account",
-      title: "2. Hisob mas'uliyati",
+      title: "2. Hisobingiz",
       paragraphs: [
-        "Parolingizni maxfiy tuting; hisobingizdan har qanday harakatlar uchun siz javobgarsiz.",
-        "Ruxsatsiz kirish holatini sezsangiz, darhol bizga xabar bering.",
-        "Bir vaqtning o'zida bir yoki bir nechta qurilmadan foydalanishingiz mumkin.",
+        "Haqiqiy ma’lumot kiriting. Hisobingizni boshqalarga bermang. Parol va bir martalik kodlarni sir tuting. Begona kirishni sezsangiz, darhol bizga yozing.",
       ],
     },
     {
       id: "seeker",
-      title: "3. Ish qidiruvchi majburiyatlari",
+      title: "3. Ish izlovchi",
       paragraphs: [
-        "Rezyume va ariza ma'lumotlaringiz to'g'ri bo'lsin. Yolg'on rezyume ariza rad etilishi va hisob bloklanishi uchun asosdir.",
-        "Ish beruvchi bilan yozishmalarni maxfiy tuting va faqat professional maqsadlarda ishlating.",
-        "Ish beruvchi bergan ma'lumotlarni (masalan, kompaniya sirlari) uchinchi shaxsga uzatmang.",
+        "Rezyume va arizalaringiz to‘g‘ri bo‘lsin. Birovning ma’lumotlarini uning ruxsatisiz joylamang. Suhbatlarni maxfiy tuting. Ishga kirish uchun oldindan pul talab qilinsa, shikoyat yuboring.",
       ],
     },
     {
       id: "employer",
-      title: "4. Ish beruvchi majburiyatlari",
+      title: "4. Ish beruvchi",
       paragraphs: [
-        "Ish e'lonlaringiz aniq va halol bo'lsin. Xayoliy ish e'lonlari, MLM, noqonuniy tuzilmalar (jinsi, yoshi, dini, millati bo'yicha kamsitish) taqiqlanadi.",
-        "Ariza bergan ish qidiruvchilarning shaxsiy ma'lumotlarini faqat yollash maqsadida ishlating. Boshqa maqsadda uzatish yoki sotish taqiqlanadi.",
-        "Yolg'on kompaniya profillari yaratish yoki boshqa foydalanuvchini yollash uchun sotib olishga urinish taqiqlanadi.",
-        "Yolla ba'zi ish e'lonlarini yoki kompaniyalarni oldindan tekshiruvsiz e'lon qilishi mumkin — siz to'liq mazmun uchun javobgarsiz.",
+        "Haqiqiy va vakolatingiz doirasidagi ishlarni e’lon qiling. Ish sharoiti va to‘lovini to‘g‘ri ko‘rsating. Nomzod ma’lumotlaridan faqat yollash uchun foydalaning. Ularni sotish yoki ruxsatsiz uzatish taqiqlanadi.",
+        "Ochiq manbadan olingan kompaniya sahifasiga egalik vakolatini menejer tekshiradi. Profilni tuzatish, olib tashlash yoki vakillik yuzasidan e’tiroz uchun bizga sahifa havolasini yuboring.",
       ],
     },
     {
       id: "content",
-      title: "5. Taqiqlangan mazmun",
+      title: "5. Taqiqlangan harakatlar",
       paragraphs: [
-        "Kamsitish, tahdid, tahqir, qonunbuzarlik, MLM tarqatish, ochiq/pornografik mazmun taqiqlanadi.",
-        "Ish beruvchining ish e'loni jinsi, yoshi, millati, dini, oilaviy holati bo'yicha talab qo'yishi taqiqlanadi.",
-        "Har qanday foydalanuvchi shubhali mazmunni shikoyat qila oladi. Yolla 24 soat ichida ko'rib chiqadi.",
-        "Yolla har qanday mazmun yoki hisobni oldindan xabar bermasdan olib tashlash yoki bloklash huquqiga ega.",
+        "Soxta vakansiyalar, firibgarlik, tahdidlar, tarmoq marketingi va kamsitish taqiqlanadi. Jins, yosh, millat, yashash joyi, din yoki kasbiy malakaga bog‘liq bo‘lmagan boshqa belgilarga qarab asossiz cheklov qo‘ymang. Ish joyi va kelish talabini aniq yozing.",
       ],
     },
     {
       id: "payments",
-      title: "6. To'lovlar",
+      title: "6. Pullik xizmatlar",
       paragraphs: [
-        "Ish e'lonini joylash va nomzodlardan ariza olish bepul. E'lon sayt, ilova va Yolla Telegram kanallarida chiqadi.",
-        "Ilg'or paketlar (TOP, Brend, Premium) ixtiyoriy va xarid vaqtida narxda bo'ladi.",
-        "To'lov Click, Payme yoki bank o'tkazmasi orqali. To'lov muvaffaqiyatli o'tgach ariza qaytarilmaydi (ish e'lon qilingandan keyin).",
-        "Yolla narxlarni istalgan vaqtda o'zgartirishi mumkin — o'zgarish e'lon qilingan sanadan boshlab yangi to'lovlarga qo'llaniladi.",
+        "Tarif, narx, muddat va limitlarni to‘lashdan oldin tekshiring. Xizmat ko‘rsatilmasa, to‘lov xato bo‘lsa yoki pulni qaytarish bo‘yicha savol tug‘ilsa, buyurtma raqami bilan bizga yozing. Karta raqami yoki tasdiqlash kodini yubormang. Qonundagi iste’molchi huquqlari saqlanadi.",
       ],
     },
     {
       id: "termination",
-      title: "7. To'xtatish va bekor qilish",
+      title: "7. Cheklash va hisobni o‘chirish",
       paragraphs: [
-        "Siz hisobingizni istalgan vaqtda o'chirishingiz mumkin (Sozlamalar → Hisobni o'chirish).",
-        "Yolla ushbu shartlarni buzganingizni aniqlagan taqdirda hisobingizni to'xtatishi yoki o'chirishi mumkin.",
-        "Hisobingiz o'chirilsa, sizga hech qanday to'lov qaytarilmaydi (o'chirish sabab bo'lgan hollarda).",
+        "Qoidabuzarlik bo‘lsa, Yolla e’lon yoki hisobni cheklashi mumkin. Qarorni qayta ko‘rib chiqishni so‘rashingiz mumkin. Hisobni sozlamalarda o‘chiring. Saqlanadigan yozuvlar haqida maxfiylik siyosatida o‘qing.",
       ],
     },
     {
       id: "disclaimer",
-      title: "8. Kafolatlar va javobgarlik",
+      title: "8. Tavsiyalar va qarorlar",
       paragraphs: [
-        "Yolla ishga olish yoki yollash natijalarini kafolatlamaydi — biz platforma, ish beruvchi va ish qidiruvchi mustaqil shaxslar.",
-        "Ish beruvchi bergan ma'lumot yoki ish qidiruvchi taqdim etgan rezyume mazmuni uchun Yolla javobgar emas.",
-        "Yolla xizmatining uzluksizligini kafolatlamaydi (planlanmagan texnik ta'mirlar, uchinchi tomon xizmatlari to'xtashi bo'lishi mumkin).",
-        "Yolla javobgarligi qonun bilan ruxsat etilgan darajaga cheklangan.",
+        "Yolla ish topish yoki xodim yollash natijasini kafolatlamaydi. Tavsiya va AI bahosini tekshiring. Ishga qabul qilish qarorini ish beruvchi qabul qiladi. Ishga oid huquqiy oqibatli qarorlarni faqat avtomatik balga tayanib chiqarmang.",
       ],
     },
     {
       id: "law",
-      title: "9. Qo'llaniladigan qonun",
+      title: "9. Qonun va murojaatlar",
       paragraphs: [
-        "Ushbu shartlar O'zbekiston Respublikasi qonunlariga muvofiq talqin qilinadi.",
-        "Har qanday tortishuvlar Toshkent shahridagi vakolatli sudda hal qilinadi.",
+        "O‘zbekiston Respublikasi qonunchiligi qo‘llanadi. Masalani ko‘rib chiqishimiz uchun bizga yozishingiz mumkin. Vakolatli organ yoki qonun bo‘yicha tegishli sudga murojaat qilish huquqingiz saqlanadi.",
       ],
     },
     {
       id: "changes",
-      title: "10. Shartlarga o'zgartirishlar",
+      title: "10. Yangilanishlar",
       paragraphs: [
-        "Yolla ushbu shartlarni yangilashi mumkin. Muhim o'zgarishlar oldindan e'lon qilinadi. Yangi versiya kuchga kirgan sanadan boshlab qo'llaniladi. O'zgarishlarga rozi bo'lmasangiz — hisobingizni o'chiring.",
+        "Amaldagi matn va uning sanasi shu sahifada ko‘rsatiladi. Ma’lumotlardan foydalanish maqsadi o‘zgarsa, qonun talabiga muvofiq yangi rozilik olinishi kerak.",
       ],
     },
   ],
-  contactLead: "Savollar bo'lsa biz bilan bog'laning:",
+  contactLead:
+    "Ma’lumotlaringiz yoki xizmat bo‘yicha savollar uchun bizga yozing. Parol yoki bir martalik kodni yubormang.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// TERMS OF SERVICE — ru
-// ────────────────────────────────────────────────────────────────────────────
 const termsRu: LegalDocument = {
   title: "Условия использования",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "Чтобы пользоваться Yolla, вы должны принять эти условия. Заходя в сервис, вы подтверждаете согласие с ними.",
+    "Yolla помогает соискателям и работодателям найти друг друга. Перед регистрацией ознакомьтесь с условиями и политикой конфиденциальности.",
   sections: [
     {
       id: "eligibility",
-      title: "1. Право использования",
+      title: "1. Кто может пользоваться сервисом?",
       paragraphs: [
-        "Для использования Yolla вам должно быть не менее 16 лет.",
-        "Вы обязаны предоставлять правдивую и точную информацию. Ложная идентификация — основание для блокировки аккаунта.",
-        "Один физический человек создаёт один аккаунт. Команда работодателя может создавать несколько аккаунтов.",
+        "Сервис рассчитан на пользователей от 16 лет. До предоставления данных несовершеннолетним нужно связаться с нами с письменным согласием законного представителя. Для конкретной работы действуют установленные законом возрастные и трудовые ограничения.",
       ],
     },
     {
       id: "account",
-      title: "2. Ответственность за аккаунт",
+      title: "2. Ваш аккаунт",
       paragraphs: [
-        "Держите пароль в секрете; вы отвечаете за все действия с вашего аккаунта.",
-        "Если заметили несанкционированный вход — немедленно сообщите нам.",
-        "Вы можете использовать сервис с одного или нескольких устройств одновременно.",
+        "Указывайте достоверные данные. Не передавайте аккаунт другим. Храните пароль и разовые коды в тайне. При подозрении на чужой вход сразу сообщите нам.",
       ],
     },
     {
       id: "seeker",
-      title: "3. Обязательства соискателя",
+      title: "3. Соискатель",
       paragraphs: [
-        "Ваше резюме и данные откликов должны быть точными. Ложное резюме — основание для отклонения отклика и блокировки аккаунта.",
-        "Держите переписку с работодателем конфиденциальной и используйте только в профессиональных целях.",
-        "Не передавайте информацию, полученную от работодателя (например, коммерческие тайны), третьим лицам.",
+        "Указывайте достоверные сведения в резюме и откликах. Не размещайте чужие данные без разрешения. Соблюдайте конфиденциальность переписки. Сообщайте о требованиях предоплаты за трудоустройство.",
       ],
     },
     {
       id: "employer",
-      title: "4. Обязательства работодателя",
+      title: "4. Работодатель",
       paragraphs: [
-        "Ваши вакансии должны быть точными и честными. Фиктивные вакансии, MLM, незаконные схемы (дискриминация по полу, возрасту, религии, национальности) запрещены.",
-        "Используйте персональные данные откликнувшихся соискателей только для целей найма. Передача или продажа для других целей запрещена.",
-        "Создание поддельных профилей компаний или попытки покупки для найма другого пользователя запрещены.",
-        "Yolla может публиковать некоторые вакансии или компании без предварительной проверки — вы полностью отвечаете за содержание.",
+        "Публикуйте реальные вакансии в рамках своих полномочий. Точно указывайте условия и оплату. Используйте данные кандидатов только для найма. Продажа или передача без разрешения запрещена.",
+        "Полномочия на управление страницей из открытых источников проверяет менеджер. Для исправления, удаления или оспаривания полномочий пришлите ссылку на страницу.",
       ],
     },
     {
       id: "content",
-      title: "5. Запрещённое содержание",
+      title: "5. Запрещённые действия",
       paragraphs: [
-        "Дискриминация, угрозы, оскорбления, нарушение закона, распространение MLM, откровенный/порнографический контент запрещены.",
-        "Вакансии, содержащие требования по полу, возрасту, национальности, религии или семейному положению, запрещены.",
-        "Любой пользователь может пожаловаться на подозрительное содержание. Yolla рассматривает жалобы в течение 24 часов.",
-        "Yolla вправе удалить или заблокировать любое содержание или аккаунт без предварительного уведомления.",
+        "Запрещены фиктивные вакансии, мошенничество, угрозы, сетевой маркетинг и дискриминация. Не устанавливайте необоснованные ограничения по полу, возрасту, национальности, месту жительства, религии или другим признакам, не связанным с деловыми качествами. Укажите место работы и требования к присутствию.",
       ],
     },
     {
       id: "payments",
-      title: "6. Оплата",
+      title: "6. Платные услуги",
       paragraphs: [
-        "Размещение вакансий и получение откликов бесплатны. Вакансия публикуется на сайте, в приложении и в Telegram-каналах Yolla.",
-        "Пакеты продвижения (TOP, Бренд, Премиум) необязательны и оплачиваются при покупке.",
-        "Оплата через Click, Payme или банковский перевод. После успешной оплаты возврат не производится (после публикации вакансии).",
-        "Yolla может изменить цены в любое время — изменения применяются к новым платежам с даты объявления.",
+        "До оплаты проверьте тариф, цену, срок и лимиты. Если услуга не оказана, произошла ошибка оплаты или требуется возврат, сообщите номер заказа. Не присылайте номер карты и коды. Законные права потребителей сохраняются.",
       ],
     },
     {
       id: "termination",
-      title: "7. Приостановка и прекращение",
+      title: "7. Ограничение доступа и удаление аккаунта",
       paragraphs: [
-        "Вы можете удалить аккаунт в любое время (Настройки → Удалить аккаунт).",
-        "Yolla может приостановить или удалить ваш аккаунт при нарушении настоящих условий.",
-        "При удалении аккаунта возврат уплаченных средств не производится (если удаление связано с нарушением).",
+        "При нарушениях Yolla может ограничить публикацию или аккаунт. Можно запросить пересмотр решения. Аккаунт удаляется в настройках. Сведения о хранении данных приведены в политике конфиденциальности.",
       ],
     },
     {
       id: "disclaimer",
-      title: "8. Гарантии и ответственность",
+      title: "8. Рекомендации и решения",
       paragraphs: [
-        "Yolla не гарантирует результат найма — мы платформа, а работодатель и соискатель — независимые лица.",
-        "Yolla не отвечает за содержание, предоставленное работодателем или соискателем.",
-        "Yolla не гарантирует бесперебойность сервиса (возможны плановые технические работы, сбои сторонних сервисов).",
-        "Ответственность Yolla ограничена в рамках, разрешённых законом.",
+        "Yolla не гарантирует трудоустройство или наём. Проверяйте рекомендации и оценки ИИ. Решение принимает работодатель. Не основывайте юридически значимые решения только на автоматическом балле.",
       ],
     },
     {
       id: "law",
-      title: "9. Применимое право",
+      title: "9. Закон и обращения",
       paragraphs: [
-        "Настоящие условия толкуются в соответствии с законодательством Республики Узбекистан.",
-        "Все споры разрешаются в компетентном суде города Ташкент.",
+        "Применяется законодательство Республики Узбекистан. Вы можете направить нам обращение. Сохраняется право обратиться в уполномоченный орган или суд в установленном законом порядке.",
       ],
     },
     {
       id: "changes",
-      title: "10. Изменения условий",
+      title: "10. Обновления",
       paragraphs: [
-        "Yolla может обновлять эти условия. О существенных изменениях сообщается заранее. Новая версия действует с даты вступления в силу. Если не согласны с изменениями — удалите аккаунт.",
+        "На этой странице размещаются текст и дата редакции. При изменении цели обработки необходимо получить новое согласие в соответствии с законом.",
       ],
     },
   ],
-  contactLead: "По вопросам пишите нам:",
+  contactLead:
+    "Напишите нам по вопросам данных и сервиса. Не отправляйте пароли и одноразовые коды.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// TERMS OF SERVICE — en
-// ────────────────────────────────────────────────────────────────────────────
 const termsEn: LegalDocument = {
   title: "Terms of Service",
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   intro:
-    "To use Yolla you must accept these terms. By accessing the service you confirm your agreement.",
+    "Yolla connects job seekers and employers. Read these terms and the Privacy Policy before registering.",
   sections: [
     {
       id: "eligibility",
       title: "1. Eligibility",
       paragraphs: [
-        "You must be at least 16 years old to use Yolla.",
-        "You must provide truthful and accurate information. False identification is grounds for account blocking.",
-        "One individual creates one account. Employer teams may create multiple accounts.",
+        "Yolla is for ages 16 and up. Minors must contact us with written permission from a legal representative before submitting data. Legal age and work restrictions apply to each job separately.",
       ],
     },
     {
       id: "account",
-      title: "2. Account responsibility",
+      title: "2. Your account",
       paragraphs: [
-        "Keep your password secret; you are responsible for all actions from your account.",
-        "If you notice unauthorized access, notify us immediately.",
-        "You may use the service from one or several devices simultaneously.",
+        "Provide accurate details. Keep your account, password and one-time codes private. Contact us immediately if someone else accesses your account.",
       ],
     },
     {
       id: "seeker",
-      title: "3. Seeker obligations",
+      title: "3. Job seekers",
       paragraphs: [
-        "Your resume and application data must be accurate. False resume is grounds for application rejection and account blocking.",
-        "Keep communication with the employer confidential and use it for professional purposes only.",
-        "Do not share information provided by the employer (e.g., trade secrets) with third parties.",
+        "Keep résumés and applications accurate. Get permission before submitting another person’s data. Keep conversations confidential. Report requests for upfront payment to get a job.",
       ],
     },
     {
       id: "employer",
-      title: "4. Employer obligations",
+      title: "4. Employers",
       paragraphs: [
-        "Your job postings must be accurate and honest. Fictitious postings, MLM, illegal schemes (discrimination based on gender, age, religion, nationality) are prohibited.",
-        "Use personal data of applicants only for hiring purposes. Transfer or sale for other purposes is prohibited.",
-        "Creating fake company profiles or purchasing to hire another user is prohibited.",
-        "Yolla may publish some postings or companies without pre-review — you are fully responsible for the content.",
+        "Post genuine vacancies you are authorized to fill. Describe duties and pay accurately. Use applicant data only for recruitment. Selling it or sharing it without authorization is prohibited.",
+        "A manager verifies authority to manage a company page imported from public sources. Send the page link to request correction, removal or review of a claim.",
       ],
     },
     {
       id: "content",
-      title: "5. Prohibited content",
+      title: "5. Prohibited conduct",
       paragraphs: [
-        "Discrimination, threats, insults, illegal activity, MLM distribution, explicit/pornographic content are prohibited.",
-        "Job postings with requirements based on gender, age, nationality, religion, or family status are prohibited.",
-        "Any user can report suspicious content. Yolla reviews reports within 24 hours.",
-        "Yolla reserves the right to remove or block any content or account without prior notice.",
+        "Fake jobs, fraud, threats, multi-level marketing and discrimination are prohibited. Do not impose unjustified restrictions based on sex, age, nationality, residence, religion or other factors unrelated to professional qualifications. Specify the workplace and attendance requirements.",
       ],
     },
     {
       id: "payments",
-      title: "6. Payments",
+      title: "6. Paid services",
       paragraphs: [
-        "Posting a vacancy and receiving applications is free. The vacancy appears on the site, in the app and in the Yolla Telegram channels.",
-        "Promotion packages (TOP, Brand, Premium) are optional and priced at purchase.",
-        "Payment via Click, Payme or bank transfer. After successful payment no refund is provided (after job publication).",
-        "Yolla may change prices at any time — changes apply to new payments from the announced date.",
+        "Check the plan, price, duration and limits before paying. Send your order reference for a missing service, billing error or refund request. Never send card numbers or verification codes. Statutory consumer rights remain in effect.",
       ],
     },
     {
       id: "termination",
-      title: "7. Suspension and termination",
+      title: "7. Restrictions and deletion",
       paragraphs: [
-        "You can delete your account at any time (Settings → Delete account).",
-        "Yolla may suspend or delete your account for violation of these terms.",
-        "If your account is deleted, no refund is provided (in violation-related cases).",
+        "Yolla may restrict a listing or account for violations. You may request review. You can delete your account in Settings. See the Privacy Policy for information about retained records.",
       ],
     },
     {
       id: "disclaimer",
-      title: "8. Warranties and liability",
+      title: "8. Recommendations and decisions",
       paragraphs: [
-        "Yolla does not guarantee hiring outcomes — we are a platform; employer and seeker are independent parties.",
-        "Yolla is not responsible for content provided by the employer or the seeker.",
-        "Yolla does not guarantee uninterrupted service (planned maintenance and third-party outages may occur).",
-        "Yolla's liability is limited to the extent permitted by law.",
+        "Yolla cannot guarantee a job or a hire. Review recommendations and AI scores. Employers make hiring decisions. Do not base decisions with legal consequences solely on automated scores.",
       ],
     },
     {
       id: "law",
-      title: "9. Governing law",
+      title: "9. Law and complaints",
       paragraphs: [
-        "These terms are interpreted under the laws of the Republic of Uzbekistan.",
-        "All disputes are resolved in the competent court of Tashkent city.",
+        "The laws of the Republic of Uzbekistan apply. Contact us for review. You retain the right to seek relief from a competent authority or court as provided by law.",
       ],
     },
     {
       id: "changes",
-      title: "10. Changes to terms",
+      title: "10. Updates",
       paragraphs: [
-        "Yolla may update these terms. Material changes are announced in advance. The new version takes effect on the effective date. If you disagree with changes, delete your account.",
+        "This page displays the terms and revision date. A change of processing purpose requires renewed consent as provided by law.",
       ],
     },
   ],
-  contactLead: "For questions contact us:",
+  contactLead:
+    "Contact us about your data or the service. Do not send passwords or one-time codes.",
   contactEmail: SUPPORT_EMAIL,
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// Registries + accessor
-// ────────────────────────────────────────────────────────────────────────────
-const privacyByLocale: Record<LegalLocale, LegalDocument> = {
-  uz: privacyUz,
-  ru: privacyRu,
-  en: privacyEn,
-};
-
-const termsByLocale: Record<LegalLocale, LegalDocument> = {
-  uz: termsUz,
-  ru: termsRu,
-  en: termsEn,
-};
-
 export function getPrivacyPolicy(locale: string): LegalDocument {
-  const key = (locale as LegalLocale) in privacyByLocale
-    ? (locale as LegalLocale)
-    : "uz";
-  return privacyByLocale[key];
+  return locale === "en" ? privacyEn : locale === "ru" ? privacyRu : privacyUz;
 }
-
 export function getTermsOfService(locale: string): LegalDocument {
-  const key = (locale as LegalLocale) in termsByLocale
-    ? (locale as LegalLocale)
-    : "uz";
-  return termsByLocale[key];
+  return locale === "en" ? termsEn : locale === "ru" ? termsRu : termsUz;
 }

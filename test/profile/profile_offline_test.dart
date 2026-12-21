@@ -32,7 +32,15 @@ void main() {
 
   test('setSeekingStatus round-trips through the profile', () async {
     final cv = container.read(cvRepositoryProvider);
-    await cv.setSeekingStatus(SeekingStatus.notLooking, openToWork: false);
+    await cv.setOpenToWork(false);
+    await cv.setSeekingStatus(SeekingStatus.activelyLooking);
+    final repo = container.read(profileRepositoryProvider);
+    expect((await repo.load())!.isOpenToWork, isFalse);
+    await cv.setSeekingStatus(SeekingStatus.openToOffers);
+    expect((await repo.load())!.isOpenToWork, isTrue);
+    await cv.setSeekingStatus(SeekingStatus.activelyLooking);
+    expect((await repo.load())!.isOpenToWork, isTrue);
+    await cv.setSeekingStatus(SeekingStatus.notLooking);
 
     final profile = await container.read(profileRepositoryProvider).load();
     expect(profile!.seekingStatus, SeekingStatus.notLooking);

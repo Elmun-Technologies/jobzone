@@ -29,9 +29,6 @@ class Job {
     this.salaryPeriod,
     this.payoutFrequency,
     this.salaryDisplay = 'exact',
-    this.ageMin,
-    this.ageMax,
-    this.preferredGender = 'any',
     this.startAvailability,
     this.schedulePattern,
     this.hoursPerDay,
@@ -101,13 +98,6 @@ class Job {
   /// How the employer chose to display salary: `exact` | `negotiable` | `hidden`.
   final String salaryDisplay;
 
-  /// Candidate age range requirements (optional).
-  final int? ageMin;
-  final int? ageMax;
-
-  /// Employer's preference for applicant gender: `any` | `male` | `female`.
-  final String preferredGender;
-
   /// When the employer expects the new hire to start: `immediate` | `one_week`
   /// | `two_weeks` | `one_month`.
   final String? startAvailability;
@@ -162,6 +152,11 @@ class Job {
   final DateTime? boostedUntil;
   final String? boostKind; // 'top' / 'featured'
   final DateTime? expiresAt;
+
+  /// A saved listing or a stale feed entry can outlive its application window.
+  bool get isClosed =>
+      status != 'open' ||
+      (expiresAt != null && !expiresAt!.isAfter(DateTime.now()));
 
   /// When set in the future, the job is scheduled: kept as a draft until
   /// `publish_at` (a backend cron flips it to `open` via `publish_due_jobs()`).
@@ -312,9 +307,6 @@ class Job {
       salaryPeriod: m['salary_period'] as String?,
       payoutFrequency: m['payout_frequency'] as String?,
       salaryDisplay: (m['salary_display'] as String?) ?? 'exact',
-      ageMin: (m['age_min'] as num?)?.toInt(),
-      ageMax: (m['age_max'] as num?)?.toInt(),
-      preferredGender: (m['preferred_gender'] as String?) ?? 'any',
       startAvailability: m['start_availability'] as String?,
       schedulePattern: m['schedule_pattern'] as String?,
       hoursPerDay: parseNum(m['hours_per_day']),
@@ -412,9 +404,6 @@ class Job {
     String? salaryPeriod,
     String? payoutFrequency,
     String? salaryDisplay,
-    Object? ageMin = _unset,
-    Object? ageMax = _unset,
-    String? preferredGender,
     String? startAvailability,
     String? schedulePattern,
     num? hoursPerDay,
@@ -475,9 +464,6 @@ class Job {
     salaryPeriod: salaryPeriod ?? this.salaryPeriod,
     payoutFrequency: payoutFrequency ?? this.payoutFrequency,
     salaryDisplay: salaryDisplay ?? this.salaryDisplay,
-    ageMin: ageMin == _unset ? this.ageMin : ageMin as int?,
-    ageMax: ageMax == _unset ? this.ageMax : ageMax as int?,
-    preferredGender: preferredGender ?? this.preferredGender,
     startAvailability: startAvailability ?? this.startAvailability,
     schedulePattern: schedulePattern ?? this.schedulePattern,
     hoursPerDay: hoursPerDay ?? this.hoursPerDay,

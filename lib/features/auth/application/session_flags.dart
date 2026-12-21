@@ -15,11 +15,12 @@ import '../../../shared/providers/app_flags.dart';
 /// The server write is best-effort — a transient failure must not block
 /// entering the app (the flag hydrates from a later completed pass instead).
 Future<void> completeProfileSetup(WidgetRef ref) async {
+  final client = Env.hasSupabase ? ref.read(supabaseClientProvider) : null;
+  final uid = client?.auth.currentUser?.id;
   await ref.read(appFlagsProvider.notifier).setProfileComplete(true);
-  if (!Env.hasSupabase) return;
-  final client = ref.read(supabaseClientProvider);
-  final uid = client.auth.currentUser?.id;
-  if (uid == null) return;
+  if (client == null || uid == null || client.auth.currentUser?.id != uid) {
+    return;
+  }
   try {
     await client
         .from('profiles')
@@ -45,12 +46,18 @@ Future<void> hydrateSessionFlags(WidgetRef ref) async {
         .select('role, onboarding_complete')
         .eq('id', uid)
         .maybeSingle();
-    if (row == null || row['onboarding_complete'] != true) return;
+    if (row == null ||
+        row['onboarding_complete'] != true ||
+        client.auth.currentUser?.id != uid) {
+      return;
+    }
     final flags = ref.read(appFlagsProvider.notifier);
     await flags.setRole(
       UserRole.fromWire(row['role'] as String?) ?? UserRole.jobSeeker,
     );
-    await flags.setProfileComplete(true);
+    if (client.auth.currentUser?.id == uid) {
+      await flags.setProfileComplete(true);
+    }
   } catch (_) {
     // Best-effort: on failure the user just walks setup again locally.
   }

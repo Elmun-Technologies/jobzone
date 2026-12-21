@@ -68,10 +68,15 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
       // employer got an application with nothing attached. Now: exactly one
       // saved CV attaches itself; several ask first, because a seeker keeps
       // separate CVs deliberately and guessing sends the wrong one to a real
-      // employer. No saved CV at all keeps the old profile-only apply.
+      // employer. If a CV is required, give them the uploader first.
       final resumes = await ref.read(resumesControllerProvider.future);
       if (!mounted) return;
       final usable = resumes.where((r) => r.id != null).toList();
+      if (usable.isEmpty && !widget.job.allowIncompleteResume) {
+        ref.invalidate(jobByIdProvider(widget.job.id));
+        context.push(Routes.applyJob(widget.job.id));
+        return;
+      }
       String? resumeId;
       if (usable.length == 1) {
         resumeId = usable.single.id;
@@ -123,12 +128,7 @@ class _QuickApplyButtonState extends ConsumerState<QuickApplyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final applied =
-        ref
-            .watch(applicationsControllerProvider)
-            .value
-            ?.any((a) => a.job.id == widget.job.id) ??
-        false;
+    final applied = ref.watch(hasAppliedProvider(widget.job.id));
 
     final state = applied
         ? _ApplyState.applied

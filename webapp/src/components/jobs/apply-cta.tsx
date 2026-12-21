@@ -1,10 +1,38 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { useSession } from "@/components/auth/session-provider";
 import { QuickApplyButton } from "@/components/jobs/quick-apply-button";
+import { cn } from "@/lib/utils";
+
+// The desktop header, footer and mobile bar share one read while mounting.
+// Only in-flight promises and mounted subscribers live here. Visiting again
+// must read the current status (for example after withdrawing an application).
+const checking = new Map<string, Promise<boolean>>();
+const confirmed = new Set<(key: string, sender: string) => void>();
+
+function checkApplication(userId: string, jobId: string) {
+  const key = `${userId}:${jobId}`;
+  const pending = checking.get(key);
+  if (pending) return pending;
+  const request = import("@/lib/supabase/client")
+    .then(async ({ createClient }) => {
+      // An employer can read other applicants' rows on their own opening too.
+      const { data } = await createClient()
+        .from("applications")
+        .select("id")
+        .eq("job_id", jobId)
+        .eq("applicant_id", userId)
+        .maybeSingle();
+      return Boolean(data);
+    })
+    .catch(() => false)
+    .finally(() => checking.delete(key));
+  checking.set(key, request);
+  return request;
+}
 
 /**
  * The vacancy page's primary action: "apply", or "you already applied".
@@ -33,41 +61,34 @@ export function ApplyCta({
   const t = useTranslations("jobs");
   const { signedIn, userId } = useSession();
   const [appliedFor, setAppliedFor] = useState<string | null>(null);
+  const instance = useId();
   const currentKey = signedIn && userId ? `${userId}:${jobId}` : null;
 
   useEffect(() => {
-    if (!signedIn || !userId) return;
+    if (!currentKey || !userId) return;
     let cancelled = false;
-    (async () => {
-      try {
-        // Dynamic: the vacancy page is the site's biggest indexable surface
-        // and most of its visitors are signed out, so the Supabase client is
-        // fetched only inside the branch that actually needs it.
-        const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        // Scoped to the caller explicitly, not left to RLS: the policy also
-        // lets a job's owner read every application for it (0003), so filtering
-        // on job_id alone would return other people's rows on the employer's
-        // own vacancy — and `maybeSingle()` would then throw on the second.
-        const { data } = await supabase
-          .from("applications")
-          .select("id")
-          .eq("job_id", jobId)
-          .eq("applicant_id", userId)
-          .maybeSingle();
-        if (!cancelled && data) setAppliedFor(`${userId}:${jobId}`);
-      } catch {
-        // Leave the button up — worst case they tap it and get the tick.
-      }
-    })();
+    void checkApplication(userId, jobId).then((applied) => {
+      if (!cancelled && applied) setAppliedFor(currentKey);
+    });
+    // Let the tapped button keep its own success announcement and animation.
+    function sync(key: string, sender: string) {
+      if (currentKey === key && instance !== sender) setAppliedFor(key);
+    }
+    confirmed.add(sync);
     return () => {
       cancelled = true;
+      confirmed.delete(sync);
     };
-  }, [jobId, signedIn, userId]);
+  }, [jobId, currentKey, userId, instance]);
 
   if (currentKey && appliedFor === currentKey) {
     return (
-      <p className="bg-muted text-muted-foreground mt-4 w-full rounded-full py-3 text-center text-sm font-semibold">
+      <p
+        className={cn(
+          "bg-muted text-muted-foreground inline-flex items-center justify-center rounded-full text-center text-sm font-semibold",
+          className,
+        )}
+      >
         {t("applied")}
       </p>
     );
@@ -75,6 +96,11 @@ export function ApplyCta({
 
   return (
     <QuickApplyButton
+      key={currentKey ?? jobId}
+      onApplied={() => {
+        if (currentKey)
+          for (const notify of confirmed) notify(currentKey, instance);
+      }}
       jobId={jobId}
       needsForm={needsForm}
       className={className}

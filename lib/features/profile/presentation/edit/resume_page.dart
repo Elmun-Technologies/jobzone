@@ -33,11 +33,12 @@ class _ResumePageState extends ConsumerState<ResumePage> {
       allowedExtensions: const ['pdf', 'doc', 'docx'],
     );
     final file = result?.files.firstOrNull;
-    if (file == null) return;
+    if (file == null || !mounted) return;
     // file_picker 12: read bytes on demand (from the path on mobile, the blob
     // on web) rather than the deprecated withData/bytes.
     final bytes = await file.readAsBytes();
-    final isPdf = file.extension == 'pdf';
+    if (!mounted) return;
+    final isPdf = file.extension?.toLowerCase() == 'pdf';
     final mimeType = isPdf ? 'application/pdf' : 'application/octet-stream';
 
     setState(() => _uploading = true);
@@ -62,31 +63,18 @@ class _ResumePageState extends ConsumerState<ResumePage> {
 
     // A PDF can be read by the AI — offer to fill the profile from it.
     if (!uploaded || !isPdf || !mounted) return;
-    final l = context.l10n;
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.resumeAutofillPromptTitle),
-        content: Text(l.resumeAutofillPromptBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l.maybeLater),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l.resumeAutofillCta),
-          ),
-        ],
-      ),
-    );
-    if (go == true) await _autofill(bytes, mimeType);
+    final consented = await showResumeAiConsent(context);
+    if (mounted && consented) await _autofill(bytes, mimeType, consented);
   }
 
   /// Sends the CV to the AI parser and opens the review screen. A blocking
   /// spinner covers the round-trip; if parsing isn't available (no AI key,
   /// unreadable file) we tell the user to fill it in manually.
-  Future<void> _autofill(Uint8List bytes, String mimeType) async {
+  Future<void> _autofill(
+    Uint8List bytes,
+    String mimeType,
+    bool consented,
+  ) async {
     final l = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
     showDialog<void>(
@@ -98,7 +86,12 @@ class _ResumePageState extends ConsumerState<ResumePage> {
     try {
       parsed = await ref
           .read(resumeAiRepositoryProvider)
-          .parseResume(bytes: bytes, mimeType: mimeType, locale: locale);
+          .parseResume(
+            bytes: bytes,
+            mimeType: mimeType,
+            locale: locale,
+            consented: consented,
+          );
     } catch (_) {
       parsed = null;
     }
@@ -175,6 +168,11 @@ class _ResumePageState extends ConsumerState<ResumePage> {
                       children: [
                         Text(l.uploadResume, style: context.text.labelLarge),
                         const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          l.resumeAiPrivacyUpload,
+                          style: context.text.bodySmall,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
                         _UploadBox(uploading: _uploading, onTap: _upload),
                         const SizedBox(height: AppSpacing.lg),
                         for (final r in resumes)
@@ -210,6 +208,30 @@ class _ResumePageState extends ConsumerState<ResumePage> {
       ),
     );
   }
+}
+
+/// A fresh decision for each PDF. Dismissing keeps the upload only.
+Future<bool> showResumeAiConsent(BuildContext context) async {
+  final l = context.l10n;
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      scrollable: true,
+      title: Text(l.resumeAutofillPromptTitle),
+      content: Text(l.resumeAiPrivacyBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l.resumeAiPrivacySkip),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l.resumeAiPrivacySend),
+        ),
+      ],
+    ),
+  );
+  return answer == true;
 }
 
 class _UploadBox extends StatelessWidget {

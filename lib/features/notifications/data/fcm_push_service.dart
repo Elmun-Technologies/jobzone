@@ -27,56 +27,122 @@ const String _fcmChannelId = 'default_high_importance';
 /// `docs/phase-8-realtime-and-push.md`. The server side (devices table +
 /// push-dispatch / notify-dispatch fan-out) is already in place.
 class FcmPushService implements PushService {
-  FcmPushService(this._ref);
+  FcmPushService(this._ref, this._owner, {FirebaseMessaging? messaging})
+    : _providedMessaging = messaging;
+
+  final FirebaseMessaging? _providedMessaging;
+  FirebaseMessaging get _messaging =>
+      _providedMessaging ?? FirebaseMessaging.instance;
 
   final Ref _ref;
+  final String _owner;
+  final _subscriptions = <StreamSubscription<dynamic>>[];
+  bool _asking = false;
+  bool _initializing = false;
+  bool _stopped = false;
+  bool get _active =>
+      !_stopped && _ref.mounted && _ref.read(currentUserIdProvider) == _owner;
+
   String? _token;
   final _controller = StreamController<PushMessage>.broadcast();
   final _deepLinkController = StreamController<String>.broadcast();
 
+  void dispose() {
+    _stopped = true;
+    _token = null;
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    unawaited(_controller.close());
+    unawaited(_deepLinkController.close());
+  }
+
+  static bool _allowed(NotificationSettings settings) =>
+      settings.authorizationStatus == AuthorizationStatus.authorized ||
+      settings.authorizationStatus == AuthorizationStatus.provisional;
+
+  @override
+  Future<void> requestPermission() async {
+    if (!_active || _asking) return;
+    _asking = true;
+    try {
+      if (_allowed(await _messaging.requestPermission())) {
+        // Network registration must not block the end of onboarding.
+        unawaited(_register());
+      }
+    } catch (_) {
+      // Unsupported platform or unavailable native service.
+    } finally {
+      _asking = false;
+    }
+  }
+
   @override
   Future<void> initialize() async {
-    final messaging = FirebaseMessaging.instance;
-    await messaging.requestPermission();
-    await _ensureAndroidChannel();
-    // Show foreground notifications on iOS (Android shows via the system tray /
-    // an in-app listener on [messages]).
-    await messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    _token = await messaging.getToken();
-
-    // Foreground messages — surface via the [messages] stream.
-    FirebaseMessaging.onMessage.listen(
-      (m) => _controller.add(
-        PushMessage(
-          title: m.notification?.title,
-          body: m.notification?.body,
-          data: m.data,
-        ),
-      ),
-    );
-
-    // Background tap: app was already running, user tapped the notification.
-    FirebaseMessaging.onMessageOpenedApp.listen((m) {
-      final path = _routeFor(m.data);
-      if (path != null) _deepLinkController.add(path);
-    });
-
-    // Cold start: app was killed, tapping the notification opened it.
-    final initial = await messaging.getInitialMessage();
-    if (initial != null) {
-      final path = _routeFor(initial.data);
-      if (path != null) _deepLinkController.add(path);
+    if (!_active || _asking || _initializing) return;
+    try {
+      if (_allowed(await _messaging.getNotificationSettings())) {
+        await _register();
+      }
+    } catch (_) {
+      // Never fall back to a permission request from a passive auth event.
     }
+  }
 
-    messaging.onTokenRefresh.listen((t) {
-      _token = t;
-      registerDevice();
-    });
-    await registerDevice();
+  Future<void> _register() async {
+    if (!_active || _initializing) return;
+    _initializing = true;
+    try {
+      final messaging = _messaging;
+      await _ensureAndroidChannel();
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (!_active) return;
+      final token = await messaging.getToken();
+      if (!_active) return;
+      _token = token;
+
+      // Auth can emit multiple signedIn events for the same session.
+      if (_subscriptions.isEmpty) {
+        _subscriptions.add(
+          FirebaseMessaging.onMessage.listen((message) {
+            if (!_active) return;
+            _controller.add(
+              PushMessage(
+                title: message.notification?.title,
+                body: message.notification?.body,
+                data: message.data,
+              ),
+            );
+          }),
+        );
+        _subscriptions.add(FirebaseMessaging.onMessageOpenedApp.listen(_onTap));
+        _subscriptions.add(
+          messaging.onTokenRefresh.listen((token) {
+            if (!_active) return;
+            _token = token;
+            unawaited(registerDevice().catchError((Object _) {}));
+          }),
+        );
+        final initial = await messaging.getInitialMessage();
+        if (initial != null) _onTap(initial);
+      }
+
+      await registerDevice();
+    } catch (_) {
+      // Push is optional and may be unavailable on this device or network.
+    } finally {
+      _initializing = false;
+    }
+  }
+
+  void _onTap(RemoteMessage message) {
+    if (!_active) return;
+    final path = _routeFor(message.data);
+    if (path != null) _deepLinkController.add(path);
   }
 
   /// Registers the high-importance Android notification channel that the
@@ -145,10 +211,16 @@ class FcmPushService implements PushService {
   @override
   Future<void> registerDevice() async {
     final token = _token;
-    if (token == null || token.trim().isEmpty) return;
+    if (!_active || token == null || token.trim().isEmpty) return;
+    // Token rotation may occur after OS permission was revoked.
+    if (!_allowed(await _messaging.getNotificationSettings()) ||
+        !_active ||
+        token != _token) {
+      return;
+    }
     final client = _ref.read(supabaseClientProvider);
     final uid = client.auth.currentUser?.id;
-    if (uid == null) return;
+    if (uid != _owner) return;
     // Atomically bind (or re-bind on shared devices) this FCM token to the
     // signed-in profile via SECURITY DEFINER RPC (migration 0097).
     await client.rpc(
@@ -159,10 +231,17 @@ class FcmPushService implements PushService {
 
   @override
   Future<void> unregister() async {
+    if (!_active) return;
+    _stopped = true;
     final token = _token;
+    _token = null;
     if (token == null || token.trim().isEmpty) return;
-    await _ref
-        .read(supabaseClientProvider)
-        .rpc('unregister_my_device', params: {'p_fcm_token': token});
+    final client = _ref.read(supabaseClientProvider);
+    if (client.auth.currentUser?.id != _owner) return;
+    // Invalidate the device token independently of backend availability.
+    await Future.wait([
+      client.rpc<void>('unregister_my_device', params: {'p_fcm_token': token}),
+      _messaging.deleteToken(),
+    ]);
   }
 }

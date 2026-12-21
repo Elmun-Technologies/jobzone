@@ -219,4 +219,4 @@ The first version of Yolla: jobs near home on a map, one-tap apply, and free job
 | Website | https://www.yollla.uz |
 | Privacy policy URL | https://www.yollla.uz/uz/privacy (ru: `/ru/privacy`, en: `/en/privacy`) |
 | Terms of use URL | https://www.yollla.uz/uz/terms |
-| Account deletion URL | https://www.yollla.uz/uz/account/settings — see `data-safety.md` |
+| Account deletion URL | https://www.yollla.uz/uz/privacy#rights — see `data-safety.md` |

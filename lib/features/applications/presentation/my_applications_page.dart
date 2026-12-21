@@ -27,6 +27,7 @@ class MyApplicationsPage extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: JzTopBar(
                 title: l.myApplications,
+                backFallback: () => context.go(Routes.home),
                 actions: [
                   JzCircleButton(
                     icon: Icons.info_outline_rounded,

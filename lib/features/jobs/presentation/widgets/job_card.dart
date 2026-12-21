@@ -76,10 +76,16 @@ class JobCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
-    final dismissed =
-        ref.watch(dismissedControllerProvider).value?.contains(job.id) ?? false;
-    final hasDistance =
-        ref.watch(homePointProvider)?.kmTo(job.lat, job.lng) != null;
+    final dismissed = ref.watch(
+      dismissedControllerProvider.select(
+        (value) => value.value?.contains(job.id) ?? false,
+      ),
+    );
+    final hasDistance = ref.watch(
+      homePointProvider.select(
+        (point) => point?.kmTo(job.lat, job.lng) != null,
+      ),
+    );
 
     // Location + working conditions collapse into one dotted meta line — the
     // old separate location row + three-chip Wrap could run to two lines and
@@ -101,7 +107,7 @@ class JobCard extends ConsumerWidget {
     // Only reachable from the saved list, whose reader (0080) deliberately
     // keeps vacancies that have left the market. Saying so is the whole point
     // of keeping them: a card that just vanished told the seeker nothing.
-    final closed = job.status != 'open';
+    final closed = job.isClosed;
     return JzPressable(
       child: Container(
         width: width,

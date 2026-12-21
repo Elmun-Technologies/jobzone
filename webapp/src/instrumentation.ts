@@ -17,7 +17,7 @@
  * route handlers / actions).
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME === "nodejs") {
+  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.SENTRY_DSN) {
     await import("../sentry.server.config");
   }
   // Edge runtime: intentionally no Sentry (see file header).
@@ -32,7 +32,7 @@ export async function register() {
 export async function onRequestError(
   ...args: Parameters<typeof import("@sentry/nextjs").captureRequestError>
 ): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (process.env.NEXT_RUNTIME !== "nodejs" || !process.env.SENTRY_DSN) return;
   const Sentry = await import("@sentry/nextjs");
   Sentry.captureRequestError(...args);
 }

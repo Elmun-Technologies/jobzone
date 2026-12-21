@@ -3,8 +3,8 @@ import '../../../core/utils/geo.dart';
 /// Where the seeker lives — the anchor every "how far is this job" answer is
 /// measured from. The exact point stays on the device; only [coarse] (snapped
 /// to a ~500 m grid) is written to `profiles.lat/lng`, which RLS shows to the
-/// seeker and, through `applicant_locations` (0027), to the owner of a job
-/// they applied to.
+/// seeker. With explicit opt-in, active applications can share an even
+/// coarser area with their employer through `applicant_locations` (0133).
 class HomePoint {
   const HomePoint(this.lat, this.lng);
 

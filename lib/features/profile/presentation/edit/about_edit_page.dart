@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/supabase/supabase_providers.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
@@ -22,7 +23,9 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
   final _fullName = TextEditingController();
   final _headline = TextEditingController();
   final _bio = TextEditingController();
-  bool _openToWork = true;
+  bool _openToWork = false;
+  bool _initialVisibility = false;
+  String? _owner;
   bool _saving = false;
   bool _initialized = false;
 
@@ -35,7 +38,12 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving ||
+        ref.read(currentUserIdProvider) != _owner ||
+        !_formKey.currentState!.validate()) {
+      return;
+    }
+    final owner = _owner;
     setState(() => _saving = true);
     try {
       final repo = ref.read(cvRepositoryProvider);
@@ -44,11 +52,18 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
         headline: _nullable(_headline.text),
         bio: _nullable(_bio.text),
       );
-      await repo.setOpenToWork(_openToWork);
+      if (!mounted || ref.read(currentUserIdProvider) != owner) return;
+      // Saving an unrelated bio edit must not restore an old consent value.
+      if (_initialVisibility != _openToWork) {
+        await repo.setOpenToWork(_openToWork);
+      }
+      if (!mounted || ref.read(currentUserIdProvider) != owner) return;
       ref.invalidate(currentProfileProvider);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) showErrorSnack(context, localizedError(context, e));
+      if (mounted && ref.read(currentUserIdProvider) == owner) {
+        showErrorSnack(context, localizedError(context, e));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -57,9 +72,11 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final owner = ref.watch(currentUserIdProvider);
     final profileAsync = ref.watch(currentProfileProvider);
 
     return profileAsync.when(
+      skipLoadingOnRefresh: false,
       loading: () => JzScaffold(title: l.sectionAbout, body: const JzLoader()),
       error: (_, _) => JzScaffold(
         title: l.sectionAbout,
@@ -71,11 +88,13 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
         ),
       ),
       data: (profile) {
-        if (!_initialized) {
+        if (!_initialized || _owner != owner) {
+          _owner = owner;
           _fullName.text = profile?.fullName ?? '';
           _headline.text = profile?.headline ?? '';
           _bio.text = profile?.bio ?? '';
-          _openToWork = profile?.isOpenToWork ?? true;
+          _openToWork = profile?.isOpenToWork ?? false;
+          _initialVisibility = _openToWork;
           _initialized = true;
         }
         return EditFormScaffold(
@@ -111,7 +130,9 @@ class _AboutEditPageState extends ConsumerState<AboutEditPage> {
               title: Text(l.openToWork),
               subtitle: Text(l.openToWorkHint),
               value: _openToWork,
-              onChanged: (v) => setState(() => _openToWork = v),
+              onChanged: _saving
+                  ? null
+                  : (v) => setState(() => _openToWork = v),
             ),
           ],
         );

@@ -307,11 +307,41 @@ describe("AI edge functions on the current model", () => {
     assert.equal(out.score, 50);
   });
 
+  it("parse-resume: no external transfer without per-file consent or a verified type", async () => {
+    sent = [];
+    const file = { fileBase64: "JVBERi0xLjQK", mimeType: "application/pdf" };
+    for (const aiConsent of [false, undefined, "true", 1]) {
+      const res = await call(resume, { ...file, aiConsent }, "10.0.0.8");
+      assert.equal(res.status, 403);
+      assert.equal(res.headers.get("cache-control"), "private, no-store");
+    }
+    const mismatch = await call(resume, { ...file, aiConsent: true, mimeType: "image/png" }, "10.0.0.8");
+    assert.equal((await mismatch.json()).reason, "unsupported_type");
+    assert.equal(sent.length, 0);
+  });
+
+  it("parse-resume: restricts the response to fields shown for review", async () => {
+    nextReply = reply({
+      bio: "Driver +998 90 123 45 67",
+      address: "Tashkent",
+      skills: ["Driving", "private@example.com", 5],
+      experiences: [{ title: "Driver", phone: "998901234567" }],
+    });
+    const res = await call(resume, {
+      aiConsent: true, fileBase64: "JVBERi0xLjQK", mimeType: "application/pdf",
+    }, "10.0.0.9");
+    assert.deepEqual((await res.json()).profile, {
+      bio: "Driver", skills: ["Driving"], experiences: [{ title: "Driver", isCurrent: false }], educations: [],
+    });
+    assert.equal(res.headers.get("cache-control"), "private, no-store");
+  });
+
   it("parse-resume: reads the document with a strict schema at medium effort", async () => {
     sent = [];
     const profile = { skills: ["Payvandlash"], experiences: [], educations: [] };
     nextReply = reply(profile);
     const res = await call(resume, {
+      aiConsent: true,
       fileBase64: "JVBERi0xLjQK",
       mimeType: "application/pdf",
       locale: "uz",
@@ -330,6 +360,7 @@ describe("AI edge functions on the current model", () => {
   it("parse-resume: a refusal tells the client to fall back to manual entry", async () => {
     nextReply = { stop_reason: "refusal", content: [] };
     const res = await call(resume, {
+      aiConsent: true,
       fileBase64: "JVBERi0xLjQK",
       mimeType: "application/pdf",
     }, "10.0.0.6");

@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/env.dart';
+import 'core/diagnostics/crash_reporting.dart';
 import 'core/feedback/app_feedback.dart';
 import 'core/storage/local_cache.dart';
 import 'core/utils/provider_retry.dart';
@@ -71,6 +72,11 @@ Future<void> bootstrap() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  // Also covers a session lost while the process was stopped.
+  await purgeInactiveAccountData(
+    prefs,
+    Supabase.instance.client.auth.currentUser?.id,
+  );
 
   // Brand sounds and haptics, armed with the user's Settings switches.
   await AppFeedback.init(prefs);
@@ -92,11 +98,7 @@ Future<void> bootstrap() async {
       // Same flavor label used by CI builds so a stray dev crash never
       // shows up in the production Sentry inbox.
       options.environment = Env.flavor;
-      // Full sampling at launch — dial down once traffic climbs so we
-      // don't burn the free-tier quota (10k perf events / month).
-      options.tracesSampleRate = 1.0;
-      // Session replay opt-in — off by default so salary/CV inputs are
-      // never captured; flip via options.replay.* when we're ready.
+      configurePrivateCrashReporting(options);
     }, appRunner: () => runApp(appRoot()));
   } else {
     runApp(appRoot());

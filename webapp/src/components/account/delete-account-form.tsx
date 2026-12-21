@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth/actions";
 
 /**
- * Delete-account form: reason (optional) + typed confirmation phrase.
+ * Delete-account form: typed confirmation phrase.
  * Server action validates the phrase again so the form's `required`
  * attribute is a UX nicety, not the security boundary. The submit button
  * is disabled until the visitor types the exact confirmation phrase — a
@@ -34,15 +34,6 @@ export function DeleteAccountForm({ locale }: { locale: string }) {
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="locale" value={locale} />
-      <label className="text-foreground block text-sm font-medium">
-        {t("deleteReasonLabel")}
-        <textarea
-          name="reason"
-          rows={2}
-          placeholder={t("deleteReasonPlaceholder")}
-          className="border-border bg-background text-foreground mt-1 block w-full rounded-md border p-2 text-sm"
-        />
-      </label>
       <label className="text-foreground block text-sm font-medium">
         {t("deleteConfirmLabel")}
         <input

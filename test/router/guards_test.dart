@@ -4,6 +4,64 @@ import 'package:jobzone/app/router/routes.dart';
 import 'package:jobzone/shared/enums/enums.dart';
 
 void main() {
+  group('pending vacancy', () {
+    const id = 'abcde123-1234-1234-1234-123456789abc';
+    test('setup gates run first and resume the form just once', () {
+      final pending = PendingVacancy();
+      final link = Routes.applyJob(id);
+      expect(
+        pending.redirect(link, Routes.chooseLanguage),
+        Routes.chooseLanguage,
+      );
+      expect(pending.redirect(Routes.home, Routes.signIn), Routes.signIn);
+      expect(
+        pending.redirect(Routes.signIn, Routes.chooseRole),
+        Routes.chooseRole,
+      );
+      expect(
+        pending.redirect(Routes.home, Routes.completeProfile),
+        Routes.completeProfile,
+      );
+      expect(pending.redirect(Routes.home, null), link);
+      expect(pending.redirect(Routes.home, null), isNull);
+    });
+
+    test(
+      'existing seeker returns to details and employer discards the link',
+      () {
+        final pending = PendingVacancy();
+        final link = Routes.jobDetails(id);
+        pending.redirect(link, Routes.signIn);
+        expect(pending.redirect(Routes.signIn, Routes.home), link);
+        pending.redirect(link, Routes.signIn);
+        expect(
+          pending.redirect(Routes.signIn, Routes.employerDashboard),
+          Routes.employerDashboard,
+        );
+        expect(pending.redirect(Routes.home, null), isNull);
+      },
+    );
+
+    test('never replay confirmation, static, external or invalid paths', () {
+      for (final path in [
+        Routes.applySuccess(id),
+        Routes.suggestedJobs,
+        Routes.recentJobs,
+        '/jobs/$id/../auth/sign-in',
+        '/jobs/$id?return=evil',
+        'https://example.com/jobs/$id',
+        '/jobs/a%2Fb',
+      ]) {
+        final pending = PendingVacancy();
+        pending.redirect(path, Routes.signIn);
+        expect(
+          pending.redirect(Routes.signIn, Routes.home),
+          Routes.home,
+          reason: path,
+        );
+      }
+    });
+  });
   group('resolveRedirect', () {
     test('offline / no-backend mode never redirects', () {
       expect(

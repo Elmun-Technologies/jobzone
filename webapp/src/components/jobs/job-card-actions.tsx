@@ -13,12 +13,11 @@ import { recordInterest } from "@/lib/interests";
 import { cn } from "@/lib/utils";
 
 const iconButton =
-  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-safe:active:scale-95 disabled:opacity-60";
+  "inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-safe:active:scale-95 disabled:opacity-60";
 
 /**
- * Compact share + save + archive controls overlaid on a job card. Lives inside
- * the card's `<Link>`, so every handler cancels the click so the actions never
- * navigate. Bookmarking and archiving are optimistic with rollback + error
+ * Share, save and archive controls sit above the card's stretched title link.
+ * Bookmarking and archiving are optimistic with rollback + error
  * toast on failure, and bounce a signed-out user to sign-in.
  */
 export function JobCardActions({

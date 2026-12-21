@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { ConsentBanner } from "@/components/consent/consent-banner";
 import { LanguageSheet } from "@/components/layout/language-sheet";
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
-import { CONSENT_COOKIE, parseConsent, type ConsentValue } from "@/lib/consent";
+import { readConsent, subscribeConsent } from "@/lib/consent";
 import { LOCALE_CHOICE_COOKIE, shouldAskLanguage } from "@/lib/locale-choice";
 
 import { AnalyticsScripts } from "../analytics/analytics-scripts";
 
 interface FirstVisit {
-  consent: ConsentValue | null;
   askLanguage: boolean;
 }
 
 function readCookie(name: string): string | undefined {
-  const m = new RegExp(`(?:^|; )${name}=([^;]*)`).exec(document.cookie);
-  return m ? decodeURIComponent(m[1]) : undefined;
+  try {
+    const m = new RegExp(`(?:^|; )${name}=([^;]*)`).exec(document.cookie);
+    return m ? decodeURIComponent(m[1]) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -41,11 +44,15 @@ function readCookie(name: string): string | undefined {
 export function FirstVisitShell({ locale }: { locale: string }) {
   const [visit, setVisit] = useState<FirstVisit | null>(null);
   const site = useSiteConfig();
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    readConsent,
+    () => null,
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisit({
-      consent: parseConsent(readCookie(CONSENT_COOKIE)),
       askLanguage: shouldAskLanguage({
         current: locale,
         chosen: readCookie(LOCALE_CHOICE_COOKIE),
@@ -64,17 +71,9 @@ export function FirstVisitShell({ locale }: { locale: string }) {
   return (
     <>
       {visit.askLanguage ? <LanguageSheet /> : null}
-      <ConsentBanner
-        initialConsent={visit.consent}
-        deferred={visit.askLanguage}
-        onChoice={(value) => setVisit({ ...visit, consent: value })}
-      />
-      {visit.consent === "granted" ? (
-        <AnalyticsScripts
-          gaId={site.gaId}
-          metrikaId={site.metrikaId}
-          metaPixelId={site.metaPixelId}
-        />
+      <ConsentBanner deferred={visit.askLanguage} hidden={consent !== null} />
+      {consent === "granted" ? (
+        <AnalyticsScripts gaId={site.gaId} metrikaId={site.metrikaId} />
       ) : null}
     </>
   );

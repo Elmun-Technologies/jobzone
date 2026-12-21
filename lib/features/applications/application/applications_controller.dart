@@ -56,12 +56,29 @@ class ApplicationsController extends AsyncNotifier<List<Application>> {
   }
 }
 
-/// Whether the current user has already applied to [jobId] — drives the
-/// job-details Apply button's disabled "Applied" state.
-final hasAppliedProvider = Provider.family<bool, String>((ref, jobId) {
-  final apps = ref.watch(applicationsControllerProvider).value;
-  return apps?.any((a) => a.job.id == jobId) ?? false;
+/// Index the list once per refresh, not once per visible job card. The
+/// repository returns the newest application first.
+final _applicationsByJob = Provider.autoDispose<Map<String, Application>>((
+  ref,
+) {
+  final applications = ref.watch(
+    applicationsControllerProvider.select((a) => a.value),
+  );
+  return {
+    for (final app in applications?.reversed ?? const <Application>[])
+      app.job.id: app,
+  };
 });
+
+final applicationForJobProvider = Provider.autoDispose
+    .family<Application?, String>(
+      (ref, jobId) =>
+          ref.watch(_applicationsByJob.select((index) => index[jobId])),
+    );
+
+final hasAppliedProvider = Provider.autoDispose.family<bool, String>(
+  (ref, jobId) => ref.watch(applicationForJobProvider(jobId)) != null,
+);
 
 final applicationsControllerProvider =
     AsyncNotifierProvider<ApplicationsController, List<Application>>(

@@ -12,6 +12,7 @@ import '../../domain/auth_repository.dart';
 import '../util/auth_failure_message.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_social_row.dart';
+import '../widgets/legal_links.dart';
 import 'verify_code_page.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
@@ -197,6 +198,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 onPressed: _submit,
               ),
               const SizedBox(height: AppSpacing.xl),
+              const LegalLinks(),
               AuthSocialRow(label: l.orSignInWith),
               const SizedBox(height: AppSpacing.lg),
               OutlinedButton.icon(

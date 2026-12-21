@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/storage/local_cache.dart';
+import '../../../core/supabase/supabase_providers.dart';
 import '../../applications/application/applications_controller.dart';
 import '../../commute/application/home_point_controller.dart';
 import '../../geo/application/local_area_controller.dart';
@@ -25,9 +26,15 @@ SharedPreferences? _prefsOf(Ref ref) {
 /// The seeker's interest per category, built from what they open, save,
 /// apply to and archive on this device. Nothing leaves the phone.
 class InterestsController extends Notifier<Map<String, InterestEntry>> {
+  late String _key;
+
   @override
   Map<String, InterestEntry> build() {
-    final raw = _prefsOf(ref)?.getString(CacheKeys.interestSignals);
+    _key = CacheKeys.forUser(
+      CacheKeys.interestSignals,
+      ref.watch(currentUserIdProvider),
+    );
+    final raw = _prefsOf(ref)?.getString(_key);
     if (raw == null) return const {};
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
@@ -53,7 +60,7 @@ class InterestsController extends Notifier<Map<String, InterestEntry>> {
     };
     state = next;
     _prefsOf(ref)?.setString(
-      CacheKeys.interestSignals,
+      _key,
       jsonEncode({
         for (final e in next.entries) e.key: [e.value.weight, e.value.atMs],
       }),
@@ -102,10 +109,14 @@ final forYouPoolProvider = FutureProvider<List<Job>>((ref) async {
 
 /// Old installations stored just the first six ids. Both formats are
 /// [seed, ids] pairs; ignore corrupt entries instead of losing the feed.
-Map<int, List<String>> _pastDraws(SharedPreferences? prefs, int seed) {
+Map<int, List<String>> _pastDraws(
+  SharedPreferences? prefs,
+  String key,
+  int seed,
+) {
   final history = <int, List<String>>{};
   try {
-    final raw = prefs?.getString(CacheKeys.feedSeen);
+    final raw = prefs?.getString(key);
     if (raw == null) return history;
     final decoded = jsonDecode(raw);
     if (decoded is! List) return history;
@@ -123,6 +134,10 @@ Map<int, List<String>> _pastDraws(SharedPreferences? prefs, int seed) {
 /// "Siz uchun": the pool ranked by interest, distance, freshness and salary,
 /// shuffled per visit, with the last visits' leaders pushed down.
 final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
+  final seenKey = CacheKeys.forUser(
+    CacheKeys.feedSeen,
+    ref.watch(currentUserIdProvider),
+  );
   final seed = ref.watch(feedSeedProvider);
   final area = ref.watch(localAreaProvider);
   // Home distance and interests are snapshots within an area. Only an area
@@ -142,7 +157,7 @@ final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
     ...?ref.read(applicationsControllerProvider).value?.map((a) => a.job.id),
   };
   final prefs = _prefsOf(ref);
-  final history = _pastDraws(prefs, seed);
+  final history = _pastDraws(prefs, seenKey, seed);
   final seen = history.values.expand((ids) => ids).toSet();
   final previous = history.values.lastOrNull?.toSet() ?? const <String>{};
   final byId = <String, Job>{};
@@ -186,7 +201,7 @@ final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
       history.remove(history.keys.first);
     }
     await prefs?.setString(
-      CacheKeys.feedSeen,
+      seenKey,
       jsonEncode([
         for (final e in history.entries) [e.key, e.value],
       ]),

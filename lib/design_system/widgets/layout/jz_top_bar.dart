@@ -7,9 +7,17 @@ import '../buttons/jz_circle_button.dart';
 /// the left, an optional centered title, and optional trailing [actions]
 /// (e.g. bookmark / share circular buttons).
 class JzTopBar extends StatelessWidget {
-  const JzTopBar({super.key, this.title, this.actions = const []});
+  const JzTopBar({
+    super.key,
+    this.title,
+    this.backFallback,
+    this.actions = const [],
+  });
 
   final String? title;
+
+  /// Where to go if this screen was opened as the first route.
+  final VoidCallback? backFallback;
   final List<Widget> actions;
 
   @override
@@ -17,11 +25,13 @@ class JzTopBar extends StatelessWidget {
     final canPop = Navigator.of(context).canPop();
     return Row(
       children: [
-        if (canPop)
+        if (canPop || backFallback != null)
           JzCircleButton(
             icon: Icons.arrow_back_rounded,
             semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: canPop
+                ? () => Navigator.of(context).maybePop()
+                : backFallback!,
           )
         else
           const SizedBox(width: 48),

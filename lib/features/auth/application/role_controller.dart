@@ -9,17 +9,15 @@ import '../../../shared/providers/app_flags.dart';
 /// `profiles.role` when a backend is configured. Shared by the choose-role
 /// screen and the in-app "switch role" entries.
 Future<void> applyRole(WidgetRef ref, UserRole role) async {
+  final client = Env.hasSupabase ? ref.read(supabaseClientProvider) : null;
+  final uid = client?.auth.currentUser?.id;
   await ref.read(appFlagsProvider.notifier).setRole(role);
-  if (Env.hasSupabase) {
-    final client = ref.read(supabaseClientProvider);
-    final uid = client.auth.currentUser?.id;
-    if (uid != null) {
-      // Best-effort: the local flag is the source of truth for routing, so a
-      // transient backend write failure must not throw out of the UI callback.
-      try {
-        await client.from('profiles').update({'role': role.wire}).eq('id', uid);
-      } catch (_) {}
-    }
+  if (client != null && uid != null && client.auth.currentUser?.id == uid) {
+    // Best-effort: the local flag is the source of truth for routing, so a
+    // transient backend write failure must not throw out of the UI callback.
+    try {
+      await client.from('profiles').update({'role': role.wire}).eq('id', uid);
+    } catch (_) {}
   }
 }
 
@@ -40,6 +38,7 @@ Future<void> becomeEmployer(WidgetRef ref) async {
         .from('profiles')
         .update({'role': UserRole.employer.wire})
         .eq('id', uid);
+    if (client.auth.currentUser?.id != uid) throw StateError('Account changed');
   }
   await ref.read(appFlagsProvider.notifier).setRole(UserRole.employer);
 }

@@ -327,8 +327,8 @@ export default async function JobDetailsPage({
               src={photo}
               alt=""
               fill
-              priority
-              sizes="100vw"
+              preload
+              sizes="(max-width: 1536px) 100vw, 1536px"
               className="-z-20 object-cover object-[center_35%]"
             />
           ) : null}
@@ -342,8 +342,8 @@ export default async function JobDetailsPage({
           />
 
           <div
-            className={`grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.45fr_1fr] lg:items-end lg:p-14 ${
-              photo ? "pt-44 sm:pt-56 lg:pt-48" : "pt-10 sm:pt-14"
+            className={`grid min-w-0 grid-cols-1 gap-6 p-5 sm:p-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-end lg:p-14 ${
+              photo ? "pt-20 sm:pt-36 lg:pt-48" : "pt-10 sm:pt-14"
             }`}
           >
             <div className="flex min-w-0 flex-col justify-end">
@@ -357,7 +357,7 @@ export default async function JobDetailsPage({
                 </span>
               </span>
 
-              <h1 className="text-foreground mt-6 text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.98] font-light tracking-[-0.05em] text-balance break-words">
+              <h1 className="text-foreground mt-6 text-[clamp(2rem,6vw,5.5rem)] leading-[1.05] font-light tracking-[-0.05em] text-balance [overflow-wrap:anywhere]">
                 {job.title}
               </h1>
 
@@ -368,7 +368,6 @@ export default async function JobDetailsPage({
                     alt=""
                     width={48}
                     height={48}
-                    priority
                     sizes="48px"
                     className="size-12 shrink-0 rounded-2xl object-cover"
                   />
@@ -404,7 +403,7 @@ export default async function JobDetailsPage({
                   {glance.map((g) => (
                     <li
                       key={g.label}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 text-sm backdrop-blur"
+                      className="inline-flex min-h-9 max-w-full flex-wrap items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 py-1.5 text-sm [overflow-wrap:anywhere] backdrop-blur"
                     >
                       <span className="text-foreground/55">{g.label}</span>
                       <span className="text-foreground font-medium">
@@ -415,7 +414,7 @@ export default async function JobDetailsPage({
                   {flags.map((f) => (
                     <li
                       key={f}
-                      className="text-foreground inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 text-sm font-medium backdrop-blur"
+                      className="text-foreground inline-flex min-h-9 max-w-full flex-wrap items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-4 py-1.5 text-sm font-medium [overflow-wrap:anywhere] backdrop-blur"
                     >
                       <Check className="text-primary-ink size-4" aria-hidden />
                       {f}
@@ -431,7 +430,7 @@ export default async function JobDetailsPage({
                 <p
                   className={
                     salary
-                      ? "text-foreground mt-1 text-[clamp(1.75rem,8vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums"
+                      ? "text-foreground mt-1 text-[clamp(1.75rem,8vw,2.5rem)] leading-tight font-light tracking-[-0.04em] [overflow-wrap:anywhere] tabular-nums"
                       : "text-foreground mt-1 text-2xl font-light"
                   }
                 >
@@ -443,7 +442,7 @@ export default async function JobDetailsPage({
             {/* Wide screens: pay and actions in a glass card over the photo. */}
             <div className="hidden min-w-0 rounded-[1.75rem] border border-white/10 bg-black/45 p-6 backdrop-blur-xl lg:block">
               <p className="text-foreground/60 text-sm">{t("salary")}</p>
-              <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] tabular-nums">
+              <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] [overflow-wrap:anywhere] tabular-nums">
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
               {renderAction("mt-5 mb-2 h-12 w-full text-base")}
@@ -540,7 +539,7 @@ export default async function JobDetailsPage({
                       <dt className="text-muted-foreground text-sm">
                         {f.label}
                       </dt>
-                      <dd className="text-foreground text-right text-sm font-medium">
+                      <dd className="text-foreground min-w-0 text-right text-sm font-medium [overflow-wrap:anywhere]">
                         {f.value}
                       </dd>
                     </div>
@@ -682,8 +681,10 @@ export default async function JobDetailsPage({
             </div>
             {/* The button renders full-width by default; boxed here so the
                 salary keeps its half of the bar. */}
-            <div className="shrink-0">
-              {renderAction("h-11 px-5")}
+            <div className="max-w-[56%] min-w-0">
+              {renderAction(
+                "min-h-11 max-w-full px-3 py-2 text-center text-sm",
+              )}
             </div>
           </div>
         ) : null}

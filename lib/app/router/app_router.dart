@@ -126,6 +126,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   // Remember only the public company id across auth and setup. No contact
   // information or evidence is stored, and every request needs a fresh tap.
   String? pendingCompany;
+  final pendingVacancy = PendingVacancy();
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Routes.splash,
@@ -133,7 +134,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final location = state.matchedLocation;
-      final next = redirectFromRef(ref, location);
+      if (location.startsWith('/jobs/')) pendingCompany = null;
+      final next = pendingVacancy.redirect(
+        location,
+        redirectFromRef(ref, location),
+      );
       if (location == Routes.employerOnboard) {
         final id = state.uri.queryParameters['claim'];
         if (next != null && id != null && id.isNotEmpty) {

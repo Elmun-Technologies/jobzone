@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { track } from "@/lib/analytics/track";
-import { hasAuthCookie } from "@/lib/auth/browser-session";
+import { JOB_CARD_COLUMNS } from "@/lib/data/job-card-columns";
 import {
   drawJobs,
   eligibleJobs,
@@ -41,6 +41,7 @@ type DiscoveryState = {
   grid: Job[];
   titles: string[];
   seed: number | null;
+  scene: number;
   refresh: (surface: Surface) => void;
   canRefresh: boolean;
   loadingArea: boolean;
@@ -71,37 +72,33 @@ async function regionalPool(area: LocalArea, signal: AbortSignal) {
     const { createClient } = await import("@/lib/supabase/client");
     const { data, error } = await createClient()
       .rpc("local_job_feed", localJobArgs(area))
-      .select("*")
+      .select(JOB_CARD_COLUMNS)
       .eq("status", "open")
       .limit(48)
       .abortSignal(signal);
-    if (!error && data) return data.map(toJob) as Job[];
+    if (!error && Array.isArray(data)) return data.map(toJob);
   } catch {
     // The national HTML pool still works during a backend outage.
   }
   return null;
 }
 
-async function exclusions(ids: string[]) {
+async function exclusions(ids: string[], userId: string | null) {
   const out = new Set<string>();
-  if (!hasAuthCookie() || !ids.length) return out;
+  if (!userId || !ids.length) return out;
   try {
     const { createClient } = await import("@/lib/supabase/client");
     const db = createClient();
-    const {
-      data: { user },
-    } = await db.auth.getUser();
-    if (!user) return out;
     const [archived, applied] = await Promise.all([
       db
         .from("dismissed_jobs")
         .select("job_id")
-        .eq("profile_id", user.id)
+        .eq("profile_id", userId)
         .in("job_id", ids),
       db
         .from("applications")
         .select("job_id")
-        .eq("applicant_id", user.id)
+        .eq("applicant_id", userId)
         .in("job_id", ids),
     ]);
     for (const row of [...(archived.data ?? []), ...(applied.data ?? [])])
@@ -120,7 +117,9 @@ export function DiscoveryProvider({
   children: ReactNode;
 }) {
   const { point } = useHomePoint();
-  const { userId } = useSession();
+  const { userId, signedIn } = useSession();
+  const resolving = signedIn === null || Boolean(signedIn && !userId);
+  const [scene, setScene] = useState(0);
   const { area } = useLocalArea();
   const { region, district = null, lat = null, lng = null } = area ?? {};
   const local = useMemo(
@@ -198,6 +197,7 @@ export function DiscoveryProvider({
   );
 
   useEffect(() => {
+    if (resolving) return;
     let sequence = 0;
     let controller: AbortController | undefined;
     let hiddenAt: number | undefined;
@@ -210,7 +210,10 @@ export function DiscoveryProvider({
         ? ((await regionalPool(local, controller.signal)) ?? jobs)
         : jobs;
       if (version !== sequence) return;
-      const removed = await exclusions(incoming.map((j) => j.id));
+      const removed = await exclusions(
+        incoming.map((j) => j.id),
+        userId,
+      );
       if (version !== sequence) return;
       for (const [id, hide] of overrides) {
         if (hide) removed.add(id);
@@ -245,7 +248,7 @@ export function DiscoveryProvider({
       window.removeEventListener("yolla:dismiss", onDismiss);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [jobs, local, scope]);
+  }, [jobs, local, scope, userId, resolving]);
 
   const ids = visible.map((j) => j.id).join(",");
   useEffect(() => {
@@ -260,6 +263,7 @@ export function DiscoveryProvider({
         ? old
         : (surface === "hero" ? hero : grid).map((j) => j.id);
     drawNew(pool, previous, surface);
+    setScene((value) => value + 1);
     track("discovery_refresh", { surface });
   }
   return (
@@ -269,6 +273,7 @@ export function DiscoveryProvider({
         grid,
         titles: pool.map((j) => j.title),
         seed: draw?.seed ?? null,
+        scene,
         refresh,
         loadingArea: !!local && !ready,
         canRefresh: (!local || ready) && ordered.length > PREVIEW,

@@ -1,14 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 /// Thin wrapper over the native permission/location plugins.
 class PermissionService {
-  Future<bool> requestNotifications() async {
-    final status = await Permission.notification.request();
-    return status.isGranted;
-  }
-
   Future<bool> requestLocation() => _locationGranted(prompt: true);
 
   Future<bool> _locationGranted({required bool prompt}) async {

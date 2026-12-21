@@ -6,7 +6,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import '../../../app/router/routes.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../auth/application/session_flags.dart';
-import '../data/permission_service.dart';
+import '../../notifications/application/push_providers.dart';
 import 'widgets/permission_scaffold.dart';
 
 /// Final setup step. Granting/skipping notifications completes onboarding and
@@ -30,7 +30,7 @@ class NotificationAccessPage extends ConsumerWidget {
       body: l.permNotifBody,
       primaryLabel: l.allowNotification,
       onPrimary: () async {
-        await ref.read(permissionServiceProvider).requestNotifications();
+        await ref.read(pushServiceProvider).requestPermission();
         if (context.mounted) await _finish(context, ref);
       },
       secondaryLabel: l.maybeLater,

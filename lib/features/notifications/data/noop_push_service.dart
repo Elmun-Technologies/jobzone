@@ -9,6 +9,9 @@ class NoopPushService implements PushService {
   Future<void> initialize() async {}
 
   @override
+  Future<void> requestPermission() async {}
+
+  @override
   Future<String?> token() async => null;
 
   @override

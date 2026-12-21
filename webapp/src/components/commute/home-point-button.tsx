@@ -20,13 +20,14 @@ export function HomePointButton({
   onSaved?: (point: Point) => void;
 }) {
   const t = useTranslations("commute");
-  const { point } = useHomePoint();
+  const { point, owner } = useHomePoint();
   const [open, setOpen] = useState(false);
   const Icon = point ? Home : HousePlus;
   return (
     <>
       <button
         type="button"
+        disabled={owner === null}
         onClick={() => setOpen(true)}
         className={cn(
           "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
@@ -41,6 +42,7 @@ export function HomePointButton({
       </button>
       {open ? (
         <HomePointDialog
+          key={owner}
           open
           onClose={(saved) => {
             setOpen(false);

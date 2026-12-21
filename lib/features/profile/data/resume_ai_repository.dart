@@ -120,8 +120,12 @@ class ResumeAiRepository {
   Future<ParsedResume?> parseResume({
     required Uint8List bytes,
     required String mimeType,
+    required bool consented,
     String locale = 'uz',
   }) async {
+    if (!consented || bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      return null;
+    }
     if (!_live) return _demoParsed;
     try {
       final res = await _ref
@@ -130,6 +134,7 @@ class ResumeAiRepository {
           .invoke(
             'parse-resume',
             body: {
+              'aiConsent': consented,
               'fileBase64': base64Encode(bytes),
               'mimeType': mimeType,
               'locale': locale,

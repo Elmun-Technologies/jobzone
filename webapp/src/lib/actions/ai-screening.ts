@@ -52,8 +52,9 @@ export async function startScreening(
   applicationId: string,
   lang: "uz" | "ru",
   locale: string,
+  consented: boolean,
 ): Promise<CandidateResult> {
-  if (!hasSupabase() || !UUID_RE.test(applicationId)) {
+  if (consented !== true || !hasSupabase() || !UUID_RE.test(applicationId)) {
     return { ok: false, error: "failed" };
   }
   try {
@@ -64,12 +65,12 @@ export async function startScreening(
     });
     touchCandidate(locale, applicationId);
     if (error) {
-      console.error("startScreening failed", error.message);
+      console.error("startScreening failed");
       return { ok: false, error: candidateError(error.message) };
     }
     return { ok: true };
-  } catch (e) {
-    console.error("startScreening failed", e);
+  } catch {
+    console.error("startScreening failed");
     return { ok: false, error: "failed" };
   }
 }
@@ -89,12 +90,12 @@ export async function declineScreening(
     });
     touchCandidate(locale, applicationId);
     if (error) {
-      console.error("declineScreening failed", error.message);
+      console.error("declineScreening failed");
       return { ok: false, error: candidateError(error.message) };
     }
     return { ok: true };
-  } catch (e) {
-    console.error("declineScreening failed", e);
+  } catch {
+    console.error("declineScreening failed");
     return { ok: false, error: "failed" };
   }
 }
@@ -122,12 +123,12 @@ export async function submitScreeningTest(
     });
     touchCandidate(locale, applicationId);
     if (error) {
-      console.error("submitScreeningTest failed", error.message);
+      console.error("submitScreeningTest failed");
       return { ok: false, error: candidateError(error.message) };
     }
     return { ok: true };
-  } catch (e) {
-    console.error("submitScreeningTest failed", e);
+  } catch {
+    console.error("submitScreeningTest failed");
     return { ok: false, error: "failed" };
   }
 }
@@ -179,7 +180,7 @@ export async function interviewTurn(
         }
       }
       if (code !== "unavailable") {
-        console.error("interviewTurn failed", code || error?.message);
+        console.error("interviewTurn failed");
       }
       return {
         ok: false,
@@ -199,8 +200,8 @@ export async function interviewTurn(
       reply: typeof data.reply === "string" ? data.reply : "",
       done: data.done === true,
     };
-  } catch (e) {
-    console.error("interviewTurn failed", e);
+  } catch {
+    console.error("interviewTurn failed");
     return { ok: false, error: "failed" };
   }
 }

@@ -65,6 +65,7 @@ vi.mock("@/lib/actions/ai-resume", () => ({
 }));
 
 import { saveAvatarUrl, updateProfile } from "@/lib/actions/profile";
+import { generateResumeSummary } from "@/lib/actions/ai-resume";
 import { saveResume } from "@/lib/actions/resume";
 import { getApplicantResume } from "@/lib/data/applicant-resume";
 import { getMyProfileDetails } from "@/lib/data/profile";
@@ -307,6 +308,35 @@ describe("profile data & actions hardening", () => {
 });
 
 describe("saveResume & ResumeWizard", () => {
+  it("asks before sending and previews a draft without overwriting the existing text", async () => {
+    const t = enMessages.resume;
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <ResumeWizard initial={{ ...EMPTY_RESUME, positions: ["Driver"], city: "Tashkent", summary: "My own text" }} />
+      </NextIntlClientProvider>,
+    );
+    const button = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(button(t.aiWrite));
+    expect(screen.getByText(t.aiPrivacyNotice)).toBeTruthy();
+    expect(generateResumeSummary).not.toHaveBeenCalled();
+    fireEvent.click(button(t.aiPrivacySend));
+    await screen.findByText(t.aiPrivacyReview);
+    expect(generateResumeSummary).toHaveBeenCalledWith({
+      aiConsent: true, includeNotes: false, experienceLevel: null, locale: "en", position: "Driver",
+    });
+    expect(screen.getByDisplayValue("My own text")).toBeTruthy();
+    fireEvent.click(button(t.aiPrivacyClose));
+    fireEvent.click(button(t.aiWrite));
+    fireEvent.click(screen.getByLabelText(t.aiPrivacyIncludeNotes));
+    fireEvent.click(button(t.aiPrivacySend));
+    await screen.findByText(t.aiPrivacyReview);
+    expect(generateResumeSummary).toHaveBeenLastCalledWith(expect.objectContaining({
+      includeNotes: true, notes: "My own text",
+    }));
+    fireEvent.click(button(t.aiPrivacyUse));
+    expect(screen.getByDisplayValue("Generated summary template")).toBeTruthy();
+  });
+
   it("reviveDraft preserves sub-table IDs and strips legacy invalid experienceLevel values", () => {
     const revived = reviveDraft({
       positions: ["Sotuvchi"],

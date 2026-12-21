@@ -29,6 +29,7 @@ export function QuickApplyButton({
   className,
   category,
   tone = "primary",
+  onApplied,
 }: {
   jobId: string;
   /** "ink" for list cards and map previews, where a row of volt buttons
@@ -39,6 +40,7 @@ export function QuickApplyButton({
   /** The job has required screening / wants a cover letter — go straight to
    * the form rather than attempting a one-tap apply. */
   needsForm?: boolean;
+  onApplied?: () => void;
   className?: string;
 }) {
   const t = useTranslations("apply");
@@ -89,8 +91,10 @@ export function QuickApplyButton({
         setEarlyAccess(true);
       } else if (res.duplicate) {
         setApplied("duplicate");
+        onApplied?.();
       } else if (res.ok && !res.error) {
         setApplied("sent");
+        onApplied?.();
         playSuccess();
         track("job_apply_submit", { job_id: jobId, path: "quick" });
         recordInterest(category, FOR_YOU.apply);
