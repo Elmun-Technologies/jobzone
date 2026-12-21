@@ -11,6 +11,7 @@ import '../application/search_controller.dart';
 import '../data/saved_searches_repository.dart';
 import '../domain/saved_search.dart';
 import '../domain/search_filters.dart';
+import 'widgets/job_pay_tabs.dart';
 
 /// Saved searches ("Obunalar"): stored search criteria the seeker can re-run.
 /// Tapping one re-runs it on Search; the FAB opens a form to add one.
@@ -20,7 +21,12 @@ class SavedSearchesPage extends ConsumerWidget {
   void _run(BuildContext context, WidgetRef ref, SavedSearch s) {
     ref
         .read(searchControllerProvider.notifier)
-        .applyFilters(SearchFilters(query: s.keywords ?? '', city: s.city));
+        .applyFilters(
+          SearchFilters(
+            query: s.keywords ?? '',
+            city: s.city,
+          ).withDailyPay(s.dailyPay),
+        );
     context.push(Routes.search);
   }
 
@@ -134,6 +140,7 @@ class _SavedSearchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final subtitle = [
+      if (item.dailyPay) context.l10n.jobsDaily,
       ?item.keywords,
       ?item.city,
     ].where((e) => e.isNotEmpty).join(' · ');
@@ -217,6 +224,17 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
   final _keywords = TextEditingController();
   final _city = TextEditingController();
   bool _saving = false;
+  late bool _daily;
+  bool _missing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final filters = ref.read(searchControllerProvider.notifier).filters;
+    _daily = filters.isDaily;
+    _keywords.text = filters.query;
+    _city.text = filters.city ?? '';
+  }
 
   @override
   void dispose() {
@@ -229,12 +247,16 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
     final kw = _keywords.text.trim();
     final city = _city.text.trim();
     final name = kw.isNotEmpty ? kw : city;
-    if (name.isEmpty) return;
+    if (_saving) return;
+    if (name.isEmpty) {
+      setState(() => _missing = true);
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref
           .read(savedSearchesControllerProvider.notifier)
-          .add(name: name, keywords: kw, city: city);
+          .add(name: name, keywords: kw, city: city, dailyPay: _daily);
       if (mounted) {
         Navigator.of(context).pop();
         showInfoSnack(context, context.l10n.saved);
@@ -268,7 +290,7 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final inset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.xl,
         AppSpacing.lg,
@@ -297,14 +319,36 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
+          JobPayTabs(
+            daily: _daily,
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _daily = value),
+          ),
+          if (_daily) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(l.jobsDailyNote, style: context.text.bodySmall),
+          ],
+          const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: _keywords,
+            enabled: !_saving,
+            onChanged: (_) {
+              if (_missing) setState(() => _missing = false);
+            },
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(labelText: l.savedSearchKeywords),
+            decoration: InputDecoration(
+              labelText: l.savedSearchKeywords,
+              errorText: _missing ? l.valRequired : null,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           TextField(
             controller: _city,
+            enabled: !_saving,
+            onChanged: (_) {
+              if (_missing) setState(() => _missing = false);
+            },
             decoration: InputDecoration(labelText: l.city),
           ),
           const SizedBox(height: AppSpacing.xl),

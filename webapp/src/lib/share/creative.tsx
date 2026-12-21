@@ -58,6 +58,8 @@ const LABELS: Record<
     cta: "Ilovada ariza topshiring",
     per: {
       hour: "soatiga",
+      shift: "smenaga",
+      task: "vazifa uchun",
       day: "kuniga",
       week: "haftasiga",
       month: "oyiga",
@@ -70,6 +72,8 @@ const LABELS: Record<
     cta: "Откликнуться в приложении",
     per: {
       hour: "в час",
+      shift: "за смену",
+      task: "за задание",
       day: "в день",
       week: "в неделю",
       month: "в месяц",
@@ -82,6 +86,8 @@ const LABELS: Record<
     cta: "Apply in the app",
     per: {
       hour: "per hour",
+      shift: "per shift",
+      task: "per task",
       day: "per day",
       week: "per week",
       month: "per month",

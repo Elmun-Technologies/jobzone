@@ -1,3 +1,4 @@
+import { REGULAR_PAY_FILTER } from "@/lib/job-pay";
 import "server-only";
 
 import { unstable_cache } from "next/cache";
@@ -76,6 +77,10 @@ interface JobFilterable {
 
 function applyJobFilters<T>(req: T, query: JobQuery): T {
   let r = req as JobFilterable;
+  r =
+    query.daily === true
+      ? r.eq("salary_period", "day")
+      : r.or(REGULAR_PAY_FILTER);
   // Repeated .like() filters are ANDed before ordering, paging and exact
   // counts. A token may match any one of title, company and category.
   if (query.q) {
@@ -273,6 +278,7 @@ const MAP_COLUMNS = [
   "boost_active",
   "boost_kind",
   "posted_at",
+  "require_cover_letter",
   "screening_questions",
   "source_url",
 ].join(",");
@@ -286,12 +292,17 @@ const MAP_COLUMNS = [
  */
 export async function getMapJobs(
   cap: number = MAP_JOB_CAP,
-): Promise<{ jobs: Job[]; total: number }> {
-  return (await readMapJobs(0, cap)) ?? { jobs: [], total: 0 };
+  daily = false,
+): Promise<{ jobs: Job[]; total: number; nextOffset?: number | null }> {
+  return (await readMapJobs(0, cap, daily)) ?? { jobs: [], total: 0 };
 }
 
 /** Keep errors distinct from the last, possibly empty, page for retry. */
-export async function readMapJobs(offset: number, cap = MAP_PAGE) {
+export async function readMapJobs(
+  offset: number,
+  cap = MAP_PAGE,
+  daily = false,
+) {
   if (!hasSupabase()) return null;
   try {
     const supabase = await createClient();
@@ -301,6 +312,7 @@ export async function readMapJobs(offset: number, cap = MAP_PAGE) {
         .from("job_feed")
         .select(MAP_COLUMNS, withCount ? { count: "exact" } : undefined)
         .eq("status", "open");
+      req = applyJobFilters(req, { daily });
       if (dismissed.length > 0)
         req = req.not("id", "in", `(${dismissed.join(",")})`);
       return req
@@ -507,6 +519,7 @@ export async function getRecentJobs(limit = 6): Promise<Job[]> {
       .from("job_feed")
       .select(COLUMNS)
       .eq("status", "open")
+      .or(REGULAR_PAY_FILTER)
       .order("boost_active", { ascending: false })
       .order("posted_at", { ascending: false })
       .limit(limit);
@@ -600,12 +613,17 @@ export async function getRecommendedJobs(
         "local_recommended_jobs",
         localJobArgs(area),
       );
-      if (!error) return ((data ?? []) as Record<string, unknown>[]).map(toJob);
+      if (!error)
+        return ((data ?? []) as Record<string, unknown>[])
+          .filter((row) => row.salary_period !== "day")
+          .map(toJob);
       if (!missingLocalRpc(error)) throw error;
     }
     const { data, error } = await supabase.rpc("recommended_jobs");
     if (error) throw error;
-    return ((data ?? []) as Record<string, unknown>[]).map(toJob);
+    return ((data ?? []) as Record<string, unknown>[])
+      .filter((row) => row.salary_period !== "day")
+      .map(toJob);
   } catch (e) {
     console.error("getRecommendedJobs failed", e);
     throw new Error("Recommended jobs unavailable", { cause: e });

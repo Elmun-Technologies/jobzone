@@ -212,8 +212,12 @@ class SearchRepository {
     if (f.formalizations.isNotEmpty) {
       q = q.inFilter('formalization', f.formalizations.toList());
     }
-    if (f.salaryPeriods.isNotEmpty) {
+    if (f.isDaily) {
+      q = q.eq('salary_period', 'day');
+    } else if (f.salaryPeriods.isNotEmpty) {
       q = q.inFilter('salary_period', f.salaryPeriods.toList());
+    } else {
+      q = q.generalJobs();
     }
     if (f.driverLicenses.isNotEmpty) {
       // A job matches if its required licenses overlap the seeker's selection.
@@ -252,6 +256,7 @@ class SearchRepository {
     final words = jobSearchWords(f.query);
     final now = DateTime.now();
     final list = mockJobs.where((j) {
+      if (j.isDaily != f.isDaily) return false;
       if (words.isNotEmpty) {
         final haystack = foldJobSearch(
           "${j.title} ${j.companyName} ${j.categoryName ?? ''}",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { foldOverlaps } from "@/components/map/pin-groups";
+import { RATE_HALF_WIDTH } from "@/components/map/pin-markup";
 
 const job = (id: string, lat: number, lng: number, salaryMax: number) => ({
   id,
@@ -32,6 +33,11 @@ describe("foldOverlaps", () => {
     expect(g).toEqual([
       { lead: expect.objectContaining({ id: "a" }), also: ["b"] },
     ]);
+  });
+
+  it("allows extra space for the period on salary markers", () => {
+    const adjacent = [job("a", 0, 0, 180000), job("b", 0, 0.1, 200000)];
+    expect(foldOverlaps(adjacent, project, RATE_HALF_WIDTH)).toHaveLength(1);
   });
 
   it("keeps pills apart once they have room", () => {

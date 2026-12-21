@@ -238,11 +238,10 @@ class _HeaderSalary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l = context.l10n;
     final salary = job.salaryText;
     if (salary == null || salary.isEmpty) {
       return Text(
-        l.mapSalaryNegotiable,
+        jobSalaryLabel(context, job),
         style: context.text.titleMedium?.copyWith(
           color: colors.textSecondary,
           fontWeight: FontWeight.w700,

@@ -18,7 +18,8 @@ class SearchEmpty extends ConsumerWidget {
     ref.watch(searchControllerProvider);
     final ctrl = ref.read(searchControllerProvider.notifier);
     final typed = ctrl.filters.query.trim().isNotEmpty;
-    final filtered = ctrl.filters.activeCount > 0;
+    final daily = ctrl.filters.isDaily;
+    final filtered = ctrl.filters.activeCount > (daily ? 1 : 0);
     final canWiden = typed || filtered;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -34,25 +35,42 @@ class SearchEmpty extends ConsumerWidget {
           Semantics(
             liveRegion: true,
             child: Text(
-              canWiden ? l.noResultsTitle : l.launchEmptyTitle,
+              canWiden
+                  ? l.noResultsTitle
+                  : daily
+                  ? l.jobsDailyEmpty
+                  : l.launchEmptyTitle,
               style: context.text.titleMedium,
               textAlign: TextAlign.center,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            canWiden ? l.noResultsBody : l.launchEmptyBody,
+            canWiden
+                ? l.noResultsBody
+                : daily
+                ? l.jobsDailyNote
+                : l.launchEmptyBody,
             style: context.text.bodyMedium?.copyWith(
               color: context.colors.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
-          if (canWiden) ...[
+          if (canWiden || daily) ...[
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: AppSpacing.sm,
               children: [
+                if (daily)
+                  ActionChip(
+                    avatar: const Icon(Icons.work_outline_rounded, size: 18),
+                    label: Text(l.jobsRegular),
+                    onPressed: () {
+                      AppFeedback.select();
+                      ctrl.applyFilters(ctrl.filters.withDailyPay(false));
+                    },
+                  ),
                 if (filtered)
                   ActionChip(
                     avatar: const Icon(Icons.filter_alt_off_rounded, size: 18),

@@ -23,6 +23,7 @@ export interface PostJob {
   city?: string | null;
   salary_min: number | null;
   salary_max: number | null;
+  salary_period?: string | null;
   currency: string | null;
   company_name?: string | null;
 }
@@ -80,24 +81,38 @@ function groupDigits(n: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
+const PERIOD: Record<ChannelLang, Record<string, string>> = {
+  uz: { hour: "soatiga", day: "kuniga", week: "haftasiga", month: "oyiga", year: "yiliga", shift: "smenasiga", task: "ish uchun" },
+  ru: { hour: "в час", day: "в день", week: "в неделю", month: "в месяц", year: "в год", shift: "за смену", task: "за работу" },
+};
+
 export function salaryLabel(
   min: number | null,
   max: number | null,
   currency: string | null,
   lang: ChannelLang,
+  period?: string | null,
 ): string | null {
   if (min == null && max == null) return null;
   const usd = (currency ?? "UZS").toUpperCase() === "USD";
   const fmt = (n: number) => (usd ? `$${groupDigits(n)}` : groupDigits(n));
   const unit = usd ? "" : lang === "ru" ? " сум" : " soʻm";
-  if (min != null && max != null && min !== max) {
-    return `${fmt(min)} – ${fmt(max)}${unit}`;
+  let amount: string;
+  if (min != null && max != null) {
+    amount = min === max ? `${fmt(min)}${unit}` : `${fmt(min)} – ${fmt(max)}${unit}`;
+  } else if (min != null) {
+    amount = lang === "ru" ? `от ${fmt(min)}${unit}` : `${fmt(min)}${unit} dan`;
+  } else {
+    amount = lang === "ru" ? `до ${fmt(max!)}${unit}` : `${fmt(max!)}${unit} gacha`;
   }
-  if (min != null && max != null) return `${fmt(min)}${unit}`;
-  if (min != null) {
-    return lang === "ru" ? `от ${fmt(min)}${unit}` : `${fmt(min)}${unit} dan`;
-  }
-  return lang === "ru" ? `до ${fmt(max!)}${unit}` : `${fmt(max!)}${unit} gacha`;
+  const label = period && Object.hasOwn(PERIOD[lang], period) ? PERIOD[lang][period] : null;
+  return label ? `${amount} ${label}` : amount;
+}
+
+// Keep the compact monthly channel format. Drafts show all explicit units.
+function channelSalary(job: PostJob, lang: ChannelLang): string | null {
+  const period = job.salary_period === "month" ? null : job.salary_period;
+  return salaryLabel(job.salary_min, job.salary_max, job.currency, lang, period);
 }
 
 function jobUrl(webappUrl: string, lang: ChannelLang, id: string): string {
@@ -143,7 +158,7 @@ export function jobPost(job: PostJob, lang: ChannelLang, webappUrl: string): Cha
     .map((p) => (p ?? "").trim())
     .filter(Boolean)
     .join(", ");
-  const salary = salaryLabel(job.salary_min, job.salary_max, job.currency, lang);
+  const salary = channelSalary(job, lang);
   const lines = [
     `🆕 <b>${escapeHtml(clip(String(job.title ?? ""), 200))}</b>`,
     job.company_name ? `🏢 ${escapeHtml(clip(job.company_name, 120))}` : null,
@@ -176,7 +191,7 @@ export function digestPost(
   const items = jobs.slice(0, DIGEST_MAX_ITEMS).map((job) => {
     const facts = [
       regionLabel(job.region, lang),
-      salaryLabel(job.salary_min, job.salary_max, job.currency, lang) ?? "",
+      channelSalary(job, lang) ?? "",
     ].filter(Boolean);
     const title = escapeHtml(clip(String(job.title ?? ""), 70));
     const tail = facts.length ? ` — ${escapeHtml(facts.join(" · "))}` : "";

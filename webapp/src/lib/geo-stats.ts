@@ -17,7 +17,7 @@ export interface SalaryRange {
 
 /**
  * Coarse UZS salary range across [jobs] — the 25th → 75th percentile
- * band using the max stated salary of each job. USD-quoted postings and
+ * band using the max stated monthly salary of each job. USD-quoted postings and
  * postings marked "negotiable" (no salary) are excluded so a single
  * outlier can't skew the number. Returns null when fewer than three
  * eligible postings — the range would be noise.
@@ -25,7 +25,8 @@ export interface SalaryRange {
 export function uzsSalaryRange(jobs: Job[]): SalaryRange | null {
   const values: number[] = [];
   for (const j of jobs) {
-    if (j.currency.toUpperCase() !== "UZS") continue;
+    if (j.currency.toUpperCase() !== "UZS" || j.salaryPeriod !== "month")
+      continue;
     const top = j.salaryMax ?? j.salaryMin;
     if (top == null || top <= 0) continue;
     values.push(top);

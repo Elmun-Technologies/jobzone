@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeSearch } from "@/components/home/home-search";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
+import { JobPayTabs } from "@/components/jobs/job-pay-tabs";
 import {
   forgetKeywords,
   jobsHref,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/job-search";
 import uz from "../messages/uz.json";
 
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 const router = { push: vi.fn(), replace: vi.fn() };
 let search = "";
 let userId: string | null = null;
@@ -291,5 +293,35 @@ describe("jobs filter and empty-state links", () => {
     expect(relaxedSearchLinks("q=Kassir")).toEqual([
       { label: "allJobs", href: "/jobs" },
     ]);
+  });
+});
+
+describe("daily jobs navigation", () => {
+  it("preserves search and location but resets the pay threshold on switching", () => {
+    search = "q=Oshpaz&city=Buxoro&salaryMin=150000&pay=daily";
+    renderSearch(<JobPayTabs daily />);
+    const tab = (name: string) => screen.getByRole("link", { name });
+    expect(tab(uz.explore.map.daily).getAttribute("aria-current")).toBe("page");
+    expect(tab(uz.explore.map.daily).getAttribute("href")).toContain(
+      "salaryMin=150000",
+    );
+    expect(tab(uz.explore.map.regular).getAttribute("href")).toMatch(
+      /\/jobs\?q=Oshpaz&city=Buxoro$/,
+    );
+    expect(tab(uz.nav.mapLong).getAttribute("href")).toContain(
+      "/explore?pay=daily",
+    );
+    expect(screen.getByText(uz.explore.map.dailyNote)).toBeTruthy();
+  });
+  it("never silently changes the pay period when relaxing an empty search", () => {
+    const links = relaxedSearchLinks(
+      "pay=daily&q=Oshpaz&city=Buxoro&salaryMin=150000",
+    );
+    expect(links.length).toBeGreaterThan(1);
+    for (const { href } of links)
+      expect(
+        new URL(href, "https://example.test").searchParams.get("pay"),
+      ).toBe("daily");
+    expect(links.at(-1)?.href).toBe("/jobs?pay=daily");
   });
 });

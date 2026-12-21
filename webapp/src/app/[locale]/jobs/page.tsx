@@ -6,6 +6,7 @@ import { PageEvent } from "@/components/analytics/page-event";
 import { LocalAreaPicker } from "@/components/geo/local-area-picker";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { JobResults } from "@/components/jobs/job-results";
+import { JobPayTabs } from "@/components/jobs/job-pay-tabs";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
 import { Container } from "@/components/ui/container";
 import { placeNameLabel } from "@/lib/place-label";
@@ -34,6 +35,7 @@ export async function generateMetadata({
   const sp = await searchParams;
   const t = await getTranslations({ locale, namespace: "jobs" });
   const tm = await getTranslations({ locale, namespace: "meta" });
+  const pay = await getTranslations({ locale, namespace: "explore.map" });
   const pick = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
   const category = pick(sp.category);
@@ -54,15 +56,17 @@ export async function generateMetadata({
   ]
     .filter(Boolean)
     .join(" · ");
-  const title = filterBits ? `${filterBits} — ${t("title")}` : t("title");
+  const path = pick(sp.pay) === "daily" ? "jobs?pay=daily" : "jobs";
+  const section = pick(sp.pay) === "daily" ? pay("daily") : t("title");
+  const title = filterBits ? `${filterBits} — ${section}` : section;
   const description = filterBits
     ? `${filterBits} — ${tm("description")}`
     : tm("description");
   return {
     title,
     description,
-    alternates: localeAlternates(locale, "jobs"),
-    ...socialMetadata(locale, "jobs", title, description),
+    alternates: localeAlternates(locale, path),
+    ...socialMetadata(locale, path, title, description),
   };
 }
 
@@ -77,6 +81,7 @@ export default async function JobsPage({
   setRequestLocale(locale);
   const sp = await searchParams;
   const t = await getTranslations("jobs");
+  const pay = await getTranslations("explore.map");
 
   const pick = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
@@ -90,6 +95,7 @@ export default async function JobsPage({
     pick(v) === "1" ? true : undefined;
 
   const query: JobQuery = {
+    daily: pick(sp.pay) === "daily" || undefined,
     q: pick(sp.q)?.trim() || undefined,
     category: pick(sp.category)?.trim() || undefined,
     city: pick(sp.city)?.trim() || undefined,
@@ -124,7 +130,7 @@ export default async function JobsPage({
     areaRead,
     areaRead.then((selected) => getJobListing(query, selected)),
     getBookmarkedJobIds(),
-    getCategoriesWithCounts(),
+    getCategoriesWithCounts(query.daily),
   ]);
   const localOrder = Boolean(area && !query.sort);
   // A location-only router.refresh() has the same URL. Reset pagination
@@ -134,7 +140,9 @@ export default async function JobsPage({
     : "";
 
   const view = pick(sp.view) === "grid" ? "grid" : "list";
-  const title = categoryNameLabel(locale, query.category) ?? t("title");
+  const title =
+    categoryNameLabel(locale, query.category) ??
+    (query.daily ? pay("daily") : t("title"));
 
   // Only fire when the seeker actually searched or filtered — the bare
   // /jobs page load is captured by autocapture (GA/PostHog page views).
@@ -193,7 +201,8 @@ export default async function JobsPage({
           </div>
           <LocalAreaPicker />
         </div>
-        <div className="mt-5">
+        <JobPayTabs daily={query.daily === true} />
+        <div className="mt-3">
           <JobToolbar
             localEnabled={Boolean(area)}
             categories={categories}
@@ -223,7 +232,7 @@ export default async function JobsPage({
               Boolean(query.near && query.sort === "nearest") ||
               Object.entries(query).some(
                 ([k, v]) =>
-                  !["limit", "sort", "near", "currency"].includes(k) &&
+                  !["limit", "sort", "near", "currency", "daily"].includes(k) &&
                   Boolean(v),
               )
             }

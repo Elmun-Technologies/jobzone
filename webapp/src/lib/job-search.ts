@@ -173,7 +173,8 @@ export function relaxedSearchLinks(search: string) {
     ? (current.get("sort") ?? "")
     : "";
   const q = current.get("q")?.trim() ?? "";
-  const all = jobsHref("/jobs", "", { view, sort });
+  const pay = current.get("pay") === "daily" ? "daily" : "";
+  const all = jobsHref("/jobs", "", { view, sort, pay });
   type Label = "wider" | "anySalary" | "keywordsOnly" | "allJobs";
   const links: { href: string; label: Label }[] = [];
   const seen = new Set<string>();
@@ -215,10 +216,10 @@ export function relaxedSearchLinks(search: string) {
   if (
     q &&
     [...current.keys()].some(
-      (key) => !["q", "sort", "view", "currency", "near"].includes(key),
+      (key) => !["q", "sort", "view", "currency", "near", "pay"].includes(key),
     )
   ) {
-    add(jobsHref("/jobs", "", { view, sort, q }), "keywordsOnly");
+    add(jobsHref("/jobs", "", { view, sort, q, pay }), "keywordsOnly");
   }
   add(all, "allJobs");
   return links;

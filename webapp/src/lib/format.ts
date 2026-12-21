@@ -44,12 +44,8 @@ function currencyLabel(currency: string, locale?: string): string {
  * Human salary string, e.g. "2 500 000 - 4 000 000 so'm" or "$2 500+".
  * Returns null when no salary is set (caller shows "Negotiable").
  *
- * Pass [perLabel] — the localized `jobs.per.<period>` string — to have a
- * non-monthly period appended: "25 000 so'm / soatiga". The period was
- * collected on the post form and then never rendered anywhere, so an hourly
- * 25 000 was indistinguishable from a monthly 25 000 on every card and job
- * page. Monthly stays bare: it is the market default and the suffix on every
- * listing would be noise that hides the exceptions.
+ * The optional localized suffix already includes the preposition or case
+ * ending. For instance, “180 000 soʻm kuniga” and “5 500 000 soʻm oyiga”.
  */
 export function salaryText(
   job: Job,
@@ -69,8 +65,8 @@ export function salaryText(
   else if (min != null) amount = `${fmt(min)}+`;
   else amount = `${fmt(max!)}`;
   const withCurrency = isUsd ? amount : `${amount} ${cur}`;
-  return perLabel && job.salaryPeriod && job.salaryPeriod !== "month"
-    ? `${withCurrency} / ${perLabel}`
+  return perLabel && job.salaryPeriod
+    ? `${withCurrency} ${perLabel}`
     : withCurrency;
 }
 

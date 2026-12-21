@@ -66,16 +66,19 @@ export function dotPinMarkup(v: {
   return `<span data-job-id="${escHtml(v.jobId)}"${also} class="ypin-dot ${v.cls}"></span>`;
 }
 
+/** Allow room for the unit in labels such as “180 000/день”. */
+export const RATE_HALF_WIDTH = 58;
+
 /**
  * Clickable hit-box for the Yandex `iconShape` option, matching the bubble,
  * which stands above the point on its tail (without it the clusterer draws
- * stray badges and taps miss). ~90px covers "12,5 mln" comfortably.
+ * stray badges and taps miss).
  */
 export const SALARY_PIN_SHAPE = {
   type: "Rectangle" as const,
   coordinates: [
-    [-46, -34],
-    [46, 0],
+    [-RATE_HALF_WIDTH, -34],
+    [RATE_HALF_WIDTH, 0],
   ],
 };
 

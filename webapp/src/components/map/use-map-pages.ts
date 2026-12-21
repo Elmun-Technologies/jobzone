@@ -3,7 +3,12 @@ import { loadMoreMapJobs } from "@/lib/actions/jobs";
 import type { Job } from "@/lib/data/types";
 
 /** Map pages are independent of the filtered list's 50-card render limit. */
-export function useMapPages(first: Job[], initialTotal: number) {
+export function useMapPages(
+  first: Job[],
+  initialTotal: number,
+  initialOffset?: number | null,
+  daily = false,
+) {
   const [page, setPage] = useState<{
     source: Job[];
     jobs: Job[];
@@ -15,17 +20,21 @@ export function useMapPages(first: Job[], initialTotal: number) {
   const current = page?.source === first ? page : null;
   const jobs = current?.jobs ?? first;
   const total = current?.total ?? initialTotal;
-  const offset = current
-    ? current.nextOffset
-    : first.length < total
-      ? first.length
-      : null;
+  // A posting can move between the server's initial batches. The offset
+  // counts rows consumed, including duplicates, rather than displayed pins.
+  const firstOffset =
+    initialOffset === undefined
+      ? first.length < total
+        ? first.length
+        : null
+      : initialOffset;
+  const offset = current ? current.nextOffset : firstOffset;
 
   async function load() {
     if (offset == null || status === "loading") return;
     setStatus("loading");
     try {
-      const next = await loadMoreMapJobs(offset);
+      const next = await loadMoreMapJobs(offset, daily);
       if (!next) {
         setStatus("error");
         return;

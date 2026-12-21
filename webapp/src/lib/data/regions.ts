@@ -1,3 +1,4 @@
+import { REGULAR_PAY_FILTER } from "@/lib/job-pay";
 import "server-only";
 
 import { unstable_cache } from "next/cache";
@@ -67,6 +68,7 @@ const _getRegionSnapshot = unstable_cache(
           .from("job_feed")
           .select("id", { count: "exact", head: true })
           .eq("status", "open")
+          .or(REGULAR_PAY_FILTER)
           .or(regionFilter(region)),
         supabase
           .from("job_categories")
@@ -98,6 +100,7 @@ const _getRegionJobs = unstable_cache(
       .from("job_feed")
       .select("*")
       .eq("status", "open")
+      .or(REGULAR_PAY_FILTER)
       .or(regionFilter(region))
       .order("boost_active", { ascending: false })
       .order("posted_at", { ascending: false })
@@ -152,6 +155,7 @@ const _getRegionCategoryJobs = unstable_cache(
       .from("job_feed")
       .select("*")
       .eq("status", "open")
+      .or(REGULAR_PAY_FILTER)
       .eq("category_name", category)
       .or(regionFilter(region))
       .order("boost_active", { ascending: false })
@@ -171,6 +175,7 @@ const _getRegionCategoryCount = unstable_cache(
       .from("job_feed")
       .select("id", { count: "exact", head: true })
       .eq("status", "open")
+      .or(REGULAR_PAY_FILTER)
       .eq("category_name", category)
       .or(regionFilter(region));
     if (error) throw error;

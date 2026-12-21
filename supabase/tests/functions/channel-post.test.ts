@@ -53,6 +53,25 @@ describe("channel post language", () => {
     assert.equal(salaryLabel(null, null, "UZS", "uz"), null);
   });
 
+  it("labels non-monthly rates in single posts and digests in each channel language", () => {
+    for (const [period, uz, ru] of [
+      ["day", "kuniga", "в день"], ["hour", "soatiga", "в час"], ["shift", "smenasiga", "за смену"],
+      ["week", "haftasiga", "в неделю"], ["task", "ish uchun", "за работу"], ["year", "yiliga", "в год"],
+    ]) {
+      const item = job({ salary_period: period, salary_min: 150_000, salary_max: 150_000 });
+      for (const [lang, expected] of [["uz", "150 000 soʻm " + uz], ["ru", "150 000 сум " + ru]] as const) {
+        assert.ok(jobPost(item, lang, WEB).text.includes(expected));
+        assert.ok(digestPost([item], lang, WEB)!.text.includes(expected));
+      }
+    }
+    for (const salary_period of ["month", null, "constructor", "<html>"]) {
+      assert.deepEqual(jobPost(job({ salary_period }), "uz", WEB), jobPost(job(), "uz", WEB));
+    }
+    const noPay = job({ salary_period: "day", salary_min: null, salary_max: null });
+    assert.doesNotMatch(jobPost(noPay, "uz", WEB).text, /kuniga|💰/);
+    assert.doesNotMatch(digestPost([noPay], "ru", WEB)!.text, /в день/);
+  });
+
   it("Russian plurals", () => {
     assert.equal(ruPlural(1, "a", "b", "c"), "a");
     assert.equal(ruPlural(3, "a", "b", "c"), "b");

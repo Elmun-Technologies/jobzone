@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../localization/l10n_extension.dart';
+import '../../domain/job.dart';
 import '../../domain/job_language.dart';
 
 /// Localized labels for job attribute wire values (shared by cards & details).
@@ -40,6 +41,14 @@ String? salaryPeriodLabel(BuildContext c, String? wire) => switch (wire) {
   'task' => c.l10n.perTask,
   _ => null,
 };
+
+/// Compact surfaces still need the unit. A missing period stays unlabelled.
+String jobSalaryLabel(BuildContext c, Job job, {bool pin = false}) {
+  final amount =
+      (pin ? job.salaryPillText : job.salaryText) ?? c.l10n.mapSalaryNegotiable;
+  final period = salaryPeriodLabel(c, job.salaryPeriod);
+  return period == null ? amount : '$amount$period';
+}
 
 /// Pay basis ("Оплата"): what the salary is per.
 String? payTypeLabel(BuildContext c, String? wire) => switch (wire) {

@@ -48,7 +48,8 @@ export function exploreEntry({
   const explicit =
     !!hash ||
     [...params].some(
-      ([key, value]) => value.trim() && !/^(utm_|gclid$|fbclid$)/i.test(key),
+      ([key, value]) =>
+        value.trim() && !/^(pay$|utm_|gclid$|fbclid$)/i.test(key),
     );
   return { target, explicit };
 }

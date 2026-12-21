@@ -4,6 +4,12 @@ import '../../geo/domain/local_area.dart';
 import '../domain/job.dart';
 import '../domain/job_locality.dart';
 
+/// Filter before counting or paginating. IS DISTINCT FROM keeps legacy rows
+/// without a quoted pay period as well as hourly, shift and monthly rates.
+extension DiscoveryPayPeriod<T> on PostgrestFilterBuilder<T> {
+  PostgrestFilterBuilder<T> generalJobs() => isDistinct('salary_period', 'day');
+}
+
 /// The RPC ranks across the entire market. Keep filtering and pagination on
 /// the server, but never append an outer order to its pre-ranked rows.
 PostgrestFilterBuilder<PostgrestList> localJobFeed(

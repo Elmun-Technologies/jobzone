@@ -1,20 +1,21 @@
 import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
 import type { Job } from "@/lib/data/types";
-import { groupNumber, salaryPill } from "@/lib/format";
+import { groupNumber } from "@/lib/format";
 import type { LatLng } from "@/lib/geo";
 import { baseTiles } from "@/lib/map-tiles";
 
 import { boundsOf, CLUSTER_MAX_ZOOM, gridCluster } from "./cluster";
 import type { MapApi } from "./map-api";
 import { clusterIcon, dotPinIcon, salaryPinIcon } from "./pin-icon";
-import { setActivePin } from "./pin-markup";
+import { RATE_HALF_WIDTH, setActivePin } from "./pin-markup";
 import { foldOverlaps } from "./pin-groups";
+import { useMapSalary } from "./map-pay";
 import { mapTier } from "./tier";
 
 type Located = Job & LatLng;
@@ -118,7 +119,7 @@ export function LeafletMap({
   wheelZoom: boolean;
   onApi: (api: MapApi) => void;
 }) {
-  const locale = useLocale();
+  const mapSalary = useMapSalary();
   const t = useTranslations("explore");
   const tc = useTranslations("commute");
   const map = useRef<L.Map | null>(null);
@@ -142,7 +143,7 @@ export function LeafletMap({
       zoom >= CLUSTER_MAX_ZOOM
         ? { clusters: [], singles: inView }
         : gridCluster(inView, project);
-    return { clusters, pins: foldOverlaps(singles, project) };
+    return { clusters, pins: foldOverlaps(singles, project, RATE_HALF_WIDTH) };
   }, [view, jobs, zoom]);
 
   useEffect(() => {
@@ -210,7 +211,7 @@ export function LeafletMap({
       {leafletMarks.pins.map(({ lead, also }) => {
         const highlighted =
           activeId === lead.id || (activeId != null && also.includes(activeId));
-        const pill = salaryPill(lead, locale);
+        const pill = mapSalary(lead);
         const tier = mapTier(lead.boostKind);
         return (
           <Marker
@@ -218,9 +219,12 @@ export function LeafletMap({
             position={[lead.lat, lead.lng]}
             // The pin's name for screen readers (a dot pin has no
             // text of its own; a salary pin only its pay).
-            title={
-              also.length > 0 ? `${lead.title} +${also.length}` : lead.title
-            }
+            title={[
+              `${lead.title}${also.length ? ` +${also.length}` : ""}`,
+              pill,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             zIndexOffset={highlighted ? 1000 : 0}
             riseOnHover
             icon={

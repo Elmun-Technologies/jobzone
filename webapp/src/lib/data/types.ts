@@ -48,6 +48,7 @@ export interface Job {
   salaryMin: number | null;
   salaryMax: number | null;
   currency: string;
+  /** Empty when the rate basis is unknown. */
   salaryPeriod: string;
   /** Whether the stated pay is gross (before tax) rather than net (take-home). */
   salaryGross: boolean;
@@ -125,6 +126,8 @@ export interface CompanyReview {
 }
 
 export interface JobQuery {
+  /** The dedicated daily-rate section; absent/false = non-daily. */
+  daily?: boolean;
   q?: string;
   city?: string;
   /** One of the 14 regions (jobs.region), the filter panel's place. */

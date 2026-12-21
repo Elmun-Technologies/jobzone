@@ -39,6 +39,7 @@ import {
   pageToText,
   parseFeed,
   parseTelegramPage,
+  readImportedVacancies,
   robotsAllows,
   splitForReading,
   telegramChannelTitle,
@@ -130,12 +131,7 @@ async function extract(
     effort: "low",
     maxTokens: 8000,
   }, { timeoutMs });
-  const vacancies = Array.isArray(out.vacancies)
-    ? (out.vacancies as Record<string, unknown>[]).filter(
-      (v) => v && typeof v.title === "string" && v.title.trim() !== "",
-    )
-    : [];
-  return { is_vacancy: out.is_vacancy === true && vacancies.length > 0, vacancies };
+  return readImportedVacancies(text, out);
 }
 
 /** Stores [posts] for [source]; returns how many were new. */

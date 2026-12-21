@@ -5,12 +5,12 @@ import { useEffect, useRef } from "react";
 
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import type { Job } from "@/lib/data/types";
-import { salaryPill } from "@/lib/format";
 import { jobLatLng } from "@/lib/uz-geo";
 import { loadYmaps, type YmapsMap } from "@/lib/yandex-maps-loader";
 
 import type { PinHoverApi } from "../map/job-pin-card";
 import { pinClass, SALARY_PIN_SHAPE, salaryPinMarkup } from "../map/pin-markup";
+import { useMapSalary } from "../map/map-pay";
 import { mapTier } from "../map/tier";
 
 // Tashkent — fallback framing when no pin resolves to a point.
@@ -43,6 +43,7 @@ export function LandingYandexMap({
   onError: () => void;
 }) {
   const locale = useLocale();
+  const mapSalary = useMapSalary();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<YmapsMap | null>(null);
   // Keep the latest callbacks without making them effect dependencies (the
@@ -104,7 +105,7 @@ export function LandingYandexMap({
           const pm = new ymaps.Placemark(
             [pos.lat, pos.lng],
             {
-              pill: salaryPill(job, locale) ?? negotiable,
+              pill: mapSalary(job) ?? negotiable,
               jobId: job.id,
               pinClass: pinClass(tier),
             },
@@ -142,7 +143,7 @@ export function LandingYandexMap({
     return () => {
       cancelled = true;
     };
-  }, [jobs, lang, locale, negotiable, yandexMapsKey]);
+  }, [jobs, lang, locale, mapSalary, negotiable, yandexMapsKey]);
 
   useEffect(() => {
     return () => {

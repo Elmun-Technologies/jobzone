@@ -15,12 +15,14 @@ import '../../commute/presentation/home_point_sheet.dart';
 import '../../geo/application/local_area_controller.dart';
 import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/domain/job.dart';
+import '../../jobs/presentation/util/job_labels.dart';
 import '../../jobs/presentation/util/job_map.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
 import '../application/search_controller.dart';
 import '../domain/search_filters.dart';
 import 'map_job_card.dart';
+import 'widgets/job_pay_tabs.dart';
 import 'widgets/search_empty.dart';
 
 /// Map-style Explore screen. Jobs are plotted from each job's lat/lng as
@@ -139,7 +141,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final jobs = results.isLoading || results.hasError
         ? const <Job>[]
         : results.requireValue.jobs;
-    final l = context.l10n;
     final home = ref.watch(homePointProvider);
     final homeCenter = home == null ? null : LatLng(home.lat, home.lng);
     final commuting =
@@ -220,7 +221,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                   // the full title and details live in the preview
                   // sheet that opens on tap. Falls back to a
                   // "negotiable" label when no salary is stated.
-                  label: job.salaryPillText ?? l.mapSalaryNegotiable,
+                  label: jobSalaryLabel(context, job, pin: true),
                   tier: job.tierStandout
                       ? JzMarkerTier.premium
                       : job.tierGlowLogo
@@ -253,6 +254,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 const SizedBox(height: AppSpacing.sm),
                 Expanded(
                   child: _ListTab(
+                    daily: filters.isDaily,
                     results: listResults,
                     onRefresh: () =>
                         ref.read(searchControllerProvider.notifier).retry(),
@@ -455,7 +457,13 @@ class _MapTab extends StatelessWidget {
 }
 
 class _ListTab extends StatelessWidget {
-  const _ListTab({required this.results, required this.onRefresh});
+  const _ListTab({
+    required this.results,
+    required this.onRefresh,
+    required this.daily,
+  });
+
+  final bool daily;
 
   final AsyncValue<List<Job>> results;
   final Future<void> Function() onRefresh;
@@ -490,10 +498,21 @@ class _ListTab extends StatelessWidget {
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
-                itemCount: jobs.length,
+                itemCount: jobs.length + (daily ? 1 : 0),
                 separatorBuilder: (_, _) =>
                     const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, i) => JobCard(job: jobs[i]),
+                itemBuilder: (_, i) {
+                  if (daily && i == 0) {
+                    return Text(
+                      l.jobsDailyNote,
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.textSecondary,
+                      ),
+                    );
+                  }
+                  final job = jobs[daily ? i - 1 : i];
+                  return JobCard(key: ValueKey(job.id), job: job);
+                },
               ),
             ),
     );
@@ -593,6 +612,21 @@ class _ExploreHeader extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               const Expanded(child: _TabsTail()),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              0,
+            ),
+            child: JobPayTabs(
+              daily: filters.isDaily,
+              floating: !showingList,
+              onChanged: (daily) => ref
+                  .read(searchControllerProvider.notifier)
+                  .applyFilters(filters.withDailyPay(daily)),
+            ),
           ),
         ],
       ),

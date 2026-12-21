@@ -270,7 +270,9 @@ export function jobPostingJsonLd(
     };
   }
 
-  if (job.salaryMin != null || job.salaryMax != null) {
+  // DAY is valid. Shift, task and unknown units have no Google Jobs equivalent.
+  const unit = SALARY_UNIT[job.salaryPeriod];
+  if (unit && (job.salaryMin != null || job.salaryMax != null)) {
     data.baseSalary = {
       "@type": "MonetaryAmount",
       currency: job.currency,
@@ -278,7 +280,7 @@ export function jobPostingJsonLd(
         "@type": "QuantitativeValue",
         minValue: job.salaryMin ?? undefined,
         maxValue: job.salaryMax ?? job.salaryMin ?? undefined,
-        unitText: SALARY_UNIT[job.salaryPeriod] ?? "MONTH",
+        unitText: unit,
       },
     };
   }

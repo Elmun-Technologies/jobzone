@@ -15,6 +15,7 @@ import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/presentation/category_label.dart';
 import '../../jobs/presentation/category_photo.dart';
+import '../../jobs/presentation/util/job_labels.dart';
 import '../../jobs/presentation/util/job_map.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../notifications/application/notifications_providers.dart';
@@ -488,7 +489,7 @@ class _HomeMapPreview extends ConsumerWidget {
         JzMapMarker(
           id: j.id,
           point: jobMapPoint(j),
-          label: j.salaryPillText ?? l.mapSalaryNegotiable,
+          label: jobSalaryLabel(context, j, pin: true),
         ),
     ];
 

@@ -41,12 +41,12 @@ export async function loadMoreJobs(
 }
 
 /** A single bounded map page, always read using the current session. */
-export async function loadMoreMapJobs(offset: number) {
+export async function loadMoreMapJobs(offset: number, daily = false) {
   if (
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     offset > Number.MAX_SAFE_INTEGER - 1000
   )
     return null;
-  return readMapJobs(offset);
+  return readMapJobs(offset, undefined, daily === true);
 }

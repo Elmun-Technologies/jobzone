@@ -119,7 +119,7 @@ export async function getCategories(): Promise<JobCategory[]> {
 }
 
 const _getCategoriesWithCounts = unstable_cache(
-  async (): Promise<CategoryWithCount[]> => {
+  async (daily: boolean): Promise<CategoryWithCount[]> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("job_categories")
@@ -132,7 +132,7 @@ const _getCategoriesWithCounts = unstable_cache(
 
     // Counted in Postgres (0099) — a row tally here was silently capped at
     // PostgREST's max-rows (1000), whatever .limit() asked for.
-    const tally = await categoryTally(supabase);
+    const tally = await categoryTally(supabase, undefined, daily);
 
     const withCounts = cats.map((c) => ({
       ...c,
@@ -148,10 +148,12 @@ const _getCategoriesWithCounts = unstable_cache(
  * Categories with their open-vacancy counts, busiest first — backs the
  * landing-page category grid. Counts are exact and cached (see REVALIDATE).
  */
-export async function getCategoriesWithCounts(): Promise<CategoryWithCount[]> {
+export async function getCategoriesWithCounts(
+  daily = false,
+): Promise<CategoryWithCount[]> {
   if (!hasSupabase()) return [];
   try {
-    return await _getCategoriesWithCounts();
+    return await _getCategoriesWithCounts(daily);
   } catch (e) {
     console.error("getCategoriesWithCounts failed", e);
     return [];

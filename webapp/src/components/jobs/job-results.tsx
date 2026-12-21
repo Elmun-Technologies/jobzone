@@ -43,6 +43,7 @@ export function JobResults({
 }) {
   const t = useTranslations("jobs");
   const tc = useTranslations("common");
+  const pay = useTranslations("explore.map");
   const [jobs, setJobs] = useState<Job[]>(initial);
   // Count consumed rows even when a moved vacancy appears on two pages.
   const [offset, setOffset] = useState(initial.length);
@@ -65,6 +66,23 @@ export function JobResults({
   // Nothing at all yet (launch week, an empty market): say so plainly and
   // offer what a visitor can already do, instead of blaming filters they
   // never set.
+  if (!jobs.length && !filtered && query.daily)
+    return (
+      <EmptyState
+        icon={<SearchX />}
+        title={pay("dailyEmpty")}
+        description={pay("dailyEmptyBody")}
+        action={
+          <Link
+            className={cn(buttonVariants({ variant: "primary" }))}
+            href="/jobs"
+          >
+            {pay("regular")}
+          </Link>
+        }
+      />
+    );
+
   if (jobs.length === 0 && !filtered)
     return (
       <EmptyState

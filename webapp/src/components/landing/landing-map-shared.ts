@@ -24,9 +24,10 @@ function inUzbekistan(job: Job): boolean {
 }
 
 /** Trim the job list to what the landing map will actually pin: salaried jobs
- * located inside Uzbekistan, capped at LANDING_MAP_PIN_COUNT. */
+ * from the regular feed in Uzbekistan, capped at LANDING_MAP_PIN_COUNT. */
 export function pickLandingMapJobs(jobs: Job[]): Job[] {
   return jobs
+    .filter((j) => j.salaryPeriod !== "day")
     .filter((j) => j.salaryMin != null || j.salaryMax != null)
     .filter(inUzbekistan)
     .slice(0, LANDING_MAP_PIN_COUNT);

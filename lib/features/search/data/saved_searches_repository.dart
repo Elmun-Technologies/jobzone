@@ -35,6 +35,7 @@ class SavedSearchesRepository {
     required String name,
     String? keywords,
     String? city,
+    bool dailyPay = false,
   }) async {
     final trimmedName = name.trim();
     final trimmedKw = keywords?.trim();
@@ -58,6 +59,7 @@ class SavedSearchesRepository {
           name: trimmedName,
           keywords: cleanKw,
           city: cleanCity,
+          dailyPay: dailyPay,
         ),
       );
       return;
@@ -70,6 +72,7 @@ class SavedSearchesRepository {
         'name': trimmedName,
         'keywords': ?cleanKw,
         'city': ?cleanCity,
+        if (dailyPay) 'daily_pay': true,
       });
     } on PostgrestException catch (e) {
       // The plan's limit (0115): the screen offers the plans.
@@ -106,10 +109,11 @@ class SavedSearchesController extends AsyncNotifier<List<SavedSearch>> {
     required String name,
     String? keywords,
     String? city,
+    bool dailyPay = false,
   }) async {
     await ref
         .read(savedSearchesRepositoryProvider)
-        .create(name: name, keywords: keywords, city: city);
+        .create(name: name, keywords: keywords, city: city, dailyPay: dailyPay);
     final updated = await ref.read(savedSearchesRepositoryProvider).list();
     state = AsyncData(updated);
   }

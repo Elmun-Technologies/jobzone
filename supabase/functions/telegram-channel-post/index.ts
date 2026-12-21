@@ -79,7 +79,7 @@ async function postJob(supa: SupabaseClient, jobId: string, webappUrl: string) {
   const { data: job } = await supa
     .from("jobs")
     .select(
-      "id, title, region, district, city, salary_min, salary_max, currency, company_id, category_id, status, blocked_at",
+      "id, title, region, district, city, salary_min, salary_max, salary_period, currency, company_id, category_id, status, blocked_at",
     )
     .eq("id", jobId)
     .maybeSingle();
@@ -170,7 +170,7 @@ async function postDigest(supa: SupabaseClient, webappUrl: string) {
 
     const { data: rows, count } = await supa
       .from("jobs")
-      .select("id, title, region, salary_min, salary_max, currency, company_id", {
+      .select("id, title, region, salary_min, salary_max, salary_period, currency, company_id", {
         count: "exact",
       })
       .eq("status", "open")

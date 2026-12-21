@@ -35,6 +35,7 @@ import { PinCardOverlay, usePinHover } from "./job-pin-card";
 import { LeafletMap } from "./leaflet-map";
 import type { MapApi } from "./map-api";
 import { MapListRow } from "./map-list-row";
+import { MapPaySwitch } from "./map-pay-switch";
 import { setActivePin } from "./pin-markup";
 import { useMapPages } from "./use-map-pages";
 import { useMapResults, type MapRatings } from "./use-map-results";
@@ -72,6 +73,8 @@ export default function JobsMapInner({
   total: initialTotal,
   ratings,
   fullBleed = false,
+  daily = false,
+  nextOffset,
 }: {
   jobs: Job[];
   /** Open vacancies in all; the map may hold fewer (MAP_JOB_CAP). */
@@ -79,6 +82,8 @@ export default function JobsMapInner({
   ratings?: MapRatings;
   /** Immersive mode (the /explore "map search"): wheel-zoom stays enabled. */
   fullBleed?: boolean;
+  daily?: boolean;
+  nextOffset?: number | null;
 }) {
   const {
     jobs,
@@ -86,7 +91,7 @@ export default function JobsMapInner({
     load,
     status: pageStatus,
     hasMore,
-  } = useMapPages(firstJobs, initialTotal);
+  } = useMapPages(firstJobs, initialTotal, nextOffset, daily);
   const locale = useLocale();
   const t = useTranslations("explore");
   const tj = useTranslations("jobs");
@@ -129,15 +134,23 @@ export default function JobsMapInner({
   );
   const [sortNearest, setSortNearest] = useState(true);
 
-  const [query, setQuery] = useState("");
+  // The homepage links into the map with these search shortcuts.
+  const [filters] = useState(
+    () => new URLSearchParams(fullBleed ? window.location.search : ""),
+  );
+  const [query, setQuery] = useState(filters.get("q") ?? "");
   const [jobType, setJobType] = useState("");
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [nearMe, setNearMe] = useState(false);
   const [category, setCategory] = useState("");
   const [company, setCompany] = useState("");
   const [topRated, setTopRated] = useState(false);
-  const [salaryOn, setSalaryOn] = useState(false);
-  const [schedule22, setSchedule22] = useState(false);
+  const [salaryOn, setSalaryOn] = useState(
+    !daily && filters.get("minSalary") === "4000000",
+  );
+  const [schedule22, setSchedule22] = useState(
+    filters.get("schedule") === "2_2",
+  );
   const [yandexFailed, setYandexFailed] = useState(false);
   // Night tiles by default in the dark theme; the map's own sun/moon
   // button still flips them either way.
@@ -177,7 +190,7 @@ export default function JobsMapInner({
     hover,
     api: hoverApi,
     handlers,
-  } = usePinHover(onPinClick, 88);
+  } = usePinHover(onPinClick, daily ? 138 : 88);
 
   const {
     categories,
@@ -296,6 +309,12 @@ export default function JobsMapInner({
 
   const floatShadow = "shadow-[0_6px_20px_-6px_rgb(10_10_10/0.3)]";
 
+  const paySwitch = <MapPaySwitch daily={daily} />;
+  const dailyNote = daily ? (
+    <p className="bg-card/95 text-foreground border-border rounded-xl border px-3 py-2 text-center text-xs font-medium shadow-sm backdrop-blur">
+      {t("map.dailyNote")}
+    </p>
+  ) : null;
   const searchField = (
     <div className="relative min-w-0 flex-1">
       <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
@@ -389,11 +408,13 @@ export default function JobsMapInner({
           onClick={toggleNearMe}
           label={status === "locating" ? t("map.locating") : t("map.nearMe")}
         />
-        <Chip
-          active={salaryOn}
-          onClick={() => setSalaryOn((v) => !v)}
-          label={t("map.salaryFrom")}
-        />
+        {!daily && (
+          <Chip
+            active={salaryOn}
+            onClick={() => setSalaryOn((v) => !v)}
+            label={t("map.salaryFrom")}
+          />
+        )}
         <Chip
           active={schedule22}
           onClick={() => setSchedule22((v) => !v)}
@@ -468,7 +489,9 @@ export default function JobsMapInner({
 
   const emptyMessage =
     jobs.length === 0
-      ? t("map.emptyNoJobs")
+      ? daily
+        ? t("map.dailyEmpty")
+        : t("map.emptyNoJobs")
       : fullBleed && hasMore
         ? t("map.emptyPartial")
         : t("map.emptyFiltered");
@@ -599,6 +622,7 @@ export default function JobsMapInner({
             floatShadow,
           )}
         >
+          {paySwitch}
           <button
             type="button"
             onClick={() => setListOpen((v) => !v)}
@@ -615,7 +639,7 @@ export default function JobsMapInner({
             )}
             <span className="hidden xl:inline">{t("listView")}</span>
           </button>
-          <div className="w-64 shrink-0 xl:w-80">{searchField}</div>
+          <div className="w-48 shrink-0 xl:w-60 2xl:w-80">{searchField}</div>
           <div className="min-w-0 flex-1">{typeTabs}</div>
           <button
             type="button"
@@ -640,6 +664,16 @@ export default function JobsMapInner({
             {sheetCount > 0 ? ` · ${sheetCount}` : ""}
           </button>
         </div>
+        {daily && !moreOpen ? (
+          <div
+            className={cn(
+              "mt-2 flex justify-center",
+              listOpen && "pl-[396px] xl:pl-[436px]",
+            )}
+          >
+            {dailyNote}
+          </div>
+        ) : null}
         {moreOpen ? (
           <div
             id="explore-filters"
@@ -697,7 +731,14 @@ export default function JobsMapInner({
             ) : null}
             {listed.length === 0 ? (
               <li className="text-muted-foreground py-10 text-center text-sm">
-                {emptyMessage}
+                <span className="text-foreground block font-semibold">
+                  {emptyMessage}
+                </span>
+                {daily && !jobs.length && (
+                  <p className="mt-2 px-3 text-pretty">
+                    {t("map.dailyEmptyBody")}
+                  </p>
+                )}
               </li>
             ) : null}
           </ul>
@@ -706,8 +747,11 @@ export default function JobsMapInner({
 
       {/* Phone: search, filters and type tabs float over the map. */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] space-y-2 px-3 lg:hidden">
+        <div className="pointer-events-auto rounded-full shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
+          {paySwitch}
+        </div>
         <div className="pointer-events-auto flex gap-2 rounded-2xl">
-          <div className="flex-1 rounded-xl shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
+          <div className="min-w-0 flex-1 rounded-xl shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
             {searchField}
           </div>
           <button
@@ -729,16 +773,18 @@ export default function JobsMapInner({
             ) : null}
           </button>
           <Link
-            href="/jobs"
+            href={daily ? "/jobs?pay=daily" : "/jobs"}
+            prefetch={false}
             aria-label={t("listView")}
             className="border-border bg-card text-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)] outline-none focus-visible:ring-2"
           >
             <List className="size-[18px]" aria-hidden />
           </Link>
         </div>
-        <div className="pointer-events-auto rounded-full shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
+        <div className="pointer-events-auto rounded-full shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)] [@media(max-height:740px)]:hidden">
           {typeTabs}
         </div>
+        {dailyNote}
       </div>
 
       {/* Loading is independent of the list panel and local filters. A match
@@ -747,7 +793,9 @@ export default function JobsMapInner({
         <div
           className={cn(
             "pointer-events-none absolute left-3 z-[1000] flex justify-center lg:right-20 lg:bottom-7 lg:left-auto",
-            cards.length ? "right-16 bottom-[10.5rem]" : "right-3 bottom-7",
+            cards.length
+              ? "right-16 bottom-[10.5rem] max-lg:[@media(max-height:665px)]:bottom-[12.5rem]"
+              : "right-3 bottom-7",
           )}
         >
           <button
@@ -774,8 +822,14 @@ export default function JobsMapInner({
       ) : null}
 
       {/* Map controls: zoom, base map, near me. Above the phone strip. */}
-      <div className="absolute right-3 bottom-[9.5rem] z-[1000] flex flex-col items-end gap-2 lg:right-4 lg:bottom-6">
-        <div className="flex flex-col overflow-hidden rounded-xl">
+      <div
+        className={cn(
+          "absolute right-3 z-[1000] flex flex-col items-end gap-2 lg:right-4 lg:bottom-6",
+          cards.length ? "bottom-[9.5rem]" : "bottom-28",
+          "max-lg:[@media(max-height:665px)]:flex-row",
+        )}
+      >
+        <div className="flex flex-col overflow-hidden rounded-xl max-lg:[@media(max-height:665px)]:flex-row">
           <button
             type="button"
             aria-label={t("map.zoomIn")}
@@ -851,15 +905,25 @@ export default function JobsMapInner({
       ) : null}
 
       {shown.length === 0 ? (
-        <div className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6 lg:hidden">
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6",
+            listOpen && "lg:hidden",
+          )}
+        >
           <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
             {emptyMessage}
+            {daily && !jobs.length && (
+              <span className="text-muted-foreground mt-1 block text-xs font-normal">
+                {t("map.dailyEmptyBody")}
+              </span>
+            )}
           </p>
         </div>
       ) : null}
 
       {status === "denied" && nearMe ? (
-        <div className="text-muted-foreground bg-background absolute inset-x-3 top-32 z-[1000] rounded-lg px-3 py-2 text-center text-sm shadow lg:inset-x-auto lg:top-auto lg:bottom-6 lg:left-1/2 lg:w-[420px] lg:-translate-x-1/2">
+        <div className="text-muted-foreground bg-background absolute inset-x-3 right-16 bottom-[13rem] z-[1000] rounded-lg px-3 py-2 text-center text-sm shadow lg:inset-x-auto lg:top-auto lg:bottom-6 lg:left-1/2 lg:w-[420px] lg:-translate-x-1/2">
           {t("map.locationDenied")}
         </div>
       ) : null}
@@ -889,6 +953,9 @@ export default function JobsMapInner({
               >
                 <X className="size-5" />
               </button>
+            </div>
+            <div className="mb-4 [@media(min-height:741px)]:hidden">
+              {typeTabs}
             </div>
             {filterBody}
             {filterActions(true)}

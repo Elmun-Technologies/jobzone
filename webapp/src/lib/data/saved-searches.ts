@@ -9,6 +9,7 @@ export interface SavedSearch {
   name: string;
   keywords: string | null;
   city: string | null;
+  dailyPay: boolean;
   createdAt: string | null;
 }
 
@@ -29,7 +30,9 @@ export async function getSavedSearches(): Promise<SavedSearch[]> {
     if (!user) return [];
     const { data, error } = await supabase
       .from("saved_searches")
-      .select("id, name, keywords, city, created_at")
+      // Read the owner's small row in one request on both schema versions.
+      // The projection below keeps internal fields on the server.
+      .select("*")
       .eq("profile_id", user.id)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -40,6 +43,7 @@ export async function getSavedSearches(): Promise<SavedSearch[]> {
         name: String(row.name ?? ""),
         keywords: typeof row.keywords === "string" ? row.keywords : null,
         city: typeof row.city === "string" ? row.city : null,
+        dailyPay: row.daily_pay === true,
         createdAt: typeof row.created_at === "string" ? row.created_at : null,
       };
     });

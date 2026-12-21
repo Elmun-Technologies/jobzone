@@ -5,7 +5,6 @@ import { useEffect, useRef } from "react";
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
 import type { Job } from "@/lib/data/types";
 import type { LatLng } from "@/lib/geo";
-import { salaryPill } from "@/lib/format";
 import {
   loadYmaps,
   type YmapsClusterer,
@@ -27,6 +26,7 @@ import {
   SALARY_PIN_SHAPE,
   salaryPinMarkup,
 } from "./pin-markup";
+import { mapJobHref, useMapSalary } from "./map-pay";
 import { mapTier } from "./tier";
 
 const TASHKENT: [number, number] = [41.3111, 69.2797];
@@ -78,6 +78,7 @@ export function YandexMap({
   onApi: (api: MapApi) => void;
   onError: () => void;
 }) {
+  const mapSalary = useMapSalary();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<YmapsMap | null>(null);
   const placemarks = useRef(new Map<string, YmapsObject>());
@@ -166,7 +167,7 @@ export function YandexMap({
         // selects its card; the balloon fields below are only what a
         // same-address cluster lists when it cannot zoom apart any further.
         const pms = jobs.map((job) => {
-          const pill = salaryPill(job, locale);
+          const pill = mapSalary(job);
           const title = escHtml(job.title);
           const pm = new ymaps.Placemark(
             [job.lat, job.lng],
@@ -175,9 +176,7 @@ export function YandexMap({
               jobId: job.id,
               pinClass: pinClass(mapTier(job.boostKind)),
               clusterCaption: pill ? `${title} · ${escHtml(pill)}` : title,
-              balloonContentBody: `<a href="/${locale}/jobs/${encodeURIComponent(
-                job.id,
-              )}"><b>${title}</b></a><br>${escHtml(job.companyName)}${
+              balloonContentBody: `<a href="/${locale}${mapJobHref(job)}"><b>${title}</b></a><br>${escHtml(job.companyName)}${
                 pill ? ` · ${escHtml(pill)}` : ""
               }`,
             },
@@ -268,6 +267,7 @@ export function YandexMap({
     };
   }, [
     jobs,
+    mapSalary,
     loc,
     home,
     homeLabel,

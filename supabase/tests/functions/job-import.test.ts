@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
+  EXTRACTION_SYSTEM,
   extractionSchema,
   inlineHtmlToText,
   isRecent,
@@ -10,6 +11,8 @@ import {
   pageToText,
   parseFeed,
   parseTelegramPage,
+  readImportedVacancies,
+  resolveSalaryPeriod,
   robotsAllows,
   splitForReading,
   telegramChannelTitle,
@@ -221,5 +224,75 @@ describe("extraction schema", () => {
     assert.deepEqual([...UZ_REGIONS], keys);
     const sql = readFileSync(new URL("../../migrations/0110_job_import.sql", import.meta.url), "utf8");
     for (const r of UZ_REGIONS) assert.ok(sql.includes(`'${r.replace("'", "''")}'`), `0110 lacks ${r}`);
+  });
+});
+
+describe("daily rates on imported vacancies", () => {
+  const pay = { title: "Kassir", salary_min: 150_000, salary_max: null, currency: "UZS", salary_period: "month" };
+
+  it("distinguishes a quote's unit from payout frequency in the extraction instructions", () => {
+    assert.match(EXTRACTION_SYSTEM, /kuniga 150 ming/);
+    assert.match(EXTRACTION_SYSTEM, /в день/);
+    assert.match(EXTRACTION_SYSTEM, /paid daily.*remains month/);
+  });
+
+  it("recovers explicitly priced daily rates from the original multilingual advert", () => {
+    for (const text of [
+      "Kassir kerak. Kuniga 150 ming soʻm", "KUNLIK ISH HAQI: 150 000 so’m",
+      "Bir kunga 150 ming", "Maosh: 150 ming kunlik", "кунлик иш хаки 150 минг",
+      "Kuniga 150 mingdan boshlanadi", "Kunlik: 150000", "150.000 so'm/kun", "КУНЛИК МАОШ — 150 минг сўм",
+      "150 000 сўм кунига", "Оплата: 150 000 сум в день",
+      "от 150 тыс. сум за день", "Дневная ставка: 150 000 сум",
+      "Daily rate: 150,000 UZS", "UZS 150000 per day",
+    ]) {
+      for (const salary_period of [null, "month"]) {
+        assert.equal(resolveSalaryPeriod(text, { ...pay, salary_period }), "day", text);
+      }
+    }
+    for (const text of ["$20/day", "Daily wage: $20", "20 USD a day"]) {
+      assert.equal(resolveSalaryPeriod(text, { ...pay, currency: "USD", salary_min: 20 }), "day", text);
+    }
+  });
+
+  it("matches all extracted bounds of a range, preserving the actual amounts", () => {
+    const range = { ...pay, salary_max: 200_000 };
+    for (const text of ["Kuniga 150 mingdan 200 minggacha", "Kuniga 150–200 ming so'm", "150 000 — 200 000 сум в день", "150k to 200k UZS per day"]) {
+      const result = readImportedVacancies(text, { is_vacancy: true, vacancies: [range] });
+      assert.deepEqual(result.vacancies, [{ ...range, salary_period: "day" }], text);
+      assert.equal(range.salary_period, "month");
+    }
+    assert.equal(resolveSalaryPeriod("Kuniga 150 ming", range), "month");
+    assert.equal(resolveSalaryPeriod("150 000 сум в день", { ...range, salary_min: null }), "month");
+  });
+
+  it("never converts payout schedules, days worked, dates, bonuses or unqualified amounts", () => {
+    for (const text of [
+      "Oylik 150 000 so'm, toʻlov kunlik", "Kunlik to‘lov: 150 ming so'm oyiga",
+      "Кунлик тўлов, ойлик 150 000 сўм", "150 000 сум в месяц, выплаты ежедневно",
+      "Выплаты каждый день — 150000 в месяц", "150000 monthly, paid daily",
+      "Daily pay: 150000 per shift", "150000 сум за смену, оплата в тот же день",
+      "6 kunlik 150 000 soʻm", "150 000 soʻm kuniga 8 soat",
+      "Kunlik 150000 so'm / oy", "Kuniga 150 000 soʻm/smena", "150 000 сум в день выплаты",
+      "Kuniga 8 soat, ish haqi 150 ming", "Kunlik ish, 150 ming so‘m",
+      "Kuniga 50 ming yoʻl puli. Maosh 150 ming", "Maosh 150 ming soʻm",
+      "150 000 soʻm. Kuniga 2 marta ovqat", "150 000 soʻm. 150 000 soʻm/kun",
+    ]) assert.equal(resolveSalaryPeriod(text, pay), "month", text);
+    for (const [text, salary_min] of [
+      ["kuniga 8 soat", 8], ["в день 6 заказов", 6], ["kunlik: 2026-06-20", 2026],
+      ["kunlik: 12.05.2026", 12], ["Salary: $20", 20], ["20", 20],
+      ["$20 per day", 20], ["kuniga 0", 0], ["kuniga 150 ming", null],
+    ]) assert.equal(resolveSalaryPeriod(String(text), { ...pay, salary_min, salary_period: null }), null, String(text));
+    for (const salary_period of ["day", "hour", "week", "year", "shift", "task"]) {
+      assert.equal(resolveSalaryPeriod("Kuniga 150 ming", { ...pay, salary_period }), salary_period);
+    }
+  });
+
+  it("does not bleed one role's rate into other vacancies or use rewritten descriptions", () => {
+    const vacancies = [pay, { ...pay, title: "Haydovchi", salary_period: null }];
+    const source = "Kassir: 150 ming kuniga. Haydovchi: 150 ming.";
+    assert.deepEqual(readImportedVacancies(source, { is_vacancy: true, vacancies }).vacancies, vacancies);
+    assert.deepEqual(readImportedVacancies(source, { is_vacancy: true, vacancies: [pay, {}] }).vacancies, [pay]);
+    const one = { ...pay, description: "Kuniga 150 ming" };
+    assert.deepEqual(readImportedVacancies("Kassir: 150 ming", { is_vacancy: true, vacancies: [one] }).vacancies, [one]);
   });
 });

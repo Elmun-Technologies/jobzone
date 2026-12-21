@@ -22,6 +22,7 @@ export function foldOverlaps<
 >(
   jobs: readonly T[],
   project: (lat: number, lng: number) => { x: number; y: number },
+  halfWidth = FOLD_DX,
 ): { lead: T; also: string[] }[] {
   const pay = (j: T) => j.salaryMax ?? j.salaryMin ?? 0;
   // Best-paid first, so each fold is led by the pill worth showing.
@@ -33,7 +34,7 @@ export function foldOverlaps<
     const at = project(j.lat, j.lng);
     const host = folds.find(
       (f) =>
-        Math.abs(f.at.x - at.x) < FOLD_DX * 2 &&
+        Math.abs(f.at.x - at.x) < halfWidth * 2 &&
         Math.abs(f.at.y - at.y) < FOLD_DY * 2,
     );
     if (host) host.also.push(j.id);
