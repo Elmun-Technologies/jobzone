@@ -8,6 +8,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // PGlite starts a separate WASM database per DB suite. Limit contention
+    // and allow for cold startup without relaxing individual test timeouts.
+    maxWorkers: 4,
+    hookTimeout: 60_000,
     setupFiles: ["./vitest.setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
   },

@@ -1,71 +1,125 @@
 # Yolla — Go-Live Checklist
 
-The mobile and web apps require end-to-end verification against the target
-Supabase environment before launch. Provisioning the backend, deploying Edge
-Functions, setting secrets, and scheduling cron jobs are necessary but do not
-replace testing real user flows, security policies, and mobile devices.
+The deployment described in [Self-hosting](self-hosting.md) uses Dokploy
+for the Supabase stack and the Next.js app. Follow the **Dokploy** steps for
+that setup. The **Supabase Cloud** steps apply only to a separate managed
+project. Work from the release commit, record the target environment and
+take a restorable database and Storage backup before upgrading.
 
-Work top-to-bottom; each section notes how to verify it.
+## Local checks before deployment
 
-**Check it all at once:** `scripts/smoke-test.sh` probes the live project
-from the outside with only the anon key — migrations the clients need
-(0099/0100), seeded categories, the email/Google/phone providers, every
-edge function (deployed? secret set? — a locked function answers 401, a
-missing secret 503, an undeployed one 404) and, with `WEB_URL`, the web app.
-It writes nothing. Run it after each step below; it prints what to do for
-every ❌.
+Run the [client checks](../README.md#start-here) and the following commands at
+the repository root. The SQL suite uses a disposable PostgreSQL 15+ cluster
+with local substitutes for Supabase services. It requires the server binaries
+and contrib extensions.
 
 ```bash
-SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=<anon key> \
-WEB_URL=https://<your domain> bash scripts/smoke-test.sh
+bash scripts/check-migrations.sh
+env -u DATABASE_URL bash supabase/tests/db/run.sh
+bash supabase/tests/functions/run.sh
+deno test supabase/functions/
 ```
 
----
+Use [the browser checks](../webapp/README.md#browser-and-api-checks) and
+[the authenticated hiring journey](../supabase/tests/e2e/README.md)
+to verify both clients' shared database flow on isolated infrastructure.
 
-## 1. Database — apply migrations
+### Local web load check
+
+Use a clean checkout with no web environment files, third-party credentials
+or remote backend configured. In one terminal, build and start Next.js with
+Node 22.13+ (22.x) and pnpm 10.
 
 ```bash
-supabase db push        # applies all pending migrations (currently through 0110)
+cd webapp
+export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY=''
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start --hostname 127.0.0.1 --port 3000
 ```
 
-> ⚠️ **If you already ran `db push` before this checklist mentioned 0074:**
-> re-run it. `0074_telegram_gateway_api_host.sql` fixes a silent bug where
-> Telegram OTP codes were posted to `gateway.telegram.org` (the marketing
-> site, which answers any path with HTML + `200 OK`) instead of the actual
-> API host `gatewayapi.telegram.org` — so every OTP request looked like it
-> succeeded while no code was ever sent. Re-verify per the migration's own
-> comment: request a code, then
-> `select created, status_code, content from net._http_response order by created desc limit 1;`
-> — a working call returns JSON, not HTML.
+In a second terminal at the repository root, run the following command.
 
-> Note: the live DB is behind — it has 0065 (security_hardening) and 0067
-> recorded but is missing 0063, 0064, 0066 and everything from 0068 on. A
-> single `db push` applies all the un-recorded ones in version order, so a
-> later migration never runs before the one it depends on. The old duplicate
-> `0065_rahmat_provider` was renumbered to `0072` so it actually applies (two
-> files shared version 0065, so it was silently skipped).
+```bash
+node scripts/check-local-web-load.mjs 3000
+```
 
-> ⚠️ **Two more duplicate versions were found and renumbered — re-run
-> `db push`.** `0070` was shared by `account_deletion` and `scale_indexes`, and
-> `0078` by `notify_applicants_on_close` and `resume_positions_and_location`.
-> The version is the primary key of `supabase_migrations.schema_migrations`, so
-> in each pair only the alphabetically-first file was ever recorded and the
-> other was **silently skipped** — exactly the 0065 failure above, twice more.
-> They are now `0081_scale_indexes.sql` and
-> `0082_resume_positions_and_location.sql`. Both are written with
-> `if not exists` / `create or replace` throughout, so re-applying them costs
-> nothing if they somehow did land. Verify after the push:
->
-> ```sql
-> select indexname from pg_indexes where indexname = 'jobs_open_feed_idx';
-> select column_name from information_schema.columns
->  where table_name = 'profiles' and column_name = 'desired_positions';
-> ```
->
-> Both must return one row. `scripts/check-migrations.sh` (run by CI on every
-> PR) now blocks a duplicate version from being merged again.
+The script accepts only a loopback port (default 3000). It warms up the home
+and jobs pages once each for Uzbek, Russian and English. Four workers then
+issue 120 GETs, 20 per route. The default local regression budget requires
+HTTP 200, localized Yolla HTML and p95 response time at most 2 seconds on
+**each** route. Each request times out after 5 seconds. Any error or missed
+budget exits nonzero. Keep the commit, machine specs and output for comparison.
+This measures rendering and delivery of empty states. Database capacity,
+browser hydration, authenticated traffic and real-device latency need separate
+tests. Stop the local server with Ctrl+C.
 
-Most recent, most likely un-applied:
+## 1. Database and release version
+
+**Dokploy.** Compare the deployed file mount with
+[`deploy/self-hosted/migrate.sh`](../deploy/self-hosted/migrate.sh). Deploy the
+Supabase compose for the approved release branch (`REPO_BRANCH` defaults to
+`main`). Verify the logged commit, applied migrations, seed, function sync
+and final `done` message. The job applies missing versions in filename order,
+reloads the seed, writes configured DB-side secrets, schedules alerts and
+copies functions into the shared volume. Check the Edge Runtime sees the new
+files. Verify DB and functions before switching the web app or mobile builds.
+
+**Supabase Cloud only.** Confirm the linked target and inspect the plan before
+applying it. Resolve gaps in older migration history on a restored copy first.
+Review and apply the reference seed separately if needed.
+
+```bash
+supabase migration list --linked
+supabase db push --dry-run
+supabase db push
+```
+
+**Verify either target.** Compare all versions in the release checkout with
+the recorded versions. There is no file for 0107. New versions
+may be added after this checklist was written. For the release containing
+`0127_integration_catalog.sql`, there are 126 files. A matching highest
+version alone can hide skipped migrations.
+
+```bash
+for file in supabase/migrations/*.sql; do
+  base=${file##*/}
+  echo "${base%%_*}"
+done | LC_ALL=C sort
+```
+
+Run these read-only checks in the target database using the operator account.
+
+```sql
+select version from supabase_migrations.schema_migrations order by version;
+select count(*) as categories from public.job_categories;
+select to_regclass('public.jobs_open_feed_idx') as feed_index,
+       to_regprocedure('public.my_screenings()') as candidate_screenings,
+       to_regprocedure('public.integration_catalog()') as integration_catalog;
+select column_name from information_schema.columns
+ where table_schema = 'public' and table_name = 'profiles'
+   and column_name = 'desired_positions';
+select name, kind from public.integration_catalog() order by ord;
+```
+
+Expect seeded categories, three non-null object names, the profile column and
+a catalog of public and secret **names**. Older installs had duplicate
+versions 0065, 0070 and 0078. Check that their replacements 0072, 0081 and
+0082 landed. If a migration failed, inspect the logs and actual schema before
+retrying. The self-hosted script records each version after its SQL commits.
+
+| Migration | Release checks |
+|---|---|
+| 0108 | Confirm channel registration and the hourly main-channel digest. |
+| 0109, 0114–0115, 0117–0120 | Check subscription switches, trials, promotions and quotas for each audience. Team seats were removed. |
+| 0110, 0112, 0124, 0126 | Review the seeded active import sources and auto-publish settings before enabling external access or model spending. Verify stale and rejected posts stay out of the feed. |
+| 0111, 0127 | Check the admin integration catalog and verify only public values appear in the site configuration. |
+| 0113, 0116 | Check the employer bot draft and Telegram linking flow. |
+| 0121, 0123, 0125 | Check the candidate notice, interview, scoring and expiration tasks. |
+| 0122 | Verify the public feed respects the employer's phone visibility choice. |
+
+<details>
+<summary>Earlier migration reference</summary>
 
 | Migration | Adds |
 |---|---|
@@ -78,7 +132,11 @@ Most recent, most likely un-applied:
 | `0050_recommended_candidates` / `0051_recommended_jobs` | the two-way match: employer sees candidates for a new posting, seeker sees jobs matched to their résumé (same scoring, one shared algorithm per side) |
 | `0052_dismissed_jobs` | lets a seeker archive a job out of their browse feed |
 | `0073_rls_hardening` | closes two residual RLS gaps: an applicant could forge their own application's initial status, and a sender could move their own message into a conversation they're not a member of |
-| `0074_telegram_gateway_api_host` | fixes the silent Telegram OTP failure above — **required for OTP sign-in to work at all** |
+| `0074_telegram_gateway_api_host` | points the database OTP hook to the API host `gatewayapi.telegram.org` |
+| `0075_listing_tier_upgrade` | lets an employer buy a higher tier for a vacancy that is already live (until this, `create_listing_order` accepted drafts only, so the web "Reklama" page on every open vacancy could sell nothing) |
+| `0084_email_channel` | the email channel: per-category email switches + unsubscribe token, `email_deliveries` send log, `set_email_pref_by_token()`, alert payloads for the digest, `run_company_follow_alerts()`, welcome-mail triggers on `auth.users`, `admin_broadcast(… p_send_email)` |
+| `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
+| `0086_high_scale_indexes` | adds indexes for high-scale queries |
 | `0087_applicant_resume_scoped_rpc` | restricts applicant résumé access to an authorized, single-applicant RPC; required by the web applicant page |
 | `0088_application_insert_validation` | validates current job availability, required answers and cover letter, and résumé ownership for new application inserts from all clients |
 | `0089_withdrawal_status_integrity` | serializes withdrawal and employer status changes, prevents withdrawal after hire/rejection and reopening withdrawn applications |
@@ -93,59 +151,57 @@ Most recent, most likely un-applied:
 | `0098_auth_sync_phone_spoof_and_email_hardening` | adds `normalize_phone_digits()` and updates `guard_profile_verification()` so changing `profiles.phone` to a different unverified number clears `phone_verified_at` (while preserving formatting edits), adds `sync_auth_user_changes()` (`on_auth_user_updated_sync` on `auth.users`) so Telegram/SMS OTP `phone_confirmed_at` updates and confirmed `email_change` updates atomically sync into `public.profiles` (+ backfills existing confirmed-phone accounts), and hardens `mark_alert_notifications_emailed`, `dispatch_lifecycle_email`, and `admin_broadcast` |
 | `0099_feed_aggregates` | `feed_category_counts()`, `feed_marketplace_stats()`, `feed_city_counts()` — the live counts on both home pages, counted in Postgres instead of past PostgREST's 1000-row cap |
 | `0100_free_listings` | posting is free: `guard_job_publish()` / `publish_due_jobs()` apply the paid-listing rule only while `platform_settings['listing_payment'].required` is true (default false); adds `listing_payment_required()`, which both clients call |
-| `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` now posts a vacancy to main + trade + region |
+| `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` uses trade and region for individual vacancies and the main channel for hourly digests since 0108 |
 | `0102_application_owner_notify_and_lock` | the employer gets a `new_applicant` notification (Telegram / push / email, under the same `push_application` / `email_application` switches) the moment someone applies; the unused "applications update by job owner" policy is dropped, so an employer can no longer rewrite an application's applicant, job, cover letter or answers, and `guard_application_identity` keeps those fields fixed for the API roles |
 | `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
+| `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
 | `0105_saved_search_apostrophes` | a saved search typed with an ASCII apostrophe ("o'qituvchi") no longer missed vacancies written with the Uzbek letter ʻ ("Oʻqituvchi"), or the other way round: `run_saved_search_alerts()` now treats every apostrophe variant as one character, the same rule the web and the app use for keyword search; a keyword that is nothing but apostrophes no longer counts |
 | `0106_job_scam_flags` | an open vacancy that shows a fraud signal (money asked of the applicant, a guaranteed job abroad, crypto / network marketing, a passport the employer keeps, "easy money", pay far above the work) files a report in the admin Reports queue, marked as an automatic check. Nothing is blocked; the moderator decides. Open vacancies are checked once when the migration runs |
-| `0110_job_import` | vacancy import: admin-listed public sources (Telegram channels, RSS feeds, web listing pages) in `import_sources`; the posts read from them in `imported_posts`; `import_vacancy()` (service role only) files each vacancy under an ownerless company with `jobs.source_name/source_url/source_contact` and opens it; it is held as a draft for review only when the source is set to review or the text shows a fraud signal (0106). Reposts are recognised by the employer's phone + role. `claim_import_sources()` / `claim_import_posts()` hand each source and post to one run; the migration schedules the cron itself (`kick_job_import()`, every 2 minutes). Applying to an imported vacancy is refused (the clients show the source and the employer's contact instead); clients cannot write the source columns. Admin: *Eʼlon importi* |
-| `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
-| `0086_high_scale_indexes` | adds indexes for high-scale queries |
-| `0085_wallet_topup_payments` | makes a wallet top-up payable by Payme/Click/Rahmat: `create_topup_order`, the shared `gateway_order` / `gateway_settle_order` used by every merchant callback, `payment_transactions.order_kind` |
-| `0084_email_channel` | the email channel: per-category email switches + unsubscribe token, `email_deliveries` send log, `set_email_pref_by_token()`, alert payloads for the digest, `run_company_follow_alerts()`, welcome-mail triggers on `auth.users`, `admin_broadcast(… p_send_email)` |
-| `0075_listing_tier_upgrade` | lets an employer buy a higher tier for a vacancy that is already live (until this, `create_listing_order` accepted drafts only, so the web "Reklama" page on every open vacancy could sell nothing) |
 
-**Verify:** `select last_alerted_at from saved_searches limit 1;` resolves, and
-`select count(*) from job_feed;` returns only open, non-expired jobs.
-0101 landed when
-`select is_nullable from information_schema.columns where table_name = 'telegram_channels' and column_name = 'category_id';`
-returns `YES`; 0102 when
-`select count(*) from pg_trigger where tgname = 'trg_guard_application_identity';`
-returns `1`.
-
-The same migrations are exercised on every PR that touches
-`supabase/migrations/**`: `.github/workflows/db-tests.yml` applies 0001→latest
-to an empty Postgres and runs `supabase/tests/db/*.test.sql` (privileges,
-feed and posting, applications, chat and storage). Locally:
-`bash supabase/tests/db/run.sh`.
+</details>
 
 ---
 
 ## 2. Secrets
 
-Set with `supabase secrets set NAME=…` (values are yours — never commit them).
+On Dokploy, set runtime secrets in the compose Environment and pass them
+to the services that need them. On Supabase Cloud, use the project's Edge
+Function Secrets settings. Keep service-role keys and provider secrets out
+of the clients, shell history and logs.
+
+**Admin → Integratsiyalar** (0111, 0127) manages API keys and public site
+settings. Edge functions prefer saved Claude, Telegram bot, Telegram Gateway
+and Resend keys over environment fallbacks. Workers can cache keys for a
+minute. The SQL OTP hook has its own DB configuration (§4).
+
+For payment provider credentials and callback URLs see
+[Payments setup](payments-setup.md). Check the current listing-payment
+switch with `select public.listing_payment_required();` before testing.
+Posting defaults to free under 0100. Upgrading a live vacancy is a separate
+purchase.
 
 | Secret | Used by | Where to get it |
 |---|---|---|
-| `EDGE_SHARED_SECRET` | notify-dispatch, push-dispatch, saved-search-alerts, meili-sync | any strong random string; also set as the DB `app.edge_shared_secret` (below) |
+| `EDGE_SHARED_SECRET` | server-to-server calls including alerts, import and screening | set the same strong random value on the functions and in `private.app_secrets` |
 | `TELEGRAM_GATEWAY_TOKEN` | send-sms-hook (Telegram OTP sign-in) | https://gateway.telegram.org |
 | `SEND_SMS_HOOK_SECRET` | send-sms-hook | generated by Supabase when you register the Send-SMS hook (§4) |
 | `TELEGRAM_BOT_TOKEN` | notify-dispatch, telegram-webhook, telegram-channel-post | @BotFather. Self-hosted: enter it in admin → *Integratsiyalar* instead (0111); the env var is the fallback |
-| `TELEGRAM_WEBHOOK_SECRET` | telegram-webhook | any strong random string — also passed as `secret_token` when you register the webhook (below), so Telegram echoes it back on every update and forged calls are rejected |
+| `TELEGRAM_WEBHOOK_SECRET` | telegram-webhook | optional override, otherwise derived from the bot token. Set `SUPABASE_PUBLIC_URL` to the HTTPS API origin for automatic webhook setup |
 | `WEBAPP_URL` | telegram-channel-post (job link in channel posts) | your production web domain, e.g. `https://www.yollla.uz` — *optional, defaults to that* |
-| `INDEXNOW_KEY` | telegram-channel-post (tells Yandex/Bing a vacancy opened) | any 8–128 characters of `a-z A-Z 0-9 -`, e.g. `uuidgen` — set the **same value** as the Vercel env `INDEXNOW_KEY` (§7). *Optional: unset, no pings are sent* |
+| `INDEXNOW_KEY` | telegram-channel-post (tells Yandex/Bing a vacancy opened) | any 8–128 characters of `a-z A-Z 0-9 -`, e.g. `uuidgen` — set the **same value** as the web server’s `INDEXNOW_KEY` (§7). *Optional: unset, no pings are sent* |
 | `FCM_SERVICE_ACCOUNT` | push-dispatch, notify-dispatch (push) | Firebase service-account JSON — *optional, only when push is provisioned* |
-| `RESEND_API_KEY` | notify-dispatch, saved-search-alerts, lifecycle-email | https://resend.com → API Keys. **Without it no email is ever sent** (each send is logged as `skipped` in `email_deliveries`) |
+| `RESEND_API_KEY` | notify-dispatch, saved-search-alerts, lifecycle-email | https://resend.com → API Keys. Product email is logged as `skipped` if no key is configured. Auth mail uses separate SMTP settings. |
 | `EMAIL_FROM` | the same three | `Yolla <bildirishnoma@yollla.uz>` — the domain must be verified at the provider (SPF + DKIM + DMARC), see §4b |
 | `EMAIL_REPLY_TO` | the same three | *optional*, e.g. `yordam@yollla.uz` |
 | `EMAIL_API_BASE` | the same three | *optional* override for a Resend-compatible API (default `https://api.resend.com`) |
-| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume, job-import | *self-hosted: enter it in admin → Integratsiyalar instead (0111); the env var is the fallback.* *optional: real AI job text, fit check and résumé parsing (model: `CLAUDE_MODEL` in `_shared/claude.ts`); without it both fall back to templates / manual entry. **job-import needs it to read posts**: without it posts are collected but wait unread* |
-| `JOB_IMPORT_CONCURRENCY` | job-import | *optional*: posts read at once (default 8, max 16). Each post is one model call; a run reads for about 25 s, so this is the throughput and cost dial |
+| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume, job-import, screening-agent | Configure the model and key in admin → Integratsiyalar. Without a key job-import collects posts but leaves them unread. |
+| `JOB_IMPORT_CONCURRENCY` | job-import | *optional*: posts read at once (default 8, max 16). A run has a 50-second processing budget. Check usage before increasing parallelism |
 
-**DB-side secrets** (read by the `notify_dispatch` trigger and the
-`send_sms_telegram` hook) go into `private.app_secrets` (0038) via the SQL
-editor. Do **not** use `alter database … set` — Supabase's managed `postgres`
-role is denied it (`42501: permission denied to set parameter`):
+**DB-side secrets.** Dokploy's migration job populates `private.app_secrets`
+when `EDGE_SHARED_SECRET` and `TELEGRAM_GATEWAY_TOKEN` are supplied. Keep
+the internal function URLs it writes. For a managed project, provision the
+corresponding entries securely using the following template. Include
+`telegram_gateway_token` only for the database SMS hook.
 
 ```sql
 insert into private.app_secrets (name, value) values
@@ -159,12 +215,24 @@ on conflict (name) do update set value = excluded.value;
 
 ---
 
-## 3. Edge Functions — deploy
+## 3. Edge Functions
+
+**Dokploy** syncs all function directories in §1. Check the runtime router
+and the `functions` logs. For **Supabase Cloud only**, deploy from the release
+checkout with the project linked and review the per-function JWT settings
+in [config.toml](../supabase/config.toml). Include the functions for enabled
+features. Deploy each function by name, for example as follows.
 
 ```bash
-supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
-  send-sms-hook telegram-webhook telegram-channel-post lifecycle-email \
-  generate-job-content parse-resume job-import
+(
+set -e
+for fn in notify-dispatch push-dispatch send-notification saved-search-alerts \
+  send-sms-hook telegram-webhook telegram-channel-post telegram-setup \
+  lifecycle-email generate-job-content parse-resume job-import \
+  delete-account integrations screening-agent; do
+  supabase functions deploy "$fn"
+done
+)
 ```
 
 | Function | Purpose | Extra step |
@@ -173,34 +241,48 @@ supabase functions deploy notify-dispatch push-dispatch saved-search-alerts \
 | `saved-search-alerts` | runs the saved-search **and followed-company** matchers, then mails one job digest per person (see §5) | `EDGE_SHARED_SECRET` (+ email secrets for the digest) |
 | `lifecycle-email` | the welcome email, fired by the `auth.users` signup/confirm triggers (0084) | needs the `lifecycle_email_url` DB secret + email secrets |
 | `send-sms-hook` | delivers the auth OTP as a Telegram message | register it in §4 |
-| `telegram-webhook` | links a signed-in user's Telegram for notifications | set the bot webhook to this URL **with** `secret_token`: `curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://<ref>.functions.supabase.co/telegram-webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>"` |
+| `telegram-webhook` / `telegram-setup` | Telegram account linking, employer bot and channel registration | open admin → Telegram kanallar and check the webhook on the intended API origin |
 | `telegram-channel-post` | self-marketing: auto-posts a job to its category/region Telegram channel when it opens (admin CMS → *Telegram kanallar*) | needs §2 `telegram_channel_post_url` DB setting + `TELEGRAM_BOT_TOKEN`; add the bot as **admin** in every mapped channel |
 | `push-dispatch` | FCM sender | *optional (push)* |
 | `meili-sync` / `meili-reindex` / `search-jobs` | Meilisearch | *optional — search now runs on `job_feed` (Postgres) on both apps* |
 | `generate-job-content` | AI job-text | *optional (`ANTHROPIC_API_KEY`)* |
-| `job-import` | vacancy import (0110): reads the sources listed in admin → *Eʼlon importi*, turns each post into an open vacancy (a draft for review when the source is on review or the text shows a fraud signal) | `EDGE_SHARED_SECRET`, `ANTHROPIC_API_KEY`; scheduled by 0110 (§5) |
+| `job-import` | imports eligible vacancies from configured sources | `EDGE_SHARED_SECRET`, Claude key and §5 |
+| `parse-resume` / `screening-agent` | résumé parsing and AI screening | Claude key, screening cron and `EDGE_SHARED_SECRET` |
+| `integrations` | admin checks of configured providers | server runtime's Supabase credentials |
+| `send-notification` / `delete-account` | internal notifications and user account deletion | shared secret for the former, authenticated user for the latter |
+| `agora-token` | optional real calls | `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` on server |
+| `payme-merchant`, `click-merchant`, `rahmat-invoice`, `rahmat-merchant` | deploy separately for enabled payment methods | verify each callback with sandbox credentials |
+| `payment-webhook` | optional custom gateway callbacks | requires `PAYMENT_WEBHOOK_SECRET` |
 
 ---
 
 ## 4. Supabase Auth configuration
 
 - **Phone** provider **enabled** — required for Telegram OTP sign-in.
-- Dashboard → Authentication → Hooks → **Send SMS hook** → point at the
-  `send-sms-hook` function; copy the generated secret into `SEND_SMS_HOOK_SECRET`.
+- Choose the hook for your environment. Dokploy uses the database function
+  `public.send_sms_telegram`. Set `SEND_SMS_HOOK_ENABLED=true` and pass
+  `TELEGRAM_GATEWAY_TOKEN` to the migration job (§2). This SQL hook reads
+  `private.app_secrets`. The panel's Gateway key alone covers the Edge
+  Function path. On Supabase Cloud with an HTTP hook, select
+  **Authentication → Hooks → Send SMS**, point it at `send-sms-hook` and
+  copy the generated secret into `SEND_SMS_HOOK_SECRET`.
 - **Google** OAuth: client id/secret + redirect URLs for the web app and the
-  mobile deep link (`io.jobzone.jobzone`).
+  mobile deep link (`io.jobzone.jobzone://login-callback`).
 - **Apple** provider enabled (Services ID, key ID, team ID and the .p8 key
   from the Apple Developer account), and the *Sign in with Apple*
   capability on the iOS target. The app offers it next to Google; App Review
   rejects a build whose Apple button fails.
-- **Email/password** enabled, with **Confirm email ON**
-  (`supabase/config.toml` → `[auth.email] enable_confirmations = true`). The web
+- **Email/password** enabled, with **Confirm email ON**. On Dokploy
+  configure SMTP and set `ENABLE_EMAIL_AUTOCONFIRM=false`. For local testing
+  use `enable_confirmations = true` in the `[auth.email]` section of
+  `supabase/config.toml`. The web
   sign-up handles both branches, and the confirmation is what triggers the
   welcome mail (0084).
 - **Email templates** — Authentication → Email Templates. Paste the branded,
   Uzbek-first files from `supabase/templates/` (`confirmation.html`,
   `magic_link.html`, `recovery.html`, `email_change.html`, `invite.html`), or
-  apply them with `supabase config push`. Subjects are in
+  apply a reviewed managed-project configuration. Avoid pushing the
+  localhost URLs and local redirect settings to production. Subjects are in
   `supabase/config.toml`. Without this, the one email *every* user is
   guaranteed to see is Supabase's English default.
 - **Redirect URLs** must include the web origin (`/auth/callback`) and the
@@ -243,41 +325,45 @@ never reached the functions.
 
 ## 5. Scheduling (cron)
 
-Two recurring jobs. Simplest is **pg_cron** calling the SQL directly (no HTTP):
+On Dokploy, `migrate.sh` schedules `yolla-alerts`. The migrations register
+the other jobs when pg_cron is available. Check pg_net and pg_cron on the
+target, including the run history and actual downstream delivery. Successful
+SQL execution alone may only indicate that an HTTP request was queued.
 
 ```sql
--- Every 15 min: publish due scheduled drafts, then alert saved searches on the
--- jobs that just became open. Order matters — publish first so a freshly-live
--- vacancy falls inside the alert window.
+select extname from pg_extension where extname in ('pg_cron', 'pg_net');
+select jobname, schedule, active from cron.job
+ where jobname like 'yolla-%' order by jobname;
+```
+
+| Job | Schedule in the cron timezone |
+|---|---|
+| `yolla-alerts` | Every 15 minutes, publish due drafts then run alerts |
+| `yolla-telegram-digest` | Minute 5 of each hour (0108) |
+| `yolla-job-import` | Every 2 minutes (0110) |
+| `yolla-job-import-prune` | Daily at 21:40 (0110) |
+| `yolla-screening-expire` | Every 10 minutes (0121) |
+| `yolla-screening-score` | Every 2 minutes (0123) |
+
+If a migration ran before pg_cron was available, reconcile missing jobs from
+its scheduling block. The import and screening functions derive their URLs
+from `telegram_channel_post_url` unless `job_import_url` or
+`screening_agent_url` overrides them.
+
+For **Supabase Cloud** with pg_cron and pg_net enabled, configure the alerts
+job once. Read the shared secret from the protected table at runtime.
+
+```sql
 select cron.schedule(
   'yolla-alerts', '*/15 * * * *',
   $$ select public.publish_due_jobs();
-     select public.run_saved_search_alerts();
-     select public.run_company_follow_alerts(); $$
+     select net.http_post(
+       url := 'https://<ref>.functions.supabase.co/saved-search-alerts',
+       headers := jsonb_build_object('Content-Type','application/json',
+          'x-edge-secret', (select value from private.app_secrets
+                             where name = 'edge_shared_secret'))); $$
 );
 ```
-
-> ⚠️ The SQL-only route creates the in-app/Telegram/push alerts but **not the
-> email digest** — grouping a run's matches into one mail per person lives in
-> the `saved-search-alerts` Edge Function. If you want the emails (you do:
-> it's the feature seekers asked for), schedule the HTTP call instead:
->
-> ```sql
-> select cron.schedule(
->   'yolla-alerts', '*/15 * * * *',
->   $$ select public.publish_due_jobs();
->      select net.http_post(
->        url := 'https://<ref>.functions.supabase.co/saved-search-alerts',
->        headers := jsonb_build_object('Content-Type','application/json',
->                                      'x-edge-secret','<EDGE_SHARED_SECRET>')); $$
-> );
-> ```
->
-> The function runs both matchers itself and then sends the digests.
-
-Alternative: an external scheduler that `POST`s the `saved-search-alerts` Edge
-Function with an `x-edge-secret: <EDGE_SHARED_SECRET>` header on the same cadence
-(run `publish_due_jobs()` alongside it).
 
 **Vacancy import (0110).** Nothing to schedule by hand: where pg_cron exists
 the migration itself schedules `yolla-job-import` every 2 minutes
@@ -294,17 +380,16 @@ values ('job_import_url', 'https://<ref>.functions.supabase.co/job-import')
 on conflict (name) do update set value = excluded.value;
 ```
 
-**Verify:** paste a public Telegram channel (e.g. `@kanal_nomi`) into
-*Eʼlon importi* → *Manbalar qoʻshish*. Within a few minutes the source shows
-"Oxirgi oʻqish" with a count, and its vacancies are open in both apps and go
-to your Telegram channels. Only an advert with a fraud signal (or from a
-source set to *Tekshiruvga qoʻyish*) waits under *Tasdiq kutayotgan
-vakansiyalar*.
+**Verify import** with an approved test source and isolated channels.
+Confirm the source was read and an eligible local job appears in the feed
+or awaits review according to its source. Check `imported_posts.reason` for
+old posts, fraud signals, jobs abroad and couriers from unknown employers.
+These may be rejected outright (0124, 0126).
 
 *(Meili users: also schedule `meili-reindex` nightly.)*
 
 **Verify:** save a search (mobile Obunalar / web "Save search"), post a matching
-vacancy, then POST the function once → a `job_match` notification appears
+vacancy, then invoke the alerts function once → a `job_match` notification appears
 in-app, via Telegram/push, and one digest email lands in the inbox. The
 notification's `data.emailed` flips to `true`, so a second run doesn't re-send
 it.
@@ -313,12 +398,21 @@ it.
 
 ## 6. Mobile / native
 
+- Build with the target's `SUPABASE_URL`, public `SUPABASE_ANON_KEY` and
+  `WEB_BASE_URL` using the [mobile setup](../CONTRIBUTING.md#32-run-the-mobile-app).
+  Record build number and commit for each signed Android and iOS build.
+- On a physical device for **each platform**, check clean install, upgrade,
+  login callback, session restore, sign-out, push delivery in foreground and
+  background, denied permissions, recovery from lost connectivity and
+  reopening from a payment redirect. Check calls between two signed-in test
+  accounts with a real `AGORA_APP_ID` when calls are enabled. Record OS,
+  device model and results without personal data.
 - **Yandex MapKit key** — committed (app-id-restricted). Restrict it to app id
   `io.jobzone.jobzone` in the Yandex cabinet. Mobile uses the official
-  `yandex_maps_mapkit_lite` SDK; the web map is OSM and needs no key.
-- **FCM (optional):** drop `android/app/google-services.json` and
-  `ios/Runner/GoogleService-Info.plist` from the Firebase project, add the Gradle
-  plugin lines and an APNs key — see `docs/phase-8-realtime-and-push.md`.
+  `yandex_maps_mapkit_lite` SDK; check the web map separately with its configured provider.
+- **FCM (optional)**. Verify `android/app/google-services.json` and
+  `ios/Runner/GoogleService-Info.plist` match the target Firebase project.
+  Check APNs configuration and the server’s `FCM_SERVICE_ACCOUNT`.
 - Build and submit to the stores with the texts, privacy answers and
   screenshots in `docs/store/` (start at `docs/store/README.md`).
   **Do not change** the app id
@@ -326,10 +420,15 @@ it.
 
 ---
 
-## 7. Web (Vercel)
+## 7. Web
 
-- Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the
-  Vercel project env (Production + Preview).
+- Build the Dokploy **web** application from `webapp/` at the release
+  commit. For Vercel use the same root and separate preview settings.
+  The GitHub Pages workflow builds a different Flutter preview.
+- Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+  `NEXT_PUBLIC_SITE_URL` before building. Keep `SUPABASE_SERVICE_ROLE_KEY`
+  exclusively in the server environment. Rebuild after changing public
+  variables and verify `/uz`, `/ru/jobs` and `/en/jobs` on the chosen origin.
 - Attach the production domain.
 - *Optional, for fast Yandex/Bing indexing:* set `INDEXNOW_KEY` (the same
   value as the Supabase secret, §2). Check that
@@ -342,18 +441,40 @@ it.
 
 ## 8. Post-deploy smoke tests
 
+Run the read-only checks against the intended deployment with the public
+anon key and the web origin set in the environment.
+
+```bash
+bash scripts/smoke-test.sh  # SUPABASE_URL, SUPABASE_ANON_KEY, WEB_URL
+```
+
+The script samples the feed, 0099/0100/0104 RPCs, categories, auth provider
+settings and selected function endpoints. Its defaults expect free listings,
+all four auth providers and an HTTP SMS hook. Reconcile those expectations
+with the deployment plan. A locked endpoint alone cannot establish delivery
+or that its provider credentials work.
+
+Run the following flows in staging with dedicated test accounts, sandbox
+merchants, isolated channels and test inboxes. Record each result against
+the release commit, including any enabled feature left unverified.
+
 1. **Post → visibility:** an employer posts a vacancy → it appears in *both* the
    mobile app and the web app under its category (both read `job_feed`).
 2. **Telegram OTP:** enter a phone number on sign-in → receive the code as a
    Telegram message → verify → signed in.
 3. **Saved-search alert:** save a search → post a matching vacancy → the cron (or
-   a manual `run_saved_search_alerts()`) delivers a `job_match` notification.
+   a manual call to the `saved-search-alerts` function) delivers a `job_match` notification.
    With the email secrets set, the same run sends **one digest email** listing
    every match — check `email_deliveries` for `kind = 'job_alert', status =
    'sent'`.
 4. **Apply:** a seeker applies → the employer sees the applicant; a status change
    notifies the seeker.
-5. **Wallet:** an employer top-up records a `pending` order in the ledger.
+5. **Payment:** upgrade a live vacancy with each enabled sandbox gateway.
+   Compare the catalog amount, checkout amount and settled order. Confirm
+   the new tier on both clients and a single settlement after a duplicate
+   callback. Cancel a separate attempt and verify that the tier remains
+   unchanged. If paid listing is enabled, also check the first free posting
+   and the next draft's publication upon payment.
 6. **Signup → welcome:** register a new account with a real address → the
    branded confirmation mail arrives → after confirming, exactly one welcome
    email follows (`email_deliveries.kind = 'welcome'`, `dedupe_key =
@@ -365,6 +486,28 @@ it.
 8. **Telegram channel auto-post:** in *admin → Telegram kanallar* map the
    main channel (*Barcha sohalar* + *Barcha viloyatlar*), a trade channel
    (category + *Barcha viloyatlar*) and a region channel (*Barcha sohalar* +
-   region). Post a vacancy in that trade and region → it appears in all three
-   within seconds (needs `telegram_channel_post_url` set and the bot added as
+   region). Post a vacancy in that trade and region → verify individual trade and region posts
+   and inclusion in the next hourly main-channel digest (needs `telegram_channel_post_url` set and the bot added as
    admin in every channel). The public list is at `/uz/telegram`.
+
+## 9. Android and iOS release evidence
+
+Use a physical Android phone and a physical iPhone with the same release
+commit and staging backend. Record the OS, build number, device model, test
+account roles and time for each run. Use synthetic applicant details. Redact
+contact information, one-time codes, tokens and payment details from evidence.
+
+| Scenario | Expected result on each platform |
+|---|---|
+| Clean install, upgrade and relaunch | Language persists, existing sessions restore and sign-out clears personal data. |
+| Authentication | Verify phone OTP and each enabled provider. Return from the browser to the intended screen. Check cancelled login and expired sessions. |
+| Employer preview | Enter salary, city and requirements. Preview leaves the form intact and offers no live application, save or report action. |
+| Application and reporting | Apply to a published vacancy, advance to interview and hire on the other client. Compare the status and 7/30/90-day counts with the actual submissions. |
+| Listing upgrades | With paid listings enabled, try wallet and provider sandbox flows. Reopen after backgrounding. Compare the exact order and tier, including a cancelled order. Disable paid listings and check that upgrades disappear. |
+| Push and calls | Send a test chat and call between the devices, with each app in foreground, background and terminated. Check notification navigation, permission denial and reconnect. |
+| Connectivity and layout | Interrupt connectivity during refresh. Retry without duplicate writes. Check a small screen, large text and all three languages. |
+
+For each scenario record **passed**, **failed** or **untested** with evidence
+and ticket links. Check crash logs and backend errors before release. A build
+artifact, widget test or mobile browser viewport alone cannot verify device
+behavior.
