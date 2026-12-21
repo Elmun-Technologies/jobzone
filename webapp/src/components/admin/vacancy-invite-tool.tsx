@@ -2,14 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
+  DEFAULT_INVITE_PERIOD,
   encodeJobInvite,
   INVITE_PARAM,
+  INVITE_PERIODS,
   INVITE_SCHEDULES,
   missingInviteFields,
   normalizeMoney,
   parseInviteRows,
+  type InvitePeriod,
   type JobInvite,
 } from "@/lib/job-invite";
 import { adminStrings } from "@/lib/admin/strings";
@@ -29,6 +33,32 @@ function message(lang: Lang, title: string, link: string): string {
   return lang === "ru"
     ? `Здравствуйте! Мы подготовили вашу вакансию «${title}» на Yolla. Проверьте и опубликуйте её одним нажатием — это бесплатно: ${link}`
     : `Assalomu alaykum! «${title}» vakansiyangizni Yollaʼda tayyorlab qoʻydik. Tekshirib, bir tugma bilan eʼlon qiling — bu bepul: ${link}`;
+}
+
+function PeriodSelect({
+  value,
+  onChange,
+  row,
+}: {
+  value: InvitePeriod;
+  onChange: (period: InvitePeriod) => void;
+  row?: number;
+}) {
+  const t = useTranslations("employer.post");
+  return (
+    <select
+      className={inputClass}
+      aria-label={row ? `${t("salaryPeriod")} #${row}` : undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value as InvitePeriod)}
+    >
+      {INVITE_PERIODS.map((period) => (
+        <option key={period} value={period}>
+          {t(`period.${period}`)}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -75,6 +105,7 @@ export function VacancyInviteTool({
   origin: string;
   categories: Array<{ id: string; name: string }>;
 }) {
+  const t = useTranslations("employer.post");
   const [lang, setLang] = useState<Lang>("uz");
   const [form, setForm] = useState({
     title: "",
@@ -82,6 +113,7 @@ export function VacancyInviteTool({
     city: "",
     salaryMin: "",
     salaryMax: "",
+    salaryPeriod: DEFAULT_INVITE_PERIOD,
     schedulePattern: "",
     nightShift: false,
     contactPhone: "",
@@ -91,6 +123,12 @@ export function VacancyInviteTool({
     null,
   );
   const [rowsText, setRowsText] = useState("");
+  const [bulkPeriod, setBulkPeriod] = useState<InvitePeriod>(
+    DEFAULT_INVITE_PERIOD,
+  );
+  const [rowPeriods, setRowPeriods] = useState<Record<number, InvitePeriod>>(
+    {},
+  );
 
   const single: Partial<JobInvite> = {
     ...form,
@@ -99,20 +137,28 @@ export function VacancyInviteTool({
     schedulePattern: (form.schedulePattern ||
       undefined) as JobInvite["schedulePattern"],
     categoryId: form.categoryId || undefined,
-    salaryPeriod: "month",
   };
   const missing = missingInviteFields(single);
 
-  const rows = useMemo(
-    () => (rowsText.trim() ? parseInviteRows(rowsText, categories) : []),
-    [rowsText, categories],
+  const parsed = useMemo(
+    () => parseInviteRows(rowsText, categories, bulkPeriod),
+    [rowsText, categories, bulkPeriod],
   );
+  const rows = parsed.map((r) => ({
+    ...r,
+    invite: {
+      ...r.invite,
+      salaryPeriod: rowPeriods[r.row] ?? r.invite.salaryPeriod ?? bulkPeriod,
+    },
+  }));
   const readyRows = rows.filter(
     (r) => missingInviteFields(r.invite).length === 0,
   );
 
-  const set = (k: keyof typeof form) => (v: string | boolean) =>
+  const set = (k: keyof typeof form) => (v: string | boolean) => {
+    setMade(null);
     setForm((f) => ({ ...f, [k]: v }));
+  };
 
   return (
     <div className="space-y-6">
@@ -122,7 +168,10 @@ export function VacancyInviteTool({
           <button
             key={l}
             type="button"
-            onClick={() => setLang(l)}
+            onClick={() => {
+              if (l !== lang) setMade(null);
+              setLang(l);
+            }}
             aria-pressed={lang === l}
             className={
               lang === l
@@ -198,6 +247,13 @@ export function VacancyInviteTool({
             />
           </label>
           <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">{t("salaryPeriod")}</span>
+            <PeriodSelect
+              value={form.salaryPeriod}
+              onChange={set("salaryPeriod")}
+            />
+          </label>
+          <label className="space-y-1 text-xs">
             <span className="text-muted-foreground">{s.schedule}</span>
             <select
               className={inputClass}
@@ -212,7 +268,7 @@ export function VacancyInviteTool({
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-xs">
+          <label className="space-y-1 text-xs sm:col-span-2">
             <span className="text-muted-foreground">{s.phone}</span>
             <input
               className={inputClass}
@@ -290,10 +346,25 @@ export function VacancyInviteTool({
           {s.bulkTitle}
         </h2>
         <p className="text-muted-foreground mb-3 text-xs">{s.bulkHint}</p>
+        <label className="mb-3 block space-y-1 text-xs sm:max-w-xs">
+          <span className="text-muted-foreground">{s.bulkPeriod}</span>
+          <PeriodSelect
+            value={bulkPeriod}
+            onChange={(period) => {
+              setBulkPeriod(period);
+              setRowPeriods({});
+            }}
+          />
+        </label>
         <textarea
+          aria-label={s.bulkTitle}
           className={`${inputClass} h-36 py-2 font-mono text-xs`}
           value={rowsText}
-          onChange={(e) => setRowsText(e.target.value)}
+          onChange={(e) => {
+            // A new paste can put a different vacancy on the same line.
+            setRowPeriods({});
+            setRowsText(e.target.value);
+          }}
           placeholder={
             "Omborchi\tLogistika va ombor\tToshkent\t5 000 000\t7 000 000\t+998901234567\t6/1, tushlik bepul"
           }
@@ -335,6 +406,18 @@ export function VacancyInviteTool({
                     <span className="text-foreground min-w-0 flex-1 truncate">
                       {r.invite.title || "—"}
                     </span>
+                    <div className="w-28">
+                      <PeriodSelect
+                        row={r.row}
+                        value={r.invite.salaryPeriod}
+                        onChange={(period) =>
+                          setRowPeriods((prev) => ({
+                            ...prev,
+                            [r.row]: period,
+                          }))
+                        }
+                      />
+                    </div>
                     {link ? (
                       <>
                         <CopyButton text={link} label={s.copyLink} />

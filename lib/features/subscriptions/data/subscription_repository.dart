@@ -303,7 +303,7 @@ final collectionJobsProvider = FutureProvider.autoDispose
           .collectionJobIds(key);
       if (ids == null) return null;
       final jobs = await ref.read(jobsRepositoryProvider).byIds(ids);
-      return jobs.where((j) => j.status == 'open').toList();
+      return jobs.where((j) => j.status == 'open' && !j.isDaily).toList();
     });
 
 final broadcastQuotaProvider = FutureProvider.autoDispose<BroadcastQuota>(

@@ -18,6 +18,7 @@ import '../../preferences/presentation/widgets/preference_step.dart';
 import '../application/search_controller.dart';
 import '../data/search_repository.dart';
 import '../domain/search_filters.dart';
+import 'widgets/job_pay_tabs.dart';
 
 class FilterPage extends ConsumerStatefulWidget {
   const FilterPage({super.key});
@@ -79,9 +80,16 @@ class _FilterPageState extends ConsumerState<FilterPage> {
         _draft.canPrioritizeArea && ref.watch(localAreaProvider) != null;
     final l = context.l10n;
     final colors = context.colors;
-    // UZS-scaled range (this is a UZS-first market; jobs are in millions of
-    // so'm). A USD-scaled 20k–80k range silently excluded every UZS posting.
-    const salaryMax = 30000000.0; // 30 mln so'm
+    // Daily rates need steps smaller than the regular slider's 5m UZS.
+    final daily = _draft.isDaily;
+    final salaryMax = daily ? 1000000.0 : 30000000.0;
+    String tick(num value) {
+      final amount = daily
+          ? groupDigits(value)
+          : '${(value / 1000000).round()} ${mlnLabel()}';
+      return value >= salaryMax ? '$amount+' : amount;
+    }
+
     final salary = RangeValues(
       (_draft.salaryMin ?? 0).toDouble().clamp(0, salaryMax),
       (_draft.salaryMax ?? salaryMax).toDouble().clamp(0, salaryMax),
@@ -138,22 +146,37 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  Text(l.salaryLabel, style: _sectionStyle(context)),
+                  JobPayTabs(
+                    daily: daily,
+                    onChanged: (value) =>
+                        setState(() => _draft = _draft.withDailyPay(value)),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (daily) ...[
+                    Text(l.jobsDailyNote, style: context.text.bodySmall),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  Text(
+                    daily
+                        ? '${l.salaryLabel} · ${uzsLabel()}${l.perDay}'
+                        : l.salaryLabel,
+                    style: _sectionStyle(context),
+                  ),
                   RangeSlider(
+                    key: ValueKey(daily),
                     values: salary,
                     max: salaryMax,
-                    divisions: 6,
-                    labels: RangeLabels(
-                      '${(salary.start / 1000000).round()} ${mlnLabel()}',
-                      salary.end >= salaryMax
-                          ? '${(salaryMax / 1000000).round()} ${mlnLabel()}+'
-                          : '${(salary.end / 1000000).round()} ${mlnLabel()}',
-                    ),
+                    divisions: daily ? 20 : 6,
+                    labels: RangeLabels(tick(salary.start), tick(salary.end)),
                     onChanged: (v) => setState(
-                      () => _draft = _draft.copyWith(
-                        salaryMin: v.start,
-                        salaryMax: v.end,
-                      ),
+                      () => _draft = _draft
+                          .copyWith(clearSalary: true)
+                          .copyWith(
+                            salaryMin: v.start == 0 ? null : v.start.round(),
+                            salaryMax: v.end >= salaryMax
+                                ? null
+                                : v.end.round(),
+                          ),
                     ),
                   ),
                   Row(
@@ -161,10 +184,13 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     children: [
                       // Flexible: four tick labels at large text on a 320px
                       // phone are wider than the slider; each may shrink.
-                      for (final k in const [0, 10, 20, 30])
+                      for (final k
+                          in daily
+                              ? const [0, 500000, 1000000]
+                              : const [0, 10000000, 20000000, 30000000])
                         Flexible(
                           child: Text(
-                            k == 30 ? '30 ${mlnLabel()}+' : '$k ${mlnLabel()}',
+                            tick(k),
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.fade,
@@ -175,6 +201,24 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                         ),
                     ],
                   ),
+                  if (!daily) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _ChipSection(
+                      title: l.salaryPeriodLabel,
+                      options: {
+                        'hour': l.periodHour,
+                        'shift': l.payShift,
+                        'task': l.payTask,
+                        'week': l.periodWeek,
+                        'month': l.periodMonth,
+                        'year': l.periodYear,
+                      },
+                      selected: _draft.salaryPeriods,
+                      onChanged: (s) => setState(
+                        () => _draft = _draft.copyWith(salaryPeriods: s),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xl),
                   _ChipSection(
                     title: l.fieldWorkingModel,
@@ -373,21 +417,6 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  _ChipSection(
-                    title: l.salaryPeriodLabel,
-                    options: {
-                      'hour': l.periodHour,
-                      'day': l.periodDay,
-                      'week': l.periodWeek,
-                      'month': l.periodMonth,
-                      'year': l.periodYear,
-                    },
-                    selected: _draft.salaryPeriods,
-                    onChanged: (s) => setState(
-                      () => _draft = _draft.copyWith(salaryPeriods: s),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
                   Text(l.fieldJobTitle, style: _sectionStyle(context)),
                   const SizedBox(height: AppSpacing.sm),
                   OptionCheckList(
@@ -410,7 +439,9 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     flex: 2,
                     child: OutlinedButton(
                       onPressed: () => setState(
-                        () => _draft = SearchFilters(query: _draft.query),
+                        () => _draft = SearchFilters(
+                          query: _draft.query,
+                        ).withDailyPay(daily),
                       ),
                       child: Text(l.reset),
                     ),

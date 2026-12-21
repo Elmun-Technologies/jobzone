@@ -92,6 +92,10 @@ class Job {
   final String? currency;
   final String? salaryPeriod;
 
+  /// A daily rate is defined by the quoted pay period. The employer may
+  /// settle a monthly or shift wage in daily installments.
+  bool get isDaily => salaryPeriod == 'day';
+
   /// How often wages are paid: `monthly` / `biweekly` / `weekly` / `daily`.
   final String? payoutFrequency;
 

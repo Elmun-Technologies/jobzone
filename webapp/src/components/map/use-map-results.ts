@@ -137,7 +137,14 @@ export function useMapResults({
         if (topRated && (ratings?.[j.companyId]?.avg ?? 0) < TOP_RATED_MIN) {
           return false;
         }
-        if (salaryOn && (j.salaryMax ?? j.salaryMin ?? 0) < SALARY_FROM) {
+        // Never compare a shift, a year or a different currency with
+        // the monthly 4M UZS shortcut.
+        if (
+          salaryOn &&
+          (j.salaryPeriod !== "month" ||
+            j.currency.toUpperCase() !== "UZS" ||
+            (j.salaryMax ?? j.salaryMin ?? 0) < SALARY_FROM)
+        ) {
           return false;
         }
         if (schedule22 && j.schedulePattern !== "2_2") return false;

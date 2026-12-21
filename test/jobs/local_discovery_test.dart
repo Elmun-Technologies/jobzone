@@ -165,6 +165,14 @@ void main() {
             'p_lng': 67.24,
           });
         }
+        for (final call in calls.take(5)) {
+          expect(call.uri.queryParameters['salary_period'], 'isdistinct.day');
+        }
+        // Company detail includes every open vacancy, regardless of pay period.
+        expect(
+          calls[5].uri.queryParameters.containsKey('salary_period'),
+          isFalse,
+        );
         expect(calls[0].uri.queryParameters, containsPair('limit', '10'));
         expect(
           calls[0].uri.queryParameters,
@@ -279,6 +287,7 @@ void main() {
           expect(call.uri.queryParameters['id'], 'not.in.(archived)');
           expect(call.uri.pathSegments.last, 'job_search_feed');
           expect(call.uri.queryParameters['night_shift'], 'eq.true');
+          expect(call.uri.queryParameters['salary_period'], 'isdistinct.day');
           expect(call.uri.queryParameters['search_text'], contains('chef'));
           expect(call.uri.queryParameters['order'], contains('id.asc'));
           expect(
@@ -292,6 +301,120 @@ void main() {
           '2000',
           '2000',
         ]);
+      },
+    );
+
+    test(
+      'list, count and map scope the pay period before pagination',
+      () async {
+        mapCount = 2002;
+        final search = container.read(searchRepositoryProvider);
+        for (final daily in [false, true]) {
+          calls.clear();
+          final filters = SearchFilters(
+            query: 'chef',
+            titles: const {'cook', 'chef'},
+            salaryPeriods: daily ? const {'day'} : const {},
+          );
+          await search.search(filters, area: area);
+          await search.search(filters);
+          expect(await search.count(filters), mapCount);
+          final page = await search.mapPage(filters, 1000);
+          expect(page.nextOffset, 1002);
+          expect(calls.map((call) => call.uri.pathSegments.last), [
+            'local_job_feed',
+            'job_search_feed',
+            'job_search_feed',
+            'job_search_feed',
+          ]);
+          for (final call in calls) {
+            final params = call.uri.queryParameters;
+            expect(
+              params['salary_period'],
+              daily ? 'eq.day' : 'isdistinct.day',
+            );
+            expect(params['or'], contains('title.ilike.'));
+            expect(params['id'], 'not.in.(archived)');
+          }
+          expect(calls.last.uri.queryParameters['offset'], '1000');
+        }
+      },
+    );
+
+    test(
+      'local fallback preserves a daily search and non-daily facets',
+      () async {
+        final original = response;
+        response = (uri) => uri.path.contains('/rpc/')
+            ? {'code': 'PGRST202', 'message': 'not deployed'}
+            : original(uri);
+        final search = container.read(searchRepositoryProvider);
+        await search.search(
+          const SearchFilters(salaryPeriods: {'day'}),
+          area: area,
+        );
+        expect(calls.map((call) => call.uri.queryParameters['salary_period']), [
+          'eq.day',
+          'eq.day',
+        ]);
+        await search.search(const SearchFilters(salaryPeriods: {'shift'}));
+        expect(
+          calls.last.uri.queryParameters['salary_period'],
+          contains('shift'),
+        );
+      },
+    );
+
+    test(
+      'general recommendations and category counts exclude daily dismissals',
+      () async {
+        final jobs = container.read(jobsRepositoryProvider);
+        await jobs.recommended();
+        expect(
+          calls.single.uri.queryParameters['salary_period'],
+          'isdistinct.day',
+        );
+        response = (uri) => uri.path.endsWith('/feed_category_counts')
+            ? [
+                {'category_name': 'Trade', 'open_jobs': 3},
+              ]
+            : [];
+        expect(await jobs.categoryCounts(), {'Trade': 3});
+        expect(
+          calls.last.uri.queryParameters['salary_period'],
+          'isdistinct.day',
+        );
+        expect(calls.last.uri.queryParameters['id'], contains('archived'));
+        response = (uri) => uri.path.endsWith('/feed_category_counts')
+            ? {'code': 'PGRST202', 'message': 'not deployed'}
+            : [
+                {'category_name': 'Trade'},
+              ];
+        expect(await jobs.categoryCounts(), {'Trade': 1});
+        expect(
+          calls.last.uri.queryParameters['salary_period'],
+          'isdistinct.day',
+        );
+      },
+    );
+
+    test(
+      'direct detail, bookmark and application lookups preserve daily jobs',
+      () async {
+        final jobs = container.read(jobsRepositoryProvider);
+        response = (_) => [
+          {'id': 'direct', 'salary_period': 'day'},
+        ];
+        expect((await jobs.byId('direct'))?.isDaily, isTrue);
+        expect((await jobs.byIds(['direct'])).single.isDaily, isTrue);
+        expect((await jobs.bookmarkedByIds(['direct'])).single.isDaily, isTrue);
+        expect((await jobs.byCompany('shop')).single.isDaily, isTrue);
+        for (final call in calls) {
+          expect(
+            call.uri.queryParameters.containsKey('salary_period'),
+            isFalse,
+          );
+        }
       },
     );
 

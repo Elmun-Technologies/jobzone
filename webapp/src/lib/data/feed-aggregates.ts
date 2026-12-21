@@ -1,3 +1,4 @@
+import { REGULAR_PAY_FILTER } from "@/lib/job-pay";
 import "server-only";
 
 import type { createPublicClient } from "@/lib/supabase/server";
@@ -22,11 +23,15 @@ const LEGACY_ROWS = 20000;
 export async function categoryTally(
   supabase: Client,
   places?: string[],
+  daily = false,
 ): Promise<Map<string, number>> {
   const tally = new Map<string, number>();
-  const { data, error } = await supabase.rpc("feed_category_counts", {
-    p_places: places && places.length > 0 ? places : null,
-  });
+  const { data, error } = await supabase.rpc(
+    daily ? "daily_category_counts" : "feed_category_counts",
+    {
+      p_places: places && places.length > 0 ? places : null,
+    },
+  );
   if (!error) {
     for (const row of (data ?? []) as {
       category_name: string | null;
@@ -42,6 +47,7 @@ export async function categoryTally(
     .from("job_feed")
     .select("category_name")
     .eq("status", "open");
+  req = daily ? req.eq("salary_period", "day") : req.or(REGULAR_PAY_FILTER);
   if (places && places.length > 0) {
     const list = places.map((v) => `"${v.replace(/"/g, "")}"`).join(",");
     req = req.or(`region.in.(${list}),district.in.(${list}),city.in.(${list})`);
@@ -118,6 +124,7 @@ export async function openCities(
     .from("job_feed")
     .select("city")
     .eq("status", "open")
+    .or(REGULAR_PAY_FILTER)
     .not("city", "is", null)
     .limit(LEGACY_ROWS);
   if (rowsErr) throw rowsErr;

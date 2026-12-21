@@ -31,6 +31,8 @@ export const INVITE_JOB_TYPES = [
 ] as const;
 export const INVITE_SCHEDULES = ["5_2", "6_1", "4_4", "2_2", "custom"] as const;
 export const INVITE_PERIODS = ["hour", "day", "week", "month", "year"] as const;
+export type InvitePeriod = (typeof INVITE_PERIODS)[number];
+export const DEFAULT_INVITE_PERIOD: InvitePeriod = "month";
 
 export interface JobInvite {
   title: string;
@@ -40,7 +42,7 @@ export interface JobInvite {
   /** Digits only, UZS. */
   salaryMin?: string;
   salaryMax?: string;
-  salaryPeriod?: (typeof INVITE_PERIODS)[number];
+  salaryPeriod?: InvitePeriod;
   jobType?: (typeof INVITE_JOB_TYPES)[number];
   schedulePattern?: (typeof INVITE_SCHEDULES)[number];
   nightShift?: boolean;
@@ -78,11 +80,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 const MONEY = /^[0-9]{1,12}$/;
 
-/** "4 500 000", "4.5 mln", "4500000 so'm" → "4500000"; junk → "". */
+/** Expand explicit UZS units independently from the selected pay period. */
 export function normalizeMoney(raw: string): string {
-  const s = raw.trim().toLowerCase().replace(",", ".");
-  const mln = /^([0-9]+(?:\.[0-9]+)?)\s*(mln|млн|m)(?![a-zа-я])/.exec(s);
-  if (mln) return String(Math.round(Number(mln[1]) * 1_000_000));
+  const s = raw
+    .trim()
+    .toLowerCase()
+    .replace(/(\d)\s+(?=\d{3}(?:\D|$))/g, "$1")
+    .replace(",", ".");
+  const scaled =
+    /^([0-9]+(?:\.[0-9]+)?)\s*(ming|минг|тыс(?:яч(?:а|и)?)?|mln|млн|m)(?![\p{L}\p{N}])/u.exec(
+      s,
+    );
+  if (scaled) {
+    const multiplier = /^(mln|млн|m)$/.test(scaled[2]) ? 1_000_000 : 1_000;
+    const amount = String(Math.round(Number(scaled[1]) * multiplier));
+    return MONEY.test(amount) ? amount : "";
+  }
   const digits = s.replace(/[^0-9]/g, "");
   return MONEY.test(digits) ? String(Number(digits)) : "";
 }
@@ -207,10 +220,13 @@ export function missingInviteFields(
  * title · category · city · salary from · salary to · phone · description.
  * A first row that looks like a header ("Lavozim", "Title"…) is skipped.
  * Categories match by name, ignoring case and apostrophe style.
+ * The admin chooses the pay period separately. Preserve every trailing
+ * description cell, including text that happens to look like a unit.
  */
 export function parseInviteRows(
   text: string,
   categories: ReadonlyArray<{ id: string; name: string }>,
+  salaryPeriod: InvitePeriod = DEFAULT_INVITE_PERIOD,
 ): Array<{ row: number; invite: Partial<JobInvite>; category: string }> {
   const norm = (s: string) =>
     s
@@ -253,7 +269,7 @@ export function parseInviteRows(
       contactPhone: PHONE.test(phone) ? phone : undefined,
       description:
         rest.join(" ").trim().slice(0, MAX_LEN.description) || undefined,
-      salaryPeriod: "month",
+      salaryPeriod,
     };
     out.push({ row: i + 1, invite, category });
   });

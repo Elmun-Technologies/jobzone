@@ -25,7 +25,10 @@ export async function saveSearch(input: {
   name: string;
   keywords?: string;
   city?: string;
+  dailyPay?: boolean;
 }): Promise<SaveSearchResult> {
+  if (input.dailyPay !== undefined && typeof input.dailyPay !== "boolean")
+    return { error: true };
   const name = input.name.trim();
   const keywords = input.keywords?.trim() || null;
   const city = input.city?.trim() || null;
@@ -50,6 +53,9 @@ export async function saveSearch(input: {
       name,
       keywords: literalKeywords ? keywords : null,
       city,
+      // Old deployments can still store ordinary searches. Never retry a
+      // daily insert without its filter if the column is unavailable.
+      ...(input.dailyPay === true ? { daily_pay: true } : {}),
     });
     if (error) {
       if (error.message.includes("saved_search_limit")) {

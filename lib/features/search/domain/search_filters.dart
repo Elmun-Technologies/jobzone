@@ -14,7 +14,7 @@ class SearchFilters {
     this.schedulePatterns = const {},
     this.formalizations = const {},
     this.driverLicenses = const {},
-    this.salaryPeriods = const {},
+    this._salaryPeriods = const {},
     this.titles = const {},
     this.salaryMin,
     this.salaryMax,
@@ -38,8 +38,23 @@ class SearchFilters {
   /// matches when it requires any of the selected classes.
   final Set<String> driverLicenses;
 
-  /// Pay period(s) the amount is quoted in: hour / day / week / month / year.
-  final Set<String> salaryPeriods;
+  final Set<String> _salaryPeriods;
+
+  /// A daily quote is a separate set of results. Never interpret a daily
+  /// payout schedule, temporary contract or amount as a daily rate.
+  bool get isDaily => _salaryPeriods.contains('day');
+
+  /// A legacy mixed selection containing day is an explicit daily search.
+  Set<String> get salaryPeriods => isDaily ? const {'day'} : _salaryPeriods;
+
+  /// Amounts in two different pay periods are not comparable. Keep the
+  /// location, query, sort and job attributes, but drop stale price bounds.
+  SearchFilters withDailyPay(bool enabled) => enabled == isDaily
+      ? this
+      : copyWith(
+          salaryPeriods: enabled ? const {'day'} : const {},
+          clearSalary: true,
+        );
   final Set<String> titles;
   final num? salaryMin;
   final num? salaryMax;
@@ -158,6 +173,12 @@ class SearchQuery {
         '$attr IN [${values.map((e) => '"$e"').join(',')}]';
 
     final filters = <String>[
+      if (f.isDaily)
+        'salary_period = "day"'
+      else if (f.salaryPeriods.isNotEmpty)
+        inList('salary_period', f.salaryPeriods)
+      else
+        '(salary_period != "day" OR salary_period IS NULL OR salary_period NOT EXISTS)',
       if (f.jobTypes.isNotEmpty) inList('job_type', f.jobTypes),
       if (f.experienceLevels.isNotEmpty)
         inList('experience_level', f.experienceLevels),

@@ -46,8 +46,12 @@ class SearchController extends AsyncNotifier<List<Job>> {
 
   /// Widen the results without losing what the seeker typed or how they
   /// ordered the list.
-  Future<void> clearFacets() =>
-      applyFilters(SearchFilters(query: _filters.query, sort: _filters.sort));
+  Future<void> clearFacets() => applyFilters(
+    SearchFilters(
+      query: _filters.query,
+      sort: _filters.sort,
+    ).withDailyPay(_filters.isDaily),
+  );
 
   Future<void> retry() async {
     ref.invalidateSelf(asReload: true);

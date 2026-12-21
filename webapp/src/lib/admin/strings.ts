@@ -115,8 +115,9 @@ export const adminStrings = {
     copied: "Nusxalandi",
     open: "Ochib koʻrish",
     bulkTitle: "Jadvaldan koʻp vakansiya",
+    bulkPeriod: "Barcha qatorlar uchun toʻlov davri",
     bulkHint:
-      'Google Sheets yoki Excelʼdan qatorlarni nusxalab qoʻying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. "Hammasini nusxalash" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.',
+      'Google Sheets yoki Excelʼdan qatorlarni nusxalab qoʻying. Ustunlar tartibi: lavozim · kategoriya · shahar · maosh dan · maosh gacha · telefon · tavsif. Kategoriya nomi saytdagidek yozilsin. Umumiy toʻlov davrini tanlang. Kerak boʻlsa, har bir qatorda alohida oʻzgartiring. "Hammasini nusxalash" lavozim, telefon va havolani jadvalga qaytarish uchun beradi.',
     bulkCount: (ready: number, total: number) =>
       `${total} qatordan ${ready} tasi tayyor`,
   },

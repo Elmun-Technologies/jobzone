@@ -244,7 +244,7 @@ async function onVacancyText(token: string, msg: any, text: string, lang: BotLan
       effort: "low",
       maxTokens: 6000,
     }, { timeoutMs: 45_000 });
-    reply = readBotReply(out);
+    reply = readBotReply(out, text);
   } catch (e) {
     console.error("employer-bot: read failed", e instanceof Error ? e.message : e);
     await say(token, chatId, t.readFailed);
@@ -302,7 +302,6 @@ async function onVacancyText(token: string, msg: any, text: string, lang: BotLan
   );
 }
 
-// deno-lint-ignore no-explicit-any
 /** The open interview of the account this chat is linked to, if any. */
 async function openInterview(chatId: number): Promise<{ id: string; lang: "uz" | "ru" } | null> {
   const supa = client();
@@ -352,6 +351,7 @@ async function onInterview(
   await say(token, chatId, escapeHtml(result.reply));
 }
 
+// deno-lint-ignore no-explicit-any
 async function onMessage(msg: any): Promise<void> {
   const chatId = msg?.chat?.id;
   if (!chatId || msg?.chat?.type !== "private") return;

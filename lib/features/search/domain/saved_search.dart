@@ -1,11 +1,12 @@
-/// A stored job search the seeker can re-run ("Obunalar"). Notifying on new
-/// matches is a later follow-up.
+/// A saved search and its matching alerts share one pay-period scope.
+/// Older records without an explicit daily opt-in stay in general search.
 class SavedSearch {
   const SavedSearch({
     required this.id,
     required this.name,
     this.keywords,
     this.city,
+    this.dailyPay = false,
     this.createdAt,
   });
 
@@ -13,6 +14,7 @@ class SavedSearch {
   final String name;
   final String? keywords;
   final String? city;
+  final bool dailyPay;
   final DateTime? createdAt;
 
   factory SavedSearch.fromMap(Map<String, dynamic> m) {
@@ -22,6 +24,7 @@ class SavedSearch {
       name: (m['name'] ?? '') as String,
       keywords: m['keywords'] as String?,
       city: m['city'] as String?,
+      dailyPay: m['daily_pay'] == true,
       createdAt: created is String ? DateTime.tryParse(created) : null,
     );
   }

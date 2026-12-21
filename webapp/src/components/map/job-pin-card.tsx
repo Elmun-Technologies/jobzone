@@ -6,12 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QuickApplyButton } from "@/components/jobs/quick-apply-button";
 import { categoryNameLabel } from "@/lib/category-label";
 import type { Job } from "@/lib/data/types";
-import {
-  formatDistanceMeters,
-  salaryPill,
-  schedulePatternLabel,
-} from "@/lib/format";
+import { formatDistanceMeters, schedulePatternLabel } from "@/lib/format";
 
+import { mapJobHref, useMapSalary } from "./map-pay";
 import { mapTier } from "./tier";
 
 /** Average rating + review count per company id (from company_reviews). */
@@ -49,8 +46,9 @@ export function JobPinCard({
   distance?: number | null;
 }) {
   const locale = useLocale();
+  const mapSalary = useMapSalary();
   const t = useTranslations("apply");
-  const salary = salaryPill(job, locale);
+  const salary = mapSalary(job);
   const tier = mapTier(job.boostKind);
   const excerpt = plainExcerpt(job.description);
   const meta = [
@@ -91,7 +89,7 @@ export function JobPinCard({
         )}
         <div className="min-w-0 flex-1">
           <a
-            href={`/${locale}/jobs/${job.id}`}
+            href={`/${locale}${mapJobHref(job)}`}
             className="text-foreground block truncate text-base leading-tight font-bold hover:underline"
           >
             {job.title}
@@ -109,12 +107,12 @@ export function JobPinCard({
             ) : null}
           </div>
         </div>
-        {salary ? (
-          <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
-            {salary}
-          </span>
-        ) : null}
       </div>
+      {salary ? (
+        <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background mt-2 inline-flex max-w-full rounded-full px-2.5 py-1 text-sm font-bold [overflow-wrap:anywhere] tabular-nums">
+          {salary}
+        </span>
+      ) : null}
 
       {meta ? (
         <div className="text-muted-foreground mt-2 truncate text-xs">
@@ -136,7 +134,8 @@ export function JobPinCard({
             jobId={job.id}
             category={job.categoryName}
             needsForm={
-              job.requireCoverLetter || job.screeningQuestions.some((q) => q.required)
+              job.requireCoverLetter ||
+              job.screeningQuestions.some((q) => q.required)
             }
             className="mt-3 w-full px-4 py-2 text-sm"
           />

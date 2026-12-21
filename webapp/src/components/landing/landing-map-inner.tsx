@@ -4,7 +4,6 @@ import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
 import { Minus, Navigation, Plus } from "lucide-react";
-import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
@@ -14,7 +13,6 @@ import { useDocumentDark } from "@/lib/use-document-dark";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
-import { salaryPill } from "@/lib/format";
 import { jobLatLng } from "@/lib/uz-geo";
 
 import {
@@ -24,6 +22,8 @@ import {
 } from "../map/job-pin-card";
 import { foldOverlaps } from "../map/pin-groups";
 import { salaryPinIcon } from "../map/pin-icon";
+import { RATE_HALF_WIDTH } from "../map/pin-markup";
+import { useMapSalary } from "../map/map-pay";
 import { mapTier } from "../map/tier";
 import { LANDING_MAP_PIN_COUNT } from "./landing-map-shared";
 import { LandingYandexMap } from "./landing-yandex-map";
@@ -64,7 +64,7 @@ export default function LandingMapInner({
   ratings?: Record<string, PinRating>;
 }) {
   const router = useRouter();
-  const locale = useLocale();
+  const mapSalary = useMapSalary();
   const dark = useDocumentDark();
   const [yandexFailed, setYandexFailed] = useState(false);
   // The Leaflet instance, so the +/- buttons can actually drive it. Yandex
@@ -100,6 +100,7 @@ export default function LandingMapInner({
       foldOverlaps(
         pinned.map((j) => ({ ...j, ...jobLatLng(j) })),
         (lat, lng) => L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom),
+        RATE_HALF_WIDTH,
       ),
     [pinned, zoom],
   );
@@ -171,7 +172,7 @@ export default function LandingMapInner({
                 key={lead.id}
                 position={[lead.lat, lead.lng]}
                 icon={salaryPinIcon(
-                  salaryPill(lead, locale) ?? labels.negotiable,
+                  mapSalary(lead) ?? labels.negotiable,
                   lead.id,
                   mapTier(lead.boostKind),
                   also,

@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { DeleteSavedSearchButton } from "@/components/account/delete-saved-search-button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/states";
-import { getSavedSearches } from "@/lib/data/saved-searches";
+import { getSavedSearches, type SavedSearch } from "@/lib/data/saved-searches";
 import { getCurrentUser } from "@/lib/auth/user";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,10 +29,11 @@ export async function generateMetadata({
 export const dynamic = "force-dynamic";
 
 /** Builds the /jobs URL that re-runs a saved search's criteria. */
-function runHref(keywords: string | null, city: string | null): string {
+function runHref({ keywords, city, dailyPay }: SavedSearch): string {
   const sp = new URLSearchParams();
   if (keywords) sp.set("q", keywords);
   if (city) sp.set("city", city);
+  if (dailyPay) sp.set("pay", "daily");
   const qs = sp.toString();
   return qs ? `/jobs?${qs}` : "/jobs";
 }
@@ -51,11 +52,14 @@ export default async function SavedSearchesPage({
     redirect(`/${locale}/sign-in?next=/${locale}/account/saved-searches`);
 
   const t = await getTranslations("savedSearches");
+  const map = await getTranslations("explore.map");
   const items = await getSavedSearches();
 
   return (
     <Container className="max-w-2xl py-10">
-      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
+      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+        {t("title")}
+      </h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
 
       {items.length === 0 ? (
@@ -67,16 +71,16 @@ export default async function SavedSearchesPage({
       ) : (
         <ul className="border-border divide-border bg-card divide-y rounded-2xl border">
           {items.map((s) => {
-            const summary = [s.keywords, s.city].filter(Boolean).join(" · ");
+            const href = runHref(s);
+            const summary = [s.dailyPay && map("daily"), s.keywords, s.city]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <li key={s.id} className="flex items-center gap-3 p-4">
                 <span className="bg-muted text-primary-ink flex size-9 shrink-0 items-center justify-center rounded-full">
                   <Search className="size-4" />
                 </span>
-                <Link
-                  href={runHref(s.keywords, s.city)}
-                  className="min-w-0 flex-1"
-                >
+                <Link href={href} className="min-w-0 flex-1">
                   <span className="text-foreground block truncate font-medium">
                     {s.name}
                   </span>
@@ -87,7 +91,7 @@ export default async function SavedSearchesPage({
                   ) : null}
                 </Link>
                 <Link
-                  href={runHref(s.keywords, s.city)}
+                  href={href}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "sm" }),
                     "shrink-0",

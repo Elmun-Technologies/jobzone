@@ -67,6 +67,7 @@ export function JobFilters({
 }) {
   const t = useTranslations("jobs");
   const locale = useLocale();
+  const pay = useTranslations("explore.map");
   const tm = useTranslations("commute");
   const ts = useTranslations("jobSearch");
   const { urlPoint } = useHomePoint();
@@ -92,6 +93,7 @@ export function JobFilters({
   const category = params.get("category") ?? "";
   const choices = categories.filter((c) => c.count > 0 || c.name === category);
   const salaryMin = params.get("salaryMin") ?? "";
+  const daily = params.get("pay") === "daily";
 
   function facetLabel(key: string, value: string) {
     const flag = FLAGS.find((f) => f.param === key);
@@ -107,7 +109,11 @@ export function JobFilters({
         return placeLabel(locale, value).name;
       case "salaryMin":
         return Number(value) > 0
-          ? [t("salaryMin"), groupNumber(Number(value)), currency].join(" ")
+          ? [
+              daily ? pay("dailySalary") : t("salaryMin"),
+              groupNumber(Number(value)),
+              currency,
+            ].join(" ")
           : null;
       case "currency":
         return null;
@@ -377,7 +383,7 @@ export function JobFilters({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-muted-foreground text-sm font-medium">
-              {t("salary")}
+              {daily ? pay("dailySalary") : t("salary")}
             </p>
             <div className="bg-muted inline-flex items-center rounded-full p-0.5 text-xs font-semibold">
               {["UZS", "USD"].map((c) => (
@@ -404,7 +410,7 @@ export function JobFilters({
             key={salaryMin}
             defaultValue={salaryMin}
             placeholder={t("salaryMin")}
-            aria-label={t("salaryMin")}
+            aria-label={daily ? pay("dailySalary") : t("salaryMin")}
             onBlur={(e) => {
               const next = e.target.valueAsNumber > 0 ? e.target.value : "";
               if (next !== salaryMin) update({ salaryMin: next });

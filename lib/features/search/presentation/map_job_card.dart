@@ -31,7 +31,6 @@ class MapJobCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
     final colors = context.colors;
     final meta = [
       ?jobTypeLabel(context, job.jobType),
@@ -110,15 +109,18 @@ class MapJobCard extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          job.salaryText ?? l.mapSalaryNegotiable,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: job.salaryText == null
-                                ? colors.textSecondary
-                                : colors.textPrimary,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            jobSalaryLabel(context, job),
+                            maxLines: 1,
+                            style: context.text.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: job.salaryText == null
+                                  ? colors.textSecondary
+                                  : colors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -145,8 +147,8 @@ class MapJobCard extends ConsumerWidget {
   }
 }
 
-/// The work-type tabs over the map (the Joymee-style "Doimiy / Kunlik /
-/// Vahta" row): one tap narrows both the pins and the list. A set of several
+/// Contract-type tabs filter both pins and list, independently of the
+/// rate mode. A set of several
 /// types chosen in the full filter shows no tab as active.
 class JobTypeTabs extends ConsumerWidget {
   const JobTypeTabs({super.key, this.floating = false});

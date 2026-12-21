@@ -65,6 +65,15 @@ describe("jobPostingJsonLd", () => {
     });
   });
 
+  it("labels daily pay and skips unsupported units instead of claiming a monthly rate", () => {
+    expect(
+      jobPostingJsonLd({ ...job, salaryPeriod: "day" }).baseSalary,
+    ).toMatchObject({ value: { unitText: "DAY" } });
+    for (const salaryPeriod of ["", "shift", "task"])
+      expect(
+        jobPostingJsonLd({ ...job, salaryPeriod }).baseSalary,
+      ).toBeUndefined();
+  });
   it("omits salary when none is set", () => {
     const noSalary = jobPostingJsonLd({
       ...job,

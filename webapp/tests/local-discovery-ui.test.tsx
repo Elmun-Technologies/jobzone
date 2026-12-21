@@ -41,10 +41,15 @@ vi.mock("@/lib/supabase/client", () => ({
     rpc: (name: string, args: unknown) => ({
       select: () => ({
         eq: () => ({
-          limit: (count: number) => ({
-            abortSignal: (signal: AbortSignal) =>
-              request(name, args, count, signal),
-          }),
+          or: (filter: string) => {
+            expect(filter).toBe("salary_period.neq.day,salary_period.is.null");
+            return {
+              limit: (count: number) => ({
+                abortSignal: (signal: AbortSignal) =>
+                  request(name, args, count, signal),
+              }),
+            };
+          },
         }),
       }),
     }),

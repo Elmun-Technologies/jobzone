@@ -164,6 +164,7 @@ final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
   final now = DateTime.now();
   for (final job in pool) {
     if (job.status == 'open' &&
+        !job.isDaily &&
         (job.expiresAt?.isAfter(now) ?? true) &&
         !excluded.contains(job.id)) {
       byId.putIfAbsent(job.id, () => job);

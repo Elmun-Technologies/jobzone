@@ -363,8 +363,17 @@ class _Salary extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final salary = job.salaryText;
-    if (salary == null || salary.isEmpty) return const SizedBox.shrink();
     final period = salaryPeriodLabel(context, job.salaryPeriod);
+    if (salary == null || salary.isEmpty) {
+      return period == null
+          ? const SizedBox.shrink()
+          : Text(
+              jobSalaryLabel(context, job),
+              style: context.text.titleSmall?.copyWith(
+                color: colors.textSecondary,
+              ),
+            );
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,

@@ -12,6 +12,17 @@ import { makeJob } from "./fixtures";
 const base = makeJob();
 
 describe("salaryText", () => {
+  it("includes the chosen unit exactly once on daily and monthly cards", () => {
+    expect(
+      salaryText({ ...base, salaryPeriod: "day", salaryMax: 180000 }, "kuniga"),
+    ).toBe("180 000 soʻm kuniga");
+    expect(
+      salaryText(
+        { ...base, salaryPeriod: "month", salaryMax: 5500000 },
+        "oyiga",
+      ),
+    ).toBe("5 500 000 soʻm oyiga");
+  });
   it("returns null when no salary is set", () => {
     expect(salaryText(base)).toBeNull();
   });
@@ -23,9 +34,9 @@ describe("salaryText", () => {
   });
 
   it("shows one figure when both ends are the same", () => {
-    expect(
-      salaryText({ ...base, salaryMin: 200000, salaryMax: 200000 }),
-    ).toBe("200 000 soʻm");
+    expect(salaryText({ ...base, salaryMin: 200000, salaryMax: 200000 })).toBe(
+      "200 000 soʻm",
+    );
   });
 
   it("formats a USD minimum with the symbol prefix", () => {

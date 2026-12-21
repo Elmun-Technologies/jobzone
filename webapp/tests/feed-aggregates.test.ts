@@ -79,3 +79,19 @@ describe("feed aggregates (0099)", () => {
     ).resolves.toEqual(["Toshkent", "Andijon"]);
   });
 });
+
+it("reads just the daily category counts nationally and for selected places", async () => {
+  const rpc = vi.fn(async () => ({
+    data: [{ category_name: "Savdo", open_jobs: 3 }],
+    error: null,
+  }));
+  const client = { rpc } as unknown as AnyClient;
+  expect((await categoryTally(client, undefined, true)).get("Savdo")).toBe(3);
+  await categoryTally(client, ["Toshkent"], true);
+  expect(rpc).toHaveBeenNthCalledWith(1, "daily_category_counts", {
+    p_places: null,
+  });
+  expect(rpc).toHaveBeenNthCalledWith(2, "daily_category_counts", {
+    p_places: ["Toshkent"],
+  });
+});

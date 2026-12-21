@@ -272,3 +272,37 @@ describe("location preference on dynamic job feeds", () => {
     expect(requests.at(-1)?.url.pathname).toBe("/rest/v1/rpc/recommended_jobs");
   });
 });
+
+describe("regular and daily rate listing", () => {
+  it.each([true, false])(
+    "filters local and national requests, exact totals and the next page before pagination, daily=%s",
+    async (daily) => {
+      const query = { q: "Kassir", limit: 10, salaryMin: 100000, daily };
+      await getJobListing(query, area);
+      await getJobCount(query);
+      await loadMoreJobs(query, 10, true);
+      pendingMigration = true;
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        await getJobListing(query, area);
+      } finally {
+        warn.mockRestore();
+      }
+      const pages = requests.filter(
+        (r) => !r.url.pathname.endsWith("dismissed_jobs"),
+      );
+      expect(pages).toHaveLength(5);
+      for (const { url } of pages) {
+        expect(url.searchParams.get("salary_period")).toBe(
+          daily ? "eq.day" : null,
+        );
+        expect(url.searchParams.getAll("or")).toEqual([
+          ...(daily ? [] : ["(salary_period.neq.day,salary_period.is.null)"]),
+          "(salary_max.gte.100000,salary_min.gte.100000)",
+        ]);
+      }
+      expect(pages[2].url.searchParams.get("offset")).toBe("10");
+      expect(pages.at(-1)?.url.pathname).toBe("/rest/v1/job_search_feed");
+    },
+  );
+});

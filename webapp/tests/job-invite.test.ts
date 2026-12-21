@@ -4,10 +4,12 @@ import {
   decodeJobInvite,
   encodeJobInvite,
   INVITE_MAX_ENCODED,
+  INVITE_PERIODS,
   missingInviteFields,
   normalizeMoney,
   parseInviteRows,
 } from "@/lib/job-invite";
+import { draftFromInvite } from "@/components/employer/job-draft";
 
 const CAT = "3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
 
@@ -87,6 +89,14 @@ describe("vacancy invite links", () => {
     expect(normalizeMoney("4500000 so'm")).toBe("4500000");
     expect(normalizeMoney("4,5 mln")).toBe("4500000");
     expect(normalizeMoney("6 млн")).toBe("6000000");
+    expect(normalizeMoney("150 ming soʻm")).toBe("150000");
+    expect(normalizeMoney("150 МИНГ сўм")).toBe("150000");
+    expect(normalizeMoney("150 тыс. сум")).toBe("150000");
+    expect(normalizeMoney("150 тысяч")).toBe("150000");
+    expect(normalizeMoney("150,5 ming")).toBe("150500");
+    expect(normalizeMoney("2 500 ming")).toBe("2500000");
+    expect(normalizeMoney("150")).toBe("150");
+    expect(normalizeMoney("5000000000 ming")).toBe("");
     expect(normalizeMoney("kelishiladi")).toBe("");
   });
 
@@ -131,6 +141,37 @@ describe("vacancy invite links", () => {
     expect(missingInviteFields(rows[0].invite)).toEqual([]);
     expect(rows[1].category).toBe("Savdo");
     expect(missingInviteFields(rows[1].invite)).toEqual(["categoryId"]);
+  });
+
+  it.each(INVITE_PERIODS)(
+    "preserves the chosen %s period through the employer draft",
+    (period) => {
+      const [row] = parseInviteRows(
+        "Kuryer;Yetkazish;Samarqand;150000;220000;;6/1;kunlik",
+        [{ id: CAT, name: "Yetkazish" }],
+        period,
+      );
+      const invite = decodeJobInvite(
+        encodeJobInvite({ ...row.invite, title: "Kuryer" }),
+      );
+      expect(draftFromInvite(invite!)).toMatchObject({
+        salaryPeriod: period,
+        salaryMin: "150000",
+        salaryMax: "220000",
+        description: "6/1 kunlik",
+      });
+    },
+  );
+
+  it("keeps legacy monthly rows without guessing a period from amounts or descriptions", () => {
+    const [row] = parseInviteRows(
+      "Kuryer;Yetkazish;Samarqand;150000;;;day",
+      [],
+    );
+    expect(row.invite).toMatchObject({
+      salaryPeriod: "month",
+      description: "day",
+    });
   });
 
   it("accepts semicolon-separated CSV too", () => {

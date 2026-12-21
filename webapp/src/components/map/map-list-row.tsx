@@ -2,13 +2,15 @@
 
 import { BadgeCheck } from "lucide-react";
 import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { CommuteBadge } from "@/components/commute/commute-badge";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
-import { salaryPill, schedulePatternLabel } from "@/lib/format";
+import { schedulePatternLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+import { mapJobHref, useMapSalary } from "./map-pay";
 
 /**
  * One vacancy beside (desktop) or under (phone) the /explore map: who, the
@@ -35,8 +37,8 @@ export function MapListRow({
   onHover?: (jobId: string | null) => void;
 }) {
   const t = useTranslations("jobs");
-  const locale = useLocale();
-  const pill = salaryPill(job, locale);
+  const mapSalary = useMapSalary();
+  const pill = mapSalary(job);
   const type =
     job.jobType && t.has(`type.${job.jobType}`)
       ? t(`type.${job.jobType}`)
@@ -47,7 +49,8 @@ export function MapListRow({
 
   return (
     <Link
-      href={`/jobs/${job.id}`}
+      href={mapJobHref(job)}
+      prefetch={false}
       data-row-id={job.id}
       onMouseEnter={onHover ? () => onHover(job.id) : undefined}
       onMouseLeave={onHover ? () => onHover(null) : undefined}
@@ -89,10 +92,10 @@ export function MapListRow({
             <BadgeCheck className="text-foreground size-3.5 shrink-0" />
           ) : null}
         </p>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
           <span
             className={cn(
-              "truncate text-[15px] font-bold tabular-nums",
+              "max-w-full text-[15px] font-bold [overflow-wrap:anywhere] tabular-nums",
               pill ? "text-foreground" : "text-muted-foreground",
             )}
           >

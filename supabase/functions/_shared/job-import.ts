@@ -306,6 +306,98 @@ export function isRecent(postedAt: string | null, now = Date.now(), days = 3): b
   return now - t <= days * 86_400_000;
 }
 
+// A single source can describe many jobs. Only repair a missing/default
+// period when the original advert ties this exact amount to a day.
+const DAY_BEFORE = new RegExp(
+  String.raw`(?<![\p{L}\d])(?:` +
+    String.raw`kuniga|bir kunga|(?<!\d )kunlik(?: (?:ish haqi|maosh|to'lov|haq))?|` +
+    String.raw`кунига|бир кунга|(?<!\d )кунлик(?: (?:иш [ҳх]а[қк]и|маош|тўлов|ҳақ))?|` +
+    String.raw`(?:в|за) (?:рабочий )?день|дневная ставка|daily (?:rate|wages?|pay|salary)|per day` +
+    String.raw`) *(?:[:=–—-] *)?(?:(?:от|до|from|up to) +)?$`,
+  "u",
+);
+const DAY_AFTER = new RegExp(
+  String.raw`^ *(?:kuniga|кунига|kunlik(?= *(?:$|[!.,;\n]))|кунлик(?= *(?:$|[!.,;\n]))|` +
+    String.raw`(?:в|за) (?:рабочий )?день|per day|a day|\/ *(?:day|день|kun|кун))` +
+    String.raw`(?![\p{L}\d]| (?:\d|выплат|зарплат))`,
+  "u",
+);
+// Mixed periods are ambiguous. In particular, daily payouts may settle a
+// monthly salary, and "day shift" says nothing about the unit of pay.
+const OTHER_PERIOD = new RegExp(
+  String.raw`(?:(?<!\p{L})(?:oylik|oyiga|oyda|oy uchun|har oy|ойлик|ойига|ойда|ой учун|ҳар ой|` +
+    String.raw`месяц|мес|месячная|месячный|ежемесячно|month(?:ly)?|` +
+    String.raw`smenaga|smenasiga|smenalik|смену|shift|soatiga|соатига|в час|hourly|per hour|` +
+    String.raw`haftasiga|ҳафтасига|в неделю|weekly|per week)|\/ *(?:oy|ой|smena|смена|soat|час|hr|hafta))` +
+    String.raw`(?!\p{L})`,
+  "u",
+);
+
+// Parse the amount next to the unit, including ranges with a shared scale
+// ("150–200 ming"). Never estimate the pay period from the size of a number.
+const MONEY = String.raw`(?:(usd|uzs|\$) *)?(\d{1,3}(?:[ .,]\d{3}){1,3}|\d{1,12}(?:[.,]\d{1,2})?)` +
+  String.raw`(?: *(ming|минг|тыс(?:яч)?\.?|mln|млн|million|миллион|k))?(?: *(so'?m|sum|с[уў]м|uzs|usd|\$))?`;
+const QUOTE = new RegExp(
+  String.raw`(?<![\p{L}\d.,/])${MONEY}(?: *(?:[-–—]|to|до|dan|дан) *${MONEY})?` +
+    String.raw`(?:dan|дан|gacha|гача)?(?![\p{L}\d]|[.,:/-]\d)`,
+  "gu",
+);
+
+function quotedAmount(digits: string, scale?: string): number {
+  const value = Number(digits.replace(/[ .,](?=\d{3}(?:\D|$))/g, "").replace(",", "."));
+  return value * (!scale ? 1 : /^(?:mln|млн|million|миллион)$/.test(scale) ? 1_000_000 : 1000);
+}
+
+export function resolveSalaryPeriod(text: string, vacancy: Record<string, unknown>): string | null {
+  const period = typeof vacancy.salary_period === "string" ? vacancy.salary_period.trim() || null : null;
+  if (period && period !== "month") return period;
+  const amounts = [vacancy.salary_min, vacancy.salary_max].filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0,
+  );
+  if (!amounts.length) return period;
+
+  const source = text.toLowerCase().replace(/[ʻʼ‘’]/g, "'").replace(/[^\S\n]+/g, " ");
+  if (OTHER_PERIOD.test(source)) return period;
+  let found = false;
+  for (const m of source.matchAll(QUOTE)) {
+    const [, unit1, first, scale1, unit2, unit3, last, scale2, unit4] = m;
+    const low = quotedAmount(first, scale1 ?? scale2);
+    const high = last ? quotedAmount(last, scale2 ?? scale1) : low;
+    if (!amounts.every((value) => value === low || value === high)) continue;
+    const units = [unit1, unit2, unit3, unit4].filter(Boolean);
+    const currency = vacancy.currency;
+    if (currency && units.some((u) => (u === "$" || u === "usd" ? "USD" : "UZS") !== currency)) {
+      continue;
+    }
+
+    const before = source.slice(Math.max(0, m.index - 64), m.index);
+    const after = source.slice(m.index + m[0].length, m.index + m[0].length + 48);
+    // Repeated amounts can refer to other roles, bonuses or expenses.
+    const dayAfter = DAY_AFTER.test(after);
+    if (found || !(DAY_BEFORE.test(before) || dayAfter)) return period;
+    // Unmarked counts such as "kuniga 8 soat" and dates are not wages.
+    if (!units.length && !scale1 && !scale2 && !dayAfter && !/^ *(?:$|[!,.;\n])/.test(after)) {
+      return period;
+    }
+    found = true;
+  }
+  return found ? "day" : period;
+}
+
+/** Keep the model's separate periods on listing pages and multi-role adverts. */
+export function readImportedVacancies(text: string, out: Record<string, unknown>) {
+  const raw = Array.isArray(out.vacancies) ? out.vacancies : [];
+  const vacancies = (raw as Record<string, unknown>[]).filter(
+    (v) => v && typeof v.title === "string" && v.title.trim() !== "",
+  );
+  const isVacancy = out.is_vacancy === true && vacancies.length > 0;
+  if (isVacancy && raw.length === 1) {
+    const salary_period = resolveSalaryPeriod(text, vacancies[0]);
+    vacancies[0] = { ...vacancies[0], salary_period };
+  }
+  return { is_vacancy: isVacancy, vacancies };
+}
+
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
 /** The structured-output schema for one post (or one listing page). */
@@ -365,7 +457,8 @@ For each vacancy:
 - region: one of the listed regions when the place is clear (Tashkent city is "Toshkent shahri"), else null. city/district: as written, else null.
 - category: the closest listed category slug, or null.
 - salary_min / salary_max: full amounts as numbers ("5 mln" is 5000000, "3-4 млн" is 3000000 and 4000000, "$500" is 500 with currency USD). null when the advert gives no figure; never guess.
-- currency: UZS for so'm/сум, USD for dollars; salary_period: the period stated, else month when a monthly figure is obvious, else null.
+- currency: UZS for so'm/сум, USD for dollars.
+- salary_period is the unit of the quoted amount for this role. Use day for "kuniga 150 ming", "kunlik ish haqi 200 000 soʻm", "кунига 180 минг", "150 000 сум в день", "$20/day" or "daily rate $20". Use shift for "за смену". A monthly rate paid daily ("oyiga 5 mln, toʻlov har kuni", "5 млн в месяц, выплаты ежедневно") remains month. Ignore work schedules, dates and payout frequency. Never infer the unit from the size of a number. Use null when no amount or no unit is stated.
 - description: the advert's own content rewritten as a clean description in the advert's language: duties, schedule, conditions, address. Leave out phone numbers, links, hashtags, emoji runs and the channel's own promotion. Do not add anything the advert does not say.
 - requirements: the stated requirements, one per line, or null.
 - contact_phone: the employer's phone as +998XXXXXXXXX when given, else null. contact_telegram: the employer's or HR's @username when given (never the channel's), else null.

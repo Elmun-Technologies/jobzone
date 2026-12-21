@@ -99,6 +99,19 @@ describe("employer bot: the model call", () => {
     assert.equal(botPrompt("x".repeat(9000), null).length, "Message:\n".length + 4000);
   });
 
+  it("uses an explicit rate in the latest message for both the draft and web invite", () => {
+    const draft = vacancy({ salary_min: 150_000, salary_max: 150_000 });
+    const source = { action: "new", vacancy: draft };
+    const daily = readBotReply(source, "Kassir kerak, kuniga 150 ming").vacancy!;
+    assert.equal(daily.salary_period, "day");
+    assert.match(draftCard(daily, "uz", "ready", []), /150 000 soʻm kuniga/);
+    assert.match(draftCard(daily, "ru", "ready", []), /150 000 сум в день/);
+    assert.equal(JSON.parse(Buffer.from(encodeInvite(daily, CAT_ID), "base64url").toString()).p, "day");
+    assert.equal(readBotReply(source, "150 000 в месяц, выплаты ежедневно").vacancy!.salary_period, "month");
+    assert.equal(readBotReply({ action: "update", vacancy: draft }, "Toʻlov kunlik").vacancy!.salary_period, "month");
+    assert.equal(readBotReply({ action: "update", vacancy: daily }, "Chilonzor").vacancy!.salary_period, "day");
+  });
+
   it("checks the answer: no title is no vacancy, pay is put in order", () => {
     assert.deepEqual(readBotReply({ action: "not_vacancy", vacancy: null }), {
       action: "not_vacancy",

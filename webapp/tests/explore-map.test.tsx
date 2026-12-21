@@ -18,8 +18,19 @@ vi.mock("next-intl", () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }: Record<string, unknown>) => (
-    <a href={String(href)} {...(rest as object)}>
+  Link: ({
+    href,
+    children,
+    prefetch,
+    scroll,
+    ...rest
+  }: Record<string, unknown>) => (
+    <a
+      href={String(href)}
+      data-prefetch={String(prefetch)}
+      data-scroll={String(scroll)}
+      {...(rest as object)}
+    >
       {children as React.ReactNode}
     </a>
   ),
@@ -283,7 +294,7 @@ describe("progressive map loading", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /map.loadPins/ }));
     });
-    expect(state.load).toHaveBeenCalledWith(2000);
+    expect(state.load).toHaveBeenCalledWith(2000, false);
     expect(engine).toHaveAttribute("data-count", "1");
     expect(screen.queryByRole("button", { name: /map.loadPins/ })).toBeNull();
     expect(state.camera.panTo).not.toHaveBeenCalled();
@@ -313,12 +324,133 @@ describe("progressive map loading", () => {
         fireEvent.click(screen.getByRole("button", { name }));
       });
     }
-    expect(state.load.mock.calls).toEqual([[1], [1], [3]]);
+    expect(state.load.mock.calls).toEqual([
+      [1, false],
+      [1, false],
+      [3, false],
+    ]);
     expect(
       document.querySelectorAll("#explore-list [data-row-id]"),
     ).toHaveLength(3);
     expect(container.querySelector(".leaflet-container")).toBe(map);
     expect(flyTo).not.toHaveBeenCalled();
     expect(panTo).not.toHaveBeenCalled();
+  });
+});
+
+describe("daily pay scope", () => {
+  const dailyJob = makeJob({
+    id: "daily-1",
+    title: "Kunlik",
+    salaryPeriod: "day",
+    salaryMin: 180000,
+    lat: 41.3111,
+    lng: 69.2797,
+  });
+  it("keeps the pay section on desktop and mobile links, pins and hover cards", async () => {
+    window.history.replaceState(null, "", "/explore?pay=daily&city=Toshkent");
+    await act(async () => {
+      render(<JobsMapInner jobs={[dailyJob]} total={1} daily fullBleed />);
+    });
+    const switches = screen.getAllByRole("navigation", { name: "scopeLabel" });
+    expect(switches).toHaveLength(2);
+    for (const nav of switches) {
+      expect(nav.querySelector('[aria-current="page"]')).toHaveAttribute(
+        "href",
+        "/explore?pay=daily&city=Toshkent",
+      );
+      const regular = nav.querySelector("a:not([aria-current])");
+      expect(regular).toHaveAttribute("href", "/explore?city=Toshkent");
+      expect(regular).toHaveAttribute("data-prefetch", "false");
+      expect(regular).toHaveAttribute("data-scroll", "false");
+    }
+    expect(screen.getAllByText("map.dailyNote")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "listView" })).toHaveAttribute(
+      "href",
+      "/jobs?pay=daily",
+    );
+    const rows = document.querySelectorAll('[data-row-id="daily-1"]');
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toHaveTextContent("180 000/per.day");
+      expect(row).toHaveAttribute("href", "/jobs/daily-1?pay=daily");
+    }
+    const pin = document.querySelector('[data-job-id="daily-1"]')!;
+    expect(pin).toHaveTextContent("180 000/per.day");
+    fireEvent.mouseOver(pin);
+    const preview = document.querySelector("[data-pin-card]")!;
+    expect(preview).toHaveTextContent("180 000/per.day");
+    expect(preview.querySelector("a")).toHaveAttribute(
+      "href",
+      "/uz/jobs/daily-1?pay=daily",
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "map.filters" })[0]);
+    expect(screen.queryByText("map.salaryFrom")).toBeNull();
+  });
+  it("loads further daily pages under Yandex and keeps the regional camera", async () => {
+    state.yandex = true;
+    state.area = {
+      region: "Samarqand",
+      district: null,
+      lat: 39.65,
+      lng: 66.96,
+    };
+    window.history.replaceState(null, "", "/explore?pay=daily");
+    state.load.mockResolvedValueOnce({
+      jobs: [{ ...dailyJob, id: "daily-2" }],
+      total: 2,
+      nextOffset: null,
+    });
+    // The initial server batches consumed two rows that represent one pin.
+    render(
+      <JobsMapInner
+        jobs={[dailyJob]}
+        total={3}
+        nextOffset={2}
+        daily
+        fullBleed
+      />,
+    );
+    expect(screen.getByTestId("yandex")).toHaveTextContent(
+      JSON.stringify({ to: { lat: 39.65, lng: 66.96 }, zoom: 13 }),
+    );
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /map.loadPins/ })),
+    );
+    expect(state.load).toHaveBeenCalledExactlyOnceWith(2, true);
+    expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "2");
+  });
+  it("keeps the monthly shortcut out of daily links and applies it only to monthly UZS rows", () => {
+    state.yandex = true;
+    window.history.replaceState(
+      null,
+      "",
+      "/explore?minSalary=4000000&city=Samarqand",
+    );
+    const matching = makeJob({ salaryMin: 5500000 });
+    render(
+      <JobsMapInner
+        jobs={[
+          matching,
+          { ...matching, id: "year", salaryPeriod: "year" },
+          { ...matching, id: "usd", currency: "USD" },
+        ]}
+        total={3}
+        fullBleed
+      />,
+    );
+    expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "1");
+    expect(document.querySelector('[data-row-id="j1"]')).toHaveTextContent(
+      "5,5 mln/per.month",
+    );
+    for (const link of screen.getAllByRole("link", { name: "daily" }))
+      expect(link).toHaveAttribute("href", "/explore?city=Samarqand&pay=daily");
+  });
+  it("shows the daily empty message, keeping both routes available", () => {
+    state.yandex = true;
+    render(<JobsMapInner jobs={[]} total={0} daily fullBleed />);
+    expect(screen.getAllByText("map.dailyEmpty")).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "regular" })).toHaveLength(2);
+    expect(screen.queryByText("map.emptyNoJobs")).toBeNull();
   });
 });

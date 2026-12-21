@@ -27,6 +27,8 @@ export function JobsMap({
   ratings,
   height,
   fullBleed = false,
+  daily = false,
+  nextOffset,
 }: {
   jobs: Job[];
   /** Open vacancies in all (the map may hold fewer, see MAP_JOB_CAP). */
@@ -34,6 +36,8 @@ export function JobsMap({
   ratings?: MapRatings;
   height?: string;
   fullBleed?: boolean;
+  daily?: boolean;
+  nextOffset?: number | null;
 }) {
   // Full-bleed = viewport minus the 64px header, and on phones minus the 56px
   // tab bar too (the body reserves that space, so without subtracting it here
@@ -78,6 +82,8 @@ export function JobsMap({
         total={total ?? jobs.length}
         ratings={ratings}
         fullBleed={fullBleed}
+        daily={daily}
+        nextOffset={nextOffset}
       />
     </div>
   );

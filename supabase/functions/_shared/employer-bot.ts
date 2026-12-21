@@ -15,7 +15,7 @@
 
 import { categoryLabel } from "./category-label.ts";
 import { escapeHtml, regionLabel, salaryLabel } from "./channel-post-text.ts";
-import { EXTRACTION_SYSTEM, extractionSchema } from "./job-import.ts";
+import { EXTRACTION_SYSTEM, extractionSchema, resolveSalaryPeriod } from "./job-import.ts";
 
 export type BotLang = "uz" | "ru";
 
@@ -116,6 +116,7 @@ function num(v: unknown): number | null {
 /** The model's answer, checked. A vacancy without a title is no vacancy. */
 export function readBotReply(
   out: Record<string, unknown>,
+  message = "",
 ): { action: BotAction; vacancy: Vacancy | null } {
   const action: BotAction = out.action === "update"
     ? "update"
@@ -146,7 +147,12 @@ export function readBotReply(
       salary_min: min,
       salary_max: max,
       currency,
-      salary_period: str(v.salary_period, 10),
+      salary_period: resolveSalaryPeriod(message.trim().slice(0, MAX_MESSAGE_CHARS), {
+        salary_period: str(v.salary_period, 10),
+        salary_min: min,
+        salary_max: max,
+        currency,
+      }),
       description: str(v.description, 5000) ?? "",
       requirements: str(v.requirements, 3000),
       contact_phone: str(v.contact_phone, 32),
@@ -235,11 +241,6 @@ export function payUrl(webappUrl: string, lang: BotLang, jobId: string): string 
 // ---------------------------------------------------------------------------
 // Words.
 // ---------------------------------------------------------------------------
-
-const PERIOD: Record<BotLang, Record<string, string>> = {
-  uz: { hour: "soatiga", day: "kuniga", week: "haftasiga", month: "oyiga", year: "yiliga", shift: "smenasiga", task: "ish uchun" },
-  ru: { hour: "в час", day: "в день", week: "в неделю", month: "в месяц", year: "в год", shift: "за смену", task: "за работу" },
-};
 
 const JOB_TYPE: Record<BotLang, Record<string, string>> = {
   uz: {
@@ -415,8 +416,7 @@ export function draftCard(
   updated = false,
 ): string {
   const t = TEXT[lang];
-  const salary = salaryLabel(v.salary_min, v.salary_max, v.currency, lang);
-  const period = salary && v.salary_period ? PERIOD[lang][v.salary_period] : null;
+  const salary = salaryLabel(v.salary_min, v.salary_max, v.currency, lang, v.salary_period);
   // The city is left out when it only repeats the region ("Samarqand").
   const local = (v.district ?? v.city ?? "").trim();
   const sameAsRegion = !!v.region && local.toLowerCase() === v.region.trim().toLowerCase();
@@ -430,7 +430,7 @@ export function draftCard(
     updated ? t.updatedTitle : t.cardTitle,
     "",
     `<b>${escapeHtml(clip(v.title, 120))}</b>`,
-    salary ? `💰 ${escapeHtml(salary)}${period ? ` ${escapeHtml(period)}` : ""}` : null,
+    salary ? `💰 ${escapeHtml(salary)}` : null,
     place ? `📍 ${escapeHtml(place)}` : null,
     jobType ? `🕘 ${escapeHtml(jobType)}` : null,
     trade ? `🏷 ${escapeHtml(trade)}` : null,

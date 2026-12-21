@@ -16,6 +16,7 @@ import '../application/recent_searches.dart';
 import '../application/search_controller.dart';
 import '../application/search_suggestions.dart';
 import 'widgets/filter_button.dart';
+import 'widgets/job_pay_tabs.dart';
 import 'widgets/search_empty.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
@@ -134,6 +135,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     );
 
     final header = <Widget>[
+      if (filters.isDaily && jobs.isNotEmpty)
+        Text(
+          l.jobsDailyNote,
+          style: context.text.bodySmall?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
       if (browsing && history.isNotEmpty)
         _History(queries: history, onSelect: _submit),
       if (suggestions.isNotEmpty)
@@ -208,6 +216,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   const SizedBox(width: AppSpacing.sm),
                   FilterButton(count: filters.activeCount, onTap: _openFilters),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: JobPayTabs(
+                daily: filters.isDaily,
+                onChanged: (daily) {
+                  // Commit pending text and switch mode in one search.
+                  _startEdit();
+                  _focus.unfocus();
+                  ctrl.applyFilters(
+                    ctrl.filters.withDailyPay(daily).copyWith(query: query),
+                  );
+                },
               ),
             ),
             if (filters.useLocalOrder)

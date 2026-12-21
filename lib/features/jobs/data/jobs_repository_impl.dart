@@ -49,7 +49,7 @@ class JobsRepositoryImpl implements JobsRepository {
       final source = mockJobs.where(
         (job) =>
             (category == null || job.categoryName == category) &&
-            (company == null || job.companyId == company),
+            (company == null ? !job.isDaily : job.companyId == company),
       );
       final ordered = _boostedFirst(
         recentFirst ? source : source.toList().reversed,
@@ -67,7 +67,9 @@ class JobsRepositoryImpl implements JobsRepository {
                   : localJobFeed(_client, scope))
               .eq('status', 'open');
       if (category != null) query = query.eq('category_name', category);
-      if (company != null) query = query.eq('company_id', company);
+      query = company == null
+          ? query.generalJobs()
+          : query.eq('company_id', company);
       if (dismissed.isNotEmpty) {
         query = query.not('id', 'in', '(${dismissed.join(',')})');
       }
@@ -115,7 +117,7 @@ class JobsRepositoryImpl implements JobsRepository {
       final query = scope == null
           ? _client.rpc<PostgrestList>('recommended_jobs')
           : localJobFeed(_client, scope, recommendations: true);
-      return query.limit(limit);
+      return query.generalJobs().limit(limit);
     });
   }
 
@@ -220,6 +222,7 @@ class JobsRepositoryImpl implements JobsRepository {
     final counts = <String, int>{};
     if (!_live) {
       for (final j in mockJobs) {
+        if (j.isDaily) continue;
         final c = j.categoryName;
         if (c != null && c.isNotEmpty) counts[c] = (counts[c] ?? 0) + 1;
       }
@@ -244,6 +247,7 @@ class JobsRepositoryImpl implements JobsRepository {
             .from('job_feed')
             .select('category_name')
             .eq('status', 'open')
+            .generalJobs()
             .inFilter('id', dismissed);
         for (final r in hidden) {
           final c = r['category_name'] as String?;
@@ -259,7 +263,8 @@ class JobsRepositoryImpl implements JobsRepository {
     var query = _client
         .from('job_feed')
         .select('category_name')
-        .eq('status', 'open');
+        .eq('status', 'open')
+        .generalJobs();
     if (dismissed.isNotEmpty) {
       query = query.not('id', 'in', '(${dismissed.join(',')})');
     }

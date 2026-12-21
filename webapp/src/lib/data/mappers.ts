@@ -44,7 +44,7 @@ export function toJob(r: Row): Job {
     salaryMin: num(r.salary_min),
     salaryMax: num(r.salary_max),
     currency: String(r.currency ?? "UZS"),
-    salaryPeriod: String(r.salary_period ?? "month"),
+    salaryPeriod: String(r.salary_period ?? ""),
     salaryGross: r.salary_gross !== false,
     skills: Array.isArray(r.skills_required)
       ? (r.skills_required as unknown[]).map(String)

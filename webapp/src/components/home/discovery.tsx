@@ -1,5 +1,6 @@
 "use client";
 
+import { REGULAR_PAY_FILTER } from "@/lib/job-pay";
 import {
   createContext,
   useContext,
@@ -74,6 +75,7 @@ async function regionalPool(area: LocalArea, signal: AbortSignal) {
       .rpc("local_job_feed", localJobArgs(area))
       .select(JOB_CARD_COLUMNS)
       .eq("status", "open")
+      .or(REGULAR_PAY_FILTER)
       .limit(48)
       .abortSignal(signal);
     if (!error && Array.isArray(data)) return data.map(toJob);

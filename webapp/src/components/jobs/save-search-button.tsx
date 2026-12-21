@@ -28,11 +28,12 @@ export function SaveSearchButton() {
   const q = (params.get("q") ?? "").trim();
   const city = (params.get("city") ?? "").trim();
   const category = (params.get("category") ?? "").trim();
+  const dailyPay = params.get("pay") === "daily";
   const literalCriterion = (q || category).replace(/[%_\\\s]+/g, "");
   // Only worth offering when there's actually a criterion to save.
   if (!literalCriterion && !city) return null;
 
-  const signature = `${q}\u0000${category}\u0000${city}`;
+  const signature = JSON.stringify([q, category, city, dailyPay]);
   const saved = savedSignature === signature;
 
   function onSave() {
@@ -45,6 +46,7 @@ export function SaveSearchButton() {
           name,
           keywords: q || category,
           city,
+          dailyPay,
         });
         if (res.signedOut) {
           const qs = params.toString();
