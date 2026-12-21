@@ -1,16 +1,17 @@
 # Payments setup (Rahmat + Payme + Click) — the go-live ops steps
 
-Yolla charges **directly per vacancy** (no wallet): the 1st vacancy is free, and
-from the 2nd onward the employer picks a tier (Standart 39 900 / Brend 79 900 /
-Premium 99 900), pays via **Rahmat**, **Payme** or **Click**, and paying
-publishes the draft vacancy with its tier.
+Migration `0100` makes posting free by default. Check
+`select public.listing_payment_required();` in the target environment.
+When the paid switch is on, the first listing is free. Subsequent drafts
+need payment to publish. Employers can also upgrade a live listing to a
+higher tier. The catalog and server RPCs determine the current prices
+and allowed transitions. A supported wallet purchase uses `buy_promotion`
+instead of an external checkout.
 
-All of the payment **code is in place** — four Supabase edge functions
-(`payme-merchant`, `click-merchant`, `rahmat-invoice`, `rahmat-merchant`), the
-order machinery (migrations `0063`, `0064`, `0065`), and the client checkout
-flows. **The only thing left is credentials + registration** below. Until the
-secrets are set, every function **fails closed** (Payme returns an auth error,
-Click and Rahmat return "not configured").
+Configure the providers below and verify the complete payment flow in their
+sandboxes before enabling paid listings. The provider callbacks run in
+`payme-merchant`, `click-merchant` and `rahmat-merchant`.
+`rahmat-invoice` creates hosted invoices.
 
 **Rahmat is Multicard's white-label rail:** its hosted checkout lets the payer
 choose among Uzcard/Humo/Visa/MC and the wallet apps (Payme, Click, Uzum) in a
@@ -18,16 +19,19 @@ single sheet — so a single "Rahmat" button on our side covers most local
 rails. Payme and Click stay wired as direct-provider fallbacks.
 
 ## How it works
-1. Employer publishes a 2nd+ vacancy → it is saved as a **draft**, and
-   `create_listing_order(job, tier)` (migration 0063) creates a `pending`
+1. With paid posting enabled, the employer publishes a 2nd+ vacancy → it is saved as a **draft**, and
+   `create_listing_order(job, tier)` (updated in 0095) creates a `pending`
    `promotion_orders` row and returns `{order_id, amount}`.
 2. The client sends the employer to the provider's checkout, addressing our
    **`order_id`** and the tier price.
 3. The provider calls our edge function; on a confirmed payment we flip the order
    to `paid`. The `apply_promotion` trigger (migration 0063) then **publishes the
    draft** (`status='open'`) and stamps its `boost_kind` (brand/premium).
-4. The employer is returned to `/employer/jobs/<id>/paid`, which polls until the
-   vacancy is live.
+4. External checkouts return to
+   `/<locale>/employer/jobs/<id>/paid?order=<uuid>&tier=<product_code>`.
+   Both clients check the exact order, job and tier. An open vacancy can
+   still have a pending upgrade. A scheduled vacancy can be paid before it
+   opens.
 
 The charged amount is always re-derived **server-side from the catalog price**
 (`promotion_products.price_uzs`) — a tampered client amount can never under-pay.
@@ -64,8 +68,16 @@ flutter build apk \
   --dart-define=RAHMAT_ENABLED=1 \
   --dart-define=WEB_BASE_URL=https://www.yollla.uz
 ```
-Until these are set, the mobile pay screen shows "online payment isn't set up
-yet" and the web checkout reports `unconfigured` — nothing is charged.
+Use the same public IDs as GitHub Actions **repository variables** for APK,
+AAB, iOS and TestFlight builds. The mobile-public-config action only exports
+the listed client variables. Leave a provider unset to disable its button.
+Set both Click IDs together. `RAHMAT_ENABLED` accepts `1` or `true` to enable
+and `0` or `false` to disable. Optional `WEB_BASE_URL` must be an HTTPS origin.
+The action also forwards optional `AGORA_APP_ID` and `TELEGRAM_BOT` for calls
+and Telegram. Never store secret keys or merchant passwords in client variables.
+Rebuild the clients after changing variables. Verify on a sandbox order that a
+live upgrade changes its tier only after payment and that cancelling checkout
+leaves the original tier in place.
 
 ## 2. Deploy the functions
 ```
@@ -172,9 +184,10 @@ extra to register with the providers — same endpoints, same secrets.
 **Sandbox test:** open *Hamyon* (mobile: Kompaniya → Hamyon; web:
 `/employer/wallet`), enter 10 000, pay with the sandbox card. The pending row
 must flip to `completed`, the balance must rise by exactly the amount, and a
-re-delivered callback must leave both unchanged. Then buy a TOP promotion — the
-balance drops and the vacancy gets its boost in one atomic step
-(`buy_promotion`, 0043).
+re-delivered callback must leave both unchanged. With paid listings enabled
+and enough sandbox balance, buy a higher active listing tier. The balance
+must drop by the catalog price and the vacancy must change tiers in the
+same transaction (`buy_promotion`, 0095).
 
 ## Notes
 - Both endpoints return HTTP 200 with the provider's own error envelope
@@ -189,5 +202,4 @@ balance drops and the vacancy gets its boost in one atomic step
   RPCs above rather than touching tables, so adding a third thing to sell means
   teaching `gateway_order` about it — not editing four edge functions.
 - The old `payment-webhook` scaffold (shared-secret, marks a promotion order
-  paid) stays for manual/admin confirmation and internal testing; the two
-  provider functions above are the production path.
+  paid) is separate from the three provider callbacks above.

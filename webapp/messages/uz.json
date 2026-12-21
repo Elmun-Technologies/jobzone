@@ -521,6 +521,7 @@
       "stepOf": "Qadam {n}/{total}",
       "previewTitle": "Vakansiya qanday ko‘rinadi",
       "previewSub": "Nashr qilishdan oldin tekshiring.",
+      "postingUnavailable": "Hozir e’lonni saqlab bo‘lmaydi. Kiritgan ma’lumotlaringiz shu sahifada qoladi.",
       "titleRequired": "Lavozim nomini kiriting",
       "noDescription": "Tavsif kiritilmagan",
       "aiTitle": "AI yordamida to‘ldirish",
@@ -599,6 +600,10 @@
       "scheduledSub": "Vakansiyangiz belgilangan vaqtda tanlangan tarif bilan avtomatik e’lon qilinadi.",
       "viewListing": "Vakansiyani ochish",
       "myJobs": "Mening vakansiyalarim",
+      "cancelledTitle": "To‘lov bekor qilingan yoki pul qaytarilgan",
+      "cancelledSub": "Qayta to‘lashdan oldin to‘lovlar tarixini tekshiring.",
+      "unverifiedTitle": "To‘lovni tekshirib bo‘lmadi",
+      "unverifiedSub": "Qayta to‘lashdan oldin sahifani yangilang yoki yordam xizmatiga murojaat qiling.",
       "confirmingTitle": "To‘lovingiz tasdiqlanmoqda…",
       "confirmingSub": "Bu bir necha soniya olishi mumkin. Sahifa avtomatik yangilanadi."
     },
