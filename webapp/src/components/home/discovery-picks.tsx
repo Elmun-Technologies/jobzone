@@ -109,11 +109,25 @@ export function useDiscoveryEvents<T extends HTMLElement>(
 }
 
 export function HeroPicks() {
-  const { hero, seed } = useDiscovery();
+  const { hero, seed, loadingArea } = useDiscovery();
   const ref = useDiscoveryEvents<HTMLDivElement>("hero");
   const t = useTranslations("home.discovery");
   const tj = useTranslations("jobs");
   const locale = useLocale();
+  if (loadingArea)
+    return (
+      <div
+        aria-busy="true"
+        className="grid gap-2 lg:col-start-2 lg:row-span-2 lg:mb-1"
+      >
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="h-20 rounded-2xl bg-black/30 backdrop-blur motion-safe:animate-pulse"
+          />
+        ))}
+      </div>
+    );
   if (!hero.length) return null;
   return (
     <div

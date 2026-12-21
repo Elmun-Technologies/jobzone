@@ -1,4 +1,5 @@
 import type { Job } from "@/lib/data/types";
+import { foldJobSearch } from "@/lib/search-term";
 import { formatJobLocation } from "@/lib/job-location";
 
 /** Groups digits with regular spaces: 2500000 -> "2 500 000". */
@@ -90,10 +91,18 @@ export function formatDate(iso: string | null): string {
   return `${dd}.${mm}.${d.getUTCFullYear()}`;
 }
 
-/** City + country, e.g. "Tashkent, UZ". */
-/** The job's place line — see {@link formatJobLocation}. */
-export function locationText(job: Pick<Job, "city" | "country">): string {
-  return formatJobLocation(job.city, job.country);
+/** Preserve the posted city. A listing with only administrative fields
+ * can still show a useful district and region on its cards. */
+export function locationText(
+  job: Pick<Job, "city" | "country" | "region" | "district">,
+): string {
+  const city = formatJobLocation(job.city, job.country);
+  if (city) return city;
+  const district = formatJobLocation(job.district, null);
+  const region = formatJobLocation(job.region, null);
+  if (district && region && foldJobSearch(district) !== foldJobSearch(region))
+    return `${district}, ${region}`;
+  return district || region;
 }
 
 // Uzbekistan is a fixed UTC+5 offset with no DST, so formatting against it is

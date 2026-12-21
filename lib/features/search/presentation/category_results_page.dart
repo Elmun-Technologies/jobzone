@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../geo/application/local_area_controller.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/data/categories_repository.dart';
 import '../../jobs/data/jobs_repository_impl.dart';
 import '../../jobs/domain/job.dart';
@@ -11,7 +13,7 @@ import '../../jobs/presentation/widgets/job_card.dart';
 
 /// Open vacancies grouped by category, with counts and emoji — powers the Home
 /// "browse by category" cards. Computed from the open-job feed and sorted by
-/// count (desc). One fetch backs both this and [categoryJobsProvider].
+/// count (desc). Area preference changes order, so counts stay nationwide.
 final categoryCountsProvider =
     FutureProvider<List<({String name, int count, String emoji})>>((ref) async {
       final counts = await ref.read(jobsRepositoryProvider).categoryCounts();
@@ -32,14 +34,14 @@ final categoryCountsProvider =
       return list;
     });
 
-/// Open jobs in a single category, read straight from the `job_feed` view so a
-/// freshly-posted vacancy shows up in its category immediately — no Meili
-/// reindex, matching how the web app reads the same feed.
+/// Query the chosen category before the local feed's page limit.
 final categoryJobsProvider = FutureProvider.family<List<Job>, String>((
   ref,
   name,
 ) async {
-  return ref.read(jobsRepositoryProvider).byCategory(name);
+  return ref
+      .watch(jobsRepositoryProvider)
+      .byCategory(name, area: ref.watch(localAreaProvider));
 });
 
 /// Titled results list for a category, reached from the Home category cards.
@@ -60,6 +62,10 @@ class CategoryResultsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: JzTopBar(title: localizedCategory(l, name: category)),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: LocalAreaPicker(),
             ),
             Expanded(
               child: jobsAsync.when(

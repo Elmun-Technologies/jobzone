@@ -133,6 +133,7 @@ abstract final class Routes {
   static String employerEditJob(String id) => '/employer/jobs/$id/edit';
   static String employerDuplicateJob(String id) =>
       '/employer/jobs/$id/duplicate';
+  static String employerJobMatches(String id) => '/employer/jobs/$id/matches';
   static String employerJobApplicants(String id) =>
       '/employer/jobs/$id/applicants';
   static String employerJobApplicantsMap(String id) =>

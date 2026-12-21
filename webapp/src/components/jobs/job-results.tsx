@@ -28,6 +28,7 @@ export function JobResults({
   pageSize,
   view,
   filtered,
+  localOrder = false,
 }: {
   initial: Job[];
   savedIds: string[];
@@ -38,17 +39,21 @@ export function JobResults({
   /** Whether any search or filter is set: zero results then mean "loosen the
    * filters", not "there is nothing here yet". */
   filtered: boolean;
+  localOrder?: boolean;
 }) {
   const t = useTranslations("jobs");
   const tc = useTranslations("common");
   const [jobs, setJobs] = useState<Job[]>(initial);
+  // Count consumed rows even when a moved vacancy appears on two pages.
+  const [offset, setOffset] = useState(initial.length);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
   const saved = new Set(savedIds);
 
   function loadMore() {
     startTransition(async () => {
-      const more = await loadMoreJobs(query, jobs.length);
+      const more = await loadMoreJobs(query, offset, localOrder);
+      setOffset((old) => old + more.length);
       if (more.length < pageSize) setDone(true);
       setJobs((prev) => {
         const seen = new Set(prev.map((j) => j.id));
@@ -95,7 +100,7 @@ export function JobResults({
       />
     );
 
-  const hasMore = !done && jobs.length < total;
+  const hasMore = !done && offset < total;
 
   return (
     <div>

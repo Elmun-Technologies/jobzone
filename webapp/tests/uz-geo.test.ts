@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Job } from "@/lib/data/types";
+import { UZ_REGION_NAMES } from "@/lib/uz-districts";
 import { cityLatLng, jobLatLng } from "@/lib/uz-geo";
 
 import { makeJob } from "./fixtures";
@@ -8,6 +9,13 @@ import { makeJob } from "./fixtures";
 const job = (overrides: Partial<Job>): Job => makeJob(overrides);
 
 describe("cityLatLng", () => {
+  it("resolves all manual regions, including those named differently to their capital", () => {
+    for (const region of UZ_REGION_NAMES)
+      expect(cityLatLng(region), region).not.toBeNull();
+    expect(cityLatLng("Qoraqalpog'iston")).toEqual(cityLatLng("Nukus"));
+    expect(cityLatLng("Xorazm")).toEqual(cityLatLng("Urganch"));
+  });
+
   it("resolves the canonical uz spelling", () => {
     expect(cityLatLng("Toshkent")).toEqual({ lat: 41.3111, lng: 69.2797 });
   });
@@ -60,6 +68,17 @@ describe("jobLatLng", () => {
     const b = jobLatLng(job({ id: "b", city: "Samarqand" }));
     expect(a1).toEqual(a2); // stable for the same id
     expect(a1).not.toEqual(b); // different ids don't overlap
+  });
+
+  it("prefers the known district, then city, then region for pinless jobs", () => {
+    const place = { region: "Xorazm", city: "Urganch", district: "Xiva" };
+    expect(jobLatLng(job(place))).toEqual(jobLatLng(job({ city: "Xiva" })));
+    expect(
+      jobLatLng(job({ ...place, district: null, region: "Navoiy" })),
+    ).toEqual(jobLatLng(job({ city: "Urganch" })));
+    expect(jobLatLng(job({ region: "Sirdaryo" }))).toEqual(
+      jobLatLng(job({ city: "Guliston" })),
+    );
   });
 
   it("defaults to Tashkent (never dropped) when city is blank or unknown", () => {

@@ -1,5 +1,6 @@
 import { kmTo, type Point } from "./commute";
 import type { Job } from "./data/types";
+import { localityTier, type LocalArea } from "./local-area";
 import { FOR_YOU, rankForYou, type InterestEntry } from "./for-you";
 
 export const RETURN_AFTER = 30 * 60 * 1000;
@@ -28,6 +29,7 @@ export function drawJobs(
   home: Point | null,
   opts: {
     seed: number;
+    area?: LocalArea | null;
     nowMs: number;
     interests: Record<string, InterestEntry>;
     previous: Set<string>;
@@ -43,31 +45,47 @@ export function drawJobs(
     postedAtMs: j.postedAt ? Date.parse(j.postedAt) : null,
     hasSalary: j.salaryMin !== null || j.salaryMax !== null,
   }));
-  // Put new results on the surface that requested them, even when
-  // there is only one unshown job in the pool.
-  if (refresh === "grid" && items.length > PREVIEW) {
-    const cards = rankForYou(items, opts).slice(
-      0,
-      Math.min(FOR_YOU.head, items.length - PREVIEW),
+  // Rotate within each geographic band. A previous local result should
+  // still lead a fresh but distant result, even on a manual refresh.
+  const tiers = new Map<number, typeof items>();
+  items.forEach((item, i) => {
+    const tier = opts.area ? localityTier(jobs[i], opts.area) : 0;
+    const bucket = tiers.get(tier) ?? [];
+    bucket.push(item);
+    tiers.set(tier, bucket);
+  });
+
+  const order: string[] = [];
+  for (const [, bucket] of [...tiers].sort(([a], [b]) => a - b)) {
+    // A band may straddle the two surfaces. Give the surface that requested
+    // a refresh first choice of fresh cards within its part of this band.
+    const heroSlots = Math.min(
+      bucket.length,
+      Math.max(0, PREVIEW - order.length),
     );
+    const gridSlots = Math.min(
+      bucket.length - heroSlots,
+      Math.max(0, DRAW_SIZE - order.length - heroSlots),
+    );
+    const ranked = rankForYou(bucket, opts);
+    if (!heroSlots || !gridSlots) {
+      order.push(...ranked);
+      continue;
+    }
+    const first = ranked.slice(0, refresh === "grid" ? gridSlots : heroSlots);
     const rest = rankForYou(
-      items.filter((i) => !cards.includes(i.id)),
+      bucket.filter((i) => !first.includes(i.id)),
       opts,
     );
-    return {
-      seed: opts.seed,
-      at: opts.nowMs,
-      order: [...rest.slice(0, PREVIEW), ...cards, ...rest.slice(PREVIEW)],
-    };
+    if (refresh === "grid")
+      order.push(
+        ...rest.slice(0, heroSlots),
+        ...first,
+        ...rest.slice(heroSlots),
+      );
+    else order.push(...first, ...rest);
   }
-  // Reserve three compact picks above the fold. Rank the remaining jobs
-  // separately so the full cards also benefit from employer diversity.
-  const preview = rankForYou(items, opts).slice(0, PREVIEW);
-  const grid = rankForYou(
-    items.filter((i) => !preview.includes(i.id)),
-    opts,
-  );
-  return { seed: opts.seed, order: [...preview, ...grid], at: opts.nowMs };
+  return { seed: opts.seed, order, at: opts.nowMs };
 }
 
 /** Keep surviving cards in place after a dismissal or a return from detail. */

@@ -6,10 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/storage/local_cache.dart';
 import '../../applications/application/applications_controller.dart';
 import '../../commute/application/home_point_controller.dart';
+import '../../geo/application/local_area_controller.dart';
 import '../../jobs/application/dismissed_controller.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/data/jobs_repository_impl.dart';
 import '../../jobs/domain/job.dart';
+import '../../jobs/domain/job_locality.dart';
 import '../domain/for_you.dart';
 
 SharedPreferences? _prefsOf(Ref ref) {
@@ -85,15 +87,16 @@ final feedSeedProvider = NotifierProvider<FeedSeedController, int>(
   FeedSeedController.new,
 );
 
-/// The pool the personal feed draws from: the newest open jobs plus the
-/// résumé matches.
+/// Both candidate sets are ranked locally before their server-side limits.
 final forYouPoolProvider = FutureProvider<List<Job>>((ref) async {
   // Snapshot matches once. Changes to a résumé or a bookmark while the
   // carousel is open should not move its cards under the reader's finger.
   final matches = ref
       .read(recommendedJobsProvider.future)
       .onError((_, _) => const <Job>[]);
-  final recent = await ref.watch(jobsRepositoryProvider).recent(limit: 60);
+  final recent = await ref
+      .watch(jobsRepositoryProvider)
+      .recent(limit: 60, area: ref.watch(localAreaProvider));
   return [...recent, ...await matches];
 });
 
@@ -121,8 +124,9 @@ Map<int, List<String>> _pastDraws(SharedPreferences? prefs, int seed) {
 /// shuffled per visit, with the last visits' leaders pushed down.
 final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
   final seed = ref.watch(feedSeedProvider);
-  // Prime the optional profile lookup while jobs load. Snapshot distance
-  // and interests together: a late GPS result must not trigger a new draw.
+  final area = ref.watch(localAreaProvider);
+  // Home distance and interests are snapshots within an area. Only an area
+  // change or a new visit rebuilds the draw, not a late commute estimate.
   ref.read(homePointProvider);
   // Start the same request that powers QuickApplyButton, without waiting
   // for the application history before showing the first jobs.
@@ -150,26 +154,31 @@ final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
       byId.putIfAbsent(job.id, () => job);
     }
   }
-  final ranked = rankForYou(
-    [
-      for (final j in byId.values)
-        ForYouItem(
-          id: j.id,
-          category: j.categoryName,
-          companyKey: j.companyId.trim().isNotEmpty
-              ? j.companyId.trim()
-              : j.companyName.trim().toLowerCase(),
-          km: home?.kmTo(j.lat, j.lng),
-          postedAt: j.postedAt,
-          hasSalary: j.salaryMin != null || j.salaryMax != null,
-        ),
-    ],
-    seed: seed,
-    interests: interests,
-    seen: seen,
-    previous: previous,
-    nowMs: now.millisecondsSinceEpoch,
-  );
+  // Rotate inside each locality band. A large supply elsewhere or a
+  // previously shown local job must not erase the user's area preference.
+  final ranked = [
+    for (final group in localityGroups(byId.values, area))
+      ...rankForYou(
+        [
+          for (final j in group)
+            ForYouItem(
+              id: j.id,
+              category: j.categoryName,
+              companyKey: j.companyId.trim().isNotEmpty
+                  ? j.companyId.trim()
+                  : j.companyName.trim().toLowerCase(),
+              km: home?.kmTo(j.lat, j.lng),
+              postedAt: j.postedAt,
+              hasSalary: j.salaryMin != null || j.salaryMax != null,
+            ),
+        ],
+        seed: seed,
+        interests: interests,
+        seen: seen,
+        previous: previous,
+        nowMs: now.millisecondsSinceEpoch,
+      ),
+  ];
   final shown = ranked.take(8).toList();
   if (shown.isNotEmpty) {
     history[seed] = shown;

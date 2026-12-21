@@ -3,6 +3,8 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
+import type { LocalArea } from "@/lib/local-area";
+import { canPreferLocal, localJobArgs } from "@/lib/local-job-feed";
 import { jobSearchPattern, jobSearchWords } from "@/lib/search-term";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
@@ -129,12 +131,21 @@ function orderJobs<T>(req: T, query: JobQuery): T {
   } else {
     r = r.order("posted_at", { ascending: false });
   }
-  if (commuteBox(query)) r = r.order("id", { ascending: true });
-  return r as T;
+  // Stable ties also matter across offset pages of the national feed.
+  return r.order("id", { ascending: true }) as T;
 }
 
-/** A page of open jobs matching [query]. Boosted jobs first, then ordered. */
-export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
+// During rolling deploys the schema cache may not yet have the local RPCs.
+// Keep the established national feed available in that case.
+function missingLocalRpc(error: { code: string } | null) {
+  return error?.code === "PGRST202" || error?.code === "42883";
+}
+
+/** Request-scoped only. Area changes order, never eligibility or totals. */
+export async function getOpenJobs(
+  query: JobQuery = {},
+  area: LocalArea | null = null,
+): Promise<Job[]> {
   const limit = query.limit ?? 20;
   const offset = query.offset ?? 0;
 
@@ -143,15 +154,29 @@ export async function getOpenJobs(query: JobQuery = {}): Promise<Job[]> {
 
   try {
     const supabase = await createClient();
+    const dismissed = await dismissedJobIds(supabase);
+    if (area && canPreferLocal(query) && !query.sort) {
+      // The RPC orders the whole country before PostgREST takes this page.
+      // A client .order() would override that order.
+      let local = applyJobFilters(
+        supabase
+          .rpc("local_job_feed", localJobArgs(area))
+          .select(COLUMNS)
+          .eq("status", "open"),
+        query,
+      );
+      if (dismissed.length)
+        local = local.not("id", "in", `(${dismissed.join(",")})`);
+      const { data, error } = await local.range(offset, offset + limit - 1);
+      if (!error) return (data ?? []).map(toJob);
+      if (!missingLocalRpc(error)) throw error;
+    }
+
     let req = supabase
       .from(feedFor(query))
       .select(COLUMNS)
       .eq("status", "open");
-    req = orderJobs(req, query);
-
-    req = applyJobFilters(req, query);
-
-    const dismissed = await dismissedJobIds(supabase);
+    req = applyJobFilters(orderJobs(req, query), query);
     if (dismissed.length > 0)
       req = req.not("id", "in", `(${dismissed.join(",")})`);
 
@@ -197,6 +222,8 @@ const MAP_COLUMNS = [
   "job_type",
   "schedule_pattern",
   "city",
+  "district",
+  "region",
   "lat",
   "lng",
   "salary_min",
@@ -494,7 +521,9 @@ export async function getJobById(id: string): Promise<Job | null> {
  * `recommended_jobs` RPC (0051) — the same algorithm the mobile app calls, so
  * both rank identically. Returns [] for a guest / no profile / no matches.
  */
-export async function getRecommendedJobs(): Promise<Job[]> {
+export async function getRecommendedJobs(
+  area: LocalArea | null = null,
+): Promise<Job[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
@@ -505,6 +534,14 @@ export async function getRecommendedJobs(): Promise<Job[]> {
     if (authError) throw authError;
     if (!user) return [];
 
+    if (area) {
+      const { data, error } = await supabase.rpc(
+        "local_recommended_jobs",
+        localJobArgs(area),
+      );
+      if (!error) return ((data ?? []) as Record<string, unknown>[]).map(toJob);
+      if (!missingLocalRpc(error)) throw error;
+    }
     const { data, error } = await supabase.rpc("recommended_jobs");
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map(toJob);

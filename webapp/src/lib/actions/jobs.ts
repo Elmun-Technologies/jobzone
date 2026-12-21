@@ -1,5 +1,6 @@
 "use server";
 
+import { readLocalArea } from "@/lib/local-area-server";
 import { sanitizeCommute } from "@/lib/commute";
 import { getOpenJobs } from "@/lib/data/jobs";
 import type { Job, JobQuery } from "@/lib/data/types";
@@ -8,11 +9,17 @@ import type { Job, JobQuery } from "@/lib/data/types";
 export async function loadMoreJobs(
   query: JobQuery,
   offset: number,
+  localOrder = false,
 ): Promise<Job[]> {
-  const safeOffset = Math.max(
-    0,
-    Math.min(Math.trunc(Number(offset) || 0), 5000),
-  );
+  // Keep every page reachable, including nationwide results beyond 5,000.
+  // Reject nonsensical values before adding the page length to the offset.
+  const start = Math.trunc(Number(offset));
+  const safeOffset =
+    Number.isSafeInteger(start) &&
+    start >= 0 &&
+    start <= Number.MAX_SAFE_INTEGER - 60
+      ? start
+      : 0;
   const safeLimit = Math.max(
     1,
     Math.min(Math.trunc(Number(query?.limit) || 20), 60),
@@ -20,10 +27,15 @@ export async function loadMoreJobs(
   // near / radiusKm arrive from the browser: keep only a valid point and an
   // offered radius (they shape a PostgREST filter).
   const { near: _n, radiusKm: _r, ...rest } = query ?? {};
-  return getOpenJobs({
+  const page = {
     ...rest,
     ...sanitizeCommute({ near: _n, radiusKm: _r }),
     limit: safeLimit,
     offset: safeOffset,
-  });
+  };
+  // Never accept a location object from the client. Re-read the validated
+  // cookie and let the same server query apply explicit filter precedence.
+  return localOrder
+    ? getOpenJobs(page, await readLocalArea())
+    : getOpenJobs(page);
 }

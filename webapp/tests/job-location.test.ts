@@ -74,6 +74,27 @@ describe("formatJobLocation", () => {
     expect(formatJobLocation("Qozogʻiston", "Qozog'iston")).toBe("Qozogʻiston");
   });
 
+  it("uses region and district when a city is omitted or contains only a separator or home country", () => {
+    const area = {
+      region: "Toshkent shahri",
+      district: "Chilonzor",
+      country: "UZ",
+      city: null,
+    };
+    expect(locationText(area)).toBe("Chilonzor, Toshkent shahri");
+    expect(locationText({ ...area, city: " · ", district: null })).toBe(
+      "Toshkent shahri",
+    );
+    expect(locationText({ ...area, city: "Uzbekistan", region: null })).toBe(
+      "Chilonzor",
+    );
+    expect(
+      locationText({ ...area, district: "Бухоро", region: "Buxoro" }),
+    ).toBe("Бухоро");
+    expect(locationText({ ...area, city: "Toshkent" })).toBe("Toshkent");
+    expect(locationText({ ...area, country: "Korea" })).toBe("Korea");
+  });
+
   it("is what locationText gives a job", () => {
     const job = makeJob({ city: "Sergeli", country: "Uzbekistan" });
     expect(locationText(job)).toBe("Sergeli");

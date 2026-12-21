@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
+import { LocalAreaProvider } from "@/lib/use-local-area";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { SavedJobsProvider } from "@/components/jobs/saved-jobs-provider";
 import { FirstVisitShell } from "@/components/layout/first-visit-shell";
@@ -126,21 +127,23 @@ export default async function LocaleLayout({
               per-visitor read anywhere in this tree makes the whole route
               render per request. */}
             <SessionProvider>
-              <SavedJobsProvider>
-                <SiteBanner />
-                <SiteHeader />
-                <main className="flex-1">{children}</main>
-                <SiteFooter />
-                <MobileTabBar />
-                {/* Cookie bar, first-visit language sheet and the trackers they
+              <LocalAreaProvider>
+                <SavedJobsProvider>
+                  <SiteBanner />
+                  <SiteHeader />
+                  <main className="flex-1">{children}</main>
+                  <SiteFooter />
+                  <MobileTabBar />
+                  {/* Cookie bar, first-visit language sheet and the trackers they
                 gate — all read from document.cookie / navigator, one tick after
                 hydration. Nothing here paints above the fold. */}
-                <FirstVisitShell locale={locale} />
-                {/* Mounted once for the whole app: toast() pushes to a
+                  <FirstVisitShell locale={locale} />
+                  {/* Mounted once for the whole app: toast() pushes to a
                 module-level store, so any client component can raise one
                 without a provider in its own tree. */}
-                <Toaster />
-              </SavedJobsProvider>
+                  <Toaster />
+                </SavedJobsProvider>
+              </LocalAreaProvider>
             </SessionProvider>
           </SiteConfigProvider>
         </NextIntlClientProvider>

@@ -17,6 +17,7 @@ import '../../../subscriptions/data/subscription_repository.dart';
 import '../../data/employer_jobs_repository.dart';
 import '../../data/employer_plan_repository.dart';
 import '../../data/wallet_repository.dart';
+import '../../domain/candidate_hunt.dart';
 import '../../domain/employer_analytics.dart';
 import '../../domain/publish_gate.dart';
 import 'listing_payment_page.dart';
@@ -507,6 +508,15 @@ class _MyJobCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (canFindCandidates(job)) ...[
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push(Routes.employerJobMatches(job.id)),
+                icon: const Icon(Icons.person_search_outlined),
+                label: Text(l.huntTitle, textAlign: TextAlign.center),
+              ),
+            ],
           ],
         ),
       ),

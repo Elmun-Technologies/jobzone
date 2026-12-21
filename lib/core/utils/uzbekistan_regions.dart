@@ -13,6 +13,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Uchtepa',
     'Yakkasaroy',
     'Yunusobod',
+    'Yashnobod',
+    'Yangihayot',
   ],
   'Toshkent viloyati': [
     'Angren',
@@ -29,6 +31,12 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Urtachirchiq',
     'Yuqorichirchiq',
     'Zangiota',
+    'Oqqo\'rg\'on',
+    'Olmaliq',
+    'Quyichirchiq',
+    'Nurafshon',
+    'Toshkent',
+    'Yangiyo\'l',
   ],
   'Andijon': [
     'Andijon',
@@ -44,6 +52,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Shahrixon',
     'Ulug\'nor',
     'Xo\'jaobod',
+    'Xonobod',
+    'Qo\'rg\'ontepa',
   ],
   'Farg\'ona': [
     'Beshariq',
@@ -59,6 +69,11 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Toshloq',
     'Uchko\'prik',
     'Yozyovon',
+    'Qo\'qon',
+    'Qo\'shtepa',
+    'Quvasoy',
+    'Marg\'ilon',
+    'O\'zbekiston',
   ],
   'Namangan': [
     'Chortoq',
@@ -71,6 +86,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'To\'raqo\'rg\'on',
     'Uychi',
     'Yangidaryo',
+    'Uchqo\'rg\'on',
+    'Yangiqo\'rg\'on',
   ],
   'Samarqand': [
     'Bulung\'ur',
@@ -85,6 +102,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Samarqand',
     'Tayloq',
     'Urgut',
+    'Qo\'shrabot',
+    'Paxtachi',
   ],
   'Buxoro': [
     'Buxoro',
@@ -97,6 +116,7 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Shofirkon',
     'Vobkent',
     'Qorovulbozor',
+    'Qorako\'l',
   ],
   'Navoiy': [
     'Konimex',
@@ -107,6 +127,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Tomdi',
     'Uchquduq',
     'Xatirchi',
+    'Karmana',
+    'Zarafshon',
   ],
   'Qashqadaryo': [
     'Chiroqchi',
@@ -136,6 +158,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Sho\'rchi',
     'Termiz',
     'Uzun',
+    'Qumqo\'rg\'on',
+    'Bandixon',
   ],
   'Jizzax': [
     'Arnasoy',
@@ -149,6 +173,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Zafarobod',
     'Zarbdor',
     'Zomin',
+    'Mirzacho\'l',
+    'Sharof Rashidov',
   ],
   'Sirdaryo': [
     'Boyovut',
@@ -159,6 +185,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Sayxunobod',
     'Sirdaryo',
     'Xovos',
+    'Yangiyer',
+    'Shirin',
   ],
   'Xorazm': [
     'Bog\'ot',
@@ -171,6 +199,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Urganch',
     'Yangiariq',
     'Yangibozor',
+    'Xonqa',
+    'Qo\'shko\'pir',
   ],
   'Qoraqalpog\'iston': [
     'Amudaryo',
@@ -186,6 +216,8 @@ const Map<String, List<String>> uzbekistanRegions = {
     'Taxiatosh',
     'To\'rtko\'l',
     'Xo\'jayli',
+    'Qo\'ng\'irot',
+    'Taxtako\'pir',
   ],
 };
 

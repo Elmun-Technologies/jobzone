@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageEvent } from "@/components/analytics/page-event";
+import { LocalAreaPicker } from "@/components/geo/local-area-picker";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { JobResults } from "@/components/jobs/job-results";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
@@ -12,6 +14,8 @@ import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { getJobCount, getOpenJobs } from "@/lib/data/jobs";
+import { readLocalArea } from "@/lib/local-area-server";
+import { canPreferLocal } from "@/lib/local-job-feed";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 import type { JobQuery } from "@/lib/data/types";
 import { groupNumber } from "@/lib/format";
@@ -112,8 +116,15 @@ export default async function JobsPage({
     limit: PAGE_SIZE,
   };
 
+  const area = canPreferLocal(query) ? await readLocalArea() : null;
+  const localOrder = Boolean(area && !query.sort);
+  // A location-only router.refresh() has the same URL. Reset pagination
+  // without putting the cookie or coordinates into a client component key.
+  const orderKey = localOrder
+    ? createHash("sha256").update(JSON.stringify(area)).digest("hex")
+    : "";
   const [jobs, count, savedIds, categories] = await Promise.all([
-    getOpenJobs(query),
+    getOpenJobs(query, area),
     getJobCount(query),
     getBookmarkedJobIds(),
     getCategoriesWithCounts(),
@@ -158,24 +169,30 @@ export default async function JobsPage({
           aria-hidden
           className="bg-primary/15 absolute -top-32 -right-24 -z-10 size-96 rounded-full blur-3xl"
         />
-        <h1 className="text-foreground text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-light tracking-[-0.045em]">
-          {title}
-        </h1>
-        {/* The results' heading: the cards below are h3s. */}
-        <h2
-          aria-live="polite"
-          className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm font-normal"
-        >
-          {count > 0 ? (
-            <span className="relative flex size-2">
-              <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
-              <span className="bg-primary relative inline-flex size-2 rounded-full" />
-            </span>
-          ) : null}
-          {t("resultsCount", { count: groupNumber(count), num: count })}
-        </h2>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-foreground text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] font-light tracking-[-0.045em]">
+              {title}
+            </h1>
+            {/* The results' heading: the cards below are h3s. */}
+            <h2
+              aria-live="polite"
+              className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm font-normal"
+            >
+              {count > 0 ? (
+                <span className="relative flex size-2">
+                  <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+                  <span className="bg-primary relative inline-flex size-2 rounded-full" />
+                </span>
+              ) : null}
+              {t("resultsCount", { count: groupNumber(count), num: count })}
+            </h2>
+          </div>
+          <LocalAreaPicker />
+        </div>
         <div className="mt-5">
           <JobToolbar
+            localEnabled={Boolean(area)}
             categories={categories}
             titles={jobs.map((job) => job.title)}
           />
@@ -191,7 +208,8 @@ export default async function JobsPage({
 
         <div className="min-w-0">
           <JobResults
-            key={`${JSON.stringify(query)}|${view}`}
+            key={`${JSON.stringify(query)}|${view}|${orderKey}`}
+            localOrder={localOrder}
             initial={jobs}
             savedIds={[...savedIds]}
             query={query}

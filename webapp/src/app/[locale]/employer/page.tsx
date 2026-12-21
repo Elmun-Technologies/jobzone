@@ -133,7 +133,11 @@ export default async function EmployerHomePage({
           value={stats.openJobs}
           href="/employer/jobs"
         />
-        <StatCard label={t("statApplicants")} value={stats.totalApplicants} />
+        <StatCard
+          label={t("statApplicants")}
+          value={stats.totalApplicants}
+          href="/employer/candidates"
+        />
         <StatCard
           label={t("statJobs")}
           value={stats.totalJobs}
@@ -147,6 +151,12 @@ export default async function EmployerHomePage({
           className={cn(buttonVariants({ variant: "primary", size: "md" }))}
         >
           {t("postJob")}
+        </Link>
+        <Link
+          href="/employer/candidates"
+          className={cn(buttonVariants({ variant: "ink", size: "md" }))}
+        >
+          {t("hunt.find")}
         </Link>
         <Link
           href="/employer/jobs"

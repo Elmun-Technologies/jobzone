@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/supabase/supabase_providers.dart';
 import '../../commute/application/home_point_controller.dart';
+import '../../geo/application/local_area_controller.dart';
 import '../../jobs/domain/job.dart';
 import '../data/search_repository.dart';
 import '../domain/search_filters.dart';
 
-/// One search for the list, map and search field. Riverpod owns the request
+/// One search for the list and search field. Riverpod owns the request
 /// from the first load onwards, so superseded futures cannot publish stale
 /// results or errors, even if the initial unfiltered load finishes last.
 class SearchController extends AsyncNotifier<List<Job>> {
@@ -24,7 +25,8 @@ class SearchController extends AsyncNotifier<List<Job>> {
     if (_filters.radiusKm != null || _filters.sort == SearchSort.nearest) {
       ref.watch(homePointProvider);
     }
-    return ref.watch(searchRepositoryProvider).search(_filters);
+    final area = _filters.useLocalOrder ? ref.watch(localAreaProvider) : null;
+    return ref.watch(searchRepositoryProvider).search(_filters, area: area);
   }
 
   Future<void> setQuery(String query) async {
@@ -61,3 +63,14 @@ final searchControllerProvider =
       SearchController.new,
       retry: (_, _) => null,
     );
+
+/// Only subscribe while the map is visible. Reuse explicit facets and
+/// keywords, independently of the area-first ranking used by the list.
+final mapJobsProvider = FutureProvider.autoDispose
+    .family<List<Job>, SearchFilters>((ref, filters) {
+      ref.watch(currentUserIdProvider);
+      if (filters.radiusKm != null || filters.sort == SearchSort.nearest) {
+        ref.watch(homePointProvider);
+      }
+      return ref.watch(searchRepositoryProvider).search(filters, forMap: true);
+    }, retry: (_, _) => null);

@@ -1,12 +1,10 @@
-/// Sort options offered on Explore / Search (mapped to Meilisearch
-/// `sortableAttributes`).
+/// Automatic local order falls back to freshness without a known area.
 /// `nearest` orders by straight-line distance from the seeker's home point
 /// (jobs without an exact address last); it needs a home point to mean
 /// anything, so the UI only offers it once one is set.
-enum SearchSort { newest, salaryHigh, salaryLow, nearest }
+enum SearchSort { local, newest, salaryHigh, salaryLow, nearest }
 
-/// The user's current search criteria. Drives both the live Meilisearch query
-/// and the offline mock filtering.
+/// Shared criteria for the results list, map and live filter count.
 class SearchFilters {
   const SearchFilters({
     this.query = '',
@@ -25,7 +23,7 @@ class SearchFilters {
     this.womenFriendly = false,
     this.nightShift = false,
     this.disabilityFriendly = false,
-    this.sort = SearchSort.newest,
+    this.sort = SearchSort.local,
     this.radiusKm,
   });
 
@@ -60,6 +58,11 @@ class SearchFilters {
   /// "Within N km of my home" (one of `kCommuteRadiiKm`), or null for any
   /// distance. Ignored while the seeker has no home point.
   final int? radiusKm;
+
+  /// Local is the automatic order. Choosing Newest explicitly must remain
+  /// distinct, even when no location was available at the time.
+  bool get canPrioritizeArea => radiusKm == null && (city?.isEmpty ?? true);
+  bool get useLocalOrder => sort == SearchSort.local && canPrioritizeArea;
 
   /// Number of active facet filters (excludes the free-text query & sort).
   int get activeCount =>
@@ -172,7 +175,7 @@ class SearchQuery {
     ];
 
     final sort = switch (f.sort) {
-      SearchSort.newest => ['posted_at:desc'],
+      SearchSort.local || SearchSort.newest => ['posted_at:desc'],
       SearchSort.salaryHigh => ['salary_max:desc'],
       SearchSort.salaryLow => ['salary_min:asc'],
       // Meili has no home point; the legacy path falls back to newest.

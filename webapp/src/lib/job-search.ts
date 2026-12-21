@@ -169,7 +169,9 @@ export function jobsHref(
 export function relaxedSearchLinks(search: string) {
   const current = new URLSearchParams(search);
   const view = current.get("view") === "grid" ? "grid" : "";
-  const sort = current.get("sort") === "salary" ? "salary" : "";
+  const sort = ["salary", "recent"].includes(current.get("sort") ?? "")
+    ? (current.get("sort") ?? "")
+    : "";
   const q = current.get("q")?.trim() ?? "";
   const all = jobsHref("/jobs", "", { view, sort });
   type Label = "wider" | "anySalary" | "keywordsOnly" | "allJobs";

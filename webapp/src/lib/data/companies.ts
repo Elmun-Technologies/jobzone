@@ -2,6 +2,8 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import type { LocalArea } from "@/lib/local-area";
+import { localJobArgs } from "@/lib/local-job-feed";
 import { apostrophesAsWildcard } from "@/lib/search-term";
 import { createPublicClient } from "@/lib/supabase/server";
 
@@ -83,11 +85,43 @@ export async function getCompanyRating(
   }
 }
 
-/**
- * Company directory — verified first, then alphabetical. Each carries its
- * open-job count (one bounded query scoped to the listed companies).
- */
+// Directory order is request-specific. Keep both variants outside the
+// shared profile and rating caches. Only the public company projection is
+// needed, even when the caller chose an area from their private profile.
+async function directoryRows(
+  supabase: ReturnType<typeof createPublicClient>,
+  area: LocalArea | null,
+  needle: string,
+  limit: number,
+): Promise<Record<string, unknown>[]> {
+  const pattern = needle
+    ? `%${apostrophesAsWildcard(escapeIlike(needle))}%`
+    : "";
+  if (area) {
+    // The RPC removes blocked companies and sorts the entire directory.
+    // Keep the name filter on the same request and preserve the SQL order.
+    let local = supabase.rpc("local_companies", localJobArgs(area)).select("*");
+    if (pattern) local = local.ilike("name", pattern);
+    const { data, error } = await local.limit(limit);
+    if (!error) return data ?? [];
+    if (error.code !== "PGRST202" && error.code !== "42883") throw error;
+  }
+
+  let req = supabase
+    .from("companies")
+    .select("id, name, logo_url, about, industry, headquarters, is_verified")
+    .is("blocked_at", null)
+    .order("is_verified", { ascending: false })
+    .order("name", { ascending: true });
+  if (pattern) req = req.ilike("name", pattern);
+  const { data, error } = await req.limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Directory rows and the nationwide vacancy count for each listed company. */
 export async function getCompanies(opts?: {
+  area?: LocalArea | null;
   q?: string;
   limit?: number;
 }): Promise<CompanyWithJobs[]> {
@@ -98,26 +132,14 @@ export async function getCompanies(opts?: {
   if (!hasSupabase()) return [];
 
   try {
-    // The public client, not the request-scoped one: the company directory is
-    // the same for every visitor, and a reader that touches the session makes
-    // its page impossible to prerender.
     const supabase = createPublicClient();
-    let req = supabase
-      .from("companies")
-      .select("*")
-      .is("blocked_at", null)
-      .order("is_verified", { ascending: false })
-      .order("name", { ascending: true })
-      .limit(limit);
-    if (needle)
-      req = req.ilike(
-        "name",
-        `%${apostrophesAsWildcard(escapeIlike(needle))}%`,
-      );
-
-    const { data, error } = await req;
-    if (error) throw error;
-    const companies = (data ?? []).map(toCompany);
+    const rows = await directoryRows(
+      supabase,
+      opts?.area ?? null,
+      needle,
+      limit,
+    );
+    const companies = rows.map(toCompany);
     if (companies.length === 0) return [];
 
     // Bounded count: only open jobs belonging to the listed companies.

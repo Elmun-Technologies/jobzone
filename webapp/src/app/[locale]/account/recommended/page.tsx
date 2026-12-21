@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { LocalAreaPicker } from "@/components/geo/local-area-picker";
+import { readLocalArea } from "@/lib/local-area-server";
 import { JobCard } from "@/components/jobs/job-card";
 import { BroadcastCard } from "@/components/seeker/broadcast-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,8 +48,10 @@ export default async function RecommendedJobsPage({
   if (!user) redirect(`/${locale}/sign-in`);
 
   const t = await getTranslations("recommended");
+  const ta = await getTranslations("localArea");
+  const area = await readLocalArea();
   const [jobs, savedIds, broadcast] = await Promise.all([
-    getRecommendedJobs(),
+    getRecommendedJobs(area),
     getBookmarkedJobIds(),
     getBroadcastQuota(),
   ]);
@@ -89,6 +93,16 @@ export default async function RecommendedJobsPage({
         {t("title")}
       </h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
+
+      <div className="mb-5 min-w-0">
+        <LocalAreaPicker />
+      </div>
+
+      {area && jobs.length > 0 && broadcast.available && (
+        <p className="text-muted-foreground mb-3 text-sm">
+          {ta("broadcastNote")}
+        </p>
+      )}
 
       {/* One tap applies to the best matches below (0119 resume_broadcast);
           only worth offering when there are matches to send to. */}

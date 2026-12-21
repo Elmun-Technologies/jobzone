@@ -12,10 +12,14 @@ import '../../../shared/widgets/snackbars.dart';
 import '../../commute/application/home_point_controller.dart';
 import '../../commute/domain/home_point.dart';
 import '../../commute/presentation/home_point_sheet.dart';
+import '../../geo/application/local_area_controller.dart';
+import '../../geo/presentation/local_area_picker.dart';
 import '../../jobs/domain/job.dart';
+import '../../jobs/presentation/util/job_map.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../permissions/data/permission_service.dart';
 import '../application/search_controller.dart';
+import '../domain/search_filters.dart';
 import 'map_job_card.dart';
 import 'widgets/search_empty.dart';
 
@@ -74,10 +78,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   void _onCardShown(Job job) {
     if (_programmatic || _selectedId == job.id) return;
     setState(() => _selectedId = job.id);
-    _map.moveTo(
-      jobLatLng(lat: job.lat, lng: job.lng, city: job.city, id: job.id),
-      zoom: 14,
-    );
+    _map.moveTo(jobMapPoint(job), zoom: 14);
   }
 
   Future<void> _goToMyLocation() async {
@@ -118,26 +119,45 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final results = ref.watch(searchControllerProvider);
+    final listResults = ref.watch(searchControllerProvider);
+    final filters = ref.read(searchControllerProvider.notifier).filters;
+    // Avoid requesting thousands of map rows on every keystroke while the
+    // search route covers Explore, or when the list tab is in front.
+    final mapActive =
+        _tab == 0 &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    final mapSource = mapJobsProvider(filters);
+    final results = mapActive ? ref.watch(mapSource) : listResults;
+    final area = ref.watch(localAreaProvider);
     final jobs = results.isLoading || results.hasError
         ? const <Job>[]
         : results.requireValue;
     final l = context.l10n;
     final home = ref.watch(homePointProvider);
-    // A newly set home brings the map to it — the seeker just told us where
-    // the search starts.
+    final homeCenter = home == null ? null : LatLng(home.lat, home.lng);
+    final commuting =
+        filters.radiusKm != null || filters.sort == SearchSort.nearest;
+    final center =
+        (commuting ? homeCenter : null) ??
+        cityLatLng(filters.city) ??
+        areaMapCenter(area) ??
+        homeCenter ??
+        _initialCenter;
     // New results start the carousel from their first card.
-    ref.listen(searchControllerProvider, (prev, next) {
-      final before = prev?.value?.map((j) => j.id).join(',');
-      final after = next.value?.map((j) => j.id).join(',');
-      if (before == after) return;
-      _selectedId = null;
-      if (_pages.hasClients && _pages.page != 0) {
-        _programmatic = true;
-        _pages.jumpToPage(0);
-        _programmatic = false;
-      }
-    });
+    if (mapActive) {
+      ref.listen(mapSource, (prev, next) {
+        final before = prev?.value?.map((j) => j.id).join(',');
+        final after = next.value?.map((j) => j.id).join(',');
+        if (before == after) return;
+        _selectedId = null;
+        if (_pages.hasClients && _pages.page != 0) {
+          _programmatic = true;
+          _pages.jumpToPage(0);
+          _programmatic = false;
+        }
+      });
+    }
     ref.listen(homePointProvider, (prev, next) {
       if (next != null && prev != next) {
         _map.moveTo(LatLng(next.lat, next.lng), zoom: 13);
@@ -159,12 +179,11 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           _MapTab(
             map: _map,
             header: header,
-            // Open on the seeker's home when we know it: the map answers
-            // "what is near me" from the first frame.
-            initialCenter: home == null
-                ? _initialCenter
-                : LatLng(home.lat, home.lng),
-            initialZoom: home == null ? 11 : 13,
+            // Set the starting viewport only. Keep the map free to pan.
+            initialCenter: center,
+            initialZoom: commuting && home != null
+                ? _zoomFor(filters.radiusKm)
+                : 11,
             myLocation: _myLocation,
             markers: [
               if (home != null)
@@ -179,12 +198,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
               for (final job in jobs)
                 JzMapMarker(
                   id: job.id,
-                  point: jobLatLng(
-                    lat: job.lat,
-                    lng: job.lng,
-                    city: job.city,
-                    id: job.id,
-                  ),
+                  point: jobMapPoint(job),
                   // The pin IS the salary (Joyme-style price pill);
                   // the full title and details live in the preview
                   // sheet that opens on tap. Falls back to a
@@ -206,17 +220,22 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             onCardShown: _onCardShown,
             onMyLocation: _goToMyLocation,
             status: results,
-            onRetry: () => ref.read(searchControllerProvider.notifier).retry(),
+            onRetry: () => ref.invalidate(mapSource),
           ),
           SafeArea(
             bottom: false,
             child: Column(
               children: [
                 header,
+                if (filters.useLocalOrder)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    child: LocalAreaPicker(),
+                  ),
                 const SizedBox(height: AppSpacing.sm),
                 Expanded(
                   child: _ListTab(
-                    results: results,
+                    results: listResults,
                     onRefresh: () =>
                         ref.read(searchControllerProvider.notifier).retry(),
                   ),

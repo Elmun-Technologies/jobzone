@@ -5,9 +5,12 @@ import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../core/utils/search_term.dart';
 import '../../commute/application/home_point_controller.dart';
+import '../../geo/domain/local_area.dart';
 import '../../jobs/application/dismissed_controller.dart';
+import '../../jobs/data/local_job_feed.dart';
 import '../../jobs/data/mock_jobs.dart';
 import '../../jobs/domain/job.dart';
+import '../../jobs/domain/job_locality.dart';
 import '../domain/commute_filter.dart';
 import '../domain/search_filters.dart';
 
@@ -16,7 +19,12 @@ import '../domain/search_filters.dart';
 /// posted vacancy is searchable immediately and every facet filters reliably
 /// without a Meilisearch reindex. Offline it filters [mockJobs] locally.
 class SearchRepository {
-  SearchRepository(this._ref);
+  SearchRepository(this._ref, {SupabaseClient? client})
+    : _backend =
+          client ??
+          (Env.hasSupabase ? _ref.read(supabaseClientProvider) : null);
+
+  final SupabaseClient? _backend;
 
   final Ref _ref;
 
@@ -29,9 +37,17 @@ class SearchRepository {
   String _feedFor(SearchFilters filters) =>
       filters.query.trim().isEmpty ? 'job_feed' : 'job_search_feed';
 
-  Future<List<Job>> search(SearchFilters filters) async {
-    if (Env.hasSupabase) return _searchViaFeed(filters);
-    return _filterMock(filters);
+  Future<List<Job>> search(
+    SearchFilters filters, {
+    LocalArea? area,
+    bool forMap = false,
+  }) async {
+    final scope = !forMap && filters.useLocalOrder ? area : null;
+    if (_backend == null) {
+      return localFirst(_filterMock(filters), scope).toList();
+    }
+    if (forMap) return _mapJobs(filters);
+    return _searchViaFeed(filters, scope);
   }
 
   /// Exact number of open vacancies matching [filters] — a HEAD-only count
@@ -39,15 +55,14 @@ class SearchRepository {
   /// preview. Shares [_applyFilters] with [search] so the previewed count can
   /// never drift from the results it promises.
   Future<int> count(SearchFilters filters) async {
-    if (!Env.hasSupabase) return _filterMock(filters).length;
+    if (_backend == null) return _filterMock(filters).length;
     final home = _ref.read(homePointProvider);
     if (filters.radiusKm != null && home != null) {
       // The box over-counts its corners, so a radius count reads the
       // candidates' coordinates (no other columns) and measures exactly —
       // the preview must equal what "show" then lists.
       final candidates = await _applyFilters(
-        _ref
-            .read(supabaseClientProvider)
+        _backend
             .from(_feedFor(filters))
             .select('id, lat, lng')
             .eq('status', 'open'),
@@ -56,7 +71,7 @@ class SearchRepository {
       final rows = await _ordered(
         candidates,
         filters,
-        byDistance: true,
+        stable: true,
       ).limit(_distancePool);
       final r = filters.radiusKm!.toDouble();
       return rows
@@ -72,8 +87,7 @@ class SearchRepository {
           .length;
     }
     final q = await _applyFilters(
-      _ref
-          .read(supabaseClientProvider)
+      _backend
           .from(_feedFor(filters))
           .count(CountOption.exact)
           .eq('status', 'open'),
@@ -82,24 +96,51 @@ class SearchRepository {
     return await q;
   }
 
-  Future<List<Job>> _searchViaFeed(SearchFilters f) async {
+  Future<List<Job>> _searchViaFeed(SearchFilters f, LocalArea? area) async {
+    final client = _backend!;
+    final home = _ref.read(homePointProvider);
+    final byDistance = commuteBox(f, home) != null;
+    final jobs = await discoveryPage(area, (scope) async {
+      final source = scope == null
+          ? client.from(_feedFor(f)).select()
+          : localJobFeed(client, scope);
+      final q = await _applyFilters(source.eq('status', 'open'), f);
+      final ordered = scope == null ? _ordered(q, f, stable: byDistance) : q;
+      return ordered.limit(byDistance ? _distancePool : 60);
+    });
+    return applyCommute(jobs, f, home);
+  }
+
+  /// The map is for exploring the country, independent of the list's
+  /// preferred area. Keep the payload to the fields used by pins and cards.
+  Future<List<Job>> _mapJobs(SearchFilters f) async {
+    const columns =
+        'id,title,company_id,company_name,company_logo_url,'
+        'category_name,location,country,city,region,district,lat,lng,'
+        'job_type,schedule_pattern,salary_min,salary_max,currency,'
+        'salary_display,salary_period,boosted_until,boost_kind';
+    final home = _ref.read(homePointProvider);
+    final source = _backend!.from(_feedFor(f));
     final q = await _applyFilters(
-      _ref
-          .read(supabaseClientProvider)
-          .from(_feedFor(f))
-          .select()
-          .eq('status', 'open'),
+      source.select(columns).eq('status', 'open'),
       f,
     );
-
-    final byDistance = commuteBox(f, _ref.read(homePointProvider)) != null;
-    final rows = await _ordered(
-      q,
-      f,
-      byDistance: byDistance,
-    ).limit(byDistance ? _distancePool : 60);
-    final jobs = rows.map<Job>((r) => Job.fromMap(r)).toList();
-    return applyCommute(jobs, f, _ref.read(homePointProvider));
+    final ordered = _ordered(q, f, stable: true);
+    // Two stable pages fit PostgREST's 1,000-row response ceiling. A
+    // distance filter keeps the same candidate set as its exact count.
+    const pageSize = 1000;
+    final bounded = commuteBox(f, home) != null;
+    final rows = await ordered.limit(bounded ? _distancePool : pageSize);
+    final jobs = {
+      for (final row in rows) row['id'] as String: Job.fromMap(row),
+    };
+    if (!bounded && rows.length == pageSize) {
+      final next = await ordered.range(pageSize, 2 * pageSize - 1);
+      for (final row in next) {
+        jobs[row['id'] as String] = Job.fromMap(row);
+      }
+    }
+    return applyCommute(jobs.values.toList(), f, home);
   }
 
   // Count and list measure the same limited pool. Break ties in the chosen
@@ -107,17 +148,19 @@ class SearchRepository {
   PostgrestTransformBuilder<PostgrestList> _ordered(
     PostgrestFilterBuilder<PostgrestList> q,
     SearchFilters f, {
-    required bool byDistance,
+    required bool stable,
   }) {
     final orderCol = switch (f.sort) {
-      SearchSort.newest || SearchSort.nearest => 'posted_at',
+      SearchSort.local ||
+      SearchSort.newest ||
+      SearchSort.nearest => 'posted_at',
       SearchSort.salaryHigh => 'salary_max',
       SearchSort.salaryLow => 'salary_min',
     };
     final ordered = q
         .order('boost_active', ascending: false)
         .order(orderCol, ascending: f.sort == SearchSort.salaryLow);
-    return byDistance ? ordered.order('id', ascending: true) : ordered;
+    return stable ? ordered.order('id', ascending: true) : ordered;
   }
 
   /// Applies the free-text + facet filters shared by [search] and [count] to a
@@ -268,6 +311,7 @@ class SearchRepository {
     }).toList();
 
     switch (f.sort) {
+      case SearchSort.local:
       case SearchSort.newest:
         list.sort(
           (a, b) => (b.postedAt ?? DateTime(2000)).compareTo(

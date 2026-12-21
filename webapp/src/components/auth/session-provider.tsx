@@ -13,6 +13,7 @@ import {
 import { hasAuthCookie, isAuthRoute } from "@/lib/auth/browser-session";
 
 export interface SessionState {
+  city?: string | null;
   /** `null` while the browser is still asking — render neutral, not "guest". */
   signedIn: boolean | null;
   userId: string | null;
@@ -148,7 +149,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const [{ data: profile }, { count }] = await Promise.all([
           supabase
             .from("profiles")
-            .select("role")
+            .select("role,city")
             .eq("id", user.id)
             .maybeSingle(),
           supabase
@@ -160,6 +161,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const next: SessionState = {
           signedIn: true,
           userId: user.id,
+          city: (profile as { city?: string | null } | null)?.city ?? null,
           isEmployer:
             String((profile as { role?: unknown } | null)?.role ?? "") ===
             "employer",

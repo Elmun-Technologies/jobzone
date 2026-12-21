@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/flavors.dart';
 import '../core/supabase/supabase_providers.dart';
 import '../design_system/design_system.dart';
+import '../features/geo/application/local_area_controller.dart';
 import '../features/notifications/application/push_providers.dart';
 import '../features/notifications/presentation/widgets/notification_toast.dart';
 import '../shared/providers/account_scope.dart';
@@ -20,6 +21,7 @@ class YollaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(localAreaLifecycleProvider);
     final router = ref.watch(goRouterProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
     final locale = ref.watch(localeControllerProvider);

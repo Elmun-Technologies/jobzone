@@ -76,7 +76,11 @@ export function useMapResults({
           lng: pos.lng,
           exactLat: j.lat,
           exactLng: j.lng,
-          distance: loc ? haversineMeters(loc, pos) : null,
+          // A district/city stand-in cannot establish an exact distance.
+          distance:
+            loc && j.lat != null && j.lng != null
+              ? haversineMeters(loc, pos)
+              : null,
           homeKm: kmTo(home, j.lat, j.lng),
         };
       }),

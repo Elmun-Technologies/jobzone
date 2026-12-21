@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
 
 import { categoryLabel } from "@/lib/category-label";
@@ -27,8 +27,10 @@ import type { Job } from "@/lib/data/types";
 import { groupNumber } from "@/lib/format";
 import { useUserLocation } from "@/lib/geo";
 import { useHomePoint } from "@/lib/home-point";
+import { useLocalArea } from "@/lib/use-local-area";
 import { cn } from "@/lib/utils";
 
+import { areaCamera, exploreEntry } from "./explore-camera";
 import { PinCardOverlay, usePinHover } from "./job-pin-card";
 import { LeafletMap } from "./leaflet-map";
 import type { MapApi } from "./map-api";
@@ -83,6 +85,26 @@ export default function JobsMapInner({
   const tc = useTranslations("commute");
   const { point: home } = useHomePoint();
   const { loc, status, request } = useUserLocation();
+
+  const { area } = useLocalArea();
+  const [entry] = useState(() =>
+    fullBleed ? exploreEntry(window.location) : null,
+  );
+  const opening = useMemo(
+    () =>
+      entry?.target ??
+      (entry && !entry.explicit ? areaCamera(area) : null) ??
+      (home ? { to: home, zoom: 13 } : null),
+    [entry, area, home],
+  );
+  // Both engines use their initial camera only at mount. A profile or
+  // already-permitted device fix may arrive later, including after onApi.
+  const [initial] = useState(opening);
+  const lastOpening = useRef(initial);
+  const browsing = useRef(false);
+  function keepView() {
+    browsing.current = true;
+  }
 
   const [api, setApi] = useState<MapApi | null>(null);
   // The vacancy picked on the map or in the phone strip, and the list row
@@ -193,13 +215,38 @@ export default function JobsMapInner({
     setNearMe((v) => !v);
   }
 
-  // Camera: home framed to the radius; GPS while "near me" is on.
+  // Never chase area changes while someone is moving the map, inspecting a
+  // vacancy or filtering. Only explicit camera controls can move it then.
   useEffect(() => {
-    if (api && home && !nearMe) api.panTo(home, zoomForRadius(radiusKm));
+    if (
+      !api ||
+      !opening ||
+      browsing.current ||
+      query ||
+      jobType ||
+      sheetCount ||
+      activeId
+    )
+      return;
+    const last = lastOpening.current;
+    if (
+      last &&
+      last.to.lat === opening.to.lat &&
+      last.to.lng === opening.to.lng &&
+      last.zoom === opening.zoom
+    )
+      return;
+    lastOpening.current = opening;
+    api.panTo(opening.to, opening.zoom);
+  }, [api, opening, query, jobType, sheetCount, activeId]);
+
+  useEffect(() => {
+    if (api && home && !nearMe && radiusKm != null)
+      api.panTo(home, zoomForRadius(radiusKm));
   }, [api, home, radiusKm, nearMe]);
   useEffect(() => {
-    if (api && loc && (nearMe || !home)) api.panTo(loc, 13);
-  }, [api, loc, nearMe, home]);
+    if (api && loc && nearMe) api.panTo(loc, 13);
+  }, [api, loc, nearMe]);
 
   // The ink pin follows the hovered row / selected card / hovered pin.
   const lit = rowHoverId ?? activeId ?? hover?.jobId ?? null;
@@ -236,12 +283,6 @@ export default function JobsMapInner({
       if (i >= cards.length - 3 && limit < listed.length) showMore();
     });
   }
-
-  const initial = home
-    ? { to: home, zoom: 13 }
-    : loc
-      ? { to: loc, zoom: 13 }
-      : null;
 
   // --- pieces shared by the desktop panels and the phone overlay ---------
 
@@ -471,7 +512,12 @@ export default function JobsMapInner({
     );
 
   return (
-    <div className="relative h-full w-full">
+    <div
+      className="relative h-full w-full"
+      onPointerDownCapture={keepView}
+      onWheelCapture={keepView}
+      onKeyDownCapture={keepView}
+    >
       {/* The map fills the whole area; every control floats over it.
           `isolate` keeps Leaflet panes and our z-[1000] controls from
           stacking above page-level overlays. */}

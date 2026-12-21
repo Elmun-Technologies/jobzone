@@ -20,13 +20,16 @@ import { SaveSearchButton } from "./save-search-button";
 export function JobToolbar({
   categories = [],
   titles = [],
+  localEnabled = false,
 }: {
   categories?: CategoryWithCount[];
   titles?: string[];
+  localEnabled?: boolean;
 }) {
   const t = useTranslations("jobs");
   const tc = useTranslations("common");
   const tm = useTranslations("commute");
+  const ta = useTranslations("localArea");
   const { urlPoint } = useHomePoint();
   const router = useRouter();
   const owner = useSearchHistoryOwner();
@@ -51,6 +54,7 @@ export function JobToolbar({
   }
 
   const currentQ = params.get("q") ?? "";
+  const sort = params.get("sort") ?? "";
   const view = params.get("view") === "grid" ? "grid" : "list";
 
   return (
@@ -90,7 +94,7 @@ export function JobToolbar({
       <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:w-full max-sm:[&>button]:justify-center">
         <SaveSearchButton />
         <select
-          value={params.get("sort") ?? ""}
+          value={!localEnabled && sort === "recent" ? "" : sort}
           onChange={(e) => {
             const sort = e.target.value;
             // "Nearest" carries the coarse home point in the URL (the
@@ -102,7 +106,10 @@ export function JobToolbar({
           aria-label={t("sort")}
           className="border-border bg-card text-foreground focus-visible:ring-ring h-11 min-w-24 flex-1 truncate rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none lg:flex-none"
         >
-          <option value="">{t("sortNewest")}</option>
+          {localEnabled && <option value="">{ta("sortLocal")}</option>}
+          <option value={localEnabled ? "recent" : ""}>
+            {t("sortNewest")}
+          </option>
           <option value="salary">{t("sortSalary")}</option>
           {urlPoint || params.get("sort") === "nearest" ? (
             <option value="nearest">{tm("sortNearest")}</option>

@@ -5,28 +5,48 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../../../app/router/routes.dart';
 import '../../../localization/l10n_extension.dart';
-import '../data/permission_service.dart';
+import '../../geo/application/local_area_controller.dart';
 import 'widgets/permission_scaffold.dart';
 
-class LocationAccessPage extends ConsumerWidget {
+class LocationAccessPage extends ConsumerStatefulWidget {
   const LocationAccessPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LocationAccessPage> createState() => _LocationAccessPageState();
+}
+
+class _LocationAccessPageState extends ConsumerState<LocationAccessPage> {
+  bool _loading = false;
+  bool _failed = false;
+
+  Future<void> _allow() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    final ok = await ref
+        .read(localAreaControllerProvider.notifier)
+        .useDeviceLocation();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _failed = !ok;
+    });
+    if (ok && ModalRoute.of(context)?.isCurrent == true) {
+      context.push(Routes.permNotifications);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
     return PermissionScaffold(
       icon: IconsaxPlusBold.location,
       title: l.permLocationTitle,
-      body: l.permLocationBody,
+      body: _failed ? l.geoUnavailable : l.permLocationBody,
       primaryLabel: l.allowLocationAccess,
-      onPrimary: () async {
-        await ref.read(permissionServiceProvider).requestLocation();
-        if (context.mounted) context.push(Routes.permNotifications);
-      },
+      loading: _loading,
+      onPrimary: _allow,
       secondaryLabel: l.enterManually,
       onSecondary: () => context.push(Routes.permLocationManual),
-      // Neither allowing nor typing a city used to lead anywhere: this screen
-      // was a hard stop in the middle of registration.
       tertiaryLabel: l.maybeLater,
       onTertiary: () => context.push(Routes.permNotifications),
     );

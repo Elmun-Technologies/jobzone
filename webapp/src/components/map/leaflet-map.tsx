@@ -125,7 +125,7 @@ export function LeafletMap({
   const [view, setView] = useState<LeafletView | null>(null);
   // Leaflet engine: pins in view (plus margin), clustered at this zoom;
   // what stays single still folds same-address / overlapping pins ("+N").
-  const zoom = view?.zoom ?? (home ? 13 : 11);
+  const zoom = view?.zoom ?? initial?.zoom ?? 11;
   const leafletMarks = useMemo(() => {
     const inView = view
       ? jobs.filter(

@@ -12,6 +12,7 @@ import '../../../shared/options/option_lists.dart';
 import '../../commute/application/home_point_controller.dart';
 import '../../commute/domain/home_point.dart';
 import '../../commute/presentation/commute_badge.dart';
+import '../../geo/application/local_area_controller.dart';
 import '../../jobs/presentation/util/job_labels.dart';
 import '../../preferences/presentation/widgets/preference_step.dart';
 import '../application/search_controller.dart';
@@ -74,6 +75,8 @@ class _FilterPageState extends ConsumerState<FilterPage> {
   @override
   Widget build(BuildContext context) {
     _scheduleCount(ref.watch(homePointProvider));
+    final showLocal =
+        _draft.canPrioritizeArea && ref.watch(localAreaProvider) != null;
     final l = context.l10n;
     final colors = context.colors;
     // UZS-scaled range (this is a UZS-first market; jobs are in millions of
@@ -281,9 +284,21 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
+                        if (showLocal)
+                          _Chip(
+                            label: l.geoSortLocal,
+                            selected: _draft.sort == SearchSort.local,
+                            onTap: () => setState(
+                              () => _draft = _draft.copyWith(
+                                sort: SearchSort.local,
+                              ),
+                            ),
+                          ),
                         _Chip(
                           label: l.sortNewest,
-                          selected: _draft.sort == SearchSort.newest,
+                          selected:
+                              _draft.sort == SearchSort.newest ||
+                              (!showLocal && _draft.sort == SearchSort.local),
                           onTap: () => setState(
                             () => _draft = _draft.copyWith(
                               sort: SearchSort.newest,

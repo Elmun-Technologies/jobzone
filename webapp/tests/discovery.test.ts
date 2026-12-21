@@ -140,3 +140,68 @@ describe("home discovery", () => {
     }
   });
 });
+
+describe("rotating recommendations within a local area", () => {
+  const area = {
+    region: "Toshkent shahri",
+    district: "Chilonzor",
+    lat: 41.29,
+    lng: 69.21,
+  };
+  const local = [
+    { ...jobs[0], id: "close", lat: area.lat, lng: area.lng },
+    {
+      ...jobs[1],
+      id: "district",
+      region: area.region,
+      district: area.district,
+    },
+    { ...jobs[2], id: "nearby", lat: 41.39, lng: 69.21 },
+    { ...jobs[3], id: "region", region: area.region, district: "Mirobod" },
+  ];
+  it.each(["hero", "grid"] as const)(
+    "keeps district, nearby and regional results before distant ones on every %s refresh",
+    (surface) => {
+      const previous = new Set(local.map((j) => j.id));
+      for (let seed = 1; seed < 9; seed++) {
+        const draw = drawJobs(
+          [...jobs, ...local],
+          null,
+          { ...options, area, seed, previous, seen: previous },
+          surface,
+        );
+        expect(draw.order.slice(0, 4)).toEqual([
+          "close",
+          "district",
+          "nearby",
+          "region",
+        ]);
+        expect(new Set(draw.order).size).toBe(jobs.length + 4);
+      }
+    },
+  );
+  it("still rotates unseen jobs inside a large local pool", () => {
+    const candidates = jobs.map((job) => ({
+      ...job,
+      region: area.region,
+      district: area.district,
+    }));
+    const pool = [
+      ...candidates,
+      { ...jobs[0], id: "distant", region: "Andijon" },
+    ];
+    const previous = new Set(
+      drawJobs(pool, null, { ...options, area }).order.slice(0, DRAW_SIZE),
+    );
+    const refreshed = drawJobs(
+      pool,
+      null,
+      { ...options, area, seed: 2, previous },
+      "grid",
+    ).order;
+    expect(refreshed.slice(0, DRAW_SIZE).some((id) => previous.has(id))).toBe(
+      false,
+    );
+    expect(refreshed.at(-1)).toBe("distant");
+  });
+});

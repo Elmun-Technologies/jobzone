@@ -23,6 +23,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Uchtepa",
     "Yakkasaroy",
     "Yunusobod",
+    "Yashnobod",
+    "Yangihayot",
   ],
   "Toshkent viloyati": [
     "Angren",
@@ -39,6 +41,12 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Urtachirchiq",
     "Yuqorichirchiq",
     "Zangiota",
+    "Oqqo'rg'on",
+    "Olmaliq",
+    "Quyichirchiq",
+    "Nurafshon",
+    "Toshkent",
+    "Yangiyo'l",
   ],
   Andijon: [
     "Andijon",
@@ -54,6 +62,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Shahrixon",
     "Ulug'nor",
     "Xo'jaobod",
+    "Xonobod",
+    "Qo'rg'ontepa",
   ],
   "Farg'ona": [
     "Beshariq",
@@ -69,6 +79,11 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Toshloq",
     "Uchko'prik",
     "Yozyovon",
+    "Qo'qon",
+    "Qo'shtepa",
+    "Quvasoy",
+    "Marg'ilon",
+    "O'zbekiston",
   ],
   Namangan: [
     "Chortoq",
@@ -81,6 +96,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "To'raqo'rg'on",
     "Uychi",
     "Yangidaryo",
+    "Uchqo'rg'on",
+    "Yangiqo'rg'on",
   ],
   Samarqand: [
     "Bulung'ur",
@@ -95,6 +112,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Samarqand",
     "Tayloq",
     "Urgut",
+    "Qo'shrabot",
+    "Paxtachi",
   ],
   Buxoro: [
     "Buxoro",
@@ -107,6 +126,7 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Shofirkon",
     "Vobkent",
     "Qorovulbozor",
+    "Qorako'l",
   ],
   Navoiy: [
     "Konimex",
@@ -117,6 +137,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Tomdi",
     "Uchquduq",
     "Xatirchi",
+    "Karmana",
+    "Zarafshon",
   ],
   Qashqadaryo: [
     "Chiroqchi",
@@ -146,6 +168,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Sho'rchi",
     "Termiz",
     "Uzun",
+    "Qumqo'rg'on",
+    "Bandixon",
   ],
   Jizzax: [
     "Arnasoy",
@@ -159,6 +183,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Zafarobod",
     "Zarbdor",
     "Zomin",
+    "Mirzacho'l",
+    "Sharof Rashidov",
   ],
   Sirdaryo: [
     "Boyovut",
@@ -169,6 +195,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Sayxunobod",
     "Sirdaryo",
     "Xovos",
+    "Yangiyer",
+    "Shirin",
   ],
   Xorazm: [
     "Bog'ot",
@@ -181,6 +209,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Urganch",
     "Yangiariq",
     "Yangibozor",
+    "Xonqa",
+    "Qo'shko'pir",
   ],
   "Qoraqalpog'iston": [
     "Amudaryo",
@@ -196,6 +226,8 @@ export const UZ_DISTRICTS: Record<string, string[]> = {
     "Taxiatosh",
     "To'rtko'l",
     "Xo'jayli",
+    "Qo'ng'irot",
+    "Taxtako'pir",
   ],
 };
 
