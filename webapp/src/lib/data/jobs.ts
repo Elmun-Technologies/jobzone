@@ -202,7 +202,7 @@ export async function getOpenJobs(
   }
 }
 
-/** Most vacancies the /explore map draws (its clusters keep it readable). */
+/** Initial /explore batch. More jobs are requested explicitly in MAP_PAGE steps. */
 export const MAP_JOB_CAP = 2000;
 /** PostgREST's `max_rows` (supabase/config.toml): one response's ceiling. */
 const MAP_PAGE = 1000;
@@ -247,7 +247,12 @@ const MAP_COLUMNS = [
 export async function getMapJobs(
   cap: number = MAP_JOB_CAP,
 ): Promise<{ jobs: Job[]; total: number }> {
-  if (!hasSupabase()) return { jobs: [], total: 0 };
+  return (await readMapJobs(0, cap)) ?? { jobs: [], total: 0 };
+}
+
+/** Keep errors distinct from the last, possibly empty, page for retry. */
+export async function readMapJobs(offset: number, cap = MAP_PAGE) {
+  if (!hasSupabase()) return null;
   try {
     const supabase = await createClient();
     const dismissed = await dismissedJobIds(supabase);
@@ -262,14 +267,18 @@ export async function getMapJobs(
         .order("boost_active", { ascending: false })
         .order("posted_at", { ascending: false })
         .order("id", { ascending: true })
-        .range(from, Math.min(from + MAP_PAGE, cap) - 1);
+        .range(offset + from, offset + Math.min(from + MAP_PAGE, cap) - 1);
     };
     const first = await page(0, true);
     if (first.error) throw first.error;
-    const total = first.count ?? first.data?.length ?? 0;
+    const total = first.count ?? offset + (first.data?.length ?? 0);
     const rows: unknown[] = [...(first.data ?? [])];
     const more: number[] = [];
-    for (let from = MAP_PAGE; from < Math.min(total, cap); from += MAP_PAGE)
+    for (
+      let from = MAP_PAGE;
+      from < Math.min(total - offset, cap);
+      from += MAP_PAGE
+    )
       more.push(from);
     const rest = await Promise.all(more.map((from) => page(from, false)));
     for (const r of rest) {
@@ -281,10 +290,16 @@ export async function getMapJobs(
     const jobs = (rows as Record<string, unknown>[])
       .map(toJob)
       .filter((j) => (seen.has(j.id) ? false : (seen.add(j.id), true)));
-    return { jobs, total: Math.max(total, jobs.length) };
+    // Advance by rows read, including overlaps, not by unique map pins.
+    const next = offset + rows.length;
+    return {
+      jobs,
+      total: Math.max(total, jobs.length),
+      nextOffset: rows.length && next < total ? next : null,
+    };
   } catch (e) {
     console.error("getMapJobs failed", e);
-    return { jobs: [], total: 0 };
+    return null;
   }
 }
 

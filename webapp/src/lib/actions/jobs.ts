@@ -2,7 +2,7 @@
 
 import { readLocalArea } from "@/lib/local-area-server";
 import { sanitizeCommute } from "@/lib/commute";
-import { getOpenJobs } from "@/lib/data/jobs";
+import { getOpenJobs, readMapJobs } from "@/lib/data/jobs";
 import type { Job, JobQuery } from "@/lib/data/types";
 
 /** Fetches the next page of open jobs for the "Load more" control. */
@@ -38,4 +38,15 @@ export async function loadMoreJobs(
   return localOrder
     ? getOpenJobs(page, await readLocalArea())
     : getOpenJobs(page);
+}
+
+/** A single bounded map page, always read using the current session. */
+export async function loadMoreMapJobs(offset: number) {
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    offset > Number.MAX_SAFE_INTEGER - 1000
+  )
+    return null;
+  return readMapJobs(offset);
 }

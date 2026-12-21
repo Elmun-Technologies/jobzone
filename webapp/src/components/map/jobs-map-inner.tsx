@@ -36,6 +36,7 @@ import { LeafletMap } from "./leaflet-map";
 import type { MapApi } from "./map-api";
 import { MapListRow } from "./map-list-row";
 import { setActivePin } from "./pin-markup";
+import { useMapPages } from "./use-map-pages";
 import { useMapResults, type MapRatings } from "./use-map-results";
 import { YandexMap } from "./yandex-map";
 
@@ -67,8 +68,8 @@ function zoomForRadius(km: number | null): number {
 }
 
 export default function JobsMapInner({
-  jobs,
-  total,
+  jobs: firstJobs,
+  total: initialTotal,
   ratings,
   fullBleed = false,
 }: {
@@ -79,6 +80,13 @@ export default function JobsMapInner({
   /** Immersive mode (the /explore "map search"): wheel-zoom stays enabled. */
   fullBleed?: boolean;
 }) {
+  const {
+    jobs,
+    total,
+    load,
+    status: pageStatus,
+    hasMore,
+  } = useMapPages(firstJobs, initialTotal);
   const locale = useLocale();
   const t = useTranslations("explore");
   const tj = useTranslations("jobs");
@@ -458,6 +466,23 @@ export default function JobsMapInner({
     </div>
   );
 
+  const emptyMessage =
+    jobs.length === 0
+      ? t("map.emptyNoJobs")
+      : fullBleed && hasMore
+        ? t("map.emptyPartial")
+        : t("map.emptyFiltered");
+  const pinProgress = t("map.pinProgress", {
+    count: groupNumber(jobs.length),
+    total: groupNumber(total),
+  });
+  const pageMessage =
+    pageStatus === "error"
+      ? t("map.retryPins")
+      : pageStatus === "loading"
+        ? t("map.loadingPins")
+        : null;
+
   const headingBlock = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0" aria-live="polite">
@@ -513,14 +538,13 @@ export default function JobsMapInner({
 
   return (
     <div
-      className="relative h-full w-full"
+      className="relative isolate h-full w-full"
       onPointerDownCapture={keepView}
       onWheelCapture={keepView}
       onKeyDownCapture={keepView}
     >
-      {/* The map fills the whole area; every control floats over it.
-          `isolate` keeps Leaflet panes and our z-[1000] controls from
-          stacking above page-level overlays. */}
+      {/* Keep the map engine below its controls. The outer stacking context
+          also keeps the carousel and controls below the consent banner. */}
       <div ref={wrapRef} {...handlers} className="absolute inset-0 isolate">
         {useYandex ? (
           <YandexMap
@@ -673,9 +697,7 @@ export default function JobsMapInner({
             ) : null}
             {listed.length === 0 ? (
               <li className="text-muted-foreground py-10 text-center text-sm">
-                {jobs.length === 0
-                  ? t("map.emptyNoJobs")
-                  : t("map.emptyFiltered")}
+                {emptyMessage}
               </li>
             ) : null}
           </ul>
@@ -718,6 +740,38 @@ export default function JobsMapInner({
           {typeTabs}
         </div>
       </div>
+
+      {/* Loading is independent of the list panel and local filters. A match
+          may exist only in a later batch, even when there are no cards. */}
+      {fullBleed && hasMore ? (
+        <div
+          className={cn(
+            "pointer-events-none absolute left-3 z-[1000] flex justify-center lg:right-20 lg:bottom-7 lg:left-auto",
+            cards.length ? "right-16 bottom-[10.5rem]" : "right-3 bottom-7",
+          )}
+        >
+          <button
+            type="button"
+            disabled={pageStatus === "loading"}
+            aria-busy={pageStatus === "loading"}
+            onClick={load}
+            className={cn(
+              "border-border bg-card text-foreground focus-visible:ring-ring pointer-events-auto min-h-11 rounded-2xl border px-4 py-2 text-center text-sm font-semibold outline-none focus-visible:ring-2 disabled:cursor-wait",
+              floatShadow,
+            )}
+          >
+            {pageMessage ?? t("map.loadPins")}
+            <span className="text-muted-foreground block text-xs font-medium tabular-nums">
+              {pinProgress}
+            </span>
+          </button>
+        </div>
+      ) : null}
+      {fullBleed ? (
+        <span role="status" className="sr-only">
+          {pageMessage ?? pinProgress}
+        </span>
+      ) : null}
 
       {/* Map controls: zoom, base map, near me. Above the phone strip. */}
       <div className="absolute right-3 bottom-[9.5rem] z-[1000] flex flex-col items-end gap-2 lg:right-4 lg:bottom-6">
@@ -799,7 +853,7 @@ export default function JobsMapInner({
       {shown.length === 0 ? (
         <div className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6 lg:hidden">
           <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
-            {jobs.length === 0 ? t("map.emptyNoJobs") : t("map.emptyFiltered")}
+            {emptyMessage}
           </p>
         </div>
       ) : null}

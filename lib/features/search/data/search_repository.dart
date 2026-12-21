@@ -37,16 +37,11 @@ class SearchRepository {
   String _feedFor(SearchFilters filters) =>
       filters.query.trim().isEmpty ? 'job_feed' : 'job_search_feed';
 
-  Future<List<Job>> search(
-    SearchFilters filters, {
-    LocalArea? area,
-    bool forMap = false,
-  }) async {
-    final scope = !forMap && filters.useLocalOrder ? area : null;
+  Future<List<Job>> search(SearchFilters filters, {LocalArea? area}) async {
+    final scope = filters.useLocalOrder ? area : null;
     if (_backend == null) {
       return localFirst(_filterMock(filters), scope).toList();
     }
-    if (forMap) return _mapJobs(filters);
     return _searchViaFeed(filters, scope);
   }
 
@@ -113,34 +108,43 @@ class SearchRepository {
 
   /// The map is for exploring the country, independent of the list's
   /// preferred area. Keep the payload to the fields used by pins and cards.
-  Future<List<Job>> _mapJobs(SearchFilters f) async {
+  Future<({List<Job> jobs, int? nextOffset})> mapPage(
+    SearchFilters f,
+    int offset,
+  ) async {
+    if (_backend == null) {
+      return (jobs: _filterMock(f), nextOffset: null);
+    }
+    const pageSize = 1000;
     const columns =
         'id,title,company_id,company_name,company_logo_url,'
         'category_name,location,country,city,region,district,lat,lng,'
         'job_type,schedule_pattern,salary_min,salary_max,currency,'
         'salary_display,salary_period,boosted_until,boost_kind';
-    final home = _ref.read(homePointProvider);
-    final source = _backend!.from(_feedFor(f));
+    final source = _backend.from(_feedFor(f));
     final q = await _applyFilters(
       source.select(columns).eq('status', 'open'),
       f,
     );
-    final ordered = _ordered(q, f, stable: true);
-    // Two stable pages fit PostgREST's 1,000-row response ceiling. A
-    // distance filter keeps the same candidate set as its exact count.
-    const pageSize = 1000;
-    final bounded = commuteBox(f, home) != null;
-    final rows = await ordered.limit(bounded ? _distancePool : pageSize);
-    final jobs = {
-      for (final row in rows) row['id'] as String: Job.fromMap(row),
-    };
-    if (!bounded && rows.length == pageSize) {
-      final next = await ordered.range(pageSize, 2 * pageSize - 1);
-      for (final row in next) {
-        jobs[row['id'] as String] = Job.fromMap(row);
-      }
+    // PostgREST returns the count in Content-Range on the same response.
+    // Advance by raw rows, even if the exact radius or duplicate pins
+    // eliminate some of these jobs.
+    try {
+      final page = await _ordered(
+        q,
+        f,
+        stable: true,
+      ).range(offset, offset + pageSize - 1).count(CountOption.exact);
+      final end = offset + page.data.length;
+      return (
+        jobs: page.data.map(Job.fromMap).toList(),
+        nextOffset: end < page.count && end > offset ? end : null,
+      );
+    } on PostgrestException catch (error) {
+      // The last open vacancies may have closed since the previous page.
+      if (offset == 0 || error.code != 'PGRST103') rethrow;
+      return (jobs: const <Job>[], nextOffset: null);
     }
-    return applyCommute(jobs.values.toList(), f, home);
   }
 
   // Count and list measure the same limited pool. Break ties in the chosen

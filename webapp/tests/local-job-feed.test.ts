@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadMoreJobs } from "@/lib/actions/jobs";
+import { loadMoreJobs, loadMoreMapJobs } from "@/lib/actions/jobs";
 import {
   getJobCount,
   getMapJobs,
@@ -46,6 +46,14 @@ const client = createClient("http://127.0.0.1:54321", "test", {
           { code: "PGRST202", message: "missing RPC" },
           { status: 404 },
         );
+      if (
+        url.pathname.endsWith("/job_feed") &&
+        url.searchParams.get("offset") === "2000"
+      ) {
+        return Response.json([{ id: "j2001" }, { id: "j2002" }], {
+          headers: { "content-range": "2000-2001/2003" },
+        });
+      }
       if (init?.method === "HEAD")
         return new Response(null, { headers: { "content-range": "*/58" } });
       return Response.json([
@@ -135,6 +143,23 @@ describe("location preference on dynamic job feeds", () => {
     expect(
       requests.some((r) => r.url.pathname.includes("local_job_feed")),
     ).toBe(false);
+  });
+  it("reads one bounded map page after 2,000 with stable order and personal archives excluded", async () => {
+    for (const offset of [-1, 0.5, Number.MAX_SAFE_INTEGER])
+      expect(await loadMoreMapJobs(offset)).toBeNull();
+    expect(requests).toHaveLength(0);
+    const page = await loadMoreMapJobs(2000);
+    expect(page?.jobs.map((j) => j.id)).toEqual(["j2001", "j2002"]);
+    expect(page).toMatchObject({ total: 2003, nextOffset: 2002 });
+    const { url } = requests.at(-1)!;
+    expect(url.pathname).toBe("/rest/v1/job_feed");
+    expect(url.searchParams.get("limit")).toBe("1000");
+    expect(url.searchParams.get("offset")).toBe("2000");
+    expect(url.searchParams.get("status")).toBe("eq.open");
+    expect(url.searchParams.get("id")).toBe("not.in.(hidden)");
+    expect(url.searchParams.get("order")).toBe(
+      "boost_active.desc,posted_at.desc,id.asc",
+    );
   });
   it("leaves the map and the anonymous default unchanged", async () => {
     user.mockResolvedValue({

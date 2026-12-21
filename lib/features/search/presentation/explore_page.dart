@@ -47,6 +47,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   /// swiping it brings the map to the card's pin — the two stay in step.
   final _pages = PageController(viewportFraction: 0.86);
   String? _selectedId;
+  SearchFilters? _visibleMapFilters;
 
   /// True while the carousel moves on our own account (a pin tap, new
   /// results), when the map must stay where the seeker put it.
@@ -127,12 +128,17 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         _tab == 0 &&
         TickerMode.valuesOf(context).enabled &&
         (ModalRoute.isCurrentOf(context) ?? true);
+    // Keep the loaded pages when a job detail covers the map. Release them
+    // when filters change so an old fetch cannot update the new results.
+    if (mapActive) _visibleMapFilters = filters;
     final mapSource = mapJobsProvider(filters);
-    final results = mapActive ? ref.watch(mapSource) : listResults;
+    final results = _visibleMapFilters == filters
+        ? ref.watch(mapSource)
+        : const AsyncLoading<MapJobs>();
     final area = ref.watch(localAreaProvider);
     final jobs = results.isLoading || results.hasError
         ? const <Job>[]
-        : results.requireValue;
+        : results.requireValue.jobs;
     final l = context.l10n;
     final home = ref.watch(homePointProvider);
     final homeCenter = home == null ? null : LatLng(home.lat, home.lng);
@@ -144,18 +150,29 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         areaMapCenter(area) ??
         homeCenter ??
         _initialCenter;
-    // New results start the carousel from their first card.
-    if (mapActive) {
+    if (_visibleMapFilters == filters) {
       ref.listen(mapSource, (prev, next) {
-        final before = prev?.value?.map((j) => j.id).join(',');
-        final after = next.value?.map((j) => j.id).join(',');
-        if (before == after) return;
-        _selectedId = null;
-        if (_pages.hasClients && _pages.page != 0) {
+        final before = prev?.asData?.value.jobs;
+        final after = next.asData?.value.jobs;
+        if (after == null || identical(before, after)) return;
+        // A nearest-first append can insert pins before the current card.
+        // Keep that job under the reader's finger without moving the map.
+        final selected = _selectedId ?? before?.firstOrNull?.id;
+        final target = after.indexWhere((j) => j.id == selected);
+        if (target < 0) _selectedId = null;
+        if (!_pages.hasClients) return;
+        final index = target < 0 ? 0 : target;
+        if (_pages.page?.round() == index) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !_pages.hasClients ||
+              ref.read(searchControllerProvider.notifier).filters != filters) {
+            return;
+          }
           _programmatic = true;
-          _pages.jumpToPage(0);
+          _pages.jumpToPage(index);
           _programmatic = false;
-        }
+        });
       });
     }
     ref.listen(homePointProvider, (prev, next) {
@@ -221,6 +238,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             onMyLocation: _goToMyLocation,
             status: results,
             onRetry: () => ref.invalidate(mapSource),
+            onMore: () => ref.read(mapSource.notifier).loadMore(),
           ),
           SafeArea(
             bottom: false,
@@ -264,6 +282,7 @@ class _MapTab extends StatelessWidget {
     required this.onMyLocation,
     required this.status,
     required this.onRetry,
+    required this.onMore,
   });
 
   final JzMapController map;
@@ -282,11 +301,14 @@ class _MapTab extends StatelessWidget {
 
   /// The search async state, so the map surfaces data loading/errors instead of
   /// silently showing a bare Tashkent map with no pins and no explanation.
-  final AsyncValue<List<Job>> status;
+  final AsyncValue<MapJobs> status;
   final VoidCallback onRetry;
+  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
+    final page = status.asData?.value;
+    final hasMore = page?.nextOffset != null;
     return Stack(
       children: [
         Positioned.fill(
@@ -315,6 +337,35 @@ class _MapTab extends StatelessWidget {
                     padding: EdgeInsets.only(top: AppSpacing.md),
                     child: _MapStatusChip.loading(),
                   ),
+                if (hasMore)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      0,
+                    ),
+                    child: page!.loadingMore
+                        ? const _MapStatusChip.loading()
+                        : FilledButton.icon(
+                            onPressed: onMore,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            icon: Icon(
+                              page.failed
+                                  ? Icons.refresh_rounded
+                                  : Icons.add_location_alt_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              page.failed
+                                  ? context.l10n.mapRetryMore
+                                  : context.l10n.mapLoadMore,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                  ),
                 if (!status.isLoading && status.hasError)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -329,7 +380,10 @@ class _MapTab extends StatelessWidget {
             ),
           ),
         ),
-        if (!status.isLoading && !status.hasError && carousel.isEmpty)
+        if (!status.isLoading &&
+            !status.hasError &&
+            !hasMore &&
+            carousel.isEmpty)
           Positioned(
             left: AppSpacing.lg,
             right: AppSpacing.lg,
