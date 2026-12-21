@@ -23,45 +23,6 @@ class JobRequirementsSection extends StatelessWidget {
       title: l.candidateRequirementsSection,
       why: l.postWhyRequirements,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: JzTextField(
-                label: l.fieldAgeMin,
-                controller: fields.ageMin,
-                keyboardType: TextInputType.number,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: JzTextField(
-                label: l.fieldAgeMax,
-                controller: fields.ageMax,
-                keyboardType: TextInputType.number,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(l.fieldPreferredGender, style: context.text.labelLarge),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          children: [
-            for (final g in ['any', 'male', 'female'])
-              ChoiceChip(
-                label: Text(switch (g) {
-                  'male' => l.preferGenderMale,
-                  'female' => l.preferGenderFemale,
-                  _ => l.preferGenderAny,
-                }),
-                selected: fields.preferredGender == g,
-                onSelected: (_) => onEdit(() => fields.preferredGender = g),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
         Text(l.fieldStartAvailability, style: context.text.labelLarge),
         const SizedBox(height: AppSpacing.sm),
         Wrap(

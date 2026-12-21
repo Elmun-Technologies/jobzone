@@ -1,35 +1,76 @@
-import { GoogleAnalytics } from "@/components/analytics/google-analytics";
-import { MetaPixel } from "@/components/analytics/meta-pixel";
-import { PostHogProvider } from "@/components/analytics/posthog-provider";
-import { YandexMetrica } from "@/components/analytics/yandex-metrica";
+"use client";
 
-/**
- * The third-party trackers, mounted only once consent has been granted — the
- * caller (FirstVisitShell) owns that decision, because it is the component
- * allowed to read the cookie.
- *
- * Split out of the root layout so the layout itself never reads a cookie: the
- * scripts load behind a Suspense boundary while the page ships from the CDN.
- *
- * The ids come from the admin panel (Integratsiyalar) through the site config
- * (lib/site-integrations.ts), already checked against their formats; an
- * empty one renders nothing, so dev/preview without them stays silent.
- */
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { currentPage, publicMetric, publicPage } from "@/lib/analytics/privacy";
+import { onPublicEvent } from "@/lib/analytics/track";
+import { validPublicValue } from "@/lib/site-config";
+import { PostHogProvider } from "./posthog-provider";
+
+/** Third-party page scripts never run in Yolla's document. The frame has
+ * an opaque origin, so only send the public IDs and projected event data. */
+function CounterFrame({
+  ga,
+  ym,
+  route,
+}: {
+  ga: string | null;
+  ym: string | null;
+  route: string;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(
+    () =>
+      onPublicEvent((name, props) => {
+        if (currentPage() === route)
+          frame.current?.contentWindow?.postMessage({ name, props }, "*");
+      }),
+    [route],
+  );
+  return (
+    <iframe
+      ref={frame}
+      src="/analytics-frame.html"
+      hidden
+      title="Analytics"
+      sandbox="allow-scripts"
+      referrerPolicy="no-referrer"
+      onLoad={() => {
+        if (currentPage() === route)
+          frame.current?.contentWindow?.postMessage({ ga, ym, route }, "*");
+      }}
+    />
+  );
+}
+
 export function AnalyticsScripts({
   gaId,
   metrikaId,
-  metaPixelId,
 }: {
   gaId: string | null;
   metrikaId: string | null;
-  metaPixelId: string | null;
 }) {
+  const path = usePathname();
+  const route = publicPage(path);
+  if (!route || currentPage() !== route) return null;
+  const ga = validPublicValue("google_analytics_id", gaId);
+  const ym = validPublicValue("yandex_metrika_id", metrikaId);
+  // A general analytics preference is not permission for Meta ad pixels.
   return (
     <>
-      <GoogleAnalytics measurementId={gaId ?? ""} />
-      <YandexMetrica counterId={metrikaId ?? ""} />
-      <MetaPixel pixelId={metaPixelId ?? ""} />
-      <PostHogProvider />
+      {ga || ym ? (
+        <CounterFrame key={path} route={route} ga={ga} ym={ym} />
+      ) : null}
+      <PostHogProvider key={"posthog" + path} route={route} />
+      <Analytics
+        path={route}
+        route={route}
+        beforeSend={publicMetric}
+        debug={false}
+      />
+      <SpeedInsights route={route} beforeSend={publicMetric} debug={false} />
     </>
   );
 }

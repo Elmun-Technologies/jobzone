@@ -66,11 +66,6 @@ export function SignUpForm({
         emailLabel={t("email")}
         passwordLabel={t("password")}
       />
-      {/* ToS acceptance — REQUIRED by the browser before the form can
-          submit (checkbox has `required`). Real click-to-accept audit trail
-          on both stores + a legal-defence line if someone claims they never
-          agreed. Links open the /terms and /privacy pages in the current
-          locale, in a new tab so the user doesn't lose their form state. */}
       <label className="text-muted-foreground flex items-start gap-2 text-sm">
         <input
           type="checkbox"

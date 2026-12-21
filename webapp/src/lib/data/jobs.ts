@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
 import type { LocalArea } from "@/lib/local-area";
@@ -8,6 +9,7 @@ import { canPreferLocal, localJobArgs } from "@/lib/local-job-feed";
 import { jobSearchPattern, jobSearchWords } from "@/lib/search-term";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
+import { JOB_CARD_COLUMNS } from "./job-card-columns";
 import { openCities } from "./feed-aggregates";
 import { toJob } from "./mappers";
 import { hasSupabase } from "./supabase-env";
@@ -142,15 +144,33 @@ function missingLocalRpc(error: { code: string } | null) {
 }
 
 /** Request-scoped only. Area changes order, never eligibility or totals. */
-export async function getOpenJobs(
+async function readJobPage(
   query: JobQuery = {},
   area: LocalArea | null = null,
-): Promise<Job[]> {
+  exact = false,
+): Promise<{ jobs: Job[]; count: number }> {
   const limit = query.limit ?? 20;
   const offset = query.offset ?? 0;
 
   // Online-only: without a configured backend there is nothing to show.
-  if (!hasSupabase()) return [];
+  const empty = { jobs: [], count: 0 };
+  if (!hasSupabase()) return empty;
+  const box = commuteBox(query);
+  // PostgREST returns the total via Content-Range on the page request.
+  // Commute results instead use the exact distance pass over one pool.
+  const countOptions = exact && !box ? { count: "exact" as const } : undefined;
+  async function result(
+    rows: Record<string, unknown>[] | null,
+    count: number | null,
+  ) {
+    const jobs = (rows ?? []).map(toJob);
+    // Retain pagination behind a proxy that drops the count header.
+    const total =
+      exact && count == null && jobs.length === limit
+        ? await getJobCount(query)
+        : (count ?? jobs.length);
+    return { jobs, count: total };
+  }
 
   try {
     const supabase = await createClient();
@@ -160,21 +180,24 @@ export async function getOpenJobs(
       // A client .order() would override that order.
       let local = applyJobFilters(
         supabase
-          .rpc("local_job_feed", localJobArgs(area))
-          .select(COLUMNS)
+          .rpc("local_job_feed", localJobArgs(area), countOptions)
+          .select(JOB_CARD_COLUMNS)
           .eq("status", "open"),
         query,
       );
       if (dismissed.length)
         local = local.not("id", "in", `(${dismissed.join(",")})`);
-      const { data, error } = await local.range(offset, offset + limit - 1);
-      if (!error) return (data ?? []).map(toJob);
-      if (!missingLocalRpc(error)) throw error;
+      const { data, error, count } = await local.range(
+        offset,
+        offset + limit - 1,
+      );
+      if (!error && Array.isArray(data)) return result(data, count);
+      if (error && !missingLocalRpc(error)) throw error;
     }
 
     let req = supabase
       .from(feedFor(query))
-      .select(COLUMNS)
+      .select(JOB_CARD_COLUMNS, countOptions)
       .eq("status", "open");
     req = applyJobFilters(orderJobs(req, query), query);
     if (dismissed.length > 0)
@@ -182,24 +205,41 @@ export async function getOpenJobs(
 
     // A distance-shaped read pages in memory: the box bounds the pool, the
     // exact radius and the distance order are applied, then the page cut.
-    if (commuteBox(query)) {
+    if (box) {
       const { data, error } = await req.range(0, DISTANCE_POOL - 1);
       if (error) throw error;
-      return applyCommute((data ?? []).map(toJob), query).slice(
-        offset,
-        offset + limit,
-      );
+      const nearby = applyCommute((data ?? []).map(toJob), query);
+      return {
+        jobs: nearby.slice(offset, offset + limit),
+        count: nearby.length,
+      };
     }
 
     req = req.range(offset, offset + limit - 1);
 
-    const { data, error } = await req;
+    const { data, error, count } = await req;
     if (error) throw error;
-    return (data ?? []).map(toJob);
+    return result(data, count);
   } catch (e) {
     console.error("getOpenJobs failed", e);
-    return [];
+    return empty;
   }
+}
+
+/** First page plus exact total for the search heading and load-more control. */
+export async function getJobListing(
+  query: JobQuery,
+  area: LocalArea | null = null,
+) {
+  return readJobPage(query, area, true);
+}
+
+/** Later pages do not recount the same search. */
+export async function getOpenJobs(
+  query: JobQuery = {},
+  area: LocalArea | null = null,
+): Promise<Job[]> {
+  return (await readJobPage(query, area)).jobs;
 }
 
 /** Initial /explore batch. More jobs are requested explicitly in MAP_PAGE steps. */
@@ -376,15 +416,19 @@ const _getPublicJobs = unstable_cache(
     const supabase = createPublicClient();
     let req = supabase
       .from(feedFor(query))
-      .select(COLUMNS)
+      .select(`${JOB_CARD_COLUMNS},description`)
       .eq("status", "open");
     req = orderJobs(req, query);
     req = applyJobFilters(req, query).range(offset, offset + limit - 1);
     const { data, error } = await req;
     if (error) throw error;
-    return (data ?? []).map(toJob);
+    // Only the landing map uses a short preview. Full text stays on detail.
+    return (data ?? []).map((row) => {
+      const job = toJob(row);
+      return { ...job, description: job.description?.slice(0, 480) ?? null };
+    });
   },
-  ["public-jobs"],
+  ["public-job-cards"],
   { tags: ["jobs"], revalidate: PUBLIC_FEED_REVALIDATE },
 );
 
@@ -503,15 +547,17 @@ const _getPublicJobById = unstable_cache(
  * for everyone, owner included. Employers preview and edit from
  * `/employer/jobs/[id]/edit`, which is where that belongs.
  */
-export async function getPublicJobById(id: string): Promise<Job | null> {
-  if (!hasSupabase()) return null;
-  try {
-    return await _getPublicJobById(id);
-  } catch (e) {
-    console.error("getPublicJobById failed", e);
-    return null;
-  }
-}
+export const getPublicJobById = cache(
+  async (id: string): Promise<Job | null> => {
+    if (!hasSupabase()) return null;
+    try {
+      return await _getPublicJobById(id);
+    } catch (e) {
+      console.error("getPublicJobById failed", e);
+      return null;
+    }
+  },
+);
 
 /** A single job by id as the *caller* may see it (owners include drafts). */
 export async function getJobById(id: string): Promise<Job | null> {

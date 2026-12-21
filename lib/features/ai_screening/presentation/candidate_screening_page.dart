@@ -63,7 +63,7 @@ class CandidateScreeningPage extends ConsumerWidget {
                         // A new step is a new screen: its state (chosen
                         // answers, typed text) must not leak into the next.
                         child: KeyedSubtree(
-                          key: ValueKey(screening.status),
+                          key: ValueKey((applicationId, screening.status)),
                           child: switch (screening.status) {
                             ScreeningStatus.invited => _Invitation(
                               applicationId: applicationId,
@@ -183,6 +183,7 @@ class _Invitation extends ConsumerStatefulWidget {
 }
 
 class _InvitationState extends ConsumerState<_Invitation> {
+  bool _consented = false;
   String? _lang;
   bool _busy = false;
 
@@ -342,9 +343,9 @@ class _InvitationState extends ConsumerState<_Invitation> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              fair(l.aiScrFairDecision),
+              fair(l.aiScrPrivacyDecision),
               fair(l.aiScrFairQuestions),
-              fair(l.aiScrFairData),
+              fair(l.aiScrPrivacyNotice),
               fair(l.aiScrFairDecline),
             ],
           ),
@@ -383,15 +384,27 @@ class _InvitationState extends ConsumerState<_Invitation> {
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.md),
+        CheckboxListTile(
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.aiScrPrivacyConsent, style: context.text.bodyMedium),
+          value: _consented,
+          onChanged: _busy
+              ? null
+              : (yes) => setState(() => _consented = yes == true),
+        ),
+        const SizedBox(height: AppSpacing.md),
         JzPrimaryButton(
           label: l.aiScrStart,
           loading: _busy,
-          onPressed: () => _run(
-            () => ref
-                .read(aiScreeningRepositoryProvider)
-                .start(widget.applicationId, lang),
-          ),
+          onPressed: !_consented
+              ? null
+              : () => _run(
+                  () => ref
+                      .read(aiScreeningRepositoryProvider)
+                      .start(widget.applicationId, lang),
+                ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Center(
@@ -786,7 +799,7 @@ class _InterviewState extends ConsumerState<_Interview> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: Text(
-            l.aiScrInterviewHint,
+            '${l.aiScrInterviewHint} ${l.aiScrPrivacyReminder}',
             style: context.text.bodySmall?.copyWith(
               color: colors.textSecondary,
             ),

@@ -59,7 +59,7 @@ export function ScreeningFlow({
 
   switch (screening.status) {
     case "invited":
-      return <Invitation applicationId={applicationId} screening={screening} />;
+      return <Invitation key={applicationId} applicationId={applicationId} screening={screening} />;
     case "testing":
       return <TestStep applicationId={applicationId} screening={screening} />;
     case "interview":
@@ -107,14 +107,16 @@ function Invitation({
   const locale = useLocale();
   const router = useRouter();
   const [lang, setLang] = useState<ScreeningLang>(screeningLangFor(locale));
+  const [consented, setConsented] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
 
   function run(action: "start" | "decline") {
+    if (action === "start" && !consented) return;
     start(async () => {
       const res =
         action === "start"
-          ? await startScreening(applicationId, lang, locale)
+          ? await startScreening(applicationId, lang, locale, consented)
           : await declineScreening(applicationId, locale);
       if (!res.ok) {
         toast({ title: t(ERROR_KEY[res.error ?? "failed"]), variant: "error" });
@@ -166,9 +168,9 @@ function Invitation({
           {t("fairTitle")}
         </h2>
         <ul className="text-muted-foreground mt-2 list-disc space-y-1.5 pl-5 text-sm text-pretty">
-          <li>{t("fairDecision")}</li>
+          <li>{t("privacyDecision")}</li>
           <li>{t("fairQuestions")}</li>
-          <li>{t("fairData")}</li>
+          <li>{t("privacyNotice")}</li>
           <li>{t("fairDecline")}</li>
         </ul>
       </div>
@@ -207,11 +209,21 @@ function Invitation({
             {t("expiresOn", { date: formatDate(screening.expiresAt) })}
           </p>
         ) : null}
+        <label className="text-foreground mt-4 flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0"
+            checked={consented}
+            disabled={pending}
+            onChange={(event) => setConsented(event.target.checked)}
+          />
+          {t("privacyConsent")}
+        </label>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
           <Button
             type="button"
             variant="ink"
-            disabled={pending}
+            disabled={pending || !consented}
             onClick={() => run("start")}
           >
             {pending ? <Loader2 className="animate-spin" /> : null}
@@ -487,7 +499,7 @@ function Interview({
   return (
     <div className={cn(card, "flex flex-col p-0 sm:p-0")}>
       <p className="text-muted-foreground border-border border-b px-5 py-3 text-sm text-pretty">
-        {t("interviewHint")}
+        {t("interviewHint")} {t("privacyReminder")}
       </p>
       <div
         ref={scroller}

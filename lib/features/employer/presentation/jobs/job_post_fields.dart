@@ -42,15 +42,8 @@ class JobPostFields {
   late final contactPhone = TextEditingController(text: initial?.contactPhone);
   late String? region = initial?.region;
   late String? district = initial?.district;
-  late String preferredGender = initial?.preferredGender ?? 'any';
   late String? startAvailability = initial?.startAvailability;
   late String salaryDisplay = initial?.salaryDisplay ?? 'exact';
-  // Left empty on a new vacancy. This used to default to '18' and was written
-  // unconditionally, so every mobile posting carried an age floor the employer
-  // never chose — on the same screen that warns them not to discriminate by
-  // age. An empty field means "no limit", which is the honest default.
-  late final ageMin = TextEditingController(text: initial?.ageMin?.toString());
-  late final ageMax = TextEditingController(text: initial?.ageMax?.toString());
   late bool scheduleOn = initial?.publishAt != null;
   late DateTime? publishAt = initial?.publishAt;
   late final hours = TextEditingController(
@@ -80,8 +73,6 @@ class JobPostFields {
     benefits,
     address,
     contactPhone,
-    ageMin,
-    ageMax,
     workHours,
   ];
 
@@ -142,9 +133,6 @@ class JobPostFields {
     salaryPeriod: payType,
     payoutFrequency: payoutFreq,
     salaryGross: salaryGross,
-    ageMin: int.tryParse(ageMin.text),
-    ageMax: int.tryParse(ageMax.text),
-    preferredGender: preferredGender,
     startAvailability: startAvailability,
     schedulePattern: schedule,
     hoursPerDay: num.tryParse(hours.text),

@@ -102,8 +102,8 @@ export async function interviewTurn(
       maxTokens: 4000,
     }, { timeoutMs: 40_000 });
     reply = readInterviewReply(raw, ctx);
-  } catch (e) {
-    console.error("screening interview turn failed", e);
+  } catch {
+    console.error("screening interview turn failed");
     return { ok: false, error: "failed" };
   }
 
@@ -158,8 +158,8 @@ export async function scoreSession(
     });
     if (error) throw new Error(error.message);
     return "scored";
-  } catch (e) {
-    console.error("screening scoring failed", sessionId, e);
+  } catch {
+    console.error("screening scoring failed");
     return "failed";
   }
 }

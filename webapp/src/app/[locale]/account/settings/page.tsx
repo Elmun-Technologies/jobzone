@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { VisibilitySettings } from "@/components/account/visibility-settings";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { NotificationPrefsForm } from "@/components/account/notification-prefs-form";
 import { TelegramLinkCard } from "@/components/account/telegram-link-card";
@@ -42,9 +43,12 @@ export default async function SettingsPage({
   ]);
   return (
     <Container className="max-w-2xl py-10">
-      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">{t("title")}</h1>
+      <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+        {t("title")}
+      </h1>
       <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
 
+      <VisibilitySettings account={user.id} />
       <section className="border-border mt-8 rounded-2xl border p-5">
         <h2 className="text-foreground text-lg font-semibold">
           {t("notifTitle")}
@@ -61,7 +65,10 @@ export default async function SettingsPage({
         intro={t("telegram.intro")}
       />
 
-      <section className="border-destructive/40 mt-8 rounded-2xl border p-5">
+      <section
+        id="delete-account"
+        className="border-destructive/40 mt-8 rounded-2xl border p-5"
+      >
         <h2 className="text-destructive text-lg font-semibold">
           {t("dangerZone")}
         </h2>

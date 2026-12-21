@@ -131,6 +131,33 @@ String? redirectFromRef(Ref ref, String location) {
   );
 }
 
+/// Restore a public vacancy after the normal auth/setup gates have run.
+/// Only keep an allowlisted path in memory. Never retain a form, a query,
+/// an external redirect, or a receipt for an application we haven't sent.
+class PendingVacancy {
+  static final _job = RegExp(
+    r'^/jobs/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?:/apply)?$',
+  );
+  String? _path;
+
+  String? redirect(String location, String? next) {
+    if (location == Routes.employerOnboard ||
+        location == Routes.newPassword ||
+        location == Routes.employerDashboard ||
+        next == Routes.employerDashboard) {
+      _path = null;
+    } else if (location.startsWith('/jobs/')) {
+      _path = next != null && _job.hasMatch(location) ? location : null;
+    } else if (next == Routes.home ||
+        (next == null && location == Routes.home)) {
+      final pending = _path;
+      _path = null;
+      return pending ?? next;
+    }
+    return next;
+  }
+}
+
 /// Lightweight [Listenable] for `GoRouter.refreshListenable`.
 class RouterRefresh extends ChangeNotifier {
   void bump() => notifyListeners();

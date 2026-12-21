@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadMoreJobs, loadMoreMapJobs } from "@/lib/actions/jobs";
 import {
   getJobCount,
+  getJobListing,
   getMapJobs,
   getOpenJobs,
   getRecommendedJobs,
@@ -28,7 +29,7 @@ vi.mock("@/lib/data/supabase-env", () => ({ hasSupabase: () => true }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
 vi.mock("@/lib/local-area-server", () => ({ readLocalArea: () => readArea() }));
 
-const requests: { url: URL; body: unknown }[] = [];
+const requests: { url: URL; body: unknown; prefer: string | null }[] = [];
 let pendingMigration = false;
 const client = createClient("http://127.0.0.1:54321", "test", {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -37,6 +38,7 @@ const client = createClient("http://127.0.0.1:54321", "test", {
       const url = new URL(String(input));
       requests.push({
         url,
+        prefer: new Headers(init?.headers).get("prefer"),
         body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
       });
       if (url.pathname.endsWith("/dismissed_jobs"))
@@ -56,15 +58,26 @@ const client = createClient("http://127.0.0.1:54321", "test", {
       }
       if (init?.method === "HEAD")
         return new Response(null, { headers: { "content-range": "*/58" } });
-      return Response.json([
-        {
-          id: "close",
-          region: area.region,
-          district: area.district,
-          city: "Toshkent",
-        },
-        { id: "national", region: "Buxoro", city: "Buxoro" },
-      ]);
+      return Response.json(
+        [
+          {
+            id: "close",
+            region: area.region,
+            district: area.district,
+            city: "Toshkent",
+            lat: 41.29,
+            lng: 69.21,
+          },
+          {
+            id: "national",
+            region: "Buxoro",
+            city: "Buxoro",
+            lat: 39.76,
+            lng: 64.42,
+          },
+        ],
+        { headers: { "content-range": "0-1/58" } },
+      );
     },
   },
 });
@@ -77,6 +90,63 @@ beforeEach(() => {
     data: { user: { id: "me" } },
     error: null,
   } as Awaited<ReturnType<typeof client.auth.getUser>>);
+});
+
+describe("first job search page", () => {
+  it.each([
+    [null, "/rest/v1/job_search_feed"],
+    [area, "/rest/v1/rpc/local_job_feed"],
+  ] as const)(
+    "reads rows, total and exclusions once for area %j",
+    async (preference, path) => {
+      const { jobs, count } = await getJobListing(
+        { q: "Kassir", limit: 2 },
+        preference,
+      );
+      expect(jobs).toHaveLength(2);
+      expect(count).toBe(58);
+      expect(requests.map((r) => r.url.pathname)).toEqual([
+        "/rest/v1/dismissed_jobs",
+        path,
+      ]);
+      const { url, prefer } = requests[1];
+      expect(prefer).toContain("count=exact");
+      expect(url.searchParams.get("search_text")).toBe("like.%kassir%");
+      expect(url.searchParams.get("id")).toBe("not.in.(hidden)");
+      expect(url.searchParams.has("order")).toBe(!preference);
+      const columns = url.searchParams.get("select")?.split(",");
+      expect(columns).toEqual(
+        expect.arrayContaining([
+          "region",
+          "district",
+          "screening_questions",
+          "source_url",
+          "require_cover_letter",
+        ]),
+      );
+      for (const omitted of [
+        "description",
+        "requirements",
+        "benefits",
+        "source_contact",
+        "contact_phone",
+        "search_text",
+        "*",
+      ])
+        expect(columns).not.toContain(omitted);
+    },
+  );
+  it("uses the exact radius count from the same bounded pool, not the database's bounding-box total", async () => {
+    const { jobs, count } = await getJobListing(
+      { near: { lat: 41.29, lng: 69.21 }, radiusKm: 5, limit: 1 },
+      area,
+    );
+    expect(jobs.map((j) => j.id)).toEqual(["close"]);
+    expect(count).toBe(1);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].url.searchParams.get("limit")).toBe("200");
+    expect(requests[1].prefer ?? "").not.toContain("count=exact");
+  });
 });
 
 describe("location preference on dynamic job feeds", () => {
@@ -118,6 +188,7 @@ describe("location preference on dynamic job feeds", () => {
   it("keeps offset paging on the same RPC and re-reads the trusted server cookie", async () => {
     await loadMoreJobs({ q: "kassir", limit: 20 }, 40, true);
     const { url, body } = requests.at(-1)!;
+    expect(requests.at(-1)?.prefer ?? "").not.toContain("count=exact");
     expect(readArea).toHaveBeenCalledOnce();
     expect(url.pathname).toBe("/rest/v1/rpc/local_job_feed");
     expect(url.searchParams.get("offset")).toBe("40");

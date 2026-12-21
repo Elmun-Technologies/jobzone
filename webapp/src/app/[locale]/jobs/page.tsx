@@ -13,7 +13,7 @@ import { categoryNameLabel } from "@/lib/category-label";
 import { sanitizeCommute } from "@/lib/commute";
 import { getBookmarkedJobIds } from "@/lib/data/bookmarks";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
-import { getJobCount, getOpenJobs } from "@/lib/data/jobs";
+import { getJobListing } from "@/lib/data/jobs";
 import { readLocalArea } from "@/lib/local-area-server";
 import { canPreferLocal } from "@/lib/local-job-feed";
 import { UZ_REGIONS } from "@/lib/uz-regions";
@@ -116,19 +116,22 @@ export default async function JobsPage({
     limit: PAGE_SIZE,
   };
 
-  const area = canPreferLocal(query) ? await readLocalArea() : null;
+  // Bookmarks and categories do not depend on the area lookup.
+  const areaRead = canPreferLocal(query)
+    ? readLocalArea()
+    : Promise.resolve(null);
+  const [area, { jobs, count }, savedIds, categories] = await Promise.all([
+    areaRead,
+    areaRead.then((selected) => getJobListing(query, selected)),
+    getBookmarkedJobIds(),
+    getCategoriesWithCounts(),
+  ]);
   const localOrder = Boolean(area && !query.sort);
   // A location-only router.refresh() has the same URL. Reset pagination
   // without putting the cookie or coordinates into a client component key.
   const orderKey = localOrder
     ? createHash("sha256").update(JSON.stringify(area)).digest("hex")
     : "";
-  const [jobs, count, savedIds, categories] = await Promise.all([
-    getOpenJobs(query, area),
-    getJobCount(query),
-    getBookmarkedJobIds(),
-    getCategoriesWithCounts(),
-  ]);
 
   const view = pick(sp.view) === "grid" ? "grid" : "list";
   const title = categoryNameLabel(locale, query.category) ?? t("title");

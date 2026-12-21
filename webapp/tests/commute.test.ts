@@ -89,9 +89,15 @@ describe("commute", () => {
     expect(sanitizeCommute({})).toEqual({});
   });
 
-  it("route url goes to Yandex by public transport", () => {
+  it("sends only a 0.01° origin to Yandex and preserves the job destination", () => {
     expect(yandexRouteUrl(home, near)).toBe(
-      "https://yandex.uz/maps/?rtext=41.3111,69.2797~41.315,69.285&rtt=mt",
+      "https://yandex.uz/maps/?rtext=41.31,69.28~41.315,69.285&rtt=mt",
+    );
+    expect(yandexRouteUrl({ lat: 41.31497, lng: 69.27613 }, near)).toContain(
+      "rtext=41.31,69.28~41.315,69.285",
+    );
+    expect(yandexRouteUrl({ lat: -41.316, lng: -69.274 }, near)).toContain(
+      "rtext=-41.32,-69.27~",
     );
   });
 });

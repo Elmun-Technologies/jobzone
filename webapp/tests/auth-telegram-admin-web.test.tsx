@@ -280,7 +280,7 @@ describe("0096 — Auth actions, AI resume gate, geocode & pagination bounds", (
       ),
     ).rejects.toThrow("NEXT_REDIRECT:/uz/");
     expect(invokeMock).toHaveBeenCalledWith("delete-account", {
-      body: { reason: "moving abroad" },
+      body: {},
     });
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
@@ -292,6 +292,7 @@ describe("0096 — Auth actions, AI resume gate, geocode & pagination bounds", (
     try {
       getUserMock.mockResolvedValueOnce({ data: { user: null } });
       const res = await generateResumeSummary({
+        aiConsent: true,
         position: "Haydovchi",
         locale: "uz",
       });
@@ -377,8 +378,10 @@ describe("0096 — Edge Function auth, Telegram HTML, Storage cleanup & Meilisea
       ),
       "utf8",
     );
-    expect(delAcc).toContain('"resumes"');
-    expect(delAcc).toContain("asService.storage.from(bucket)");
+    expect(delAcc).toContain('service.rpc("account_storage_batch"');
+    expect(delAcc).toContain("p_user: userId");
+    expect(delAcc).toContain("service.storage.from(bucket).remove(names)");
+    expect(delAcc).not.toContain("log_account_deletion");
 
     const meiliSync = readFileSync(
       new URL("../../supabase/functions/meili-sync/index.ts", import.meta.url),

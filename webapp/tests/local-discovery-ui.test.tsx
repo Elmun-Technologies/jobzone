@@ -28,20 +28,16 @@ const west: LocalArea = {
   lng: null,
 };
 let area: LocalArea | null;
-let signedIn: boolean;
+let signedIn: boolean | null;
 const request = vi.fn();
 const exclude = vi.fn();
 vi.mock("@/lib/home-point", () => ({ useHomePoint: () => ({ point: null }) }));
 vi.mock("@/components/auth/session-provider", () => ({
-  useSession: () => ({ userId: signedIn ? "user" : null }),
-}));
-vi.mock("@/lib/auth/browser-session", () => ({
-  hasAuthCookie: () => signedIn,
+  useSession: () => ({ signedIn, userId: signedIn ? "user" : null }),
 }));
 vi.mock("@/lib/use-local-area", () => ({ useLocalArea: () => ({ area }) }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "user" } } }) },
     rpc: (name: string, args: unknown) => ({
       select: () => ({
         eq: () => ({
@@ -67,10 +63,11 @@ const national = [
   toJob({ id: "national", title: "Static job", region: "Andijon" }),
 ];
 function Cards() {
-  const { hero, grid, refresh } = useDiscovery();
+  const { hero, grid, refresh, scene } = useDiscovery();
   const titles = useDiscoveryTitles([]);
   return (
     <>
+      <output data-testid="scene">{scene}</output>
       <section data-testid="picks">
         {hero
           .concat(grid)
@@ -101,6 +98,19 @@ afterEach(() => {
 });
 
 describe("regional home pool", () => {
+  it("waits for the shared session before fetching a regional pool only once", async () => {
+    signedIn = null;
+    request.mockResolvedValue({ data: [{ id: "job", title: "Nearby" }] });
+    const { rerender } = render(page());
+    expect(request).not.toHaveBeenCalled();
+    signedIn = true;
+    rerender(page());
+    await waitFor(() =>
+      expect(screen.getByTestId("suggestions")).toHaveTextContent("Nearby"),
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(exclude).toHaveBeenCalledTimes(2);
+  });
   it("keeps national HTML until regional exclusions resolve and never displays archived or applied cards", async () => {
     const archived = Promise.withResolvers<{ data: { job_id: string }[] }>();
     request.mockResolvedValue({
@@ -143,7 +153,9 @@ describe("regional home pool", () => {
     expect(
       screen.getByTestId("picks").textContent?.split(",").slice(0, 2),
     ).toEqual(["new", "remote"]);
+    expect(screen.getByTestId("scene")).toHaveTextContent("0");
     fireEvent.click(screen.getByText("Rotate"));
+    expect(screen.getByTestId("scene")).toHaveTextContent("1");
     expect(screen.getByTestId("picks").textContent?.split(",")[0]).toBe("new");
     expect(request).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(localStorage)).not.toContain(capital.region);
@@ -161,11 +173,9 @@ describe("regional home pool", () => {
     const pending = Promise.withResolvers<{
       data: { id: string; title: string }[];
     }>();
-    request
-      .mockReturnValueOnce(pending.promise)
-      .mockResolvedValueOnce({
-        data: [{ id: "west", title: "Western job", region: west.region }],
-      });
+    request.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({
+      data: [{ id: "west", title: "Western job", region: west.region }],
+    });
     const { rerender } = render(page());
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     const signal = request.mock.calls[0][3] as AbortSignal;

@@ -26,6 +26,7 @@ vi.mock("@/components/jobs/save-search-button", () => ({
   SaveSearchButton: () => <div data-testid="save-search-stub" />,
 }));
 
+import { deleteAccount } from "../../supabase/functions/delete-account/cleanup.ts";
 import uzMessages from "../messages/uz.json";
 import { JobToolbar } from "@/components/jobs/job-toolbar";
 import { JobJsonLd } from "@/components/seo/job-json-ld";
@@ -149,12 +150,31 @@ describe("0097 — Light-mode Volt contrast invariant, JSON-LD XSS defense, JobT
       "utf8",
     );
     expect(reindexSrc).toContain("index.deleteAllDocuments()");
+  });
 
-    const delSrc = readFileSync(
-      join(repoRoot, "supabase/functions/delete-account/index.ts"),
-      "utf8",
-    );
-    expect(delSrc).toContain('"certificates"');
-    expect(delSrc).toContain('"intro-videos"');
+  it("removes certificate, introduction video and résumé objects before account deletion", async () => {
+    const uid = "00000000-0000-4000-a000-000000000022";
+    const inventory = [
+      { bucket_id: "certificates", name: uid + "/certs/award.pdf" },
+      { bucket_id: "intro-videos", name: uid + "/intro.mp4" },
+      { bucket_id: "resumes", name: uid + "/cv.pdf" },
+    ];
+    const operations: string[] = [];
+    const result = await deleteAccount(uid, {
+      async list() {
+        return operations.length ? [] : inventory;
+      },
+      async remove(bucket, names) {
+        operations.push(...names.map((name) => bucket + "/" + name));
+      },
+      async deleteUser() {
+        operations.push("auth");
+      },
+    });
+    expect(result).toBe("ok");
+    expect(operations).toEqual([
+      ...inventory.map((row) => row.bucket_id + "/" + row.name),
+      "auth",
+    ]);
   });
 });

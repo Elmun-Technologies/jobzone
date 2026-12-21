@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/routes.dart';
 import '../../../../core/utils/figures.dart';
 import '../../../../core/utils/web_links.dart';
 import '../../../../design_system/design_system.dart';
@@ -47,7 +49,13 @@ class JobDetailHeader extends ConsumerWidget {
                 semanticLabel: MaterialLocalizations.of(
                   context,
                 ).backButtonTooltip,
-                onTap: () => Navigator.of(context).maybePop(),
+                onTap: () {
+                  if (preview || Navigator.of(context).canPop()) {
+                    Navigator.of(context).maybePop();
+                  } else {
+                    context.go(Routes.home);
+                  }
+                },
               ),
               const Spacer(),
               if (!preview) ...[

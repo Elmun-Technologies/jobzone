@@ -14,6 +14,7 @@ import '../domain/job_source.dart';
 import 'util/job_labels.dart';
 import 'widgets/job_about_tab.dart';
 import 'widgets/job_detail_header.dart';
+import 'widgets/job_route_state.dart';
 import 'widgets/job_source_actions.dart';
 
 class JobDetailsPage extends ConsumerWidget {
@@ -23,19 +24,15 @@ class JobDetailsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
     final jobAsync = ref.watch(jobByIdProvider(jobId));
     return Scaffold(
       body: jobAsync.when(
         loading: () => const DetailPageSkeleton(),
-        error: (_, _) => JzErrorState(
-          title: l.errorTitle,
-          message: l.errUnknown,
-          retryLabel: l.retry,
+        error: (_, _) => JobRouteState(
           onRetry: () => ref.invalidate(jobByIdProvider(jobId)),
         ),
-        data: (job) => job == null
-            ? JzEmptyState(icon: Icons.search_off_rounded, title: l.noJobsTitle)
+        data: (job) => job == null || job.isClosed
+            ? const JobRouteState()
             : _JobDetail(job: job),
       ),
     );
@@ -216,7 +213,9 @@ class _ApplyBar extends ConsumerWidget {
     // Salary is already in the header and any public phone in the About tab.
     // Leave no sticky footer when there is no direct employer chat.
     if (job.isImported && contact == null) return const SizedBox.shrink();
-    final applied = !job.isImported && ref.watch(hasAppliedProvider(job.id));
+    final application = job.isImported
+        ? null
+        : ref.watch(applicationForJobProvider(job.id));
     final salary = job.salaryText;
     final period = salaryPeriodLabel(context, job.salaryPeriod);
     return DecoratedBox(
@@ -283,9 +282,14 @@ class _ApplyBar extends ConsumerWidget {
                 EmployerTelegramButton(contact: contact)
               else
                 JzPrimaryButton(
-                  label: applied ? l.appliedLabel : l.applyForJob,
-                  onPressed: applied
-                      ? null
+                  label: application != null
+                      ? l.applicationStatusTitle
+                      : l.applyForJob,
+                  onPressed: application != null
+                      ? () => context.push(
+                          Routes.applicationStatus(application.id),
+                          extra: application,
+                        )
                       : () => context.push(Routes.applyJob(job.id)),
                 ),
             ],

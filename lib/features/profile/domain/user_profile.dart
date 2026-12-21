@@ -11,7 +11,8 @@ class UserProfile {
     this.country,
     this.email,
     this.phone,
-    this.isOpenToWork = true,
+    this.isOpenToWork = false,
+    this.shareCommuteArea = false,
     this.seekingStatus = SeekingStatus.activelyLooking,
     this.role = UserRole.jobSeeker,
     this.phoneVerified = false,
@@ -34,7 +35,16 @@ class UserProfile {
   final String? email;
   final String? phone;
   final bool isOpenToWork;
+  final bool shareCommuteArea;
   final SeekingStatus seekingStatus;
+
+  /// A separate visibility switch can change after the status was chosen.
+  /// Active search is independent. The other two labels reflect discovery.
+  SeekingStatus get displaySeekingStatus {
+    if (seekingStatus == SeekingStatus.activelyLooking) return seekingStatus;
+    return isOpenToWork ? SeekingStatus.openToOffers : SeekingStatus.notLooking;
+  }
+
   final UserRole role;
 
   /// Trust signals (admin-granted / phone-OTP; see migration 0016).

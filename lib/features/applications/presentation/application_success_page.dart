@@ -18,16 +18,7 @@ class ApplicationSuccessPage extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: JzCircleButton(
-                  icon: Icons.arrow_back_rounded,
-                  semanticLabel: MaterialLocalizations.of(
-                    context,
-                  ).backButtonTooltip,
-                  onTap: () => context.go(Routes.home),
-                ),
-              ),
+              JzTopBar(backFallback: () => context.go(Routes.home)),
               const Spacer(flex: 2),
               JzFadeSlideIn(
                 scaleFrom: 0.86,
@@ -65,13 +56,14 @@ class ApplicationSuccessPage extends StatelessWidget {
               const Spacer(flex: 3),
               JzPrimaryButton(
                 label: l.viewMyApplications,
-                onPressed: () => context.go(Routes.accountApplications),
+                onPressed: () =>
+                    context.pushReplacement(Routes.accountApplications),
               ),
               const SizedBox(height: AppSpacing.xs),
               TextButton(
                 onPressed: () => context.go(Routes.home),
                 child: Text(
-                  l.cancel,
+                  l.backToHome,
                   style: context.text.titleMedium?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w700,

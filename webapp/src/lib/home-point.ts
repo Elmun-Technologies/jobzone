@@ -1,42 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { useSession } from "@/components/auth/session-provider";
 import { loadHomePoint, saveHomePoint } from "@/lib/actions/home-point";
 import { coarse, encodePoint, parsePoint, type Point } from "@/lib/commute";
 
 const KEY = "yolla.homePoint";
 const EVENT = "yolla:home-point";
-let profileChecked = false;
+const GUEST = "guest";
+let ownerChecked: string | null = null;
+let revision = 0;
+let fallback: string | null = null;
 
-function read(): Point | null {
+function snapshot(): string | null {
   try {
-    return parsePoint(window.localStorage.getItem(KEY));
+    return window.localStorage.getItem(KEY);
   } catch {
-    return null;
+    return fallback;
   }
-}
-
-// Snapshot cache: useSyncExternalStore needs a stable value between changes.
-let cachedRaw: string | null | undefined;
-let cachedPoint: Point | null = null;
-function snapshot(): Point | null {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(KEY);
-  } catch {
-    raw = null;
-  }
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedPoint = parsePoint(raw);
-  }
-  return cachedPoint;
 }
 
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) onChange();
+    if (e.key === KEY || e.key === null) onChange();
   };
   window.addEventListener("storage", onStorage);
   window.addEventListener(EVENT, onChange);
@@ -46,48 +33,64 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function write(p: Point | null) {
+function write(owner: string, p: Point | null) {
+  revision++;
+  const raw = p ? `${owner}|${encodePoint(p)}` : null;
   try {
-    if (p) window.localStorage.setItem(KEY, encodePoint(p));
+    if (raw) window.localStorage.setItem(KEY, raw);
     else window.localStorage.removeItem(KEY);
+    fallback = null;
   } catch {
-    // Private mode: the point lives for this page only.
+    fallback = raw;
   }
   window.dispatchEvent(new Event(EVENT));
 }
 
-/**
- * The seeker's home point. The exact point lives in this browser; a signed-in
- * seeker also gets the coarse copy on their profile (so a new browser starts
- * from it). `urlPoint` is what may go into a shareable URL — never the exact
- * one.
- */
+/** The exact pin is scoped to the current account on this device. All
+ * profile writes and search URLs use a coarse point, including guest flows. */
 export function useHomePoint() {
-  const point = useSyncExternalStore(subscribe, snapshot, () => null);
+  const { signedIn, userId } = useSession();
+  const owner = signedIn === false ? GUEST : signedIn ? userId : null;
+  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
+  const point = useMemo(
+    () =>
+      owner && raw?.startsWith(`${owner}|`)
+        ? parsePoint(raw.slice(owner.length + 1))
+        : null,
+    [owner, raw],
+  );
 
-  // A fresh browser with no local point: adopt the profile's coarse one.
   useEffect(() => {
-    if (point || profileChecked) return;
-    profileChecked = true;
-    loadHomePoint().then((p) => {
-      if (p && !read()) write(p);
-    });
-  }, [point]);
+    if (!owner || ownerChecked === owner) return;
+    ownerChecked = owner;
+    revision++;
+    // A legacy untagged pin cannot safely be assigned to this account.
+    const saved = snapshot();
+    if (saved?.startsWith(`${owner}|`)) return;
+    if (saved) write(owner, null);
+    if (owner === GUEST) return;
+    const request = revision;
+    void loadHomePoint(owner)
+      .then((p) => {
+        if (p && request === revision && !snapshot()) write(owner, coarse(p));
+      })
+      .catch(() => {});
+  }, [owner]);
 
-  const set = useCallback(async (p: Point) => {
-    write(p);
-    return saveHomePoint(p);
-  }, []);
+  const set = useCallback(
+    async (p: Point) => {
+      if (!owner || ownerChecked !== owner) return { ok: false };
+      write(owner, p);
+      return owner === GUEST ? { ok: true } : saveHomePoint(coarse(p), owner);
+    },
+    [owner],
+  );
 
   const clear = useCallback(async () => {
-    write(null);
-    return saveHomePoint(null);
-  }, []);
+    if (!owner || ownerChecked !== owner) return { ok: false };
+    write(owner, null);
+    return owner === GUEST ? { ok: true } : saveHomePoint(null, owner);
+  }, [owner]);
 
-  return {
-    point,
-    urlPoint: point ? coarse(point) : null,
-    set,
-    clear,
-  };
+  return { point, urlPoint: point ? coarse(point) : null, set, clear, owner };
 }

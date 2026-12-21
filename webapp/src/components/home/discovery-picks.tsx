@@ -18,8 +18,10 @@ const photos = [
 ];
 
 export function DiscoveryScene() {
-  const { seed } = useDiscovery();
-  const index = ((seed ?? 1) - 1) % photos.length;
+  // Hydration must reuse the preloaded image. Load an alternate only
+  // when the visitor explicitly asks to see another group of jobs.
+  const { scene } = useDiscovery();
+  const index = scene % photos.length;
   const [loaded, setLoaded] = useState(0);
   return (
     <>
@@ -27,8 +29,8 @@ export function DiscoveryScene() {
         src="/images/hero/crew-dusk.webp"
         alt=""
         fill
-        priority
-        sizes="(max-width: 1023px) 1440px, 100vw"
+        preload
+        sizes="(max-width: 640px) 100vw, (max-width: 1023px) 1024px, (max-width: 1536px) 100vw, 1536px"
         className="-z-20 object-cover object-[70%_30%]"
       />
       {index > 0 && (
@@ -36,7 +38,7 @@ export function DiscoveryScene() {
           key={index}
           alt=""
           fill
-          sizes="(max-width: 1023px) 1440px, 100vw"
+          sizes="(max-width: 640px) 100vw, (max-width: 1023px) 1024px, (max-width: 1536px) 100vw, 1536px"
           src={`/images/${photos[index][0]}.webp`}
           onLoad={() => setLoaded(index)}
           className={cn(

@@ -42,6 +42,11 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
   String? _withdrawnId;
   Application? _withdrawnSnapshot;
 
+  Widget _topBar(BuildContext context) => JzTopBar(
+    title: context.l10n.applicationStatusTitle,
+    backFallback: () => context.go(Routes.accountApplications),
+  );
+
   @override
   Widget build(BuildContext context) {
     final direct = widget.application;
@@ -68,7 +73,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: JzTopBar(title: context.l10n.applicationStatusTitle),
+                    child: _topBar(context),
                   ),
                   const Expanded(
                     child: Center(child: CircularProgressIndicator()),
@@ -92,7 +97,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: l.applicationStatusTitle),
+              child: _topBar(context),
             ),
             Expanded(
               child: JzErrorState(
@@ -120,7 +125,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: JzTopBar(title: l.applicationStatusTitle),
+                child: _topBar(context),
               ),
               Expanded(
                 child: JzEmptyState(
@@ -152,7 +157,7 @@ class _ApplicationStatusPageState extends ConsumerState<ApplicationStatusPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: JzTopBar(title: l.applicationStatusTitle),
+              child: _topBar(context),
             ),
             Expanded(
               child: ListView(

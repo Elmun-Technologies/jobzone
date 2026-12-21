@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobzone/features/commute/domain/home_point.dart';
+import 'package:jobzone/features/commute/presentation/commute_strip.dart';
 import 'package:jobzone/features/jobs/domain/job.dart';
 import 'package:jobzone/features/search/domain/commute_filter.dart';
 import 'package:jobzone/features/search/domain/search_filters.dart';
@@ -21,6 +22,26 @@ void main() {
       final c = const HomePoint(41.31234, 69.27891).coarse;
       expect(c.lat, 41.31);
       expect(c.lng, 69.28);
+    });
+
+    test('Yandex gets only a 0.01° origin and the full job destination', () {
+      const exact = HomePoint(41.31497, 69.27613);
+      final uri = yandexRouteUri(exact, 41.31567, 69.28531);
+      expect(uri.origin, 'https://yandex.uz');
+      expect(uri.queryParameters, {
+        'rtext': '41.31,69.28~41.31567,69.28531',
+        'rtt': 'mt',
+      });
+      expect(uri.toString(), isNot(contains('41.31497')));
+      expect(uri.toString(), isNot(contains('69.27613')));
+      expect(
+        yandexRouteUri(
+          const HomePoint(-41.316, -69.274),
+          1,
+          2,
+        ).queryParameters['rtext'],
+        startsWith('-41.32,-69.27~'),
+      );
     });
 
     test('encode / tryParse round-trip and reject garbage', () {

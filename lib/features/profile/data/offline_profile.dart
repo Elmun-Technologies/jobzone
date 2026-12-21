@@ -14,7 +14,8 @@ class OfflineProfile {
   String? phone = '+998 90 123 45 67';
   String? city = 'Tashkent';
   String? country = 'UZ';
-  bool isOpenToWork = true;
+  bool isOpenToWork = false;
+  bool shareCommuteArea = false;
   SeekingStatus seekingStatus = SeekingStatus.activelyLooking;
   UserRole role = UserRole.jobSeeker;
   bool phoneVerified = false;

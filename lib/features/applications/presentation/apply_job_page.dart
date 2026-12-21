@@ -12,6 +12,7 @@ import '../../../shared/widgets/snackbars.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/domain/screening_question.dart';
+import '../../jobs/presentation/widgets/job_route_state.dart';
 import '../../jobs/presentation/widgets/job_source_actions.dart';
 import '../../profile/application/cv_providers.dart';
 import '../../profile/data/cv_repository.dart';
@@ -52,7 +53,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
   /// ordered newest-first) the first time it loads, so an applicant who
   /// already uploaded a CV doesn't have to find the file again.
   void _seedResume(List<Resume> resumes) {
-    if (_resumeSeeded || resumes.isEmpty) return;
+    if (_resumeSeeded || _cvFile != null || resumes.isEmpty) return;
     _resumeSeeded = true;
     final preferred = resumes.firstWhere(
       (r) => r.isDefault,
@@ -179,6 +180,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
             // The page's retry state handles a failed reload; keep the draft.
           }
         case ApplicationOperationError.jobUnavailable:
+          ref.invalidate(jobByIdProvider(widget.jobId));
           showErrorSnack(context, l.applicationJobUnavailable);
         case ApplicationOperationError.invalidResume:
           setState(() {
@@ -214,126 +216,188 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
     final l = context.l10n;
     final jobAsync = ref.watch(jobByIdProvider(widget.jobId));
 
-    final savedResumes =
-        ref.watch(resumesControllerProvider).value ?? const <Resume>[];
-    // Seed here rather than from a listener: the provider may already hold a
-    // cached list, in which case a listener never fires. Watching means this
-    // build reruns when the list arrives, and `_seedResume` is idempotent, so
-    // the widgets below read the preselection in this same pass — no setState
-    // and no extra frame.
-    _seedResume(savedResumes);
-
     return Scaffold(
-      body: SafeArea(
-        child: jobAsync.when(
-          loading: () => const JzLoader(),
-          error: (_, _) => JzErrorState(
-            title: l.errorTitle,
-            message: l.errUnknown,
-            retryLabel: l.retry,
-            onRetry: () => ref.invalidate(jobByIdProvider(widget.jobId)),
-          ),
-          data: (job) => job == null
-              ? JzEmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: l.noJobsTitle,
-                )
-              // Imported from a public source (0110): the database refuses
-              // in-app applications, including on a direct link to this page.
-              : job.isImported
-              ? JzEmptyState(
-                  icon: Icons.info_outline_rounded,
-                  title: importedJobNotice(context, job),
-                )
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: JzTopBar(title: l.applyTitle),
-                    ),
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          0,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                        ),
-                        children: [
-                          // Name + email aren't re-collected here: the applicant
-                          // is signed in, so the employer already gets their
-                          // profile (and the attached CV) via applicant_id. The
-                          // old fields were discarded on submit anyway.
-                          Text(
-                            l.uploadCvResume,
-                            style: context.text.labelLarge,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          // Saved résumés first: for a returning applicant the
-                          // CV is usually already here, and re-picking the file
-                          // for every application is the friction this screen
-                          // used to force.
-                          _SavedResumes(
-                            resumes: savedResumes,
-                            selectedId: _cvFile == null ? _savedResumeId : null,
-                            onSelect: (id) {
-                              if (_submitting) return;
-                              setState(() {
-                                _savedResumeId = id;
-                                _cvFile = null;
-                              });
-                            },
-                          ),
-                          _UploadBox(fileName: _cvFile?.name, onTap: _pickCv),
-                          const SizedBox(height: AppSpacing.lg),
-                          if (job.screeningQuestions.isNotEmpty) ...[
-                            Text(
-                              l.screeningSection,
-                              style: context.text.labelLarge,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            for (final q in job.screeningQuestions)
-                              Padding(
-                                key: ValueKey(q.id),
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.lg,
-                                ),
-                                child: _ScreeningAnswerField(
-                                  question: q,
-                                  value: _answers[q.id],
-                                  onChanged: (v) =>
-                                      setState(() => _answers[q.id] = v),
-                                ),
-                              ),
-                          ],
-                          Text(
-                            job.requireCoverLetter
-                                ? '${l.addText} *'
-                                : l.addText,
-                            style: context.text.labelLarge,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          JzTextField(
-                            controller: _text,
-                            hint: l.coverLetterHint,
-                            maxLines: 6,
-                            minLines: 5,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: JzPrimaryButton(
-                        label: l.submit,
-                        loading: _submitting,
-                        hapticOnPress: false,
-                        onPressed: () => _submit(job),
-                      ),
-                    ),
-                  ],
-                ),
+      body: jobAsync.when(
+        loading: () => const JobRouteState(child: JzLoader()),
+        error: (_, _) => JobRouteState(
+          onRetry: () => ref.invalidate(jobByIdProvider(widget.jobId)),
         ),
+        data: (job) {
+          if (job == null || job.isClosed) return const JobRouteState();
+          if (job.isImported) {
+            return JobRouteState(
+              child: JzEmptyState(
+                icon: Icons.info_outline_rounded,
+                title: importedJobNotice(context, job),
+                action: OutlinedButton(
+                  onPressed: () =>
+                      context.pushReplacement(Routes.jobDetails(job.id)),
+                  child: Text(l.viewJobDetails),
+                ),
+              ),
+            );
+          }
+          final application = ref.watch(applicationForJobProvider(job.id));
+          if (application != null && !_submitting) {
+            return JobRouteState(
+              child: JzEmptyState(
+                icon: Icons.check_circle_outline_rounded,
+                title: l.alreadyApplied,
+                message: job.title,
+                action: OutlinedButton(
+                  onPressed: () => context.pushReplacement(
+                    Routes.applicationStatus(application.id),
+                    extra: application,
+                  ),
+                  child: Text(l.applicationStatusTitle),
+                ),
+              ),
+            );
+          }
+          return _form(job);
+        },
+      ),
+    );
+  }
+
+  Widget _form(Job job) {
+    final l = context.l10n;
+    final resumes = ref.watch(resumesControllerProvider);
+    final savedResumes = resumes.value ?? const <Resume>[];
+    _seedResume(savedResumes);
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: JzTopBar(
+              title: l.applyTitle,
+              backFallback: () => context.go(Routes.jobDetails(job.id)),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              children: [
+                Text(
+                  job.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  [
+                    job.companyName,
+                    job.locationText,
+                  ].where((s) => s.trim().isNotEmpty).join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  job.allowIncompleteResume
+                      ? l.uploadCvResume
+                      : '${l.uploadCvResume} *',
+                  style: context.text.labelLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (resumes.isLoading && _cvFile == null)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.md),
+                    child: LinearProgressIndicator(),
+                  ),
+                if (resumes.hasError && _cvFile == null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.savedResumesLoadError,
+                          style: context.text.bodyMedium,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(resumesControllerProvider),
+                        child: Text(l.retry),
+                      ),
+                    ],
+                  ),
+                _SavedResumes(
+                  resumes: savedResumes,
+                  selectedId: _cvFile == null ? _savedResumeId : null,
+                  onSelect: (id) {
+                    if (_submitting) return;
+                    setState(() {
+                      _savedResumeId = id;
+                      _cvFile = null;
+                    });
+                  },
+                ),
+                _UploadBox(fileName: _cvFile?.name, onTap: _pickCv),
+                const SizedBox(height: AppSpacing.lg),
+                if (job.screeningQuestions.isNotEmpty) ...[
+                  Text(l.screeningSection, style: context.text.labelLarge),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final q in job.screeningQuestions)
+                    Padding(
+                      key: ValueKey(q.id),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: _ScreeningAnswerField(
+                        question: q,
+                        value: _answers[q.id],
+                        onChanged: (v) {
+                          // The text field already paints its edits.
+                          // Only choice chips need a selection repaint.
+                          if (q.type == 'yesno' || q.options.isNotEmpty) {
+                            setState(() => _answers[q.id] = v);
+                          } else {
+                            _answers[q.id] = v;
+                          }
+                        },
+                      ),
+                    ),
+                ],
+                Text(
+                  job.requireCoverLetter ? '${l.addText} *' : l.addText,
+                  style: context.text.labelLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                JzTextField(
+                  controller: _text,
+                  hint: l.coverLetterHint,
+                  maxLines: 6,
+                  minLines: 5,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: JzPrimaryButton(
+              label: l.submit,
+              loading: _submitting,
+              hapticOnPress: false,
+              onPressed:
+                  resumes.isLoading &&
+                      !job.allowIncompleteResume &&
+                      _cvFile == null &&
+                      _savedResumeId == null
+                  ? null
+                  : () => _submit(job),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -438,33 +502,38 @@ class _UploadBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: colors.surfaceVariant,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              IconsaxPlusBold.document_upload,
-              color: colors.primary,
-              size: 40,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              fileName ?? context.l10n.browseFile,
-              style: context.text.bodyMedium?.copyWith(
-                color: fileName == null ? colors.textSecondary : colors.primary,
-                fontWeight: fileName == null ? null : FontWeight.w600,
+    return Material(
+      color: colors.surfaceVariant,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.lg,
+            horizontal: AppSpacing.md,
+          ),
+          child: Column(
+            children: [
+              Icon(
+                IconsaxPlusBold.document_upload,
+                color: colors.primary,
+                size: 40,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                fileName ?? context.l10n.browseFile,
+                style: context.text.bodyMedium?.copyWith(
+                  color: fileName == null
+                      ? colors.textSecondary
+                      : colors.primary,
+                  fontWeight: fileName == null ? null : FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ),
     );

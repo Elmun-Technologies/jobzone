@@ -21,6 +21,7 @@
 // The Claude key and model come from admin → Integratsiyalar.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { privateResponse } from "../_shared/ai-privacy.ts";
 import { corsFor, json } from "../_shared/cors.ts";
 import { requireEdgeSecret } from "../_shared/auth.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
@@ -54,10 +55,20 @@ async function score(req: Request): Promise<Response> {
   const tally = { scored: 0, failed: 0, skipped: 0 };
   while (Date.now() - startedAt < RUN_BUDGET_MS - 15_000) {
     const { data, error } = await supa.rpc("screening_claim_scoring", { p_limit: PER_RUN });
-    if (error) return json({ ok: false, error: error.message, ...tally }, 500);
+    if (error) return json({ ok: false, error: "claim_failed", ...tally }, 500);
     const ids = (data ?? []) as string[];
     if (!ids.length) break;
+    // Expiry is a workflow deadline, never a substitute for consent.
+    const { data: consented, error: consentError } = await supa
+      .from("screening_sessions").select("id").in("id", ids)
+      .eq("status", "scoring").not("consented_at", "is", null);
+    if (consentError) return json({ ok: false, error: "consent_check_failed", ...tally }, 500);
+    const allowed = new Set((consented ?? []).map((row) => row.id));
     for (const id of ids) {
+      if (!allowed.has(id)) {
+        tally.skipped++;
+        continue;
+      }
       if (Date.now() - startedAt > RUN_BUDGET_MS) break;
       tally[await scoreSession(supa, id, d)]++;
     }
@@ -89,6 +100,7 @@ async function turn(req: Request, body: Record<string, unknown>): Promise<Respon
     .select("id")
     .eq("application_id", applicationId)
     .eq("seeker_id", userId)
+    .not("consented_at", "is", null)
     .maybeSingle();
   if (!session) return json({ ok: false, error: "not_found" }, 404, req);
 
@@ -105,7 +117,7 @@ async function turn(req: Request, body: Record<string, unknown>): Promise<Respon
   return json(result, 200, req);
 }
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405, req);
   let body: Record<string, unknown>;
@@ -117,4 +129,6 @@ Deno.serve(async (req) => {
   if (body?.action === "score") return score(req);
   if (body?.action === "turn") return turn(req, body);
   return json({ ok: false, error: "unknown action" }, 400, req);
-});
+}
+
+Deno.serve(async (req) => privateResponse(await handle(req)));

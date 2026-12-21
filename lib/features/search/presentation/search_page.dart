@@ -172,7 +172,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     semanticLabel: MaterialLocalizations.of(
                       context,
                     ).backButtonTooltip,
-                    onTap: () => Navigator.of(context).maybePop(),
+                    onTap: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).maybePop();
+                      } else {
+                        context.go(Routes.home);
+                      }
+                    },
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(

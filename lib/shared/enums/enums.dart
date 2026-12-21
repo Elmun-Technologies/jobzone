@@ -128,17 +128,6 @@ enum UserRole {
   static UserRole? fromWire(String? w) => _byWire(values, w);
 }
 
-/// Employer's preference for applicant gender on a job posting.
-enum PreferredGender {
-  any('any'),
-  male('male'),
-  female('female');
-
-  const PreferredGender(this.wire);
-  final String wire;
-  static PreferredGender? fromWire(String? w) => _byWire(values, w);
-}
-
 /// How soon the employer needs someone to start.
 enum StartAvailability {
   immediate('immediate'),

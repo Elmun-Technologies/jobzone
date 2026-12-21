@@ -3,16 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/routes.dart';
-import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/enums/enums.dart';
-import '../../../shared/providers/app_flags.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../../employer/data/company_claims.dart';
 import '../../employer/presentation/onboarding/company_claim_page.dart';
-import '../../notifications/application/push_providers.dart';
+import '../../auth/application/device_logout.dart';
 import '../../subscriptions/data/subscription_repository.dart';
 import '../../subscriptions/presentation/resume_broadcast_sheet.dart';
 import '../data/cv_repository.dart';
@@ -104,23 +102,16 @@ class ProfilePage extends ConsumerWidget {
         ),
       ),
     );
-    if (ok != true) return;
-    if (Env.hasSupabase) {
-      // Drop this device's push token first — RLS needs the uid, which the
-      // sign-out clears. No-op when push isn't configured.
-      await ref.read(pushServiceProvider).unregister();
-      await ref.read(supabaseClientProvider).auth.signOut();
-    }
-    // Clear per-account onboarding (role + profile-complete) so the next
-    // account that signs in starts its own journey from role choice.
-    await ref.read(appFlagsProvider.notifier).reset();
+    if (ok != true || !context.mounted) return;
+    await signOutOnDevice(ref);
     if (context.mounted) context.go(Routes.welcome);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final profile = ref.watch(currentProfileProvider).value;
+    final profile = ref.watch(currentProfileProvider).asData?.value;
+    final owner = ref.watch(currentUserIdProvider);
     final claim = ref.watch(latestCompanyClaimProvider).asData?.value;
     final plansOn = ref.watch(subscriptionsEnabledProvider);
     final myPlan = ref.watch(mySubscriptionProvider).value;
@@ -129,7 +120,7 @@ class ProfilePage extends ConsumerWidget {
       'en' => l.langEnglish,
       _ => l.langUzbek,
     };
-    final seeking = switch (profile?.seekingStatus) {
+    final seeking = switch (profile?.displaySeekingStatus) {
       SeekingStatus.activelyLooking => l.seekingActive,
       SeekingStatus.openToOffers => l.seekingOpen,
       SeekingStatus.notLooking => l.seekingNot,
@@ -154,7 +145,7 @@ class ProfilePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             if (profile != null) ...[
               _OpenToWorkTile(
-                key: ValueKey(profile.isOpenToWork),
+                key: ValueKey((owner, profile.isOpenToWork)),
                 value: profile.isOpenToWork,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -435,16 +426,27 @@ class _OpenToWorkTile extends ConsumerStatefulWidget {
 
 class _OpenToWorkTileState extends ConsumerState<_OpenToWorkTile> {
   late bool _on = widget.value;
+  bool _busy = false;
 
   Future<void> _toggle(bool v) async {
-    setState(() => _on = v);
+    if (_busy) return;
+    final owner = ref.read(currentUserIdProvider);
+    final scope = ProviderScope.containerOf(context, listen: false);
+    setState(() {
+      _busy = true;
+      _on = v;
+    });
     try {
       await ref.read(cvRepositoryProvider).setOpenToWork(v);
-      ref.invalidate(currentProfileProvider);
+      if (scope.read(currentUserIdProvider) != owner) return;
+      scope.invalidate(currentProfileProvider);
+      if (mounted) await scope.read(currentProfileProvider.future);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _on = !v);
+      if (!mounted || ref.read(currentUserIdProvider) != owner) return;
+      setState(() => _on = widget.value);
       showErrorSnack(context, localizedError(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -487,7 +489,7 @@ class _OpenToWorkTileState extends ConsumerState<_OpenToWorkTile> {
               ],
             ),
           ),
-          Switch(value: _on, onChanged: _toggle),
+          Switch(value: _on, onChanged: _busy ? null : _toggle),
         ],
       ),
     );

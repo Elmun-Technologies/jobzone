@@ -84,7 +84,7 @@ class Env {
       bool.fromEnvironment('RAHMAT_ENABLED') ||
       String.fromEnvironment('RAHMAT_ENABLED') == '1';
 
-  /// Sentry DSN — enables client-side crash + performance reporting when a
+  /// Sentry DSN — enables sanitized Dart exception reporting when a
   /// non-empty value is supplied via `--dart-define=SENTRY_DSN=…`. Empty →
   /// bootstrap skips SentryFlutter.init entirely and the app runs raw, which
   /// keeps the offline demo / test substrate free of network chatter.

@@ -103,6 +103,7 @@ before(async () => {
       bucket_id text references storage.buckets(id),
       name text not null,
       owner uuid,
+      owner_id text,
       created_at timestamptz default now()
     );
     alter table storage.objects enable row level security;
@@ -1102,6 +1103,19 @@ test("14. parallel register_my_device FCM handoff + parallel invite_candidate ad
   assert.equal(devRows.rows[0].profile_id, applicant2);
 
   // 14b: Parallel invite_candidate double-tap serialization -> exactly ONE notification!
+  // A new seeker is private until they opt in. Exercise the rejection
+  // first, then race the same two invitations after the user opts in.
+  await admin.query("update public.profiles set role = 'job_seeker' where id = $1", [outsider]);
+  await beginAuth(a, employer);
+  await assert.rejects(
+    a.query("select public.invite_candidate($1, $2)", [job2, outsider]),
+    /candidate_not_available/,
+  );
+  await a.query("rollback");
+  await beginAuth(a, outsider);
+  await a.query("update public.profiles set is_open_to_work = true where id = $1", [outsider]);
+  await a.query("commit");
+
   await beginAuth(a, employer);
   await beginAuth(b, employer);
 

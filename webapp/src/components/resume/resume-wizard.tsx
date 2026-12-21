@@ -16,7 +16,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { UzPhoneInput } from "@/components/ui/uz-phone-input";
-import { generateResumeSummary } from "@/lib/actions/ai-resume";
+import { generateResumeSummary, type ResumeSummaryResult } from "@/lib/actions/ai-resume";
 import { saveResume } from "@/lib/actions/resume";
 import { safeNext } from "@/lib/auth/safe-next";
 import type { ResumeDraft } from "@/lib/data/resume-draft";
@@ -148,30 +148,38 @@ export function ResumeWizard({
     });
 
   const [aiPending, setAiPending] = useState(false);
-  const [aiFellBack, setAiFellBack] = useState(false);
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [includeNotes, setIncludeNotes] = useState(false);
+  const [aiError, setAiError] = useState(false);
+  const [suggestion, setSuggestion] = useState<ResumeSummaryResult | null>(null);
+
+  function closeAi() {
+    setAiOpen(false);
+    setIncludeNotes(false);
+    setSuggestion(null);
+    setAiError(false);
+  }
 
   async function writeSummaryWithAi() {
     const primaryRole = nonEmptyPositions[0] ?? "";
-    if (aiPending || !primaryRole) return;
+    if (!aiOpen || aiPending || !primaryRole) return;
     setAiPending(true);
-    setAiFellBack(false);
+    setAiError(false);
     try {
       const res = await generateResumeSummary({
         position: primaryRole,
         experienceLevel: draft.experienceLevel || null,
-        city: draft.city || draft.region || null,
-        notes: draft.summary || null,
+        aiConsent: true,
+        includeNotes,
+        ...(includeNotes ? { notes: draft.summary.slice(0, 800) } : {}),
         locale,
       });
-      setDraft((d) => ({
-        ...d,
-        summary: res.summary,
-        summaryAiGenerated: true,
-      }));
-      if (res.source === "template" && res.fellBack) setAiFellBack(true);
+      setSuggestion(res);
     } catch {
-      setAiFellBack(true);
+      setAiError(true);
     } finally {
+      setIncludeNotes(false);
       setAiPending(false);
     }
   }
@@ -382,7 +390,9 @@ export function ResumeWizard({
                 </label>
                 <button
                   type="button"
-                  onClick={writeSummaryWithAi}
+                  onClick={() => aiOpen ? closeAi() : setAiOpen(true)}
+                  aria-expanded={aiOpen}
+                  aria-controls={`${uid}-ai`}
                   disabled={aiPending || nonEmptyPositions.length === 0}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
@@ -399,11 +409,75 @@ export function ResumeWizard({
                   {aiPending ? t("aiWriting") : t("aiWrite")}
                 </button>
               </div>
+              {aiOpen && (
+                <div id={`${uid}-ai`} className="bg-muted mb-3 space-y-3 rounded-xl p-3 text-sm">
+                  {suggestion ? (
+                    <div role="status">
+                      <p className="font-medium">{t("aiPrivacyReview")}</p>
+                      {suggestion.source === "template" && <p>{t("aiPrivacyTemplate")}</p>}
+                      <p className="mt-2 whitespace-pre-line break-words">{suggestion.summary}</p>
+                    </div>
+                  ) : (
+                    <>
+                      <p>{t("aiPrivacyNotice")}</p>
+                      {draft.summary.trim() && (
+                        <label className="flex items-start gap-2">
+                          <input
+                            type="checkbox"
+                            className="mt-1"
+                            checked={includeNotes}
+                            disabled={aiPending}
+                            onChange={(e) => setIncludeNotes(e.target.checked)}
+                          />
+                          {t("aiPrivacyIncludeNotes")}
+                        </label>
+                      )}
+                      {aiError && <p role="alert">{tc("error")}</p>}
+                    </>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {suggestion ? (
+                      <button
+                        type="button"
+                        className={buttonVariants({ size: "sm" })}
+                        onClick={() => {
+                          setDraft((d) => ({
+                            ...d,
+                            summary: suggestion.summary,
+                            summaryAiGenerated: suggestion.source === "glm",
+                          }));
+                          closeAi();
+                        }}
+                      >
+                        {t("aiPrivacyUse")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={buttonVariants({ size: "sm" })}
+                        onClick={writeSummaryWithAi}
+                        disabled={aiPending || !nonEmptyPositions.length}
+                      >
+                        {aiPending ? t("aiWriting") : t("aiPrivacySend")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={buttonVariants({ size: "sm", variant: "outline" })}
+                      disabled={aiPending}
+                      onClick={closeAi}
+                    >
+                      {t("aiPrivacyClose")}
+                    </button>
+                  </div>
+                </div>
+              )}
               <textarea
                 id={`${uid}-summary`}
                 value={draft.summary}
                 onChange={(e) => {
                   const val = e.target.value;
+                  setIncludeNotes(false);
                   setDraft((d) => ({
                     ...d,
                     summary: val,
@@ -415,11 +489,7 @@ export function ResumeWizard({
                 className={inputClass}
               />
               <p className="text-muted-foreground mt-1.5 text-xs">
-                {aiFellBack
-                  ? t("aiFellBack")
-                  : draft.summaryAiGenerated
-                    ? t("aiRealityCheckOn")
-                    : t("aiHint")}
+                {draft.summaryAiGenerated ? t("aiRealityCheckOn") : t("aiHint")}
               </p>
             </div>
 

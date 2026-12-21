@@ -84,10 +84,10 @@ export function JobCard({
   // White card straight on the canvas — no border, a hairline on hover. A
   // paid listing gets a quiet ink hairline and a "Premium" label, not a
   // neon glow.
-  const cardClass = `group block rounded-3xl bg-card p-4 transition-all duration-200 sm:p-5 ${
+  const cardClass = `group @container/job relative isolate block rounded-3xl bg-card p-4 motion-safe:transition-all duration-200 sm:p-5 ${
     closed
       ? "opacity-75"
-      : "hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]"
+      : "motion-safe:hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]"
   } ${
     standout || glow
       ? "ring-1 ring-foreground/15 hover:ring-foreground/30"
@@ -120,151 +120,150 @@ export function JobCard({
     modelLabel && job.workingModel !== "onsite" ? modelLabel : null,
   ].filter((f): f is string => Boolean(f));
 
-  const body = (
-    <div className="flex gap-3 sm:gap-4">
-      {/* Company logo or its initial. */}
-      {job.companyLogoUrl ? (
-        <Image
-          src={job.companyLogoUrl}
-          alt={job.companyName}
-          width={52}
-          height={52}
-          // Below-the-fold on a long list; browser handles native lazy.
-          loading="lazy"
-          // Fixed pixel size — one srcset entry is enough; Next still emits
-          // width/height so layout doesn't shift on load.
-          sizes="52px"
-          className="ring-border size-11 shrink-0 rounded-2xl object-cover ring-1 sm:size-13"
-        />
-      ) : (
-        <div className="bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-bold sm:size-13">
-          {job.companyName.charAt(0).toUpperCase()}
-        </div>
-      )}
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            {/* Wrap to two lines instead of truncating — on a phone the
-                single-line ellipsis left 4-6 characters of the title. */}
-            <h3 className="text-foreground line-clamp-2 min-w-0 text-[17px] leading-snug font-semibold">
-              {job.title}
-            </h3>
-            <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm">
-              <span className="truncate">
-                {closed
-                  ? `${job.companyName} · ${t("positionClosed")}`
-                  : job.companyName}
-              </span>
-              {job.companyVerified ? (
-                <BadgeCheck className="text-foreground size-4 shrink-0" />
-              ) : null}
-              {tierLabel ? (
-                <span className="text-foreground ml-1 inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
-                  <span
-                    aria-hidden
-                    className="bg-primary ring-foreground/20 size-1.5 rounded-full ring-1"
-                  />
-                  {tierLabel}
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <JobCardActions
-            jobId={job.id}
-            initialSaved={saved}
-            initialDismissed={archived}
-            category={job.categoryName}
+  const title = (
+    <span className="line-clamp-2 [overflow-wrap:anywhere]">{job.title}</span>
+  );
+  return (
+    <article className={cardClass}>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 sm:gap-x-4">
+        {/* Company logo or its initial. */}
+        {job.companyLogoUrl ? (
+          <Image
+            src={job.companyLogoUrl}
+            alt=""
+            width={52}
+            height={52}
+            // Below-the-fold on a long list; browser handles native lazy.
+            loading="lazy"
+            // Fixed pixel size — one srcset entry is enough; Next still emits
+            // width/height so layout doesn't shift on load.
+            sizes="52px"
+            className="ring-border size-11 shrink-0 rounded-2xl object-cover ring-1 sm:size-13"
           />
-        </div>
-
-        {/* The pay: the one number the card exists to show. Wraps, never
-            truncates. */}
-        <p
-          className={`mt-3 ${
-            salary
-              ? "text-foreground text-lg font-extrabold tracking-tight tabular-nums sm:text-xl"
-              : "text-muted-foreground text-sm font-semibold"
-          }`}
-        >
-          {salary ? keepFiguresTogether(salary) : t("negotiable")}
-        </p>
-
-        {/* Where, how far from home, and the facts a blue-collar seeker
-            filters on — one quiet line, not a row of chips. */}
-        <div className="mt-1 overflow-hidden">
-          <p className="text-muted-foreground -ml-4 flex flex-wrap items-center gap-y-0.5 text-sm">
-            {loc ? (
-              <span className={META_FIRST}>
-                <span className="truncate">{loc}</span>
-              </span>
-            ) : null}
-            <CommuteBadge
-              plain
-              lat={job.lat}
-              lng={job.lng}
-              className={META_ITEM}
-            />
-            {facts.map((f) => (
-              <span key={f} className={META_ITEM}>
-                {f}
-              </span>
-            ))}
-          </p>
-        </div>
-
-        {/* When it was posted, and one-tap apply. The card is one big
-            <Link>; the apply wrapper stops the tap from also navigating. */}
-        <div className="border-border/70 mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-3">
-          <span
-            className="text-muted-foreground inline-flex items-center gap-1.5 text-xs"
-            suppressHydrationWarning
+        ) : (
+          <div
+            aria-hidden
+            className="bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-bold sm:size-13"
           >
-            {info?.fresh ? (
-              <>
+            {job.companyName.charAt(0).toUpperCase()}
+          </div>
+        )}
+
+        <div className="min-w-0 @lg/job:pr-36">
+          {/* Stretch only the title link over the card. Actions sit above it
+                as independent controls, including the early-access link. */}
+          <h3 className="text-foreground min-w-0 text-[17px] leading-snug font-semibold">
+            {closed ? (
+              title
+            ) : (
+              <Link
+                href={`/jobs/${job.id}`}
+                prefetch={false}
+                className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2"
+              >
+                {title}
+              </Link>
+            )}
+          </h3>
+          <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm">
+            <span className="truncate">
+              {closed
+                ? `${job.companyName} · ${t("positionClosed")}`
+                : job.companyName}
+            </span>
+            {job.companyVerified ? (
+              <BadgeCheck className="text-foreground size-4 shrink-0" />
+            ) : null}
+            {tierLabel ? (
+              <span className="text-foreground ml-1 inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
                 <span
                   aria-hidden
-                  className="size-1.5 rounded-full bg-green-600"
+                  className="bg-primary ring-foreground/20 size-1.5 rounded-full ring-1"
                 />
-                <span className="text-foreground font-semibold">
-                  {t("justPosted")}
-                </span>
-                {timeText ? <span aria-hidden>·</span> : null}
-              </>
+                {tierLabel}
+              </span>
             ) : null}
-            {timeText}
-          </span>
-          {/* An imported vacancy (0110) takes no applications here: its page
-              sends the seeker to the source. */}
-          {closed || job.sourceUrl ? null : (
-            <div
-              className="shrink-0"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
+          </div>
+        </div>
+        <div className="col-span-full min-w-0 @lg/job:col-start-2">
+          {/* The pay: the one number the card exists to show. Wraps, never
+            truncates. */}
+          <p
+            className={`mt-3 [overflow-wrap:anywhere] ${
+              salary
+                ? "text-foreground text-lg font-extrabold tracking-tight tabular-nums sm:text-xl"
+                : "text-muted-foreground text-sm font-semibold"
+            }`}
+          >
+            {salary ? keepFiguresTogether(salary) : t("negotiable")}
+          </p>
+
+          {/* Where, how far from home, and the facts a blue-collar seeker
+            filters on — one quiet line, not a row of chips. */}
+          <div className="mt-1 overflow-hidden">
+            <p className="text-muted-foreground -ml-4 flex flex-wrap items-center gap-y-0.5 text-sm">
+              {loc ? (
+                <span className={META_FIRST}>
+                  <span className="truncate">{loc}</span>
+                </span>
+              ) : null}
+              <CommuteBadge
+                plain
+                lat={job.lat}
+                lng={job.lng}
+                className={META_ITEM}
+              />
+              {facts.map((f) => (
+                <span key={f} className={META_ITEM}>
+                  {f}
+                </span>
+              ))}
+            </p>
+          </div>
+
+          <div className="border-border/70 mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2">
+            <span
+              className="text-muted-foreground inline-flex min-h-4 basis-full flex-wrap items-center gap-1.5 text-xs @lg/job:basis-auto"
+              suppressHydrationWarning
             >
-              <QuickApplyButton
+              {info?.fresh ? (
+                <>
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-green-600"
+                  />
+                  <span className="text-foreground font-semibold">
+                    {t("justPosted")}
+                  </span>
+                  {timeText ? <span aria-hidden>·</span> : null}
+                </>
+              ) : null}
+              {timeText}
+            </span>
+            <div className="relative z-20 -ml-2 @lg/job:absolute @lg/job:top-4 @lg/job:right-4 @lg/job:ml-0">
+              <JobCardActions
                 jobId={job.id}
-                needsForm={needsForm}
+                initialSaved={saved}
+                initialDismissed={archived}
                 category={job.categoryName}
-                tone="ink"
-                className="h-9 px-4 text-sm"
               />
             </div>
-          )}
+            {/* An imported vacancy (0110) takes no applications here: its page
+              sends the seeker to the source. */}
+            {closed || job.sourceUrl ? null : (
+              <div className="relative z-20 max-w-full">
+                <QuickApplyButton
+                  jobId={job.id}
+                  needsForm={needsForm}
+                  category={job.categoryName}
+                  tone="ink"
+                  className="min-h-11 max-w-full px-3 py-2 text-center text-sm"
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
-
-  // A closed vacancy is not a link: its page would 404. The card stays, since
-  // in the saved list the record is the point.
-  return closed ? (
-    <div className={cardClass}>{body}</div>
-  ) : (
-    <Link href={`/jobs/${job.id}`} className={cardClass}>
-      {body}
-    </Link>
+    </article>
   );
 }

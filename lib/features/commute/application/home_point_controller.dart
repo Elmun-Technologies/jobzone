@@ -11,8 +11,8 @@ import '../domain/home_point.dart';
 /// Read order: the exact point saved on this device; failing that, the coarse
 /// copy on the profile (so a reinstall or a second phone still measures
 /// distances, just less precisely). Writing saves the exact point locally and
-/// the coarse one to `profiles.lat/lng` — which is also what the employer's
-/// "nearest applicants" sort reads.
+/// the coarse one to `profiles.lat/lng`. Only active applications with
+/// separate consent expose a further rounded area to the employer.
 class HomePointController extends Notifier<HomePoint?> {
   @override
   HomePoint? build() {
@@ -69,13 +69,16 @@ class HomePointController extends Notifier<HomePoint?> {
   /// Saves [point] as home. The local save is what the UI uses; the profile
   /// write is best-effort and returns false if it failed.
   Future<bool> set(HomePoint point) async {
+    final owner = _owner;
+    final scope = ref;
     state = point;
-    await _prefs?.setString(CacheKeys.homePoint, '$_owner|${point.encode()}');
+    await _prefs?.setString(CacheKeys.homePoint, '$owner|${point.encode()}');
+    if (!scope.mounted || _owner != owner) return false;
     if (!Env.hasSupabase) return true;
     try {
       final client = ref.read(supabaseClientProvider);
       final uid = client.auth.currentUser?.id;
-      if (uid == null) return true;
+      if (uid == null || uid != owner) return false;
       final c = point.coarse;
       await client
           .from('profiles')
@@ -89,13 +92,15 @@ class HomePointController extends Notifier<HomePoint?> {
 
   /// Forgets the home point here and on the profile.
   Future<void> clear() async {
+    final owner = _owner;
+    final scope = ref;
     state = null;
     await _prefs?.remove(CacheKeys.homePoint);
-    if (!Env.hasSupabase) return;
+    if (!scope.mounted || !Env.hasSupabase || _owner != owner) return;
     try {
       final client = ref.read(supabaseClientProvider);
       final uid = client.auth.currentUser?.id;
-      if (uid == null) return;
+      if (uid == null || uid != owner) return;
       await client
           .from('profiles')
           .update({'lat': null, 'lng': null})

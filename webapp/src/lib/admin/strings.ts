@@ -424,9 +424,7 @@ export const adminStrings = {
       },
       yandex_metrika_id: {
         title: "Yandex Metrika",
-        what:
-          "Saytga tashriflar, ular qayerdan kelgani va maqsadlar (ariza, roʻyxatdan " +
-          "oʻtish) Yandex Metrika’da hisoblanadi.",
+        what: "Faqat rozilik bergan foydalanuvchilarning ochiq sahifalardagi tashriflari hisoblanadi. Seans yozilmaydi.",
         where:
           "metrika.yandex.ru’da hisoblagich yarating va uning raqamini (masalan, " +
           "98765432) shu yerga yozing.",
@@ -437,7 +435,7 @@ export const adminStrings = {
       },
       google_analytics_id: {
         title: "Google Analytics 4",
-        what: "Saytga tashriflar va maqsadlar Google Analytics’da hisoblanadi.",
+        what: "Ochiq sahifalardagi tashriflar va tanlangan harakatlar faqat rozilik bilan hisoblanadi.",
         where:
           "analytics.google.com → Administrator → Maʼlumotlar oqimlari (Data streams) → " +
           "veb-oqim → Measurement ID (G-… bilan boshlanadi).",
@@ -447,13 +445,9 @@ export const adminStrings = {
           "Measurement ID G- bilan boshlanadi, keyin katta harf va raqamlar keladi (G-ABCD1234XY).",
       },
       meta_pixel_id: {
-        title: "Meta Pixel (Facebook, Instagram)",
-        what:
-          "Facebook va Instagram reklamalarining natijasini oʻlchaydi va retargeting " +
-          "uchun auditoriya yigʻadi.",
-        where:
-          "business.facebook.com → Events Manager → Data sources → pikselni tanlang va " +
-          "uning ID raqamini shu yerga yozing.",
+        title: "Meta Pixel (oʻchirilgan)",
+        what: "Avvalgi sozlama saqlanadi. Sayt Meta Pixel’ni yuklamaydi.",
+        where: "ID kiritish bu funksiyani yoqmaydi.",
         field: "Pixel ID",
         placeholder: "123456789012345",
         formatHint: "Pixel ID faqat raqamlardan iborat boʻladi (10–20 ta).",

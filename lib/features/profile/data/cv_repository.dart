@@ -369,39 +369,67 @@ class CvRepository {
         .eq('id', uid);
   }
 
+  Future<void> setShareCommuteArea(bool value) async {
+    if (!_online) {
+      offlineProfile.shareCommuteArea = value;
+      return;
+    }
+    final uid = _requireUid();
+    final result = await _ref
+        .read(supabaseClientProvider)
+        .from('profiles')
+        .update({'share_commute_area': value})
+        .eq('id', uid)
+        .eq('role', 'job_seeker')
+        .select('share_commute_area')
+        .single();
+    if (result['share_commute_area'] != value) throw StateError('Not saved');
+  }
+
   Future<void> setOpenToWork(bool value) async {
     if (!_online) {
       offlineProfile.isOpenToWork = value;
       return;
     }
     final uid = _requireUid();
-    await _ref
+    final saved = await _ref
         .read(supabaseClientProvider)
         .from('profiles')
         .update({'is_open_to_work': value})
-        .eq('id', uid);
+        .eq('id', uid)
+        .eq('role', 'job_seeker')
+        .select('is_open_to_work')
+        .single();
+    if (saved['is_open_to_work'] != value) throw StateError('Not saved');
   }
 
-  /// Job Seeking Status screen — status + open-to-work flag.
-  Future<void> setSeekingStatus(
-    SeekingStatus status, {
-    required bool openToWork,
-  }) async {
+  /// Omit visibility for active search. Replaying the last read value here
+  /// could undo a privacy change made on another device.
+  Future<void> setSeekingStatus(SeekingStatus status) async {
+    final visibility = switch (status) {
+      SeekingStatus.activelyLooking => null,
+      SeekingStatus.openToOffers => true,
+      SeekingStatus.notLooking => false,
+    };
     if (!_online) {
-      offlineProfile
-        ..seekingStatus = status
-        ..isOpenToWork = openToWork;
+      offlineProfile.seekingStatus = status;
+      if (visibility != null) offlineProfile.isOpenToWork = visibility;
       return;
     }
     final uid = _requireUid();
-    await _ref
+    final id = _seekingStatusId(status);
+    final saved = await _ref
         .read(supabaseClientProvider)
         .from('profiles')
-        .update({
-          'seeking_status_id': _seekingStatusId(status),
-          'is_open_to_work': openToWork,
-        })
-        .eq('id', uid);
+        .update({'seeking_status_id': id, 'is_open_to_work': ?visibility})
+        .eq('id', uid)
+        .eq('role', 'job_seeker')
+        .select('seeking_status_id,is_open_to_work')
+        .single();
+    if (saved['seeking_status_id'] != id ||
+        (visibility != null && saved['is_open_to_work'] != visibility)) {
+      throw StateError('Not saved');
+    }
   }
 
   // Maps to the smallint ids seeded in `seeking_statuses` (migration 0001).

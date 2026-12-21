@@ -15,9 +15,11 @@ class PushMessage {
 }
 
 abstract interface class PushService {
-  /// Request permission, obtain the device token and register it. Safe to call
-  /// after sign-in; a no-op when push isn't configured.
+  /// Check permission silently and register only if already authorized.
   Future<void> initialize();
+
+  /// May open the OS dialog. Only for explicit notification controls.
+  Future<void> requestPermission();
 
   /// The current device push token, if any.
   Future<String?> token();

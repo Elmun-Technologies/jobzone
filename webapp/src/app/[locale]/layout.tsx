@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { LocalAreaProvider } from "@/lib/use-local-area";
 import { SessionProvider } from "@/components/auth/session-provider";
@@ -147,11 +145,6 @@ export default async function LocaleLayout({
             </SessionProvider>
           </SiteConfigProvider>
         </NextIntlClientProvider>
-        {/* Vercel first-party analytics: Web Analytics (traffic) + Speed
-            Insights (real-user Core Web Vitals — LCP/INP/CLS). No cookie
-            banner needed, no third-party host. Both no-op in dev. */}
-        <VercelAnalytics />
-        <SpeedInsights />
       </body>
     </html>
   );

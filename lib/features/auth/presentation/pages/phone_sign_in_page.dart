@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/legal_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
@@ -162,6 +163,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
+                  const LegalLinks(),
                   JzPrimaryButton(
                     label: l.sendCode,
                     loading: loading,

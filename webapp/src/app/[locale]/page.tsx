@@ -67,20 +67,22 @@ export default async function HomePage({
     answer: tfaq(`a${i + 1}`),
   }));
 
-  const [feed, ratings, categories, total, today, market] = await Promise.all([
+  const [feed, ratings, categories, today, market] = await Promise.all([
     // One read feeds the hero's newest three, the "Siz uchun" pool (ranked
     // per visitor in the browser) and the map's pins (the landing map wants a salaried set of up to eight).
     getPublicJobs({ limit: 24 }),
     // Live company ratings for the pins' hover cards.
     getCompanyRatings(),
     getCategoriesWithCounts(),
-    getPublicJobCount(),
     // Open vacancies posted in the last 24 hours (posted_at ≥ now − 1 day).
     getPublicJobCount({ postedWithin: 1 }),
     // Companies hiring / regions covered — the hero's honest second figure
     // when "added today" is nearly the whole feed (lib/home-stats).
     getMarketplaceStats(),
   ]);
+  // The marketplace aggregate already includes the nationwide count.
+  const total =
+    market.openJobs || (feed.length ? await getPublicJobCount() : 0);
   const fresh = pickFreshStat({
     total,
     today,
@@ -89,6 +91,12 @@ export default async function HomePage({
   });
   const recent = feed.slice(0, 6);
   const pinned = pickLandingMapJobs(feed);
+  // Ship only ratings the visible pins can use.
+  const pinRatings = Object.fromEntries(
+    pinned
+      .filter((job) => ratings[job.companyId])
+      .map((job) => [job.companyId, ratings[job.companyId]]),
+  );
 
   // Section numbers follow what is actually rendered, so a hidden block
   // (no categories yet, no app links configured) never leaves a gap.
@@ -179,7 +187,7 @@ export default async function HomePage({
           <div className="mt-8">
             <LandingMap
               jobs={pinned}
-              ratings={ratings}
+              ratings={pinRatings}
               labels={{
                 chipNearMe: tm("nearMe"),
                 chipSalary: tm("salaryFrom"),

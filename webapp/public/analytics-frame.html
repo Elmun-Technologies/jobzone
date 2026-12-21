@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex" />
+<title>Yolla</title>
+<script>
+  // Sandboxed without allow-same-origin. Never read the parent URL or DOM.
+  let ready = false;
+  let counter;
+  function load(src) {
+    const script = document.createElement("script");
+    script.referrerPolicy = "no-referrer";
+    script.async = true;
+    script.src = src;
+    document.head.append(script);
+  }
+  addEventListener("message", ({ origin, source, data }) => {
+    if (
+      parent === window ||
+      source !== parent ||
+      origin !== location.origin ||
+      !data
+    )
+      return;
+    if (!ready) {
+      if (!/^\/[a-z/]{0,24}$/.test(data.route)) return;
+      ready = true;
+      const url = origin + data.route;
+      if (/^G-[A-Z0-9]{4,20}$/.test(data.ga)) {
+        window.dataLayer = [];
+        window.gtag = function () {
+          dataLayer.push(arguments);
+        };
+        gtag("consent", "default", {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+          analytics_storage: "denied",
+        });
+        gtag("js", new Date());
+        gtag("config", data.ga, {
+          send_page_view: false,
+          page_location: url,
+          page_referrer: "",
+          page_title: "Yolla",
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+        });
+        gtag("event", "page_view");
+        load("https://www.googletagmanager.com/gtag/js?id=" + data.ga);
+      }
+      if (/^\d{5,12}$/.test(data.ym)) {
+        counter = Number(data.ym);
+        window.ym = function () {
+          (ym.a = ym.a || []).push(arguments);
+        };
+        ym.l = Date.now();
+        ym(counter, "init", {
+          defer: true,
+          webvisor: false,
+          clickmap: false,
+          trackLinks: false,
+          accurateTrackBounce: false,
+          disableCookies: true,
+        });
+        ym(counter, "hit", url, { title: "Yolla", referer: "" });
+        load("https://mc.yandex.ru/metrika/tag.js?id=" + data.ym);
+      }
+      return;
+    }
+    if (!/^[a-z_]{1,32}$/.test(data.name)) return;
+    window.gtag?.("event", data.name, data.props);
+    if (counter) window.ym(counter, "reachGoal", data.name, data.props);
+  });
+</script>

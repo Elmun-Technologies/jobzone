@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/flavors.dart';
+import '../core/storage/local_cache.dart';
 import '../core/supabase/supabase_providers.dart';
 import '../design_system/design_system.dart';
 import '../features/geo/application/local_area_controller.dart';
@@ -33,6 +36,10 @@ class YollaApp extends ConsumerWidget {
     // résumés, chats and profile.
     ref.listen(currentUserIdProvider, (previous, next) {
       if (previous == next) return;
+      // Includes account deletion, session expiration and direct user swaps.
+      unawaited(
+        purgeInactiveAccountData(ref.read(sharedPreferencesProvider), next),
+      );
       invalidateAccountScope(ref);
     });
 
@@ -48,8 +55,11 @@ class YollaApp extends ConsumerWidget {
 
     // Navigate to the relevant screen when the user taps a push notification.
     ref.listen(pushDeepLinksProvider, (_, next) {
-      final path = next.value;
-      if (path != null) router.push(path);
+      if (next.isLoading || next.hasError) return;
+      final path = next.asData?.value;
+      if (path != null && ref.read(currentUserIdProvider) != null) {
+        router.push(path);
+      }
     });
 
     return MaterialApp.router(

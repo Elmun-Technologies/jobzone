@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/local_cache.dart';
+import '../../core/supabase/supabase_providers.dart';
 import '../enums/enums.dart';
 
 /// App-wide onboarding flags that gate navigation, persisted in
@@ -48,17 +49,22 @@ class AppFlags {
 }
 
 class AppFlagsController extends Notifier<AppFlags> {
+  String? _uid;
+  String _key(String key) => CacheKeys.forUser(key, _uid);
+
   @override
   AppFlags build() {
+    _uid = ref.watch(currentUserIdProvider);
     final prefs = ref.read(sharedPreferencesProvider);
     return AppFlags(
       onboardingSeen: prefs.getBool(CacheKeys.onboardingComplete) ?? false,
       languageChosen: prefs.getBool(CacheKeys.languageChosen) ?? false,
-      profileComplete: prefs.getBool(CacheKeys.profileSetupComplete) ?? false,
+      profileComplete:
+          prefs.getBool(_key(CacheKeys.profileSetupComplete)) ?? false,
       role:
-          UserRole.fromWire(prefs.getString(CacheKeys.userRole)) ??
+          UserRole.fromWire(prefs.getString(_key(CacheKeys.userRole))) ??
           UserRole.jobSeeker,
-      roleChosen: prefs.getBool(CacheKeys.userRoleChosen) ?? false,
+      roleChosen: prefs.getBool(_key(CacheKeys.userRoleChosen)) ?? false,
     );
   }
 
@@ -77,34 +83,35 @@ class AppFlagsController extends Notifier<AppFlags> {
   }
 
   Future<void> setProfileComplete(bool value) async {
-    await ref
+    final scope = ref;
+    await scope
         .read(sharedPreferencesProvider)
-        .setBool(CacheKeys.profileSetupComplete, value);
-    state = state.copyWith(profileComplete: value);
+        .setBool(_key(CacheKeys.profileSetupComplete), value);
+    if (scope.mounted) state = state.copyWith(profileComplete: value);
   }
 
   Future<void> setRole(UserRole role) async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(CacheKeys.userRole, role.wire);
-    await prefs.setBool(CacheKeys.userRoleChosen, true);
-    state = state.copyWith(role: role, roleChosen: true);
+    final scope = ref;
+    final prefs = scope.read(sharedPreferencesProvider);
+    await Future.wait([
+      prefs.setString(_key(CacheKeys.userRole), role.wire),
+      prefs.setBool(_key(CacheKeys.userRoleChosen), true),
+    ]);
+    if (scope.mounted) state = state.copyWith(role: role, roleChosen: true);
   }
 
-  /// Clears per-account onboarding state on sign-out so the next account starts
-  /// clean (re-chooses role + completes its own setup). Onboarding-seen stays.
-  Future<void> reset() async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.remove(CacheKeys.profileSetupComplete);
-    await prefs.remove(CacheKeys.userRole);
-    await prefs.remove(CacheKeys.userRoleChosen);
-    // The next account starts its "For you" from a clean slate.
-    await prefs.remove(CacheKeys.interestSignals);
-    await prefs.remove(CacheKeys.feedSeen);
+  /// Offline/dev has no auth change event to trigger the app-wide purge.
+  Future<void> reset() {
+    final purge = purgeInactiveAccountData(
+      ref.read(sharedPreferencesProvider),
+      null,
+    );
     state = state.copyWith(
       profileComplete: false,
       role: UserRole.jobSeeker,
       roleChosen: false,
     );
+    return purge;
   }
 }
 

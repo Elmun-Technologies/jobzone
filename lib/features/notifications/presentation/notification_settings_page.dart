@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
 import '../application/notifications_providers.dart';
+import '../application/push_providers.dart';
 import '../data/notifications_repository.dart';
 import '../data/telegram_repository.dart';
 import '../domain/notification.dart';
@@ -32,12 +35,18 @@ class _NotificationSettingsPageState
   NotificationSettings? _settings;
   int _saveSeq = 0;
 
-  Future<void> _update(NotificationSettings next) async {
+  Future<void> _update(
+    NotificationSettings next, {
+    bool enablingPush = false,
+  }) async {
     final previous = _settings ?? ref.read(notificationSettingsProvider).value;
+    final push = enablingPush ? ref.read(pushServiceProvider) : null;
     final seq = ++_saveSeq;
     setState(() => _settings = next);
     try {
       await ref.read(notificationsRepositoryProvider).saveSettings(next);
+      if (!mounted || seq != _saveSeq) return;
+      if (push != null) unawaited(push.requestPermission());
       ref.invalidate(notificationSettingsProvider);
       final reloaded = await ref.read(notificationSettingsProvider.future);
       if (mounted && seq == _saveSeq) setState(() => _settings = reloaded);
@@ -87,23 +96,34 @@ class _NotificationSettingsPageState
                       _Toggle(
                         title: l.notifJobMatches,
                         value: s.pushJobMatch,
-                        onChanged: (v) => _update(s.copyWith(pushJobMatch: v)),
+                        onChanged: (v) => _update(
+                          s.copyWith(pushJobMatch: v),
+                          enablingPush: v,
+                        ),
                       ),
                       _Toggle(
                         title: l.notifApplications,
                         value: s.pushApplication,
-                        onChanged: (v) =>
-                            _update(s.copyWith(pushApplication: v)),
+                        onChanged: (v) => _update(
+                          s.copyWith(pushApplication: v),
+                          enablingPush: v,
+                        ),
                       ),
                       _Toggle(
                         title: l.notifMessages,
                         value: s.pushMessages,
-                        onChanged: (v) => _update(s.copyWith(pushMessages: v)),
+                        onChanged: (v) => _update(
+                          s.copyWith(pushMessages: v),
+                          enablingPush: v,
+                        ),
                       ),
                       _Toggle(
                         title: l.notifReviews,
                         value: s.pushReviews,
-                        onChanged: (v) => _update(s.copyWith(pushReviews: v)),
+                        onChanged: (v) => _update(
+                          s.copyWith(pushReviews: v),
+                          enablingPush: v,
+                        ),
                       ),
                       const Divider(height: AppSpacing.xl),
                       _SectionHeader(title: l.emailNotifications),

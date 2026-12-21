@@ -1,137 +1,50 @@
-# Privacy answers — Google Play Data safety and App Store App Privacy
+# Yolla release checklist for Google Play Data safety and App Store App Privacy
 
-Fill-in guide for **Play Console → App content → Data safety** and
-**App Store Connect → App Privacy**. It matches what the app does in this
-release, the privacy policy (`webapp/src/lib/legal.ts`, served at
-`/uz/privacy`) and the iOS privacy manifest
-(`ios/Runner/PrivacyInfo.xcprivacy`). Re-check it whenever a data type, an
-SDK or a backend that touches personal data is added.
+**Operator** — ELECTRA X MChJ, STIR 310613631 · [support@yollla.uz](mailto:support@yollla.uz)
 
-## What leaves the device, and to whom
+**Public policy** — [Uzbek](https://www.yollla.uz/uz/privacy) · [Russian](https://www.yollla.uz/ru/privacy) · [English](https://www.yollla.uz/en/privacy)
 
-| Service | What it gets | Role |
-|---|---|---|
-| Supabase (database, auth, storage, edge functions) | Account, profile, résumé, applications, messages, jobs, notification settings | Our backend |
-| Telegram Gateway | Phone number + one-time code, only when signing in by phone | Delivers the code |
-| Telegram Bot API | Notification text, only if the user links Telegram | Delivers notifications |
-| Firebase Cloud Messaging | Push token + notification text | Delivers push |
-| Resend | Email address + notification text, if email is on | Delivers email |
-| Yandex MapKit | Map area being viewed | Draws the map |
-| Anthropic | Text the user asks the AI to write or read (job text, "About me", an uploaded résumé) | AI assists, on request only |
-| Sentry (only in builds with `SENTRY_DSN`) | Crash reports and performance traces, no session replay | Crash reporting |
+Use signed builds and the deployed backend. Resolve these checks before submitting store answers.
 
-All of them process data on our behalf, so under Play's definition none of
-this is **sharing**. A seeker's profile being visible to an employer they
-applied to is app functionality, not sharing.
+## Release gates
 
-Not in the app: ads, ad or analytics SDKs, selling data, contacts,
-calendar, browsing history, health data, installed-apps lists.
+- [ ] Confirm the registered address, mailbox, policy revision and translations. Reported primary hosting is **Contabo, Germany**. Backup regions, replication and provider retention are unverified. Obtain documented legal review of Uzbek localization, database registration, minors’ data and international transfers.
+- [ ] Test guest access, email signup, Telegram Gateway phone codes, Google and Sign in with Apple on iOS. Email signup requires explicit agreement. Verify the box starts unchecked. Phone and social login can create accounts. Check Terms and Privacy links before each flow and verify any required acceptance records separately.
+- [ ] **16+** under the terms. Verify written permission from a legal representative before processing minors’ data or targeting 16–17. Check interaction, reporting, blocking, moderation and location disclosure for content ratings.
+- [ ] Select **Yes** for Play data collection. Verify TLS, including SDK traffic. For each type, check optionality, off-device retention and third-party use. Document evidence for each service-provider or user-initiated sharing exception.
 
----
+## Data to map to both stores
 
-## Google Play — Data safety
-
-### Gate questions
-
-| Question | Answer |
+| Play category / Apple type | Scope, purpose and recipients |
 |---|---|
-| Does the app collect or share any required user data types? | **Yes** |
-| Is all user data encrypted in transit? | **Yes** (HTTPS/TLS everywhere) |
-| Can users request that their data be deleted? | **Yes** |
-| Account deletion URL | `https://www.yollla.uz/uz/account/settings` → "Delete account" (sign-in required). Also by email: support@yollla.uz |
+| Personal info / Contact info, User ID | Self-hosted Supabase handles authentication, security, profiles and settings. Accounts require a login identifier. Name, email, phone and provider IDs depend on the route. Telegram Gateway delivers codes. Optional address and external contacts include Telegram, LinkedIn and other profile links. |
+| Other personal info, files and documents / Other user content | Experience, education, pay preferences, skills, applications, certificates, résumés and screening support matching and recruitment. Employers receive submitted material including contacts in files or text. |
+| Messages, photos and user content / Emails or text messages, Photos or videos, Other user content | Participants see chat. Avatars and company media can have public URLs. Reviews can identify authors. Vacancies can appear on Telegram. Verify access to attachments and company claim evidence. |
+| Location / Coarse and precise location | Optional discovery, commute estimates and maps. Check coordinates and recipients below. |
+| App activity / Search history, Product interaction | Searches, alerts, saves, dismissals and applications support functionality and personalization. Employers see aggregate vacancy views. Mobile category-interest weights stay on device. |
+| Device or other IDs / Device ID | Optional Firebase Cloud Messaging and APNs tokens, notification content and routing IDs. Verify authorized or provisional permission before token registration. Test revocation, logout and account switching. Linked Telegram and Resend email can deliver alerts. |
+| Financial info / Purchase history, Other financial info | Account purchases include subscriptions, paid listings and upgrades. Employer accounts can access their company wallet balance, ledger and top-ups. Verify card details stay with Payme, Click or Rahmat. Review billing, ads and sponsored placement rules. |
+| Crash logs / Crash data | Mobile `SENTRY_DSN` enables automatic sanitized Dart exception reports without a user toggle. Check payloads and SDK identifiers. Performance tracing, screenshots and native crash capture are disabled in the Dart configuration. |
 
-### Data types
+## Verify choices and recipients
 
-For every row: **Shared = No**, **Processed ephemerally = No**.
+- [ ] After `0133_profile_visibility.sql`, job offers default off for new profiles. Existing preferences survive. Opt-in allows employers to discover matching profiles for specific vacancies. Check that contacts and home coordinates stay out of results.
+- [ ] Test manual area, nationwide mode and denied permission. Automatic discovery uses foreground readings, keeps results in memory and rounds to 0.01°. Home points can be precise locally. Profile sync uses a 0.005° grid. Separate sharing defaults off and exposes a 0.01° area to eligible employers on active applications, including earlier ones. Test withdrawal and removal.
+- [ ] Inspect Yandex MapKit traffic at startup and during use, plus any OpenStreetMap tile requests. Opening directions sends Yandex the origin rounded to 0.01° and the workplace coordinates. Check disclosure before handoff.
+- [ ] Private résumé storage precedes optional transfer of the **entire PDF** to Anthropic Claude. Test skipping AI and reviewing fields before saving. Check disclosures for mobile job drafting and fit checks that can send vacancy content, profile headline and skills to Claude.
+- [ ] Screening requires separate agreement. Declining keeps the application. Claude receives the role, guide and interview text. Contact masking is partial. Yolla stores consent time, test answers, transcript and scores. The employer reviews and decides. A deadline does not erase records.
+- [ ] **Web only** — Résumé drafts send role, experience level and language to Z.ai (Zhipu GLM) on request. Sharing existing text (up to 800 characters) requires separate opt-in. Browser analytics and browser Sentry require consent. Check configured Vercel, Google Analytics, Yandex Metrica and PostHog integrations. Test rejection and withdrawal in Cookie settings. Preference lifetime is up to 365 days.
 
-| Category | Data type | Required / optional | Purposes |
-|---|---|---|---|
-| Personal info | Name | Required | App functionality, Account management |
-| Personal info | Email address | Optional (one of email, phone or Google) | App functionality, Account management, Developer communications |
-| Personal info | Phone number | Optional (one of email, phone or Google) | App functionality, Account management |
-| Personal info | User IDs | Required | App functionality, Account management |
-| Personal info | Address | Optional | App functionality (résumé / company address) |
-| Personal info | Other info | Optional | App functionality (headline, bio, experience, education, skills, desired pay) |
-| Location | Approximate location | Optional | App functionality (distance to jobs; a ~500 m rounded home point is stored on the profile) |
-| Location | Precise location | Optional | App functionality (nearby jobs; the exact home point stays on the device; the applicant's location is shown only to the employer of a job they applied to) |
-| Messages | Other in-app messages | Optional | App functionality (seeker ↔ employer chat) |
-| Photos and videos | Photos | Optional | App functionality (profile photo; on the web also company logo and gallery) |
-| Files and docs | Files and docs | Optional | App functionality (uploaded résumé file) |
-| App activity | App interactions | Optional | App functionality (bookmarks, applications, dismissed jobs) |
-| App activity | In-app search history | Optional | App functionality (saved searches and their alerts) |
-| App activity | Other user-generated content | Optional | App functionality (job posts, company pages, reviews, cover letters, screening answers) |
-| App info and performance | Crash logs | Optional* | Analytics (crash reporting) |
-| App info and performance | Diagnostics | Optional* | Analytics (performance traces) |
-| Device or other IDs | Device or other IDs | Optional | App functionality (push-notification token) |
+## iOS manifest audit
 
-\* Only if the release is built with `SENTRY_DSN`. Without it, leave both
-unchecked.
+- [ ] Compare `ios/Runner/PrivacyInfo.xcprivacy` with the signed archive’s combined privacy report, SDK manifests and required-reason API use. Runner declares tracking false and no tracking domains. Check cross-company tracking and ATT requirements against actual SDK behavior.
+- [ ] Check the [Apple data types](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatype) and [supported purposes](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatypepurposes). Authentication uses App Functionality. Runner marks account, contact, content, location, device, activity and purchase data as linked. Verify user-linked company wallet details and purchase history against enabled features.
+- [ ] Confirm personalization for coarse area, profile content, user ID, saved search alerts and interactions. Interaction analytics includes daily vacancy view counts. Test localized camera, photo and location prompts and denial paths.
+- [ ] Runner declares unlinked crash data for builds with Sentry. Performance tracing is off in `lib/core/diagnostics/crash_reporting.dart`. Review the final SDK report, identifiers and server logs for each build, including builds without a DSN. Schema validation alone cannot establish linkage or App Review acceptance.
 
-**Not collected:** Financial info. Posting is free (migration 0100) and the
-app has no live payment screen. If `listing_payment` is switched on, add
-*Financial info → Purchase history* (Required for paid listings; App
-functionality). Card details never pass through the app either way: the
-payment provider's own page takes them.
+## Account deletion and retention
 
-### Other App content forms
-
-| Form | Answer |
-|---|---|
-| Ads | The app contains no ads |
-| Target audience | 16–17 and 18 and over (the terms set the minimum age at 16) |
-| Content rating (IARC) | Utility/productivity · no violence, sexual content, drugs or gambling · **users can interact** (chat) · **shares location** with other users (applicant → employer of that job) · no digital purchases in this release |
-| Government app | No |
-| Financial features | None |
-| Health | None |
-| News app | No |
-
----
-
-## App Store — App Privacy
-
-**Tracking:** No. Nothing is used to track users across other companies'
-apps or websites, so the app shows no tracking prompt.
-
-For every type: **Linked to the user = Yes**, **Used for tracking = No**.
-
-| Data type | Purposes |
-|---|---|
-| Contact info → Name | App Functionality |
-| Contact info → Email address | App Functionality |
-| Contact info → Phone number | App Functionality |
-| Contact info → Physical address | App Functionality |
-| Location → Precise location | App Functionality |
-| Location → Coarse location | App Functionality |
-| User content → Photos or videos | App Functionality |
-| User content → Other user content | App Functionality |
-| User content → Emails or text messages | App Functionality (in-app chat) |
-| Identifiers → User ID | App Functionality |
-| Identifiers → Device ID | App Functionality (push token) |
-| Search history | App Functionality |
-| Usage data → Product interaction | App Functionality |
-| Diagnostics → Crash data | App Functionality, Analytics* |
-| Diagnostics → Performance data | Analytics* |
-| Other data → Other data types | App Functionality (résumé: experience, education, skills, desired pay) |
-
-\* Only for builds with `SENTRY_DSN`, as on Play.
-
-These match the `NSPrivacyCollectedDataTypes` in `PrivacyInfo.xcprivacy`.
-If you change one, change the other.
-
-### Requirements App Review checks
-
-| Guideline | How the app meets it |
-|---|---|
-| 5.1.1(v) account deletion | Settings → Delete account (calls the `delete-account` edge function; the cascade removes every user row) |
-| 4.8 login services | Sign in with Apple is offered next to Google (`auth_social_row.dart`); enable the Apple provider in Supabase Auth and the capability in Xcode before the build |
-| 5.1.2 permissions | Location, camera and photos are asked only when used, with a reason in uz/ru/en (`ios/Runner/*.lproj/InfoPlist.strings`) |
-| 1.2 user-generated content | A report button on every job (`report_content_dialog.dart` → `content_reports`), terms that forbid abusive content, and admin moderation that hides jobs, companies and reviews |
-
-## Before you submit
-
-- [ ] The privacy policy at `/uz/privacy` names the legal entity and its
-      address (`webapp/src/lib/legal.ts`), and its effective date is set.
-- [ ] Have a lawyer check it against Uzbekistan's personal data law
-      ("Shaxsga doir ma'lumotlar to'g'risida"gi qonun), which also requires
-      data about Uzbek citizens to be stored on servers in Uzbekistan.
-- [ ] support@yollla.uz receives mail.
+- [ ] After rollout, test [public deletion instructions](https://www.yollla.uz/uz/privacy#rights) signed out before submitting that URL to Play. Verify support requests and **Settings → Delete account**, confirmation and logout.
+- [ ] Deploy `0132_account_lifecycle.sql` before `delete-account`. The function verifies the caller and removes owned personal files and chat uploads before Auth deletion. Test partial failures and retries. Confirm profile, résumé, application and screening cascades and local cleanup.
+- [ ] Verify minimal receipts (user ID, timestamp and event) only after committed deletion. Confirm hourly `public.prune_account_deletion_log()` execution, including hosts without pg_cron. The **30-day** pruning threshold applies only to receipts.
+- [ ] Document separate retention for company and transaction records, logs, backups and AI providers. Test restores against deleted accounts. Recipients may retain email, Telegram or employer copies.

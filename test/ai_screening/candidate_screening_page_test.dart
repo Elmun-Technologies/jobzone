@@ -53,6 +53,14 @@ void main() {
     await tapOn(tester, find.text('Узбекский'));
     await tester.pump();
     await reach(tester, find.text('Согласен, начать'));
+    expect(
+      tester.widget<JzPrimaryButton>(find.byType(JzPrimaryButton)).onPressed,
+      isNull,
+    );
+    expect(find.textContaining('Anthropic'), findsWidgets);
+    expect(repo.calls, isEmpty);
+    await tapOn(tester, find.byType(CheckboxListTile));
+    await tester.pump();
     await tapOn(tester, find.text('Согласен, начать'));
     await tester.pumpAndSettle();
 
