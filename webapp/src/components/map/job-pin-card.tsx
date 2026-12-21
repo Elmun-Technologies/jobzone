@@ -179,7 +179,11 @@ export type PinHoverApi = {
  * Both paths position the card from the pin's rendered DOM node (every pin
  * carries `data-job-id`), so the maths is identical on either engine.
  */
-export function usePinHover(onPinClick: (jobId: string) => void) {
+export function usePinHover(
+  onPinClick: (jobId: string) => void,
+  /** Px at the map's top hidden under floating controls: flip below sooner. */
+  topInset = 0,
+) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [hover, setHover] = useState<PinHover | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -197,25 +201,28 @@ export function usePinHover(onPinClick: (jobId: string) => void) {
   useEffect(() => cancelClose, [cancelClose]);
 
   // Position the card from a pin's DOM node, relative to the map wrapper.
-  const openForPin = useCallback((pin: HTMLElement, jobId: string) => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const r = pin.getBoundingClientRect();
-    const w = wrap.getBoundingClientRect();
-    // Half the card width keeps it inside the map; flip below when the pin
-    // sits too close to the top edge for the card to fit above it.
-    const half = 150;
-    const flip = r.top - w.top < 270;
-    setHover({
-      jobId,
-      x: Math.min(
-        Math.max(r.left + r.width / 2 - w.left, half),
-        Math.max(w.width - half, half),
-      ),
-      y: flip ? r.bottom - w.top + 10 : r.top - w.top - 10,
-      flip,
-    });
-  }, []);
+  const openForPin = useCallback(
+    (pin: HTMLElement, jobId: string) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const r = pin.getBoundingClientRect();
+      const w = wrap.getBoundingClientRect();
+      // Half the card width keeps it inside the map; flip below when the pin
+      // sits too close to the top edge for the card to fit above it.
+      const half = 150;
+      const flip = r.top - w.top < 270 + topInset;
+      setHover({
+        jobId,
+        x: Math.min(
+          Math.max(r.left + r.width / 2 - w.left, half),
+          Math.max(w.width - half, half),
+        ),
+        y: flip ? r.bottom - w.top + 10 : r.top - w.top - 10,
+        flip,
+      });
+    },
+    [topInset],
+  );
 
   const openByJobId = useCallback(
     (jobId: string) => {

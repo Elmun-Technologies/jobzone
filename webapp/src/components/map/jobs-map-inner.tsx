@@ -8,6 +8,8 @@ import {
   Minus,
   Moon,
   Navigation,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   SlidersHorizontal,
@@ -24,19 +26,21 @@ import { categoryLabel } from "@/lib/category-label";
 import { useDocumentDark } from "@/lib/use-document-dark";
 
 import { HomePointButton } from "@/components/commute/home-point-button";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { COMMUTE_RADII_KM, kmTo } from "@/lib/commute";
 import type { Job } from "@/lib/data/types";
-import { salaryPill } from "@/lib/format";
+import { groupNumber, salaryPill } from "@/lib/format";
 import { haversineMeters, useUserLocation, type LatLng } from "@/lib/geo";
 import { useHomePoint } from "@/lib/home-point";
 import { cn } from "@/lib/utils";
 import { jobLatLng } from "@/lib/uz-geo";
 
+import { boundsOf, CLUSTER_MAX_ZOOM, gridCluster } from "./cluster";
 import { PinCardOverlay, usePinHover } from "./job-pin-card";
 import type { MapApi } from "./map-api";
+import { LIST_PAGE, mapHeading, visibleCards } from "./map-heading";
 import { MapListRow } from "./map-list-row";
-import { dotPinIcon, salaryPinIcon } from "./pin-icon";
+import { clusterIcon, dotPinIcon, salaryPinIcon } from "./pin-icon";
 import { setActivePin } from "./pin-markup";
 import { foldOverlaps } from "./pin-groups";
 import { mapTier } from "./tier";
@@ -47,11 +51,12 @@ export type MapRatings = Record<string, { avg: number; count: number }>;
 
 const TASHKENT: LatLng = { lat: 41.3111, lng: 69.2797 };
 const NEAR_RADIUS_M = 10_000;
-// Below this Leaflet zoom the pins collapse to plain dots, so a city-wide
-// view isn't a wall of tags.
-const DOT_ZOOM = 12;
 const SALARY_FROM = 4_000_000; // "4 mln dan" chip
 const TOP_RATED_MIN = 4; // avg rating for the top-rated facet
+/** From this width the list panel starts open. */
+const LIST_OPEN_QUERY = "(min-width: 1280px)";
+/** From this width the desktop layout (floating panels) applies. */
+const DESKTOP_QUERY = "(min-width: 1024px)";
 // Work-type tabs. "" = all; blue-collar types first, the row scrolls for the
 // rest. Labels come from the shared `jobs.type.*` catalogue.
 const JOB_TYPES = [
@@ -75,6 +80,15 @@ type Located = Job & {
   distance: number | null;
   /** Km from home — exact addresses only, never a city-centre stand-in. */
   homeKm: number | null;
+};
+
+/** The Leaflet camera: zoom and the (padded) visible box. */
+type LeafletView = {
+  zoom: number;
+  s: number;
+  w: number;
+  n: number;
+  e: number;
 };
 
 /** Zoom that frames a radius around home. */
@@ -108,13 +122,13 @@ const homeIcon = L.divIcon({
   iconAnchor: [0, 0],
 });
 
-/** Hands the Leaflet map to the parent as a [MapApi]; reports the zoom. */
+/** Hands the Leaflet map to the parent as a [MapApi]; reports the camera. */
 function LeafletBridge({
   onApi,
-  onZoom,
+  onView,
 }: {
   onApi: (api: MapApi) => void;
-  onZoom: (z: number) => void;
+  onView: (v: LeafletView) => void;
 }) {
   const map = useMap();
   useEffect(() => {
@@ -127,23 +141,38 @@ function LeafletBridge({
           map.panTo([p.lat, p.lng], { duration: 0.35 });
         }
       },
+      fitBounds: (b) =>
+        map.flyToBounds(b, { padding: [48, 48], duration: 0.5, maxZoom: 17 }),
     });
-    const report = () => onZoom(map.getZoom());
-    report();
-    map.on("zoomend", report);
-    return () => {
-      map.off("zoomend", report);
+    // A third of a screen of margin, so a short pan doesn't pop pins in.
+    const report = () => {
+      const b = map.getBounds().pad(0.35);
+      onView({
+        zoom: map.getZoom(),
+        s: b.getSouth(),
+        w: b.getWest(),
+        n: b.getNorth(),
+        e: b.getEast(),
+      });
     };
-  }, [map, onApi, onZoom]);
+    report();
+    map.on("moveend", report);
+    return () => {
+      map.off("moveend", report);
+    };
+  }, [map, onApi, onView]);
   return null;
 }
 
 export default function JobsMapInner({
   jobs,
+  total,
   ratings,
   fullBleed = false,
 }: {
   jobs: Job[];
+  /** Open vacancies in all; the map may hold fewer (MAP_JOB_CAP). */
+  total: number;
   ratings?: MapRatings;
   /** Immersive mode (the /explore "map search"): wheel-zoom stays enabled. */
   fullBleed?: boolean;
@@ -152,15 +181,23 @@ export default function JobsMapInner({
   const t = useTranslations("explore");
   const tj = useTranslations("jobs");
   const tc = useTranslations("commute");
-  const router = useRouter();
   const { point: home } = useHomePoint();
   const { loc, status, request } = useUserLocation();
 
   const [api, setApi] = useState<MapApi | null>(null);
-  const [zoom, setZoom] = useState(home ? 13 : 11);
+  const [view, setView] = useState<LeafletView | null>(null);
+  // The vacancy picked on the map or in the phone strip, and the list row
+  // under the pointer (kept apart, so leaving a row never drops a pick).
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [rowHoverId, setRowHoverId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The map is client-only (no SSR), so the width is known at first render.
+  const [listOpen, setListOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia(LIST_OPEN_QUERY).matches,
+  );
   const [sortNearest, setSortNearest] = useState(true);
 
   const [query, setQuery] = useState("");
@@ -183,16 +220,19 @@ export default function JobsMapInner({
   const hasRatings = ratings != null && Object.keys(ratings).length > 0;
 
   const carouselRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
-  // A pin on a phone selects its card; on a desktop it opens the vacancy
-  // (the list beside the map already shows every card).
-  const onPinClick = useCallback(
-    (id: string) => {
-      if (window.matchMedia("(min-width: 1024px)").matches) {
-        router.push(`/jobs/${id}`);
-        return;
-      }
-      setActiveId(id);
+  // A pin selects its card: on a phone in the strip under the map, on a
+  // desktop in the list panel (opened if it was closed). The card links on.
+  const onPinClick = useCallback((id: string) => {
+    setActiveId(id);
+    if (window.matchMedia(DESKTOP_QUERY).matches) {
+      setListOpen(true);
+      return;
+    }
+    // The strip renders the picked card even past its first page; scroll
+    // once it is in the DOM.
+    requestAnimationFrame(() => {
       const strip = carouselRef.current;
       const card = strip?.querySelector<HTMLElement>(
         `[data-card-id="${CSS.escape(id)}"]`,
@@ -200,10 +240,15 @@ export default function JobsMapInner({
       if (strip && card) {
         strip.scrollTo({ left: card.offsetLeft - 12, behavior: "smooth" });
       }
-    },
-    [router],
-  );
-  const { wrapRef, hover, api: hoverApi, handlers } = usePinHover(onPinClick);
+    });
+  }, []);
+  // The desktop top panel covers the map's first ~88px.
+  const {
+    wrapRef,
+    hover,
+    api: hoverApi,
+    handlers,
+  } = usePinHover(onPinClick, 88);
 
   const located = useMemo<Located[]>(
     () =>
@@ -298,16 +343,28 @@ export default function JobsMapInner({
     ],
   );
 
-  // Vacancies at the very same address fold into one pin ("6 mln +1"),
-  // led by the best-paid one; the others stay addressable for highlighting.
-  // Pills that would overlap at this zoom fold into one with "+N".
-  const pinGroups = useMemo(
-    () =>
-      foldOverlaps(shown, (lat, lng) =>
-        L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom),
-      ),
-    [shown, zoom],
-  );
+  // Leaflet engine: pins in view (plus margin), clustered at this zoom;
+  // what stays single still folds same-address / overlapping pins ("+N").
+  const zoom = view?.zoom ?? (home ? 13 : 11);
+  const leafletMarks = useMemo(() => {
+    if (useYandex) return { clusters: [], pins: [] };
+    const inView = view
+      ? shown.filter(
+          (j) =>
+            j.lat >= view.s &&
+            j.lat <= view.n &&
+            j.lng >= view.w &&
+            j.lng <= view.e,
+        )
+      : shown;
+    const project = (lat: number, lng: number) =>
+      L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom);
+    const { clusters, singles } =
+      zoom >= CLUSTER_MAX_ZOOM
+        ? { clusters: [], singles: inView }
+        : gridCluster(inView, project);
+    return { clusters, pins: foldOverlaps(singles, project) };
+  }, [useYandex, view, shown, zoom]);
 
   // The list order: nearest to home first when there is a home (pinless
   // jobs last, in incoming order), else the feed's own order.
@@ -337,6 +394,34 @@ export default function JobsMapInner({
   ].filter(Boolean).length;
   const sheetCount = extraCount + (radiusKm != null && home ? 1 : 0);
 
+  // Cards render a page at a time; a new filter starts from the first page.
+  const filterSig = [
+    q,
+    jobType,
+    radiusKm,
+    nearMe,
+    category,
+    company,
+    topRated,
+    salaryOn,
+    schedule22,
+    sortNearest,
+  ].join("|");
+  const [page, setPage] = useState({ sig: filterSig, limit: LIST_PAGE });
+  const limit = page.sig === filterSig ? page.limit : LIST_PAGE;
+  const showMore = () => setPage({ sig: filterSig, limit: limit + LIST_PAGE });
+  const cards = useMemo(
+    () => visibleCards(listed, limit, activeId),
+    [listed, limit, activeId],
+  );
+
+  const heading = mapHeading({
+    total,
+    onMap: located.length,
+    shown: listed.length,
+    filtered: !!q || !!jobType || sheetCount > 0,
+  });
+
   function resetFilters() {
     setRadiusKm(null);
     setNearMe(false);
@@ -361,12 +446,22 @@ export default function JobsMapInner({
   }, [api, loc, nearMe, home]);
 
   // The ink pin follows the hovered row / selected card / hovered pin.
-  const lit = activeId ?? hover?.jobId ?? null;
+  const lit = rowHoverId ?? activeId ?? hover?.jobId ?? null;
   useEffect(() => {
     setActivePin(wrapRef.current, lit);
-  }, [lit, listed, zoom, wrapRef]);
+  }, [lit, leafletMarks, wrapRef]);
 
-  // Phone strip: the card that settles in view selects its pin.
+  // Desktop: a pin's card scrolls into view in the list panel.
+  useEffect(() => {
+    if (!activeId || !listOpen) return;
+    const row = listRef.current?.querySelector<HTMLElement>(
+      `[data-row-id="${CSS.escape(activeId)}"]`,
+    );
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeId, listOpen, cards]);
+
+  // Phone strip: the card that settles in view selects its pin; nearing
+  // the end of the strip brings the next page.
   const scrollTick = useRef<number | null>(null);
   function onStripScroll() {
     if (scrollTick.current != null) return;
@@ -376,12 +471,20 @@ export default function JobsMapInner({
       const first = strip?.firstElementChild as HTMLElement | null;
       if (!strip || !first) return;
       const step = first.offsetWidth + 8;
-      const job = listed[Math.round(strip.scrollLeft / step)];
+      const i = Math.round(strip.scrollLeft / step);
+      const job = cards[i];
       if (job && job.id !== activeId) {
         setActiveId(job.id);
         api?.panTo({ lat: job.lat, lng: job.lng });
       }
+      if (i >= cards.length - 3 && limit < listed.length) showMore();
     });
+  }
+
+  function zoomIntoCluster(members: Located[], at: LatLng) {
+    const b = boundsOf(members);
+    if (b) api?.fitBounds(b);
+    else api?.panTo(at, Math.min(zoom + 3, 18));
   }
 
   const initial = home
@@ -390,7 +493,9 @@ export default function JobsMapInner({
       ? { to: loc, zoom: 13 }
       : null;
 
-  // --- pieces shared by the desktop panel and the phone overlay ----------
+  // --- pieces shared by the desktop panels and the phone overlay ---------
+
+  const floatShadow = "shadow-[0_6px_20px_-6px_rgb(10_10_10/0.3)]";
 
   const searchField = (
     <div className="relative min-w-0 flex-1">
@@ -408,7 +513,7 @@ export default function JobsMapInner({
           type="button"
           onClick={() => setQuery("")}
           aria-label={t("map.clearSearch")}
-          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
         >
           <X className="size-4" />
         </button>
@@ -416,14 +521,11 @@ export default function JobsMapInner({
     </div>
   );
 
-  const typeTabs = (floating: boolean) => (
+  const typeTabs = (
     <div
       role="tablist"
       aria-label={tj("jobType")}
-      className={cn(
-        floating ? "bg-card" : "bg-muted",
-        "flex [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 [&::-webkit-scrollbar]:hidden",
-      )}
+      className="bg-card flex [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 [&::-webkit-scrollbar]:hidden"
     >
       {JOB_TYPES.map((jt) => (
         <button
@@ -433,11 +535,9 @@ export default function JobsMapInner({
           aria-selected={jobType === jt}
           onClick={() => setJobType(jt)}
           className={cn(
-            "h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
+            "focus-visible:ring-ring h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2",
             jobType === jt
-              ? floating
-                ? "bg-foreground text-background"
-                : "bg-background text-foreground shadow-[0_1px_3px_rgb(10_10_10/0.12)]"
+              ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -449,24 +549,6 @@ export default function JobsMapInner({
 
   const selectCls =
     "border-border bg-background text-foreground focus-visible:ring-ring h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2";
-
-  const radiusSelect = home ? (
-    <select
-      aria-label={tc("radiusTitle")}
-      value={radiusKm ?? ""}
-      onChange={(e) =>
-        setRadiusKm(e.target.value ? Number(e.target.value) : null)
-      }
-      className={cn(selectCls, "h-9 w-auto rounded-full")}
-    >
-      <option value="">{t("map.anyDistance")}</option>
-      {COMMUTE_RADII_KM.map((km) => (
-        <option key={km} value={km}>
-          {tc("radiusWithin", { km })}
-        </option>
-      ))}
-    </select>
-  ) : null;
 
   const facets = (
     <div className="space-y-3">
@@ -529,13 +611,83 @@ export default function JobsMapInner({
     </div>
   );
 
-  const countLine = (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-foreground text-sm font-semibold">
-        {t("map.results", { count: listed.length })}
-      </p>
+  // Home point + commute radius, then the facets: the phone sheet and the
+  // desktop filter popover show the same thing.
+  const filterBody = (
+    <div className="space-y-4">
+      <div>
+        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+          {tc("radiusTitle")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <HomePointButton className="min-h-9" />
+          {home
+            ? [null, ...COMMUTE_RADII_KM].map((km) => (
+                <Chip
+                  key={km ?? "any"}
+                  active={radiusKm === km}
+                  onClick={() => setRadiusKm(km)}
+                  label={
+                    km == null ? tc("radiusAny") : tc("radiusWithin", { km })
+                  }
+                />
+              ))
+            : null}
+        </div>
+      </div>
+      {facets}
+    </div>
+  );
+
+  const filterActions = (tall: boolean) => (
+    <div className={cn("flex gap-2", tall ? "mt-6" : "mt-4")}>
+      <button
+        type="button"
+        onClick={resetFilters}
+        className={cn(
+          "border-border focus-visible:ring-ring flex-1 rounded-xl border text-sm font-semibold outline-none focus-visible:ring-2",
+          tall ? "h-12" : "h-10",
+        )}
+      >
+        {t("map.reset")}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setSheetOpen(false);
+          setMoreOpen(false);
+        }}
+        className={cn(
+          "bg-foreground text-background focus-visible:ring-ring flex-[2] rounded-xl text-sm font-semibold outline-none focus-visible:ring-2",
+          tall ? "h-12" : "h-10",
+        )}
+      >
+        {t("map.showResults", { count: listed.length })}
+      </button>
+    </div>
+  );
+
+  const headingBlock = (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0" aria-live="polite">
+        <p className="text-foreground text-[15px] font-bold">
+          {t("map.total", {
+            count: groupNumber(heading.count),
+            num: heading.count,
+          })}
+        </p>
+        {heading.onMap != null ? (
+          <p className="text-muted-foreground text-xs">
+            {t("map.onMap", { count: groupNumber(heading.onMap) })}
+          </p>
+        ) : heading.among != null ? (
+          <p className="text-muted-foreground text-xs">
+            {t("map.amongOnMap", { count: groupNumber(heading.among) })}
+          </p>
+        ) : null}
+      </div>
       {home ? (
-        <div className="bg-muted flex rounded-full p-0.5 text-xs font-semibold">
+        <div className="bg-muted flex shrink-0 rounded-full p-0.5 text-xs font-semibold">
           {[true, false].map((near) => (
             <button
               key={String(near)}
@@ -543,7 +695,7 @@ export default function JobsMapInner({
               aria-pressed={sortNearest === near}
               onClick={() => setSortNearest(near)}
               className={cn(
-                "h-7 rounded-full px-3 transition-colors",
+                "focus-visible:ring-ring h-7 rounded-full px-3 transition-colors outline-none focus-visible:ring-2",
                 sortNearest === near
                   ? "bg-background text-foreground shadow-[0_1px_3px_rgb(10_10_10/0.12)]"
                   : "text-muted-foreground",
@@ -558,66 +710,22 @@ export default function JobsMapInner({
   );
 
   const ctrlBtn =
-    "border-border bg-card text-foreground hover:bg-muted flex size-10 items-center justify-center border shadow-[0_2px_8px_rgb(10_10_10/0.12)] transition-colors";
+    "border-border bg-card text-foreground hover:bg-muted focus-visible:ring-ring flex size-10 items-center justify-center border shadow-[0_2px_8px_rgb(10_10_10/0.12)] transition-colors outline-none focus-visible:ring-2";
+
+  const pillBtn = (active: boolean) =>
+    cn(
+      "focus-visible:ring-ring inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2",
+      active
+        ? "border-foreground bg-foreground text-background"
+        : "border-border bg-card text-foreground hover:border-foreground/40",
+    );
 
   return (
-    <div className="flex h-full w-full">
-      {/* Desktop: the list beside the map. */}
-      <aside className="border-border bg-background hidden w-[400px] shrink-0 flex-col border-r lg:flex xl:w-[440px]">
-        <div className="border-border space-y-3 border-b p-4">
-          {searchField}
-          {typeTabs(false)}
-          <div className="flex flex-wrap items-center gap-2">
-            <HomePointButton className="min-h-9" />
-            {radiusSelect}
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((v) => !v)}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
-                extraCount > 0
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border text-foreground hover:border-foreground/40",
-              )}
-            >
-              <SlidersHorizontal className="size-4" aria-hidden />
-              {t("map.filters")}
-              {extraCount > 0 ? ` · ${extraCount}` : ""}
-            </button>
-          </div>
-          {moreOpen ? <div className="wizfade pt-1">{facets}</div> : null}
-        </div>
-        <div className="px-4 pt-3 pb-2">{countLine}</div>
-        <ul className="flex-1 space-y-2 overflow-y-auto px-4 pb-4">
-          {listed.map((j) => (
-            <li key={j.id}>
-              <MapListRow
-                job={j}
-                exactLat={j.exactLat}
-                exactLng={j.exactLng}
-                active={lit === j.id}
-                onHover={setActiveId}
-              />
-            </li>
-          ))}
-          {listed.length === 0 ? (
-            <li className="text-muted-foreground py-10 text-center text-sm">
-              {located.length === 0
-                ? t("map.emptyNoJobs")
-                : t("map.emptyFiltered")}
-            </li>
-          ) : null}
-        </ul>
-      </aside>
-
-      {/* The map. `isolate` keeps Leaflet panes and our z-[1000] controls
-          from stacking above page-level overlays. */}
-      <div
-        ref={wrapRef}
-        {...handlers}
-        className="relative isolate h-full min-w-0 flex-1"
-      >
+    <div className="relative h-full w-full">
+      {/* The map fills the whole area; every control floats over it.
+          `isolate` keeps Leaflet panes and our z-[1000] controls from
+          stacking above page-level overlays. */}
+      <div ref={wrapRef} {...handlers} className="absolute inset-0 isolate">
         {useYandex ? (
           <YandexMap
             jobs={shown}
@@ -627,7 +735,7 @@ export default function JobsMapInner({
             initial={initial}
             locale={locale}
             youAreHere={t("map.youAreHere")}
-            negotiable={tj("negotiable")}
+            activeId={lit}
             onPinClick={onPinClick}
             hoverApi={hoverApi}
             onApi={setApi}
@@ -650,7 +758,7 @@ export default function JobsMapInner({
               key={mapDark ? "dark" : "light"}
               {...baseTiles(mapDark)}
             />
-            <LeafletBridge onApi={setApi} onZoom={setZoom} />
+            <LeafletBridge onApi={setApi} onView={setView} />
             {loc ? (
               <Marker
                 position={[loc.lat, loc.lng]}
@@ -670,9 +778,27 @@ export default function JobsMapInner({
                 <Popup>{tc("chipSet")}</Popup>
               </Marker>
             ) : null}
-            {pinGroups.map(({ lead, also }) => {
+            {leafletMarks.clusters.map((c) => (
+              <Marker
+                key={`c:${c.key}`}
+                position={[c.lat, c.lng]}
+                icon={clusterIcon(c.members.length)}
+                title={t("map.cluster", {
+                  count: groupNumber(c.members.length),
+                  num: c.members.length,
+                })}
+                zIndexOffset={300}
+                riseOnHover
+                eventHandlers={{
+                  click: () => zoomIntoCluster(c.members, c),
+                }}
+              />
+            ))}
+            {leafletMarks.pins.map(({ lead, also }) => {
               const lit_ =
                 lit === lead.id || (lit != null && also.includes(lit));
+              const pill = salaryPill(lead, locale);
+              const tier = mapTier(lead.boostKind);
               return (
                 <Marker
                   key={lead.id}
@@ -685,15 +811,11 @@ export default function JobsMapInner({
                       : lead.title
                   }
                   zIndexOffset={lit_ ? 1000 : 0}
+                  riseOnHover
                   icon={
-                    zoom < DOT_ZOOM
-                      ? dotPinIcon(lead.id, mapTier(lead.boostKind))
-                      : salaryPinIcon(
-                          salaryPill(lead, locale) ?? tj("negotiable"),
-                          lead.id,
-                          mapTier(lead.boostKind),
-                          also,
-                        )
+                    pill
+                      ? salaryPinIcon(pill, lead.id, tier, also)
+                      : dotPinIcon(lead.id, tier, also)
                   }
                 />
               );
@@ -715,136 +837,252 @@ export default function JobsMapInner({
               ) : null;
             })()
           : null}
+      </div>
 
-        {/* Phone: search, filters and type tabs float over the map. */}
-        <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] space-y-2 px-3 lg:hidden">
-          <div className="pointer-events-auto flex gap-2 rounded-2xl">
-            <div className="flex-1 rounded-xl shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
-              {searchField}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-label={t("map.filters")}
-              className={cn(
-                "relative flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]",
-                sheetCount > 0
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-card text-foreground",
-              )}
-            >
-              <SlidersHorizontal className="size-[18px]" aria-hidden />
-              {sheetCount > 0 ? (
-                <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
-                  {sheetCount}
-                </span>
-              ) : null}
-            </button>
-            <Link
-              href="/jobs"
-              aria-label={t("listView")}
-              className="border-border bg-card text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]"
-            >
-              <List className="size-[18px]" aria-hidden />
-            </Link>
-          </div>
-          <div className="pointer-events-auto rounded-full shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
-            {typeTabs(true)}
-          </div>
-        </div>
-
-        {/* Map controls: zoom, base map, near me. Above the phone strip. */}
-        <div className="absolute right-3 bottom-[9.5rem] z-[1000] flex flex-col items-end gap-2 lg:right-5 lg:bottom-6">
-          <div className="flex flex-col overflow-hidden rounded-xl">
-            <button
-              type="button"
-              aria-label={t("map.zoomIn")}
-              onClick={() => api?.zoomBy(1)}
-              className={cn(ctrlBtn, "rounded-t-xl border-b-0")}
-            >
-              <Plus className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("map.zoomOut")}
-              onClick={() => api?.zoomBy(-1)}
-              className={cn(ctrlBtn, "rounded-b-xl")}
-            >
-              <Minus className="size-4" />
-            </button>
-          </div>
-          {!useYandex ? (
-            <button
-              type="button"
-              onClick={() => setMapDark(!mapDark)}
-              aria-label={t("map.mapTheme")}
-              className={cn(ctrlBtn, "rounded-xl")}
-            >
-              {mapDark ? (
-                <Sun className="size-4" aria-hidden />
-              ) : (
-                <Moon className="size-4" aria-hidden />
-              )}
-            </button>
-          ) : null}
+      {/* Desktop: search, work types and filters float over the map. */}
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-[1000] hidden lg:block">
+        <div
+          className={cn(
+            "border-border bg-card/95 pointer-events-auto flex items-center gap-2 rounded-2xl border p-2 backdrop-blur",
+            floatShadow,
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => setListOpen((v) => !v)}
+            aria-expanded={listOpen}
+            aria-controls="explore-list"
+            aria-label={listOpen ? t("map.closeList") : t("map.openList")}
+            title={listOpen ? t("map.closeList") : t("map.openList")}
+            className={pillBtn(listOpen)}
+          >
+            {listOpen ? (
+              <PanelLeftClose className="size-[18px]" aria-hidden />
+            ) : (
+              <PanelLeftOpen className="size-[18px]" aria-hidden />
+            )}
+            <span className="hidden xl:inline">{t("listView")}</span>
+          </button>
+          <div className="w-64 shrink-0 xl:w-80">{searchField}</div>
+          <div className="min-w-0 flex-1">{typeTabs}</div>
           <button
             type="button"
             onClick={toggleNearMe}
             aria-pressed={nearMe}
-            aria-label={t("map.nearMe")}
-            className={cn(
-              ctrlBtn,
-              "rounded-xl",
-              nearMe && "border-foreground bg-foreground text-background",
-            )}
+            className={pillBtn(nearMe)}
           >
             <Navigation className="size-4" aria-hidden />
+            {status === "locating" && nearMe
+              ? t("map.locating")
+              : t("map.nearMe")}
+          </button>
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-controls="explore-filters"
+            onClick={() => setMoreOpen((v) => !v)}
+            className={pillBtn(sheetCount > 0)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {t("map.filters")}
+            {sheetCount > 0 ? ` · ${sheetCount}` : ""}
           </button>
         </div>
-
-        {/* Phone: the cards under the map, in step with the pins. `bottom-7`
-            leaves the strip under them free for the tile credit, which the
-            OSM licence requires to stay readable. */}
-        {listed.length > 0 ? (
+        {moreOpen ? (
           <div
-            ref={carouselRef}
-            onScroll={onStripScroll}
-            className="absolute inset-x-0 bottom-7 z-[1000] flex snap-x snap-mandatory scroll-px-3 [scrollbar-width:none] gap-2 overflow-x-auto px-3 lg:hidden [&::-webkit-scrollbar]:hidden"
+            id="explore-filters"
+            role="region"
+            aria-label={t("map.filters")}
+            className={cn(
+              "wizfade border-border bg-background pointer-events-auto mt-2 ml-auto w-[440px] max-w-full rounded-2xl border p-4",
+              floatShadow,
+            )}
           >
-            {listed.map((j) => (
-              <div
-                key={j.id}
-                data-card-id={j.id}
-                className="w-[86%] max-w-sm shrink-0 snap-start"
-              >
+            {filterBody}
+            {filterActions(false)}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Desktop: the results as a floating panel over the map. */}
+      {listOpen ? (
+        <aside
+          id="explore-list"
+          aria-label={t("listView")}
+          className={cn(
+            "border-border bg-background absolute top-[5.5rem] bottom-4 left-4 z-[999] hidden w-[380px] flex-col overflow-hidden rounded-2xl border lg:flex xl:w-[420px]",
+            floatShadow,
+          )}
+        >
+          <div className="border-border border-b px-4 pt-3 pb-2.5">
+            {headingBlock}
+          </div>
+          <ul
+            ref={listRef}
+            className="flex-1 space-y-2 overflow-y-auto overscroll-contain p-3"
+          >
+            {cards.map((j) => (
+              <li key={j.id}>
                 <MapListRow
                   job={j}
                   exactLat={j.exactLat}
                   exactLng={j.exactLng}
-                  active={activeId === j.id}
-                  className="shadow-[0_8px_24px_-10px_rgb(10_10_10/0.35)]"
+                  active={lit === j.id}
+                  onHover={setRowHoverId}
                 />
-              </div>
+              </li>
             ))}
-          </div>
-        ) : null}
+            {limit < listed.length ? (
+              <li className="pt-1 pb-2">
+                <button
+                  type="button"
+                  onClick={showMore}
+                  className="border-border text-foreground hover:border-foreground/40 focus-visible:ring-ring h-10 w-full rounded-xl border text-sm font-semibold transition-colors outline-none focus-visible:ring-2"
+                >
+                  {t("map.showMore")}
+                </button>
+              </li>
+            ) : null}
+            {listed.length === 0 ? (
+              <li className="text-muted-foreground py-10 text-center text-sm">
+                {located.length === 0
+                  ? t("map.emptyNoJobs")
+                  : t("map.emptyFiltered")}
+              </li>
+            ) : null}
+          </ul>
+        </aside>
+      ) : null}
 
-        {shown.length === 0 ? (
-          <div className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6 lg:hidden">
-            <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
-              {located.length === 0
-                ? t("map.emptyNoJobs")
-                : t("map.emptyFiltered")}
-            </p>
+      {/* Phone: search, filters and type tabs float over the map. */}
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] space-y-2 px-3 lg:hidden">
+        <div className="pointer-events-auto flex gap-2 rounded-2xl">
+          <div className="flex-1 rounded-xl shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
+            {searchField}
           </div>
-        ) : null}
-
-        {status === "denied" && nearMe ? (
-          <div className="text-muted-foreground bg-background absolute inset-x-3 top-32 z-[1000] rounded-lg px-3 py-2 text-center text-sm shadow lg:top-4">
-            {t("map.locationDenied")}
-          </div>
-        ) : null}
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            aria-label={t("map.filters")}
+            className={cn(
+              "focus-visible:ring-ring relative flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)] outline-none focus-visible:ring-2",
+              sheetCount > 0
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-card text-foreground",
+            )}
+          >
+            <SlidersHorizontal className="size-[18px]" aria-hidden />
+            {sheetCount > 0 ? (
+              <span className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
+                {sheetCount}
+              </span>
+            ) : null}
+          </button>
+          <Link
+            href="/jobs"
+            aria-label={t("listView")}
+            className="border-border bg-card text-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)] outline-none focus-visible:ring-2"
+          >
+            <List className="size-[18px]" aria-hidden />
+          </Link>
+        </div>
+        <div className="pointer-events-auto rounded-full shadow-[0_4px_16px_-4px_rgb(10_10_10/0.25)]">
+          {typeTabs}
+        </div>
       </div>
+
+      {/* Map controls: zoom, base map, near me. Above the phone strip. */}
+      <div className="absolute right-3 bottom-[9.5rem] z-[1000] flex flex-col items-end gap-2 lg:right-4 lg:bottom-6">
+        <div className="flex flex-col overflow-hidden rounded-xl">
+          <button
+            type="button"
+            aria-label={t("map.zoomIn")}
+            onClick={() => api?.zoomBy(1)}
+            className={cn(ctrlBtn, "rounded-t-xl border-b-0")}
+          >
+            <Plus className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={t("map.zoomOut")}
+            onClick={() => api?.zoomBy(-1)}
+            className={cn(ctrlBtn, "rounded-b-xl")}
+          >
+            <Minus className="size-4" />
+          </button>
+        </div>
+        {!useYandex ? (
+          <button
+            type="button"
+            onClick={() => setMapDark(!mapDark)}
+            aria-label={t("map.mapTheme")}
+            className={cn(ctrlBtn, "rounded-xl")}
+          >
+            {mapDark ? (
+              <Sun className="size-4" aria-hidden />
+            ) : (
+              <Moon className="size-4" aria-hidden />
+            )}
+          </button>
+        ) : null}
+        {/* On a desktop "Yonimda" sits in the top panel. */}
+        <button
+          type="button"
+          onClick={toggleNearMe}
+          aria-pressed={nearMe}
+          aria-label={t("map.nearMe")}
+          className={cn(
+            ctrlBtn,
+            "rounded-xl lg:hidden",
+            nearMe && "border-foreground bg-foreground text-background",
+          )}
+        >
+          <Navigation className="size-4" aria-hidden />
+        </button>
+      </div>
+
+      {/* Phone: the cards under the map, in step with the pins. `bottom-7`
+          leaves the strip under them free for the tile credit, which the
+          OSM licence requires to stay readable. */}
+      {cards.length > 0 ? (
+        <div
+          ref={carouselRef}
+          onScroll={onStripScroll}
+          className="absolute inset-x-0 bottom-7 z-[1000] flex snap-x snap-mandatory scroll-px-3 [scrollbar-width:none] gap-2 overflow-x-auto px-3 lg:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {cards.map((j) => (
+            <div
+              key={j.id}
+              data-card-id={j.id}
+              className="w-[86%] max-w-sm shrink-0 snap-start"
+            >
+              <MapListRow
+                job={j}
+                exactLat={j.exactLat}
+                exactLng={j.exactLng}
+                active={activeId === j.id}
+                className="shadow-[0_8px_24px_-10px_rgb(10_10_10/0.35)]"
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {shown.length === 0 ? (
+        <div className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6 lg:hidden">
+          <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
+            {located.length === 0
+              ? t("map.emptyNoJobs")
+              : t("map.emptyFiltered")}
+          </p>
+        </div>
+      ) : null}
+
+      {status === "denied" && nearMe ? (
+        <div className="text-muted-foreground bg-background absolute inset-x-3 top-32 z-[1000] rounded-lg px-3 py-2 text-center text-sm shadow lg:inset-x-auto lg:top-auto lg:bottom-6 lg:left-1/2 lg:w-[420px] lg:-translate-x-1/2">
+          {t("map.locationDenied")}
+        </div>
+      ) : null}
 
       {/* Phone: all filters in one sheet. */}
       {sheetOpen ? (
@@ -872,47 +1110,8 @@ export default function JobsMapInner({
                 <X className="size-5" />
               </button>
             </div>
-            <div className="space-y-4">
-              <div>
-                <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-                  {tc("radiusTitle")}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <HomePointButton className="min-h-9" />
-                  {home
-                    ? [null, ...COMMUTE_RADII_KM].map((km) => (
-                        <Chip
-                          key={km ?? "any"}
-                          active={radiusKm === km}
-                          onClick={() => setRadiusKm(km)}
-                          label={
-                            km == null
-                              ? tc("radiusAny")
-                              : tc("radiusWithin", { km })
-                          }
-                        />
-                      ))
-                    : null}
-                </div>
-              </div>
-              {facets}
-            </div>
-            <div className="mt-6 flex gap-2">
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="border-border h-12 flex-1 rounded-xl border text-sm font-semibold"
-              >
-                {t("map.reset")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                className="bg-foreground text-background h-12 flex-[2] rounded-xl text-sm font-semibold"
-              >
-                {t("map.showResults", { count: listed.length })}
-              </button>
-            </div>
+            {filterBody}
+            {filterActions(true)}
           </div>
         </div>
       ) : null}
@@ -935,7 +1134,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+        "focus-visible:ring-ring h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2",
         active
           ? "border-foreground bg-foreground text-background"
           : "border-border bg-background text-foreground hover:border-foreground/40",

@@ -1,6 +1,8 @@
 import L from "leaflet";
 
 import {
+  clusterMarkup,
+  clusterSize,
   dotPinMarkup,
   escHtml,
   pinClass,
@@ -46,17 +48,37 @@ export function salaryPinIcon(
 
 const dotCache = new Map<string, L.DivIcon>();
 
-/** The zoomed-out dot (see `dotPinMarkup`), same `data-job-id` delegation. */
-export function dotPinIcon(jobId: string, tier: PinTier): L.DivIcon {
-  const key = `dot|${jobId}|${tier ?? ""}`;
+/** The no-salary dot (see `dotPinMarkup`), same `data-job-id` delegation. */
+export function dotPinIcon(
+  jobId: string,
+  tier: PinTier,
+  also: string[] = [],
+): L.DivIcon {
+  const key = `dot|${jobId}|${tier ?? ""}|${also.join(",")}`;
   const hit = dotCache.get(key);
   if (hit) return hit;
   const icon = L.divIcon({
     className: "",
-    html: dotPinMarkup({ jobId, cls: pinClass(tier) }),
+    html: dotPinMarkup({ jobId, cls: pinClass(tier), also }),
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   });
   dotCache.set(key, icon);
+  return icon;
+}
+
+const clusterCache = new Map<number, L.DivIcon>();
+
+/** The ink cluster bubble with the volt count, cached per count. */
+export function clusterIcon(count: number): L.DivIcon {
+  const hit = clusterCache.get(count);
+  if (hit) return hit;
+  const icon = L.divIcon({
+    className: "",
+    html: clusterMarkup({ count, size: clusterSize(count) }),
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+  clusterCache.set(count, icon);
   return icon;
 }

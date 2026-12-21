@@ -63,7 +63,14 @@
       "sortNewest": "Yangilari",
       "zoomIn": "Kattalashtirish",
       "zoomOut": "Kichiklashtirish",
-      "anyDistance": "Istalgan masofa"
+      "anyDistance": "Istalgan masofa",
+      "total": "{count} ta vakansiya",
+      "onMap": "{count} tasi xaritada",
+      "amongOnMap": "xaritadagi {count} tadan",
+      "showMore": "Yana koʻrsatish",
+      "openList": "Roʻyxatni ochish",
+      "closeList": "Roʻyxatni yopish",
+      "cluster": "{count} ta vakansiya — yaqinlashtirish"
     }
   },
   "auth": {

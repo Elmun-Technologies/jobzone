@@ -305,70 +305,83 @@ body {
   text-decoration: underline;
 }
 
-/* Map job pins (Leaflet divIcons + Yandex template layouts): a gentle lift on
-   hover so the tag under the cursor reads as clickable and separates from its
-   neighbours. Transform only — the tag's shadow stays inline. */
-/* Map pins (see components/map/pin-markup.ts). A white pill with the
-   salary, hairline border, soft shadow; ink when hovered or selected; a
-   premium listing is ink with a volt dot. Centred on the point. */
+/* Map pins (see components/map/pin-markup.ts), the same on every web map
+   and both engines. A salary is a volt price bubble with a short tail whose
+   tip sits on the point; a vacancy without a stated salary is a small ink
+   dot in a volt ring (no "Kelishiladi" label flooding the map). Hover or
+   selection turns a bubble ink with volt figures. Paid tiers keep the volt
+   bubble with an ink outline (brand) or an ink outline and dot (premium). */
 .ypin {
   position: relative;
   display: inline-block;
   white-space: nowrap;
-  transform: translate(-50%, -50%);
+  /* The tail's tip (6px under the bubble) lands on the point. */
+  transform: translate(-50%, calc(-100% - 6px));
   cursor: pointer;
 }
 .ypin__b {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  background: #fff;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #c7fb00;
   color: #0a0a0a;
   font-family: var(--font-sans);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  border: 1px solid rgb(10 10 10 / 0.1);
-  box-shadow:
-    0 1px 2px rgb(10 10 10 / 0.08),
-    0 6px 16px -6px rgb(10 10 10 / 0.3);
+  border: 1px solid rgb(10 10 10 / 0.18);
+  /* drop-shadow (not box-shadow) so the tail casts the same shadow. */
+  filter: drop-shadow(0 2px 3px rgb(10 10 10 / 0.28));
+  transform-origin: 50% 100%;
   transition:
     transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
     background-color 0.16s ease,
     color 0.16s ease;
+}
+.ypin__b::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  border-bottom-right-radius: 2px;
+  transform: translateX(-50%) rotate(45deg);
 }
 .ypin__dot {
   display: none;
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #c7fb00;
+  background: currentColor;
 }
 .ypin__more {
   margin-left: 1px;
-  padding: 2px 5px;
+  padding: 2px 4px;
   border-radius: 9999px;
-  background: rgb(10 10 10 / 0.08);
+  background: rgb(10 10 10 / 0.12);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
 }
-.ypin--premium .ypin__more,
 .ypin:hover .ypin__more,
 .ypin.is-active .ypin__more {
-  background: rgb(255 255 255 / 0.18);
+  background: rgb(199 251 0 / 0.22);
 }
-.ypin--brand .ypin__b {
+.ypin--brand .ypin__b,
+.ypin--premium .ypin__b {
   border-color: #0a0a0a;
 }
 .ypin--premium .ypin__b {
-  background: #0a0a0a;
-  color: #fff;
-  border-color: #0a0a0a;
+  border-width: 1.5px;
 }
 .ypin--premium .ypin__dot {
   display: inline-block;
@@ -376,44 +389,98 @@ body {
 .ypin:hover .ypin__b,
 .ypin.is-active .ypin__b {
   background: #0a0a0a;
-  color: #fff;
+  color: #c7fb00;
   border-color: #0a0a0a;
   transform: scale(1.08);
 }
-.ypin--premium:hover .ypin__b,
-.ypin--premium.is-active .ypin__b {
-  box-shadow:
-    0 0 0 3px rgb(199 251 0 / 0.55),
-    0 6px 16px -6px rgb(10 10 10 / 0.3);
-}
+/* No salary: an ink dot in a volt ring, centred on the point. */
 .ypin-dot {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   transform: translate(-50%, -50%);
   background: #0a0a0a;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgb(10 10 10 / 0.35);
+  border: 3px solid #c7fb00;
+  box-shadow:
+    0 0 0 1px rgb(10 10 10 / 0.3),
+    0 1px 4px rgb(10 10 10 / 0.35);
   cursor: pointer;
-  transition: transform 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
-.ypin-dot.ypin--premium {
-  background: #c7fb00;
-  border-color: #0a0a0a;
+.ypin-dot.ypin--premium,
+.ypin-dot.ypin--brand {
+  width: 16px;
+  height: 16px;
 }
 .ypin-dot:hover,
 .ypin-dot.is-active {
-  transform: translate(-50%, -50%) scale(1.35);
+  transform: translate(-50%, -50%) scale(1.4);
+  background: #c7fb00;
+  border-color: #0a0a0a;
+}
+/* Cluster: an ink circle with the volt count, sized by how many it holds;
+   a click zooms in until it comes apart. */
+.ycluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The smallest step, also the fallback if a size class is missing. */
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: #0a0a0a;
+  color: #c7fb00;
+  font-family: var(--font-logo);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 4px rgb(199 251 0 / 0.38),
+    0 4px 12px -2px rgb(10 10 10 / 0.45);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ycluster:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.ycluster--s {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+.ycluster--m {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+.ycluster--l {
+  width: 50px;
+  height: 50px;
+  font-size: 15px;
+}
+.ycluster--xl {
+  width: 58px;
+  height: 58px;
+  font-size: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .ypin__b,
-  .ypin-dot {
+  .ypin-dot,
+  .ycluster {
     transition: none;
   }
   .ypin:hover .ypin__b,
   .ypin.is-active .ypin__b {
     transform: none;
+  }
+  .ycluster:hover {
+    transform: translate(-50%, -50%);
   }
 }
 
