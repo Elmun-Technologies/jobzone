@@ -37,13 +37,19 @@ export function MapListRow({
   onHover?: (jobId: string | null) => void;
 }) {
   const t = useTranslations("jobs");
+  const local = useTranslations("explore.map");
   const mapSalary = useMapSalary();
   const pill = mapSalary(job);
   const type =
     job.jobType && t.has(`type.${job.jobType}`)
       ? t(`type.${job.jobType}`)
       : null;
-  const meta = [type, schedulePatternLabel(job.schedulePattern), job.city]
+  const meta = [
+    exactLat == null || exactLng == null ? local("estimated") : null,
+    type,
+    schedulePatternLabel(job.schedulePattern),
+    job.city,
+  ]
     .filter(Boolean)
     .join(" · ");
 

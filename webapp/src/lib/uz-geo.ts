@@ -1,10 +1,3 @@
-// City-centroid fallback so every open job shows up on the map even when the
-// employer never dropped an exact pin. Real jobs frequently have a `city` but
-// null `lat/lng`; without this they silently vanish from the map (the invariant
-// is "a posted job is visible everywhere immediately"). We plot such jobs at
-// their city centre with a small deterministic jitter so same-city jobs fan out
-// instead of stacking on one point.
-
 import type { Job } from "@/lib/data/types";
 import type { LatLng } from "@/lib/geo";
 
@@ -164,19 +157,21 @@ function jitter(seed: string): { dLat: number; dLng: number } {
   };
 }
 
-/**
- * Keep every job on the map. Only the employer's own pin is exact. Fallback
- * place centres are jittered by job ID, matching the mobile map.
- */
-export function jobLatLng(job: Job): LatLng {
-  if (job.lat != null && job.lng != null) {
-    return { lat: job.lat, lng: job.lng };
-  }
-  const centroid =
-    cityLatLng(job.district) ??
-    cityLatLng(job.city) ??
-    cityLatLng(job.region) ??
-    CENTROIDS.toshkent;
+/** Never place an unknown job in the capital. Map estimates must not
+ * overwrite the listing coordinates used by distance and commute filters. */
+export function jobLatLng(job: Job): LatLng | null {
+  const { lat, lng } = job;
+  if (
+    lat != null &&
+    lng != null &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180 &&
+    (lat !== 0 || lng !== 0)
+  )
+    return { lat, lng };
+  if (job.mapPoint) return job.mapPoint;
+  const centroid = cityLatLng(job.district) ?? cityLatLng(job.city);
+  if (!centroid) return null;
   const { dLat, dLng } = jitter(job.id);
   return { lat: centroid.lat + dLat, lng: centroid.lng + dLng };
 }

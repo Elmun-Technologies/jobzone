@@ -58,8 +58,8 @@ describe("jobLatLng", () => {
   it("falls back to the city centroid (jittered) when no pin", () => {
     const pos = jobLatLng(job({ city: "Toshkent" }));
     // within the ±0.015° jitter window of the Tashkent centroid
-    expect(Math.abs(pos.lat - 41.3111)).toBeLessThan(0.016);
-    expect(Math.abs(pos.lng - 69.2797)).toBeLessThan(0.016);
+    expect(Math.abs(pos!.lat - 41.3111)).toBeLessThan(0.016);
+    expect(Math.abs(pos!.lng - 69.2797)).toBeLessThan(0.016);
   });
 
   it("is deterministic per job id and fans same-city jobs apart", () => {
@@ -70,22 +70,22 @@ describe("jobLatLng", () => {
     expect(a1).not.toEqual(b); // different ids don't overlap
   });
 
-  it("prefers the known district, then city, then region for pinless jobs", () => {
+  it("prefers the known district, then city, ignores a region alone for pinless jobs", () => {
     const place = { region: "Xorazm", city: "Urganch", district: "Xiva" };
     expect(jobLatLng(job(place))).toEqual(jobLatLng(job({ city: "Xiva" })));
     expect(
       jobLatLng(job({ ...place, district: null, region: "Navoiy" })),
     ).toEqual(jobLatLng(job({ city: "Urganch" })));
-    expect(jobLatLng(job({ region: "Sirdaryo" }))).toEqual(
-      jobLatLng(job({ city: "Guliston" })),
-    );
+    expect(jobLatLng(job({ region: "Sirdaryo" }))).toBeNull();
   });
-
-  it("defaults to Tashkent (never dropped) when city is blank or unknown", () => {
-    for (const city of [null, "Atlantis"]) {
-      const pos = jobLatLng(job({ id: `x-${city}`, city }));
-      expect(Math.abs(pos.lat - 41.3111)).toBeLessThan(0.016);
-      expect(Math.abs(pos.lng - 69.2797)).toBeLessThan(0.016);
-    }
+  it("keeps unlocated listings off the map, never inventing a Tashkent pin", () => {
+    for (const city of [null, "Atlantis"])
+      expect(jobLatLng(job({ city }))).toBeNull();
+    expect(jobLatLng(job({ lat: 0, lng: 0 }))).toBeNull();
+    expect(jobLatLng(job({ lat: 95, lng: 181 }))).toBeNull();
+    expect(jobLatLng(job({ mapPoint: { lat: 39.7, lng: 64.4 } }))).toEqual({
+      lat: 39.7,
+      lng: 64.4,
+    });
   });
 });

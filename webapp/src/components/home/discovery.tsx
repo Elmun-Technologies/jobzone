@@ -149,7 +149,7 @@ export function DiscoveryProvider({
   const grid = visible.length > PREVIEW ? visible.slice(PREVIEW) : visible;
 
   function drawNew(candidates: Job[], previous?: string[], surface?: Surface) {
-    const recent = recentDraws();
+    const recent = recentDraws(userId);
     current = {
       scope,
       ...drawJobs(
@@ -159,7 +159,7 @@ export function DiscoveryProvider({
           area: local,
           seed: nextSeed(),
           nowMs: Date.now(),
-          interests: readInterests(),
+          interests: readInterests(userId),
           seen: recent.seen,
           previous: previous ? new Set(previous) : recent.previous,
         },
@@ -254,8 +254,8 @@ export function DiscoveryProvider({
 
   const ids = visible.map((j) => j.id).join(",");
   useEffect(() => {
-    if (draw && ids) writeSeen(draw.seed, ids.split(","));
-  }, [draw, ids]);
+    if (draw && ids) writeSeen(draw.seed, ids.split(","), userId);
+  }, [draw, ids, userId]);
 
   function refresh(surface: Surface) {
     const old = visible.map((j) => j.id);

@@ -49,6 +49,10 @@ class _JzMapViewState extends State<JzMapView> {
   void initState() {
     super.initState();
     widget.controller?.bind((p, zoom) => _map.move(p, zoom));
+    widget.controller?.readBounds = () {
+      final b = _map.camera.visibleBounds;
+      return boundsOfCorners([b.southWest, b.northEast]);
+    };
   }
 
   @override

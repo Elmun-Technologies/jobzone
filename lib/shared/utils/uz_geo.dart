@@ -132,12 +132,22 @@ int _hash(String s) {
   return h;
 }
 
-/// The map coordinate for a job: its exact pin if set, else its city centroid
-/// (jittered by id so same-city jobs fan out ~±1.6 km), else Tashkent. An open
-/// job is **never** dropped from the map.
-LatLng jobLatLng({double? lat, double? lng, String? city, required String id}) {
-  if (lat != null && lng != null) return LatLng(lat, lng);
-  final centroid = cityLatLng(city) ?? _centroids['toshkent']!;
+/// A job with no known city stays in the list only.
+LatLng? jobLatLng({
+  double? lat,
+  double? lng,
+  String? city,
+  required String id,
+}) {
+  if (lat != null &&
+      lng != null &&
+      lat.abs() <= 90 &&
+      lng.abs() <= 180 &&
+      (lat != 0 || lng != 0)) {
+    return LatLng(lat, lng);
+  }
+  final centroid = cityLatLng(city);
+  if (centroid == null) return null;
   final h = _hash(id);
   final dLat = ((h % 1000) / 1000 - 0.5) * 0.03;
   final dLng = (((h >> 10) % 1000) / 1000 - 0.5) * 0.03;

@@ -105,8 +105,13 @@ describe("map rates", () => {
     render(
       <LandingYandexMap
         jobs={[
-          makeJob({ salaryMin: 5500000 }),
-          makeJob({ id: "hour", salaryPeriod: "hour", salaryMin: 25000 }),
+          makeJob({ city: "Buxoro", salaryMin: 5500000 }),
+          makeJob({
+            id: "hour",
+            city: "Buxoro",
+            salaryPeriod: "hour",
+            salaryMin: 25000,
+          }),
         ]}
         negotiable="negotiable"
         onPinClick={vi.fn()}

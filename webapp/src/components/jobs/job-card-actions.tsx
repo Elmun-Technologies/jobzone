@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/components/auth/session-provider";
 
 import { Archive, Bookmark, Check, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -44,6 +45,7 @@ export function JobCardActions({
     category,
     initialSaved ? () => router.refresh() : undefined,
   );
+  const { userId } = useSession();
   const [dismissed, setDismissed] = useState(initialDismissed);
   const [copied, setCopied] = useState(false);
   const [dismissPending, startDismissTransition] = useTransition();
@@ -82,7 +84,7 @@ export function JobCardActions({
           }),
         );
         if (result.dismissed && !previous) {
-          recordInterest(category, FOR_YOU.dismiss);
+          recordInterest(category, FOR_YOU.dismiss, userId);
         }
         router.refresh();
       } catch {

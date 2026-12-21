@@ -105,11 +105,15 @@ begin
   insert into public.saved_searches (profile_id, name, keywords, last_alerted_at)
   values (pro_s, 'Ombor', 'Omborchi', now() - interval '2 hours')
   returning id into ss_pro;
-  update public.jobs set posted_at = now() - interval '1 hour' where id = j3;
+  -- Both seekers can still apply to j2. Pro already applied to j3 via broadcast.
+  update public.jobs set posted_at = now() - interval '1 hour' where id in (j2, j3);
   perform public.run_saved_search_alerts();
   assert exists (select 1 from public.notifications
                   where recipient_id = pro_s and type = 'job_match'
-                    and (data ->> 'job_id')::uuid = j3), 'pro alert missing';
+                    and (data ->> 'job_id')::uuid = j2), 'pro alert missing';
+  assert not exists (select 1 from public.notifications
+                      where recipient_id = pro_s and type = 'job_match'
+                        and (data ->> 'job_id')::uuid = j3), 'alert after applying';
   assert not exists (select 1 from public.notifications
                       where recipient_id = free_s and type = 'job_match'), 'free alerted early';
   assert (select last_alerted_at from public.saved_searches where id = ss_free)
@@ -120,7 +124,7 @@ begin
   perform public.run_saved_search_alerts();
   assert exists (select 1 from public.notifications
                   where recipient_id = free_s and type = 'job_match'
-                    and (data ->> 'job_id')::uuid = j3), 'free daily alert missing';
+                    and (data ->> 'job_id')::uuid = j2), 'free daily alert missing';
 
   -- Verification requests: Pro is prioritised; the admin decides.
   perform tests.login(free_s);

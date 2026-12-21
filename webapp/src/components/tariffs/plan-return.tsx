@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { analyticsAllowed, subscribeConsent } from "@/lib/consent";
 import { track } from "@/lib/analytics/track";
@@ -23,24 +23,54 @@ export function PlanReturn({ options }: { options: Option[] }) {
   // Only the wording of the disclosure changes. Keep the same price, limits
   // and checkout. Nothing is persisted between visits.
   const eligible = !!selected;
+  const title = useRef<HTMLElement>(null);
+  const opened = useRef(false);
+  const seen = useRef(false);
+  const cohort = useRef<"a" | "b" | null>(null);
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_YOLLA_ROI_EXPERIMENT !== "1" || !eligible)
       return;
-    let assigned: "a" | "b" | null = null;
     const check = () => {
       if (!analyticsAllowed()) {
-        assigned = null;
+        cohort.current = null;
+        opened.current = false;
+        seen.current = false;
         setArm(null);
         return;
       }
-      if (assigned) return;
-      assigned = Math.random() < 0.5 ? "a" : "b";
-      setArm(assigned);
-      track("roi_impression", { variant: assigned });
+      cohort.current ??= Math.random() < 0.5 ? "a" : "b";
+      setArm(cohort.current);
     };
     check();
     return subscribeConsent(check);
   }, [eligible]);
+  useEffect(() => {
+    if (
+      !eligible ||
+      !arm ||
+      !title.current ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          !entries.some(
+            (e) => e.isIntersecting && e.intersectionRatio >= 0.5,
+          ) ||
+          seen.current ||
+          !analyticsAllowed()
+        )
+          return;
+        seen.current = true;
+        track("roi_impression", { variant: arm });
+        observer.disconnect();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(title.current);
+    return () => observer.disconnect();
+  }, [arm, eligible]);
   if (!selected) return null;
   const result = hiringReturn(selected.price, count, saving);
   const money = (v: number) => groupNumber(v) + " " + uzsLabel(locale);
@@ -48,10 +78,20 @@ export function PlanReturn({ options }: { options: Option[] }) {
     <details
       className="bg-card border-border mt-5 rounded-3xl border p-5"
       onToggle={(e) => {
-        if (e.currentTarget.open && arm) track("roi_open", { variant: arm });
+        if (
+          !e.currentTarget.open ||
+          !arm ||
+          opened.current ||
+          !analyticsAllowed()
+        )
+          return;
+        if (!seen.current) track("roi_impression", { variant: arm });
+        seen.current = true;
+        opened.current = true;
+        track("roi_open", { variant: arm });
       }}
     >
-      <summary className="cursor-pointer font-semibold">
+      <summary ref={title} className="cursor-pointer font-semibold">
         {arm === "b" ? t("savingsTitle") : t("roi")}
       </summary>
       <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">

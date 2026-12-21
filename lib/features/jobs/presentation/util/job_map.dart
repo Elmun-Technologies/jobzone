@@ -24,14 +24,15 @@ LatLng? areaMapCenter(LocalArea? area) {
   return cityLatLng(area.district) ?? cityLatLng(_capital(area.region));
 }
 
-/// Use the employer's pin when available and keep the same deterministic
-/// city jitter on the preview, full map and carousel.
-LatLng jobMapPoint(Job job) {
-  if (job.lat != null && job.lng != null) return LatLng(job.lat!, job.lng!);
-  final place = [
-    job.district,
-    job.city,
-    _capital(job.region),
-  ].firstWhere((name) => cityLatLng(name) != null, orElse: () => null);
-  return jobLatLng(city: place, id: job.id);
+/// Prefer the server map projection. Never invent a coordinate for an
+/// unknown town or treat the default camera as a vacancy location.
+LatLng? jobMapPoint(Job job) {
+  final exact = jobLatLng(lat: job.lat, lng: job.lng, id: job.id);
+  if (exact != null) return exact;
+  return jobLatLng(
+    lat: job.mapLat,
+    lng: job.mapLng,
+    id: job.id,
+    city: cityLatLng(job.district) != null ? job.district : job.city,
+  );
 }

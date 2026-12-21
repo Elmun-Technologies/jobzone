@@ -6,6 +6,7 @@ import type { LatLng } from "@/lib/geo";
  * click drive either engine the same way.
  */
 export type MapApi = {
+  bounds?: () => import("@/lib/map-query").MapBox;
   zoomBy: (delta: number) => void;
   /** Glide to [p]; with [zoom], also change the zoom. */
   panTo: (p: LatLng, zoom?: number) => void;

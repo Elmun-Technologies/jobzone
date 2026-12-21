@@ -2,7 +2,7 @@
 
 ## Chiqarish
 
-Avval ma’lumotlar bazasining tiklanadigan zaxirasini tekshiring. 0134 dan keyin 0135–0144 migratsiyalarini tartib bilan qo‘llang va PostgREST sxemasi yangilanganini tekshiring. So‘ng vebni va Flutter ilovasini yangilang. Eski versiyalar yangi filtrlarni ko‘rsatmasligi mumkin. Shaxsiy kabinetning yangi sahifalari vebda, jumladan mobil brauzerda ishlaydi.
+Avval ma’lumotlar bazasining tiklanadigan zaxirasini tekshiring. 0134 dan keyin 0135–0148 migratsiyalarini tartib bilan qo‘llang va PostgREST sxemasi yangilanganini tekshiring. So‘ng vebni va Flutter ilovasini yangilang. Eski versiyalar yangi filtrlarni ko‘rsatmasligi mumkin. Shaxsiy kabinetning yangi sahifalari vebda, jumladan mobil brauzerda ishlaydi.
 
 ## Nashr va qidiruv
 
@@ -36,7 +36,7 @@ Tomonlar o‘zaro hisob-kitob qiladi. Xodim to‘lovni tasdiqlashi yoki muddat o
 
 0143 da taklif kodi dastlab o‘chiq. Obunalar va `referral_slots.enabled` yoqilsa, telefonini tasdiqlagan ikki ish izlovchi bir marta qo‘shimcha bittadan qidiruv saqlash imkonini oladi. Yangi kodlarni to‘xtatish avvalgi bonuslarni saqlaydi. Cheksiz tarifda limit o‘zgarmaydi.
 
-Ish beruvchi kalkulyatorda tanlangan muddat uchun kutilgan yollash soni va bir xodimdan tejashni kiritadi. Natijadan tarif narxi ayriladi. Hisob foydalanuvchi qurilmasida bajariladi. `NEXT_PUBLIC_YOLLA_ROI_EXPERIMENT=1` bilan yig‘ilgan vebda analitikaga rozilik bergan tashriflar uchun kalkulyator sarlavhasining ikki varianti sinovdan o‘tadi. `roi_impression` va `roi_open` bo‘yicha ochilishlar sonini solishtirish mumkin. Qayta ochish va takroriy tashriflar alohida hodisa bo‘lishi mumkin. Narx o‘zgarmaydi.
+Ish beruvchi kalkulyatorda tanlangan muddat uchun kutilgan yollash soni va bir xodimdan tejashni kiritadi. Natijadan tarif narxi ayriladi. Hisob foydalanuvchi qurilmasida bajariladi. `NEXT_PUBLIC_YOLLA_ROI_EXPERIMENT=1` bilan yig‘ilgan vebda analitikaga rozilik bergan tashriflar uchun kalkulyator sarlavhasining ikki varianti sinovdan o‘tadi. `roi_impression` va `roi_open` bo‘yicha ochilishlar sonini solishtirish mumkin. Kalkulyator bir marta yuklanganida ko‘rish va birinchi ochish bir martadan sanaladi. Sahifa qayta yuklansa yangi hodisa qayd etilishi mumkin. Narx o‘zgarmaydi.
 
 ## Qabul sinovi
 

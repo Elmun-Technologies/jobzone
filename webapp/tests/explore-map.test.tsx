@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import L from "leaflet";
 import { useEffect } from "react";
@@ -40,7 +41,12 @@ const state = vi.hoisted(() => ({
   home: null as LatLng | null,
   yandex: false,
   load: vi.fn(),
-  camera: { panTo: vi.fn(), zoomBy: vi.fn(), fitBounds: vi.fn() },
+  camera: {
+    bounds: () => [39, 64, 40, 65] as [number, number, number, number],
+    panTo: vi.fn(),
+    zoomBy: vi.fn(),
+    fitBounds: vi.fn(),
+  },
 }));
 vi.mock("@/lib/actions/jobs", () => ({ loadMoreMapJobs: state.load }));
 vi.mock("@/lib/use-local-area", () => ({
@@ -273,37 +279,48 @@ describe("Explore camera", () => {
 });
 
 describe("progressive map loading", () => {
-  it("finds a match after 2,000 even from an empty filter, without moving Yandex", async () => {
+  it("uses server matches beyond 2000, without filtering out Russian synonyms", async () => {
     state.yandex = true;
     const batch = Array.from({ length: 2000 }, (_, i) =>
-      makeJob({ id: String(i), title: "Kassir" }),
+      makeJob({ id: String(i), title: "Kassir", city: "Buxoro" }),
     );
     state.load.mockResolvedValueOnce({
-      jobs: [batch[1999], makeJob({ id: "last", title: "Muhandis" })],
-      total: 2002,
+      jobs: [makeJob({ id: "last", title: "Водитель", city: "Buxoro" })],
+      total: 1,
       nextOffset: null,
     });
-    render(<JobsMapInner jobs={batch} total={2002} fullBleed />);
-    expect(state.load).not.toHaveBeenCalled();
+    render(<JobsMapInner jobs={batch} total={2001} fullBleed />);
+    const search = screen.getAllByRole("searchbox")[0];
+    for (const value of ["d", "dri", "driver"])
+      fireEvent.change(search, { target: { value } });
     const engine = screen.getByTestId("yandex");
-    fireEvent.change(screen.getAllByRole("searchbox")[0], {
-      target: { value: "Muhandis" },
+    await waitFor(() => expect(engine).toHaveAttribute("data-count", "1"));
+    expect(state.load).toHaveBeenCalledExactlyOnceWith(0, false, {
+      q: "driver",
     });
-    expect(engine).toHaveAttribute("data-count", "0");
-    expect(screen.getAllByText("map.emptyPartial")).toHaveLength(2);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /map.loadPins/ }));
-    });
-    expect(state.load).toHaveBeenCalledWith(2000, false);
-    expect(engine).toHaveAttribute("data-count", "1");
-    expect(screen.queryByRole("button", { name: /map.loadPins/ })).toBeNull();
     expect(state.camera.panTo).not.toHaveBeenCalled();
-    fireEvent.change(screen.getAllByRole("searchbox")[0], {
-      target: { value: "" },
-    });
-    expect(engine).toHaveAttribute("data-count", "2001");
+    fireEvent.change(search, { target: { value: "" } });
+    expect(engine).toHaveAttribute("data-count", "2000");
   });
-
+  it("keeps a late box response out of the country feed", async () => {
+    state.yandex = true;
+    let resolve!: (r: unknown) => void;
+    state.load.mockReturnValueOnce(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    render(<JobsMapInner jobs={jobs} total={121} daily fullBleed />);
+    fireEvent.click(screen.getByRole("button", { name: "map.here" }));
+    await waitFor(() =>
+      expect(state.load).toHaveBeenCalledWith(0, true, {
+        bounds: [39, 64, 40, 65],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "map.country" }));
+    await act(async () => resolve({ jobs: [], total: 0, nextOffset: null }));
+    expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "121");
+  });
   it("retries the same page on Leaflet, keeps the viewport and advances past duplicate rows", async () => {
     state.load
       .mockResolvedValueOnce(null)
@@ -420,14 +437,19 @@ describe("daily pay scope", () => {
     expect(state.load).toHaveBeenCalledExactlyOnceWith(2, true);
     expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "2");
   });
-  it("keeps the monthly shortcut out of daily links and applies it only to monthly UZS rows", () => {
+  it("keeps the monthly shortcut out of daily links and applies it only to monthly UZS rows", async () => {
     state.yandex = true;
     window.history.replaceState(
       null,
       "",
       "/explore?minSalary=4000000&city=Samarqand",
     );
-    const matching = makeJob({ salaryMin: 5500000 });
+    const matching = makeJob({ salaryMin: 5500000, city: "Samarqand" });
+    state.load.mockResolvedValueOnce({
+      jobs: [matching],
+      total: 1,
+      nextOffset: null,
+    });
     render(
       <JobsMapInner
         jobs={[
@@ -439,7 +461,9 @@ describe("daily pay scope", () => {
         fullBleed
       />,
     );
-    expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "1");
+    await waitFor(() =>
+      expect(screen.getByTestId("yandex")).toHaveAttribute("data-count", "1"),
+    );
     expect(document.querySelector('[data-row-id="j1"]')).toHaveTextContent(
       "5,5 mln/per.month",
     );

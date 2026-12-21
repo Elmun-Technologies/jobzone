@@ -1,5 +1,6 @@
 import { REGULAR_PAY_FILTER } from "@/lib/job-pay";
 import "server-only";
+import type { MapQuery } from "@/lib/map-query";
 
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
@@ -291,6 +292,9 @@ const MAP_PAGE = 1000;
  * or other long text, so two thousand points stay a light payload.
  */
 const MAP_COLUMNS = [
+  "map_lat",
+  "map_lng",
+  "source_name",
   "id",
   "status",
   "title",
@@ -337,6 +341,7 @@ export async function readMapJobs(
   offset: number,
   cap = MAP_PAGE,
   daily = false,
+  scope: MapQuery = {},
 ) {
   if (!hasSupabase()) return null;
   try {
@@ -344,10 +349,27 @@ export async function readMapJobs(
     const dismissed = await dismissedJobIds(supabase);
     const page = (from: number, withCount: boolean) => {
       let req = supabase
-        .from("job_feed")
+        .from("job_map_feed")
         .select(MAP_COLUMNS, withCount ? { count: "exact" } : undefined)
         .eq("status", "open");
-      req = applyJobFilters(req, { daily });
+      req = applyJobFilters(req, {
+        daily,
+        q: scope.q,
+        jobType: scope.jobType,
+        category: scope.category,
+        schedule: scope.schedule ? "2_2" : undefined,
+        salaryMin: scope.salary ? 4000000 : undefined,
+      });
+      if (scope.company) req = req.eq("company_id", scope.company);
+      if (scope.salary) req = req.eq("salary_period", "month");
+      if (scope.bounds) {
+        const [south, west, north, east] = scope.bounds;
+        req = req
+          .gte("map_lat", south)
+          .lte("map_lat", north)
+          .gte("map_lng", west)
+          .lte("map_lng", east);
+      }
       if (dismissed.length > 0)
         req = req.not("id", "in", `(${dismissed.join(",")})`);
       return req

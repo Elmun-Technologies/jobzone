@@ -1,6 +1,32 @@
 import 'package:flutter/widgets.dart';
 import 'package:latlong2/latlong.dart';
 
+typedef MapBox = ({double south, double west, double north, double east});
+
+/// Quantize outward and use all four corners of rotated maps.
+MapBox? boundsOfCorners(List<LatLng> points) {
+  if (points.length < 2 ||
+      points.any((p) => !p.latitude.isFinite || !p.longitude.isFinite)) {
+    return null;
+  }
+  final lats = points.map((p) => p.latitude).toList()..sort();
+  final lngs = points.map((p) => p.longitude).toList()..sort();
+  if (lats.first == lats.last ||
+      lngs.first == lngs.last ||
+      lats.first < -90 ||
+      lats.last > 90 ||
+      lngs.first < -180 ||
+      lngs.last > 180) {
+    return null;
+  }
+  return (
+    south: (lats.first * 1000).floor() / 1000,
+    west: (lngs.first * 1000).floor() / 1000,
+    north: (lats.last * 1000).ceil() / 1000,
+    east: (lngs.last * 1000).ceil() / 1000,
+  );
+}
+
 /// Marker kind → pin colour/icon. Keeps call-sites free of platform details.
 ///
 /// `home` is the seeker's own home point: an ink disc with a white house,
@@ -60,9 +86,13 @@ class JzMapController {
 
   void moveTo(LatLng point, {double zoom = 13}) => _move?.call(point, zoom);
 
+  MapBox? Function()? readBounds;
   // ignore: use_setters_to_change_properties
   void bind(void Function(LatLng, double) move) => _move = move;
-  void unbind() => _move = null;
+  void unbind() {
+    _move = null;
+    readBounds = null;
+  }
 }
 
 /// The pin that speaks for a fold of nearby pins: the selected one if it is

@@ -202,6 +202,13 @@ class _JzMapViewState extends State<JzMapView> {
     _window = window;
     _applyNightMode();
     widget.controller?.bind(_move);
+    widget.controller?.readBounds = () {
+      final r = window.map.visibleRegion;
+      return boundsOfCorners([
+        for (final x in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight])
+          LatLng(x.latitude, x.longitude),
+      ]);
+    };
     window.map.move(
       ymk.CameraPosition(
         _toPoint(widget.initialCenter),

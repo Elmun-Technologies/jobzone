@@ -14,6 +14,7 @@ import {
 
 import { CLUSTER_CELL_PX } from "./cluster";
 import type { PinHoverApi } from "./job-pin-card";
+import { cameraBox } from "@/lib/map-query";
 import type { MapApi } from "./map-api";
 import {
   clusterMarkup,
@@ -120,6 +121,10 @@ export function YandexMap({
           if (!wheelZoom) m.behaviors.disable("scrollZoom");
           map.current = m;
           onApiRef.current({
+            bounds: () => {
+              const [sw, ne] = m.getBounds();
+              return cameraBox(sw[0], sw[1], ne[0], ne[1]);
+            },
             zoomBy: (d) => m.setZoom(m.getZoom() + d, { duration: 200 }),
             panTo: (p, zoom) => {
               if (zoom != null && zoom !== m.getZoom()) {

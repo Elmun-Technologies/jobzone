@@ -118,14 +118,18 @@ class SearchRepository {
     const pageSize = 1000;
     const columns =
         'id,title,company_id,company_name,company_logo_url,'
-        'category_name,location,country,city,region,district,lat,lng,'
+        'category_name,location,country,city,region,district,lat,lng,map_lat,map_lng,source_name,'
         'job_type,schedule_pattern,salary_min,salary_max,currency,'
         'salary_display,salary_period,boosted_until,boost_kind';
-    final source = _backend.from(_feedFor(f));
-    final q = await _applyFilters(
-      source.select(columns).eq('status', 'open'),
-      f,
-    );
+    final source = _backend.from('job_map_feed');
+    var q = await _applyFilters(source.select(columns).eq('status', 'open'), f);
+    if (f.mapBounds case final b?) {
+      q = q
+          .gte('map_lat', b.south)
+          .lte('map_lat', b.north)
+          .gte('map_lng', b.west)
+          .lte('map_lng', b.east);
+    }
     // PostgREST returns the count in Content-Range on the same response.
     // Advance by raw rows, even if the exact radius or duplicate pins
     // eliminate some of these jobs.

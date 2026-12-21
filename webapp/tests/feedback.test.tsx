@@ -179,6 +179,7 @@ describe("redirected actions", () => {
     expect(recordInterest).toHaveBeenCalledExactlyOnceWith(
       "Retail",
       expect.any(Number),
+      null,
     );
     expect(track).toHaveBeenCalledExactlyOnceWith("job_apply_submit", {
       job_id: "job",

@@ -66,22 +66,23 @@ export function useMapResults({
   const locale = useLocale();
   const located = useMemo<Located[]>(
     () =>
-      // Every job resolves to a point (exact pin, city centroid, or Tashkent),
-      // so an open job is never dropped from the map.
-      jobs.map((j) => {
+      jobs.flatMap((j) => {
         const pos = jobLatLng(j);
+        if (!pos) return [];
+        const exact =
+          !j.sourceUrl &&
+          !j.sourceName &&
+          j.lat === pos.lat &&
+          j.lng === pos.lng;
         return {
           ...j,
           lat: pos.lat,
           lng: pos.lng,
-          exactLat: j.lat,
-          exactLng: j.lng,
+          exactLat: exact ? j.lat : null,
+          exactLng: exact ? j.lng : null,
           // A district/city stand-in cannot establish an exact distance.
-          distance:
-            loc && j.lat != null && j.lng != null
-              ? haversineMeters(loc, pos)
-              : null,
-          homeKm: kmTo(home, j.lat, j.lng),
+          distance: loc && exact ? haversineMeters(loc, pos) : null,
+          homeKm: exact ? kmTo(home, j.lat, j.lng) : null,
         };
       }),
     [jobs, loc, home],

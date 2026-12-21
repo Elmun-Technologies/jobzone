@@ -80,8 +80,14 @@ void main() {
       final job = _here.copyWith(region: 'Xorazm', district: 'Shovot');
       expect(job.locationText, 'Shovot, Xorazm');
       expect(areaMapCenter(khorezm)!.longitude, closeTo(60.63, .02));
-      expect(jobMapPoint(job).longitude, closeTo(60.63, .04));
-      expect(jobMapPoint(job.copyWith(lat: 41.7, lng: 60.4)).longitude, 60.4);
+      expect(jobMapPoint(job), isNull);
+      expect(
+        jobMapPoint(
+          Job.fromMap({'id': 'estimated', 'map_lat': 41.5, 'map_lng': 60.63}),
+        )!.longitude,
+        60.63,
+      );
+      expect(jobMapPoint(job.copyWith(lat: 41.7, lng: 60.4))!.longitude, 60.4);
     },
   );
 
@@ -285,7 +291,7 @@ void main() {
         expect(calls, hasLength(4));
         for (final call in calls) {
           expect(call.uri.queryParameters['id'], 'not.in.(archived)');
-          expect(call.uri.pathSegments.last, 'job_search_feed');
+          expect(call.uri.pathSegments.last, 'job_map_feed');
           expect(call.uri.queryParameters['night_shift'], 'eq.true');
           expect(call.uri.queryParameters['salary_period'], 'isdistinct.day');
           expect(call.uri.queryParameters['search_text'], contains('chef'));
@@ -319,13 +325,26 @@ void main() {
           await search.search(filters, area: area);
           await search.search(filters);
           expect(await search.count(filters), mapCount);
-          final page = await search.mapPage(filters, 1000);
+          final page = await search.mapPage(
+            filters.copyWith(
+              mapBounds: (south: 39.0, west: 64.0, north: 40.0, east: 65.0),
+            ),
+            1000,
+          );
+          expect(calls.last.uri.queryParametersAll['map_lat'], [
+            'gte.39.0',
+            'lte.40.0',
+          ]);
+          expect(calls.last.uri.queryParametersAll['map_lng'], [
+            'gte.64.0',
+            'lte.65.0',
+          ]);
           expect(page.nextOffset, 1002);
           expect(calls.map((call) => call.uri.pathSegments.last), [
             'local_job_feed',
             'job_search_feed',
             'job_search_feed',
-            'job_search_feed',
+            'job_map_feed',
           ]);
           for (final call in calls) {
             final params = call.uri.queryParameters;

@@ -49,7 +49,7 @@ const client = createClient("http://127.0.0.1:54321", "test", {
           { status: 404 },
         );
       if (
-        url.pathname.endsWith("/job_feed") &&
+        url.pathname.endsWith("/job_map_feed") &&
         url.searchParams.get("offset") === "2000"
       ) {
         return Response.json([{ id: "j2001" }, { id: "j2002" }], {
@@ -223,7 +223,7 @@ describe("location preference on dynamic job feeds", () => {
     expect(page?.jobs.map((j) => j.id)).toEqual(["j2001", "j2002"]);
     expect(page).toMatchObject({ total: 2003, nextOffset: 2002 });
     const { url } = requests.at(-1)!;
-    expect(url.pathname).toBe("/rest/v1/job_feed");
+    expect(url.pathname).toBe("/rest/v1/job_map_feed");
     expect(url.searchParams.get("limit")).toBe("1000");
     expect(url.searchParams.get("offset")).toBe("2000");
     expect(url.searchParams.get("status")).toBe("eq.open");
@@ -240,7 +240,7 @@ describe("location preference on dynamic job feeds", () => {
     await getMapJobs(20);
     await getOpenJobs({});
     expect(requests.map((r) => r.url.pathname)).toEqual([
-      "/rest/v1/job_feed",
+      "/rest/v1/job_map_feed",
       "/rest/v1/job_feed",
     ]);
     await getOpenJobs({}, area);

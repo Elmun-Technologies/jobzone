@@ -98,7 +98,7 @@ export default function LandingMapInner({
   const groups = useMemo(
     () =>
       foldOverlaps(
-        pinned.map((j) => ({ ...j, ...jobLatLng(j) })),
+        pinned.map((j) => ({ ...j, ...jobLatLng(j)! })),
         (lat, lng) => L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom),
         RATE_HALF_WIDTH,
       ),
@@ -111,7 +111,7 @@ export default function LandingMapInner({
   const bounds = pinned.length
     ? L.latLngBounds(
         pinned.map((j) => {
-          const p = jobLatLng(j);
+          const p = jobLatLng(j)!;
           return [p.lat, p.lng] as [number, number];
         }),
       ).pad(0.35)

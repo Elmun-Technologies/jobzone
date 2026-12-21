@@ -13,14 +13,31 @@ const INTERESTS = "yolla.interests";
 const VISITS = "yolla.feedVisits";
 const SEEN = "yolla.feedSeen";
 
-export function readInterests(): Record<string, InterestEntry> {
+// Never attribute the old shared history to whichever account signs in next.
+// Keep a separate guest history and scope each authenticated tab to its user.
+function storeFor(owner: string | null) {
+  return owner ? window.sessionStorage : window.localStorage;
+}
+function key(name: string, owner: string | null) {
+  return name + ".v2." + (owner || "guest");
+}
+
+export function readInterests(
+  owner: string | null = null,
+): Record<string, InterestEntry> {
   try {
-    const raw = window.localStorage.getItem(INTERESTS);
+    const raw = storeFor(owner).getItem(key(INTERESTS, owner));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, [number, number]>;
-    const out: Record<string, InterestEntry> = {};
+    const out: Record<string, InterestEntry> = Object.create(null);
     for (const [k, v] of Object.entries(parsed)) {
-      if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) {
+      if (
+        Array.isArray(v) &&
+        Number.isFinite(v[0]) &&
+        Number.isFinite(v[1]) &&
+        v[1] <= Date.now() &&
+        Date.now() - v[1] < 90 * 86400000
+      ) {
         out[k] = { weight: v[0], atMs: v[1] };
       }
     }
@@ -34,14 +51,15 @@ export function readInterests(): Record<string, InterestEntry> {
 export function recordInterest(
   category: string | null | undefined,
   delta: number,
+  owner: string | null = null,
 ): void {
-  if (!category) return;
+  if (!category || !Number.isFinite(delta) || category === "__proto__") return;
   try {
     const now = Date.now();
-    const all = readInterests();
+    const all = readInterests(owner);
     all[category] = bumpInterest(all[category], delta, now);
-    window.localStorage.setItem(
-      INTERESTS,
+    storeFor(owner).setItem(
+      key(INTERESTS, owner),
       JSON.stringify(
         Object.fromEntries(
           Object.entries(all).map(([k, e]) => [k, [e.weight, e.atMs]]),
@@ -71,9 +89,9 @@ export function nextSeed(): number {
 
 type SeenHistory = [number, string[]][];
 
-function readHistory(): SeenHistory {
+function readHistory(owner: string | null): SeenHistory {
   try {
-    const raw = window.localStorage.getItem(SEEN);
+    const raw = storeFor(owner).getItem(key(SEEN, owner));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed)
       ? (parsed
@@ -91,8 +109,8 @@ function readHistory(): SeenHistory {
   }
 }
 
-export function recentDraws() {
-  const history = readHistory();
+export function recentDraws(owner: string | null = null) {
+  const history = readHistory(owner);
   return {
     previous: new Set(history.at(-1)?.[1] ?? []),
     seen: new Set(history.flatMap(([, ids]) => ids)),
@@ -100,14 +118,18 @@ export function recentDraws() {
 }
 
 /** Remembers what visit [seed] showed first, keeping the last few visits. */
-export function writeSeen(seed: number, headIds: string[]): void {
+export function writeSeen(
+  seed: number,
+  headIds: string[],
+  owner: string | null = null,
+): void {
   try {
-    const kept = readHistory().filter(([s]) => s !== seed);
+    const kept = readHistory(owner).filter(([s]) => s !== seed);
     const next: SeenHistory = [
       ...kept.slice(Math.max(0, kept.length - FOR_YOU.seenVisits + 1)),
       [seed, headIds],
     ];
-    window.localStorage.setItem(SEEN, JSON.stringify(next));
+    storeFor(owner).setItem(key(SEEN, owner), JSON.stringify(next));
   } catch {
     // Not persisted: the next visit simply does not push these down.
   }
