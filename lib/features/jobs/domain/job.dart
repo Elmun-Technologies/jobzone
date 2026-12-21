@@ -1,3 +1,4 @@
+import '../../hiring/terms.dart';
 import '../../../core/utils/money.dart';
 import 'job_language.dart';
 import 'screening_question.dart';
@@ -37,6 +38,9 @@ class Job {
     this.womenFriendly = false,
     this.driverLicenses = const [],
     this.languages = const [],
+    this.terms = const ListingTerms(),
+    this.reviewPending = false,
+    this.reviewDeclined = false,
     this.salaryGross = true,
     this.requireCoverLetter = false,
     this.disabilityFriendly = false,
@@ -122,6 +126,8 @@ class Job {
   /// [languages], and whether salaryMin/Max are gross (before tax) or net.
   final List<String> driverLicenses;
   final List<JobLanguage> languages;
+  final ListingTerms terms;
+  final bool reviewPending, reviewDeclined;
   final bool salaryGross;
 
   /// Response settings (hh-style): require a cover letter on apply, an inclusive
@@ -327,6 +333,9 @@ class Job {
               )
               .toList() ??
           const [],
+      terms: ListingTerms.read(m),
+      reviewPending: m['review_token'] != null,
+      reviewDeclined: m['review_declined'] == true,
       salaryGross: (m['salary_gross'] ?? true) as bool,
       requireCoverLetter: (m['require_cover_letter'] ?? false) as bool,
       disabilityFriendly: (m['disability_friendly'] ?? false) as bool,
@@ -476,6 +485,9 @@ class Job {
     womenFriendly: womenFriendly ?? this.womenFriendly,
     driverLicenses: driverLicenses ?? this.driverLicenses,
     languages: languages ?? this.languages,
+    terms: terms,
+    reviewPending: reviewPending,
+    reviewDeclined: reviewDeclined,
     salaryGross: salaryGross ?? this.salaryGross,
     requireCoverLetter: requireCoverLetter ?? this.requireCoverLetter,
     disabilityFriendly: disabilityFriendly ?? this.disabilityFriendly,

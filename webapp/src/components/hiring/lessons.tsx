@@ -58,6 +58,46 @@ const lessons = [
       ],
     ],
   },
+  {
+    id: "shift",
+    name: [
+      "Smena haqini tekshirish",
+      "Проверка оплаты смены",
+      "Checking shift pay",
+    ],
+    text: [
+      "Smena uchun 180 000 so‘m kafolatlangan. Bonus 40 000 so‘mgacha va natijaga bog‘liq. Bonussiz qancha haq olasiz?",
+      "За смену гарантировано 180 000 сумов. Премия до 40 000 зависит от результата. Сколько вы получите без премии?",
+      "A shift pays a guaranteed 180,000 UZS plus a performance bonus of up to 40,000 UZS. What do you earn without the bonus?",
+    ],
+    options: [
+      ["220 000", "220 000", "220,000"],
+      ["180 000", "180 000", "180,000"],
+      ["40 000", "40 000", "40,000"],
+    ],
+  },
+  {
+    id: "privacy",
+    name: [
+      "Mijoz ma’lumotlarini himoyalash",
+      "Защита данных клиента",
+      "Protecting customer data",
+    ],
+    text: [
+      "Buyurtma tafsilotlarini faqat vakolatli xodimga yopiq kanal orqali bering. Haydovchiga manzilni qanday yuborasiz?",
+      "Данные заказа передают только уполномоченному сотруднику по закрытому каналу. Как отправить адрес водителю?",
+      "Only share order details with authorized staff through a private channel. How should you send the address to the driver?",
+    ],
+    options: [
+      [
+        "Biriktirilgan haydovchiga ish ilovasi orqali",
+        "Назначенному водителю через рабочее приложение",
+        "To the assigned driver in the work app",
+      ],
+      ["Umumiy guruhga", "В общий чат", "In a public group chat"],
+      ["Ochiq post orqali", "В открытой публикации", "In a public post"],
+    ],
+  },
 ];
 export function Lessons({
   completed,

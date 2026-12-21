@@ -4,6 +4,7 @@ export function planAdvice(
   plans: Plan[],
   current: string | null,
   quota: EmployerQuota | number,
+  savedLimit?: number | null,
 ) {
   const active = plans.find((p) =>
     current ? p.code === current : p.rank === 0,
@@ -18,7 +19,10 @@ export function planAdvice(
           brand_listings: quota.brand.used,
         };
   const needed = Object.entries(usage).flatMap(([key, used]) => {
-    const max = active.entitlements[key];
+    const max =
+      key === "saved_searches" && savedLimit != null
+        ? savedLimit
+        : active.entitlements[key];
     return typeof max === "number" && max > 0 && used > 0 && used >= 0.8 * max
       ? [{ key, used, max }]
       : [];
@@ -41,4 +45,17 @@ export function planAdvice(
     )
     .sort((a, b) => a.priceUzs - b.priceUzs || a.rank - b.rank)[0];
   return best ? { best, needed } : null;
+}
+
+/** Both inputs cover the selected plan term. No revenue projection is stored. */
+export function hiringReturn(cost: number, hires: string, savings: string) {
+  if (
+    !Number.isSafeInteger(cost) ||
+    cost <= 0 ||
+    !/^\d{1,4}$/.test(hires) ||
+    !/^\d{1,10}$/.test(savings)
+  )
+    return null;
+  const net = Number(hires) * Number(savings) - cost;
+  return { net, roi: Math.round((100 * net) / cost) };
 }

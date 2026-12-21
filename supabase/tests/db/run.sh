@@ -22,6 +22,10 @@ MIGRATIONS="$ROOT/supabase/migrations"
 cleanup() { :; }
 trap 'cleanup' EXIT
 
+if [[ "${RESTORE_DRILL:-0}" == 1 && ( -n "${DATABASE_URL:-}" || -n "${KEEP:-}" ) ]]; then
+  echo "RESTORE_DRILL requires a new disposable local database" >&2
+  exit 2
+fi
 if [[ -z "${DATABASE_URL:-}" ]]; then
   PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
   [[ -x "$PGBIN/initdb" ]] || { echo "initdb not found (set PGBIN)" >&2; exit 2; }
@@ -91,3 +95,16 @@ if [[ "$failed" -gt 0 ]]; then
 fi
 echo "all database tests passed"
 if [[ -n "${KEEP:-}" ]]; then echo "database left running: $DATABASE_URL"; fi
+
+# Restore synthetic fixtures inside this runner's own temporary cluster.
+# Never take a dump of an externally supplied DATABASE_URL.
+if [[ "${RESTORE_DRILL:-0}" == 1 ]]; then
+  echo "▸ disposable backup, restore and 10k job search"
+  "${PSQL[@]}" -f "$HERE/helpers.sql" -f "$HERE/restore-seed.sql" >/dev/null
+  psql "$ADMIN_URL" -X -q -v ON_ERROR_STOP=1 -c 'create database yolla_recovered'
+  RECOVERED="postgresql://postgres@/yolla_recovered?host=/tmp&port=$PORT"
+  "$PGBIN/pg_dump" -Fc -d "$DATABASE_URL" |
+    "$PGBIN/pg_restore" --exit-on-error --single-transaction -d "$RECOVERED"
+  psql "$RECOVERED" -X -q -v ON_ERROR_STOP=1 -f "$HERE/restore-check.sql"
+  echo "  ✓ recovery and search checks"
+fi

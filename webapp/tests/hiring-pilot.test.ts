@@ -53,3 +53,14 @@ describe("usage and saved search", () => {
     expect(planAdvice(plans, "3", 10)).toBeNull();
   });
 });
+import { hiringReturn } from "@/lib/plan-advice";
+it("uses the term cost once and allows a negative ROI", () => {
+  expect(hiringReturn(200000, "2", "150000")).toEqual({ net: 100000, roi: 50 });
+  expect(hiringReturn(200000, "1", "100000")).toEqual({
+    net: -100000,
+    roi: -50,
+  });
+  expect(hiringReturn(0, "1", "100")).toBeNull();
+  expect(hiringReturn(200000, "1", "")).toBeNull();
+  expect(hiringReturn(200000, "1e9", "100")).toBeNull();
+});

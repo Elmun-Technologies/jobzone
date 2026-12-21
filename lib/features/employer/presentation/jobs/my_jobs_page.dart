@@ -38,9 +38,15 @@ class _MyJobsPageState extends ConsumerState<MyJobsPage> {
 
   Future<void> _setStatus(Job job, String status) async {
     try {
-      await ref.read(employerJobsRepositoryProvider).setStatus(job.id, status);
+      final changed = await ref
+          .read(employerJobsRepositoryProvider)
+          .setStatus(job.id, status);
       if (!mounted) return;
       ref.invalidate(myJobsProvider);
+      if (!changed) {
+        showSuccessSnack(context, context.l10n.journeyReview);
+        return;
+      }
       if (status == 'open') {
         AppFeedback.confirmed();
         showSuccessSnack(context, context.l10n.payPublishedTitle);
@@ -394,7 +400,14 @@ class _MyJobCard extends StatelessWidget {
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
                         children: [
-                          _StatusChip(status: job.status),
+                          if (job.reviewPending)
+                            Text(
+                              job.reviewDeclined
+                                  ? l.journeyChanges
+                                  : l.journeyReview,
+                            )
+                          else
+                            _StatusChip(status: job.status),
                           if (job.isBoosted)
                             JzTopBadge(
                               label: switch (job.boostKind) {
@@ -422,7 +435,7 @@ class _MyJobCard extends StatelessWidget {
                   itemBuilder: (_) => [
                     // A draft's primary action is publishing it (through the
                     // first-free / then-pay-per-listing gate).
-                    if (job.status == 'draft')
+                    if (job.status == 'draft' && !job.reviewPending)
                       PopupMenuItem(
                         value: 'publish',
                         child: Text(l.publishJob),

@@ -232,6 +232,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
           womenFriendly: job.womenFriendly,
           driverLicenses: job.driverLicenses,
           languages: job.languages,
+          terms: job.terms,
           salaryGross: job.salaryGross,
           requireCoverLetter: job.requireCoverLetter,
           disabilityFriendly: job.disabilityFriendly,
@@ -287,6 +288,16 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
     if (_fields.scheduleOn &&
         (publishAt == null || !publishAt.isAfter(DateTime.now()))) {
       showErrorSnack(context, context.l10n.scheduleDateRequired);
+      return;
+    }
+    if (!_fields.terms.valid(
+      min: JobPostFields.parseSalary(_fields.min.text),
+      max: JobPostFields.parseSalary(_fields.max.text),
+      address: _fields.address.text,
+      shift: _fields.timed,
+      now: publishAt ?? DateTime.now(),
+    )) {
+      showErrorSnack(context, context.l10n.journeyCheck);
       return;
     }
     setState(() => _saving = true);
@@ -346,7 +357,11 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
         final l = context.l10n;
         showSuccessSnack(
           context,
-          wentLive
+          saved.reviewDeclined
+              ? l.journeyChanges
+              : saved.reviewPending
+              ? l.journeyReview
+              : wentLive
               ? l.payPublishedTitle
               : scheduled && saved.publishAt != null
               ? l.jobScheduledToast

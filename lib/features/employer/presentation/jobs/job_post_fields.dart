@@ -1,3 +1,4 @@
+import '../../../hiring/terms.dart';
 import 'package:flutter/material.dart';
 
 import '../../../jobs/domain/job.dart';
@@ -32,6 +33,20 @@ class JobPostFields {
   late String? formalization = initial?.formalization;
   late bool nightShift = initial?.nightShift ?? false;
   late bool womenFriendly = initial?.womenFriendly ?? false;
+  late bool guaranteed = initial?.terms.guaranteed ?? false;
+  late bool shift = initial?.terms.start != null;
+  late DateTime? start = initial?.terms.start,
+      end = initial?.terms.end,
+      payAt = initial?.terms.payAt;
+  late int? places = initial?.terms.places ?? 1;
+  bool get timed => shift && payType == 'day' && salaryDisplay == 'exact';
+  ListingTerms get terms => ListingTerms(
+    guaranteed: salaryDisplay == 'exact' && guaranteed,
+    start: timed ? start : null,
+    end: timed ? end : null,
+    payAt: timed ? payAt : null,
+    places: timed ? places : null,
+  );
   late bool salaryGross = initial?.salaryGross ?? true;
   late final Set<String> licenses = {...?initial?.driverLicenses};
   late List<JobLanguage> languages = [...?initial?.languages];
@@ -132,6 +147,7 @@ class JobPostFields {
     currency: currency,
     salaryPeriod: payType,
     payoutFrequency: payoutFreq,
+    terms: terms,
     salaryGross: salaryGross,
     startAvailability: startAvailability,
     schedulePattern: schedule,

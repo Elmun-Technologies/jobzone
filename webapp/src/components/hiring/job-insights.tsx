@@ -8,6 +8,9 @@ import { salaryText } from "@/lib/format";
 import type { Shift } from "./shifts";
 
 interface Stats {
+  quality: number;
+  prompt_rate: number | null;
+  paid_rate: number | null;
   fixed: number | null;
   bonus: number | null;
   median: number | null;
@@ -95,6 +98,9 @@ export function Insights({ id, currency, region, locale, unit, daily }: Props) {
       t("response"),
       d.reply_hours + " " + t("hours") + " · " + d.replies + " " + t("answers"),
     ],
+    d.prompt_rate != null && [t("promptRate"), d.prompt_rate + "%"],
+    d.paid_rate != null && [t("paidRate"), d.paid_rate + "%"],
+    d.quality != null && [t("quality"), d.quality + "/100"],
     !!d.matched?.length && [t("matched"), d.matched.join(" · ")],
     !!d.missing?.length && [t("missing"), d.missing.join(" · ")],
   ].filter((v): v is [string, string] => Array.isArray(v));

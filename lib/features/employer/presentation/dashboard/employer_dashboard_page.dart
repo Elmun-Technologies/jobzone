@@ -1,3 +1,4 @@
+import '../../../hiring/journeys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,7 @@ class EmployerDashboardPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (company != null) const JourneyLink(Journey.employer),
               if (claim != null && claim.status != ClaimStatus.cancelled) ...[
                 JzGroup(children: [CompanyClaimTile(claim: claim)]),
                 const SizedBox(height: AppSpacing.md),

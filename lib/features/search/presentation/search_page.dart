@@ -1,3 +1,4 @@
+import '../../hiring/journeys.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -253,6 +254,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 },
               ),
             ),
+            if (filters.isDaily) const JourneyLink(Journey.shifts),
             if (filters.useLocalOrder)
               const Padding(
                 padding: EdgeInsets.fromLTRB(

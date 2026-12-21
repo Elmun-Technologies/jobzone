@@ -1,0 +1,36 @@
+do $$
+declare a uuid:=tests.user('first@ref.test'); b uuid:=tests.user('second@ref.test'); c uuid:=tests.user('third@ref.test'); token uuid;
+begin
+ perform tests.login(a);
+ assert public.referral_status() is null;
+ perform tests.fails('select * from public.referral_slots','permission denied');
+ perform tests.superuser();
+ update public.platform_settings set value=value||'{"enabled":true}'::jsonb where key in ('subscriptions','referral_slots');
+ perform tests.login(a);
+ perform tests.fails($q$select public.referral_action('issue')$q$,'unavailable');
+ perform tests.superuser();
+ update auth.users set phone=case id when a then '998900001201' when b then '998900001202' else '998900001203' end,phone_confirmed_at=now() where id in(a,b,c);
+ perform tests.login(a);
+ perform public.confirm_phone();
+ perform public.referral_action('issue');
+ token:=(public.referral_status()->>'code')::uuid;
+ assert token is not null;
+ perform tests.fails(format('select public.referral_action(''redeem'',%L)',token),'unavailable');
+ perform tests.login(b);
+ perform public.confirm_phone();
+ perform public.referral_action('redeem',token);
+ assert (select quota=3 from public.my_saved_search_quota());
+ insert into public.saved_searches(profile_id,name,keywords)values(b,'one','one'),(b,'two','two'),(b,'three','three');
+ perform tests.fails(format('insert into public.saved_searches(profile_id,name,keywords)values(%L,''n'',''extra'')',b),'saved_search_limit');
+ perform tests.login(c);
+ perform public.confirm_phone();
+ perform tests.fails(format('select public.referral_action(''redeem'',%L)',token),'unavailable');
+ assert (select quota=2 from public.my_saved_search_quota());
+ perform public.referral_action('issue');
+ token:=(public.referral_status()->>'code')::uuid;
+ perform tests.login(a);
+ assert (public.referral_status()->>'earned')::boolean;
+ perform tests.fails(format('select public.referral_action(''redeem'',%L)',token),'unavailable');
+ perform tests.login(c);
+ assert (public.referral_status()->>'code')::uuid=token;
+end $$;

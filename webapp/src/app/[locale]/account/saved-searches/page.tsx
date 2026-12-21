@@ -1,3 +1,4 @@
+import { Referral } from "@/components/hiring/referral";
 import type { Metadata } from "next";
 import { BellRing, Search } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -62,6 +63,7 @@ export default async function SavedSearchesPage({
       </h1>
       <p className="text-muted-foreground mt-1 mb-6 text-sm">{t("subtitle")}</p>
 
+      <Referral />
       {items.length === 0 ? (
         <EmptyState
           icon={<BellRing />}

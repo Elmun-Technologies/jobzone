@@ -1,4 +1,63 @@
 const text = {
+  savingsTitle: [
+    "Tarif bilan qancha tejaysiz?",
+    "Сколько вы сэкономите?",
+    "How much could you save?",
+  ],
+  inviteCode: ["Taklif kodi", "Код приглашения", "Invitation code"],
+  reward: [
+    "Ikki ish izlovchi telefonini tasdiqlagach, taklif kodi har biriga bitta qo‘shimcha qidiruv saqlash imkonini beradi. Har bir hisob faqat bir marta qatnashadi.",
+    "Два соискателя с подтверждёнными телефонами получают по одному дополнительному сохранённому поиску. Один раз для каждой учётной записи.",
+    "Two phone-verified job seekers each get one additional saved search. Each account can participate once.",
+  ],
+  earned: [
+    "Bitta qo‘shimcha qidiruv joyi berildi",
+    "Получено место для ещё одного поиска",
+    "One extra saved search unlocked",
+  ],
+  issue: ["Kod yaratish", "Создать код", "Create code"],
+  redeem: ["Kodni ishlatish", "Применить код", "Redeem code"],
+  revoke: ["Kodni bekor qilish", "Отменить код", "Revoke code"],
+  invalid: [
+    "Kod yaroqsiz yoki ishlatilgan",
+    "Код недействителен или использован",
+    "Code invalid or already used",
+  ],
+  roi: [
+    "Tarif xarajatini hisoblash",
+    "Расчёт окупаемости тарифа",
+    "Estimate plan ROI",
+  ],
+  savings: [
+    "Bir xodimni topishda taxminiy tejash, so‘m",
+    "Экономия на одном найме, сум",
+    "Estimated savings per hire, UZS",
+  ],
+  hires: [
+    "Tarif davrida ishga olinadiganlar",
+    "Число наймов за срок тарифа",
+    "Hires over the plan term",
+  ],
+  result: [
+    "Tarif narxidan keyingi taxminiy tejash",
+    "Расчётная экономия с учётом тарифа",
+    "Estimated savings after plan cost",
+  ],
+  days: ["kun", "дн.", "days"],
+  compare: ["Tariflarni solishtirish", "Сравнить тарифы", "Compare plans"],
+
+  quality: ["E’lon to‘liqligi", "Полнота вакансии", "Listing completeness"],
+  promptRate: [
+    "48 soat ichida javob berilgan arizalar · 90 kun",
+    "Ответы за 48 часов · 90 дней",
+    "Responses within 48 hours · 90 days",
+  ],
+  paidRate: [
+    "Haq olganini tasdiqlagan smena ishchilari · 90 kun",
+    "Получение оплаты подтверждено работниками · 90 дней",
+    "Shifts with worker-confirmed pay · 90 days",
+  ],
+
   daily: ["Kunlik ishlar", "Подённая работа", "Daily jobs"],
   today: ["Bugun", "Сегодня", "Today"],
   tomorrow: ["Ertaga", "Завтра", "Tomorrow"],
