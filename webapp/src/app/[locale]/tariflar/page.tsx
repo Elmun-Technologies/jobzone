@@ -1,3 +1,4 @@
+import { PlanHint } from "@/components/hiring/plan-hint";
 import type { Metadata } from "next";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -80,6 +81,13 @@ export default async function TariffsPage({
 
   return (
     <Container className="pt-5 pb-16 sm:pt-7">
+      {user && settings.enabled && account === audience && (
+        <PlanHint
+          plans={list}
+          locale={locale}
+          current={mine?.planCode ?? null}
+        />
+      )}
       <TariffShowcase
         key={audience}
         audience={audience}

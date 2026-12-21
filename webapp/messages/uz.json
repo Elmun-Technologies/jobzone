@@ -563,6 +563,8 @@
     "applicantsCount": "{count} nomzod",
     "errUnknown": "Xatolik yuz berdi",
     "status": {
+      "declined": "Tuzatish kerak",
+      "review": "Moderator tekshiruvida",
       "draft": "Qoralama",
       "open": "Ochiq",
       "closed": "Yopiq",
@@ -581,6 +583,7 @@
       "requirements": "Talablar",
       "responsibilities": "Vazifalar",
       "benefits": "Sharoitlar / imtiyozlar",
+      "breakdown": "Eng kam maoshni kafolatlayman. Eng yuqori summa bonus bilan birga ko‘rsatilgan.",
       "sectionSalary": "Maosh",
       "salaryPeriod": "Toʻlov davri",
       "period": {

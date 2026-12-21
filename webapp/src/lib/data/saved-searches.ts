@@ -1,4 +1,5 @@
 import "server-only";
+import { savedFilters } from "@/lib/saved-filters";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,6 +11,7 @@ export interface SavedSearch {
   keywords: string | null;
   city: string | null;
   dailyPay: boolean;
+  filters?: Record<string, string>;
   createdAt: string | null;
 }
 
@@ -43,6 +45,9 @@ export async function getSavedSearches(): Promise<SavedSearch[]> {
         name: String(row.name ?? ""),
         keywords: typeof row.keywords === "string" ? row.keywords : null,
         city: typeof row.city === "string" ? row.city : null,
+        ...(row.filters
+          ? { filters: savedFilters(row.filters as Record<string, unknown>) }
+          : {}),
         dailyPay: row.daily_pay === true,
         createdAt: typeof row.created_at === "string" ? row.created_at : null,
       };

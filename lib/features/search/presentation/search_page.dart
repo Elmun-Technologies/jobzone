@@ -15,6 +15,7 @@ import '../../jobs/presentation/widgets/job_card.dart';
 import '../application/recent_searches.dart';
 import '../application/search_controller.dart';
 import '../application/search_suggestions.dart';
+import 'saved_searches_page.dart';
 import 'widgets/filter_button.dart';
 import 'widgets/job_pay_tabs.dart';
 import 'widgets/search_empty.dart';
@@ -135,6 +136,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     );
 
     final header = <Widget>[
+      if ((query.isNotEmpty ||
+              filters.activeCount > (filters.isDaily ? 1 : 0)) &&
+          !_focus.hasFocus)
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: () {
+              _startEdit();
+              ctrl.setQuery(query);
+              saveCurrentSearch(context);
+            },
+            icon: const Icon(Icons.bookmark_add_outlined),
+            label: Text(l.newSavedSearch),
+          ),
+        ),
       if (filters.isDaily && jobs.isNotEmpty)
         Text(
           l.jobsDailyNote,

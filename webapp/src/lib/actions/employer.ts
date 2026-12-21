@@ -54,6 +54,12 @@ function dbDetail(error: { message?: string; code?: string } | null): string {
 const REQUIRED_JOB_COLUMNS = new Set([
   "company_id",
   "posted_by",
+  "shift_start",
+  "shift_end",
+  "shift_places",
+  "shift_pay_at",
+  "fixed_pay",
+  "bonus_cap",
   "title",
   "status",
 ]);
@@ -72,6 +78,7 @@ async function insertJobResilient(
 ): Promise<{
   id: string | null;
   error: { message?: string; code?: string } | null;
+  held?: boolean;
   dropped: string[];
 }> {
   const attempt: Record<string, unknown> = { ...payload };
@@ -80,10 +87,15 @@ async function insertJobResilient(
     const { data, error } = await supabase
       .from("jobs")
       .insert(attempt)
-      .select("id")
+      .select("id,status")
       .single();
     if (!error && data) {
-      return { id: String((data as { id: unknown }).id), error: null, dropped };
+      return {
+        held: data.status === "draft" && payload.status === "open",
+        id: String((data as { id: unknown }).id),
+        error: null,
+        dropped,
+      };
     }
     const col = error?.message?.match(
       /Could not find the '([^']+)' column/,
@@ -320,7 +332,23 @@ export async function createJob(
     lng: number("lng"),
     country: "UZ",
     salary_min: money("salaryMin"),
-    salary_max: money("salaryMax"),
+    shift_start: optional(formData, "shiftStart")
+      ? field(formData, "shiftStart") + "+05:00"
+      : null,
+    shift_end: optional(formData, "shiftEnd")
+      ? field(formData, "shiftEnd") + "+05:00"
+      : null,
+    shift_places: number("shiftPlaces"),
+    shift_pay_at: optional(formData, "shiftPayAt")
+      ? field(formData, "shiftPayAt") + "+05:00"
+      : null,
+    salary_max:
+      money("salaryMax") ?? (bool("guaranteed") ? money("salaryMin") : null),
+    fixed_pay: bool("guaranteed") ? money("salaryMin") : null,
+    bonus_cap: bool("guaranteed")
+      ? (money("salaryMax") ?? money("salaryMin") ?? 0) -
+        (money("salaryMin") ?? 0)
+      : null,
     currency: optional(formData, "currency") ?? "UZS",
     salary_period: optional(formData, "salaryPeriod") ?? "month",
     // The column is `not null default true` (0023), so leaving it unwritten
@@ -345,6 +373,7 @@ export async function createJob(
 
   const {
     id: insertedId,
+    held,
     error,
     dropped,
   } = await insertJobResilient(supabase, payload);
@@ -360,6 +389,7 @@ export async function createJob(
       `createJob: posted without unknown columns [${dropped.join(", ")}] — the jobs table / PostgREST schema cache is behind the app`,
     );
   }
+  if (held) redirect(`/${locale}/employer/jobs?posted=review`);
   const inserted = { id: insertedId };
 
   // A charged (2nd+) post is a draft awaiting payment → send the employer to
@@ -628,7 +658,23 @@ function jobContentFields(formData: FormData): Record<string, unknown> {
     lat: number("lat"),
     lng: number("lng"),
     salary_min: money("salaryMin"),
-    salary_max: money("salaryMax"),
+    shift_start: optional(formData, "shiftStart")
+      ? field(formData, "shiftStart") + "+05:00"
+      : null,
+    shift_end: optional(formData, "shiftEnd")
+      ? field(formData, "shiftEnd") + "+05:00"
+      : null,
+    shift_places: number("shiftPlaces"),
+    shift_pay_at: optional(formData, "shiftPayAt")
+      ? field(formData, "shiftPayAt") + "+05:00"
+      : null,
+    salary_max:
+      money("salaryMax") ?? (bool("guaranteed") ? money("salaryMin") : null),
+    fixed_pay: bool("guaranteed") ? money("salaryMin") : null,
+    bonus_cap: bool("guaranteed")
+      ? (money("salaryMax") ?? money("salaryMin") ?? 0) -
+        (money("salaryMin") ?? 0)
+      : null,
     currency: optional(formData, "currency") ?? "UZS",
     salary_period: optional(formData, "salaryPeriod") ?? "month",
     // The column is `not null default true` (0023), so leaving it unwritten

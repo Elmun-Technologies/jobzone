@@ -1,3 +1,4 @@
+import { hiringCopy } from "@/components/hiring/copy";
 import {
   Archive,
   BadgeCheck,
@@ -155,6 +156,11 @@ export default async function AccountPage({
           icon: FileText,
         },
         { href: "/account/bookmarks", label: t("savedJobs"), icon: Bookmark },
+        {
+          href: "/account/learning",
+          label: hiringCopy(locale)("learn"),
+          icon: BadgeCheck,
+        },
         {
           href: "/account/saved-searches",
           label: t("savedSearches"),

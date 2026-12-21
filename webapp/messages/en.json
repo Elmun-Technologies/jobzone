@@ -563,6 +563,8 @@
     "applicantsCount": "{count, plural, one {# applicant} other {# applicants}}",
     "errUnknown": "Something went wrong",
     "status": {
+      "declined": "Changes needed",
+      "review": "Under review",
       "draft": "Draft",
       "open": "Open",
       "closed": "Closed",
@@ -581,6 +583,7 @@
       "requirements": "Requirements",
       "responsibilities": "Responsibilities",
       "benefits": "Conditions / benefits",
+      "breakdown": "I guarantee the minimum. The maximum includes any bonus.",
       "sectionSalary": "Salary",
       "salaryPeriod": "Pay period",
       "period": {

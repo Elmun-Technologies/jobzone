@@ -563,6 +563,8 @@
     "applicantsCount": "{count, plural, one {# кандидат} few {# кандидата} many {# кандидатов} other {# кандидата}}",
     "errUnknown": "Произошла ошибка",
     "status": {
+      "declined": "Нужны изменения",
+      "review": "На проверке",
       "draft": "Черновик",
       "open": "Открыта",
       "closed": "Закрыта",
@@ -581,6 +583,7 @@
       "requirements": "Требования",
       "responsibilities": "Обязанности",
       "benefits": "Условия / льготы",
+      "breakdown": "Минимум гарантирован. Максимум включает премию.",
       "sectionSalary": "Зарплата",
       "salaryPeriod": "Период оплаты",
       "period": {

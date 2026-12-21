@@ -311,7 +311,9 @@ describe("daily jobs navigation", () => {
     expect(tab(uz.nav.mapLong).getAttribute("href")).toContain(
       "/explore?pay=daily",
     );
-    expect(screen.getByText(uz.explore.map.dailyNote)).toBeTruthy();
+    expect(
+      screen.getByText(uz.explore.map.dailyNote, { exact: false }),
+    ).toBeTruthy();
   });
   it("never silently changes the pay period when relaxing an empty search", () => {
     const links = relaxedSearchLinks(

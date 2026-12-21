@@ -51,7 +51,7 @@ declare
   company uuid := tests.employer('scam@test.uz', 'Tez Pul');
   owner uuid := tests.owner_of(company);
   clean uuid;
-  bad uuid;
+  bad uuid; first_report bigint; moderator uuid := tests.user('reviewer@test.uz');
   draft uuid;
   n integer;
 begin
@@ -77,25 +77,31 @@ begin
   assert (select blocked_at from public.jobs where id = bad) is null,
     'the flag blocked the vacancy; it must only report it';
 
+  assert (select status from public.jobs where id=bad)='draft';
+  select report_id into first_report from public.publication_reviews where job_id=bad;
+  perform tests.anon();
+  assert not exists(select from public.job_feed where id=bad);
   -- The owner cannot see the automatic report (only their own reports).
   perform tests.login(owner);
   n := tests.count($q$ select 1 from public.content_reports where reporter_id is null $q$);
   assert n = 0, 'an employer can read the automatic reports';
 
-  -- An edit that leaves the text alone, or keeps the same signals, files nothing new.
+  perform tests.fails(format('select public.approve_job_revision(%s)',first_report),'admin only');
+  assert exists(select from public.my_jobs where id=bad and review_token is not null);
+  -- Edits supersede the previous report, even with the same signal.
   update public.jobs set city = 'Samarqand' where id = bad;
   update public.jobs set description = 'Oldindan toʻlov kerak, tez boshlaymiz.' where id = bad;
   perform tests.superuser();
-  assert (select count(*) from public.content_reports where target_id = bad) = 1,
+  assert (select count(*) from public.content_reports where target_id = bad and status='open') = 1,
     'the same signals were reported twice';
 
-  -- A dismissed report stays dismissed for the same signals …
+  -- A rejected post with revised text requires a new review.
   update public.content_reports set status = 'dismissed' where target_id = bad;
   perform tests.login(owner);
   update public.jobs set title = 'Kuryer (piyoda)' where id = bad;
   perform tests.superuser();
-  assert (select count(*) from public.content_reports where target_id = bad) = 1,
-    'a dismissed flag came back on an unrelated edit';
+  assert (select count(*) from public.content_reports where target_id = bad and status='open') = 1,
+    'missing report for new revision';
 
   -- … but a new signal is a new report.
   perform tests.login(owner);
@@ -115,6 +121,15 @@ begin
            where target_id = draft and details = 'auto: pyramid_crypto') = 1,
     'a draft that opened was not checked';
 
+  perform tests.login(moderator,true);
+  perform tests.fails(format('select public.approve_job_revision(%s)',first_report),'review_unavailable');
+  perform public.approve_job_revision((select report_id from public.pending_publications where id=bad));
+  perform tests.anon();
+  assert exists(select from public.job_feed where id=bad and status='open');
+  perform tests.login(owner);
+  update public.jobs set description='Oldindan pul bering' where id=bad;
+  perform tests.superuser();
+  assert (select status from public.jobs where id=bad)='draft';
   -- Clients cannot call the checker or the trigger function.
   perform tests.login(owner);
   perform tests.fails($q$ select public.job_scam_signals('x', 0, 'UZS', 'month') $q$,

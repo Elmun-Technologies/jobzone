@@ -45,3 +45,15 @@ export async function resolveReport(
     return { ok: false, error: "Failed to resolve report" };
   }
 }
+
+export async function approveJobRevision(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1 || !hasSupabase())
+    return { ok: false };
+  const db = await createClient();
+  const { error } = await db.rpc("approve_job_revision", { p_report: id });
+  if (!error) {
+    revalidatePath("/[locale]/admin/reports", "page");
+    revalidatePath("/[locale]/jobs", "page");
+  }
+  return { ok: !error };
+}

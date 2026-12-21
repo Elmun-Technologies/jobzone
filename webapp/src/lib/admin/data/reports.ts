@@ -13,6 +13,7 @@ export interface AdminReportRow {
   reporterName: string;
   /** Filed by the automatic scam check (0106), not by a person. */
   automatic: boolean;
+  revision?: string;
   status: string;
   adminNote: string | null;
   createdAt: string;
@@ -37,6 +38,24 @@ export async function getAdminReports(
     if (filter === "open") q = q.eq("status", "open");
     const { data, error } = await q;
     if (error) throw error;
+    const ids = (data ?? [])
+      .filter((r) => r.reporter_id == null && r.status === "open")
+      .map((r) => r.id);
+    const revisions = new Map<number, string>();
+    if (ids.length) {
+      const pending = await client
+        .from("pending_publications")
+        .select("*")
+        .in("report_id", ids);
+      for (const { report_id, ...row } of pending.data ?? [])
+        revisions.set(
+          Number(report_id),
+          Object.values(row)
+            .filter((v) => v !== null)
+            .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
+            .join("\n"),
+        );
+    }
     return toPage(
       (data ?? []).map((row) => {
         const r = row as Record<string, unknown>;
@@ -52,6 +71,7 @@ export async function getAdminReports(
           details: codes ? autoFlagText(codes) : details,
           reporterName: codes ? AUTO_REPORTER : String(reporter ?? "—"),
           automatic: codes !== null,
+          revision: revisions.get(Number(r.id)),
           status: String(r.status),
           adminNote: r.admin_note ? String(r.admin_note) : null,
           createdAt: String(r.created_at ?? ""),

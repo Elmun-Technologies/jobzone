@@ -18,6 +18,11 @@ export interface JobDraft {
   benefits: string;
   categoryId: string;
   salaryMin: string;
+  shiftStart?: string;
+  shiftEnd?: string;
+  shiftPlaces?: string;
+  shiftPayAt?: string;
+  guaranteed?: boolean;
   salaryMax: string;
   currency: string;
   salaryPeriod: string;
@@ -62,6 +67,11 @@ export function draftFromFormData(data: FormData): JobDraft {
     benefits: str("benefits"),
     categoryId: str("categoryId"),
     salaryMin: str("salaryMin"),
+    shiftStart: str("shiftStart"),
+    shiftEnd: str("shiftEnd"),
+    shiftPlaces: str("shiftPlaces"),
+    shiftPayAt: str("shiftPayAt"),
+    guaranteed: bool("guaranteed"),
     salaryMax: str("salaryMax"),
     currency: str("currency") || "UZS",
     salaryPeriod: str("salaryPeriod") || "month",

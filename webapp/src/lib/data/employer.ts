@@ -91,7 +91,11 @@ export async function getMyJobs(companyId: string): Promise<EmployerJob[]> {
       return {
         id: String(r.id),
         title: String(r.title ?? ""),
-        status: String(r.status ?? "open"),
+        status: r.review_declined
+          ? "declined"
+          : r.review_token
+            ? "review"
+            : String(r.status ?? "open"),
         applicantsCount: Number(r.applicants_count ?? 0),
         canHunt: canFindCandidates(r),
         postedAt: typeof r.posted_at === "string" ? r.posted_at : null,
@@ -154,6 +158,23 @@ export async function getEmployerJobDraft(
       benefits: str(r.benefits),
       categoryId: str(r.category_id),
       salaryMin: numStr(r.salary_min),
+      shiftStart: r.shift_start
+        ? new Date(Date.parse(String(r.shift_start)) + 18000000)
+            .toISOString()
+            .slice(0, 16)
+        : "",
+      shiftEnd: r.shift_end
+        ? new Date(Date.parse(String(r.shift_end)) + 18000000)
+            .toISOString()
+            .slice(0, 16)
+        : "",
+      shiftPlaces: numStr(r.shift_places),
+      shiftPayAt: r.shift_pay_at
+        ? new Date(Date.parse(String(r.shift_pay_at)) + 18000000)
+            .toISOString()
+            .slice(0, 16)
+        : "",
+      guaranteed: r.fixed_pay != null,
       salaryMax: numStr(r.salary_max),
       currency: str(r.currency) || "UZS",
       salaryPeriod: str(r.salary_period) || "month",
