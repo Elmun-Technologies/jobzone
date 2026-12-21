@@ -1,7 +1,8 @@
-import { ArrowUpRight, MapPin, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
+import { RegionPicker } from "@/components/home/region-picker";
 import { AnimatedSearchInput } from "@/components/ui/animated-search-input";
 import { CountUp } from "@/components/ui/count-up";
 import { buttonVariants } from "@/components/ui/button";
@@ -130,25 +131,22 @@ export async function HomeHero({
               {/* Below 400px the region and the button stack: side by side
                   the region name was cut to "Barc…". */}
               <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-center">
-                <label className="bg-muted flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full pl-4 sm:flex-none">
-                  <MapPin className="text-muted-foreground size-4 shrink-0" />
-                  {/* The 14 regions, the same list and the same `region`
-                      parameter as the /jobs Hudud filter — not the hundreds
-                      of raw city strings imported vacancies carry. */}
-                  <select
-                    name="region"
-                    defaultValue=""
-                    aria-label={t("allRegions")}
-                    className="h-12 w-full min-w-0 truncate bg-transparent pr-3 text-sm outline-none min-[400px]:max-w-[11rem]"
-                  >
-                    <option value="">{t("allRegions")}</option>
-                    {UZ_REGIONS.map((r) => (
-                      <option key={r} value={r}>
-                        {placeLabel(locale, r).name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {/* The 14 regions, the same list and the same `region`
+                    parameter as the /jobs Hudud filter — not the hundreds
+                    of raw city strings imported vacancies carry. A styled
+                    listbox: the native select opened the OS's bright list
+                    over the dark hero. */}
+                <RegionPicker
+                  label={t("regionLabel")}
+                  options={[
+                    { value: "", label: t("allRegions") },
+                    ...UZ_REGIONS.map((r) => ({
+                      value: r,
+                      label: placeLabel(locale, r).name,
+                    })),
+                  ]}
+                  className="flex-1 sm:w-48 sm:flex-none"
+                />
                 <button
                   type="submit"
                   className={cn(

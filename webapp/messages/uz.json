@@ -800,6 +800,7 @@
     "heroSubtitle": "Tumaningizdagi va butun respublikadagi vakansiyalar — maoshi, grafigi va manzili bilan. Roʻyxatdan oʻtmasdan qidiring.",
     "jobCount": "{count} ta ish",
     "allRegions": "Barcha hududlar",
+    "regionLabel": "Hudud",
     "vacancyCount": "{count} ish oʻrni",
     "searchPlaceholder": "Lavozim yoki kasb",
     "searchCta": "Ish topish",

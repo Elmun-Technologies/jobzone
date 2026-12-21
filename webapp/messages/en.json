@@ -800,6 +800,7 @@
     "heroSubtitle": "Vacancies in your district and across the country — with pay, schedule and address. Search without signing up.",
     "jobCount": "{num, plural, one {{count} job} other {{count} jobs}}",
     "allRegions": "All regions",
+    "regionLabel": "Region",
     "vacancyCount": "{num, plural, one {{count} opening} other {{count} openings}}",
     "searchPlaceholder": "Job title or trade",
     "searchCta": "Find a job",
