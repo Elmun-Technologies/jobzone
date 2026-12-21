@@ -521,6 +521,7 @@
       "stepOf": "Step {n}/{total}",
       "previewTitle": "How your vacancy will look",
       "previewSub": "Review it before you publish.",
+      "postingUnavailable": "Saving is unavailable. Your draft is still on this page.",
       "titleRequired": "Enter a job title",
       "noDescription": "No description yet",
       "aiTitle": "Fill with AI",
@@ -599,6 +600,10 @@
       "scheduledSub": "Your listing will go live automatically at the scheduled time with your selected plan.",
       "viewListing": "View listing",
       "myJobs": "My vacancies",
+      "cancelledTitle": "Payment cancelled or refunded",
+      "cancelledSub": "Check your payment history before making another payment.",
+      "unverifiedTitle": "We couldn’t verify this payment",
+      "unverifiedSub": "Refresh this page or contact support before paying again.",
       "confirmingTitle": "Confirming your payment…",
       "confirmingSub": "This can take a few seconds. This page will update automatically."
     },

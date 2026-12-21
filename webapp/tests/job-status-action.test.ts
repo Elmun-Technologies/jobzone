@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  hasSupabase: vi.fn(() => true),
   from: vi.fn(),
   getUser: vi.fn(),
   stats: vi.fn(),
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
+vi.mock("@/lib/data/supabase-env", () => ({ hasSupabase: mocks.hasSupabase }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
@@ -67,6 +69,15 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("job status changes", () => {
+  it("returns a recoverable error without attempting an unconfigured client", async () => {
+    mocks.hasSupabase.mockReturnValueOnce(false);
+    const draft = new FormData();
+    draft.set("title", "Retail assistant");
+    await expect(createJob({}, draft)).resolves.toEqual({
+      error: "unconfigured",
+    });
+    expect(mocks.getUser).not.toHaveBeenCalled();
+  });
   it("checks the old state and redirects after a successful update", async () => {
     readJob("open");
     const update = query({ id: "job-1" });

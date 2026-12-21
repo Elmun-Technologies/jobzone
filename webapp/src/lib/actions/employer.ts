@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/auth/safe-next";
 import { getEmployerStats } from "@/lib/data/employer";
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { isListingPaymentRequired } from "@/lib/data/settings";
 import {
   clickCheckoutUrl,
@@ -221,6 +222,8 @@ export async function createJob(
   const title = field(formData, "title");
   if (!title) return { error: "missing" };
 
+  // Keep the form mounted and editable on a credential-free build.
+  if (!hasSupabase()) return { error: "unconfigured" };
   const supabase = await createClient();
   const {
     data: { user },
@@ -431,7 +434,10 @@ export async function payListing(
 
   const h = await headers();
   const origin = resolveSafeOrigin(h);
-  const returnUrl = `${origin}/${locale}/employer/jobs/${jobId}/paid`;
+  // A live job may still be awaiting an upgrade. The callback must check
+  // this exact order and product, even if a pending order is later retargeted.
+  const query = new URLSearchParams({ order: row.order_id, tier: tierCode });
+  const returnUrl = `${origin}/${locale}/employer/jobs/${jobId}/paid?${query}`;
   const amountUzs = Number(row.amount_uzs);
 
   let url: string | null = null;

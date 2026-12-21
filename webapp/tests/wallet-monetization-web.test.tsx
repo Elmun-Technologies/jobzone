@@ -143,8 +143,46 @@ describe("wallet & listing payment server actions", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     cleanup();
   });
+
+  it.each(["payme", "click", "rahmat"])(
+    "includes the exact order and product in the %s return URL",
+    async (provider) => {
+      vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://yollla.uz");
+      vi.stubEnv("NEXT_PUBLIC_CLICK_MERCHANT_ID", "merchant");
+      vi.stubEnv("NEXT_PUBLIC_CLICK_SERVICE_ID", "service");
+      vi.stubEnv("NEXT_PUBLIC_RAHMAT_ENABLED", "1");
+      mockRpc.mockResolvedValueOnce({
+        data: [{ order_id: VALID_ORDER_ID, amount_uzs: 79900 }],
+        error: null,
+      });
+      if (provider === "rahmat") {
+        mockInvoke.mockResolvedValueOnce({
+          data: { ok: true, checkout_url: "https://gateway.example/pay" },
+          error: null,
+        });
+      }
+      const fd = new FormData();
+      fd.set("locale", "uz");
+      fd.set("jobId", VALID_JOB_ID);
+      fd.set("tier", "brand");
+      fd.set("provider", provider);
+      await expect(payListing({}, fd)).rejects.toThrow(/^REDIRECT:/);
+      const returnUrl = `https://yollla.uz/uz/employer/jobs/${VALID_JOB_ID}/paid?order=${VALID_ORDER_ID}&tier=tier_brand`;
+      const checkout = new URL(mockRedirect.mock.calls[0][0]);
+      if (provider === "payme") {
+        expect(atob(checkout.pathname.slice(1))).toContain(`;c=${returnUrl}`);
+      } else if (provider === "click") {
+        expect(checkout.searchParams.get("return_url")).toBe(returnUrl);
+      } else {
+        expect(mockInvoke).toHaveBeenCalledWith("rahmat-invoice", {
+          body: { order_id: VALID_ORDER_ID, return_url: returnUrl },
+        });
+      }
+    },
+  );
 
   it("payListing(provider=wallet) calls buy_promotion, invalidates caches, and redirects to /paid", async () => {
     mockRpc.mockResolvedValueOnce({ data: "2027-12-04T00:00:00Z", error: null });

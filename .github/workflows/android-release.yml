@@ -52,6 +52,7 @@ jobs:
 
       - run: flutter pub get
       - run: flutter gen-l10n
+      - uses: ./.github/actions/mobile-public-config
 
       - name: Write upload keystore (when the secrets exist)
         id: keystore
@@ -81,6 +82,7 @@ jobs:
           --build-number=$(( ${{ github.run_number }} + 100 ))
           --obfuscate --split-debug-info=build/symbols
           --dart-define=FLAVOR=prod
+          --dart-define-from-file="$RUNNER_TEMP/mobile-public.json"
           --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
           --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
 

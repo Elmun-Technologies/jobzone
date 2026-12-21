@@ -36,7 +36,13 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # The Ubuntu runner includes PostgreSQL. The harness creates a private
+      # throwaway cluster listening only on a temporary Unix socket.
+      - run: pnpm test:db-concurrency
+      # Never bake hosted credentials into the isolated browser test build.
       - run: pnpm build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ""
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

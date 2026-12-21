@@ -5,11 +5,32 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PaidStatusPoller } from "@/components/employer/paid-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { LISTING_TIERS } from "@/lib/listing-tiers";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
 // Auth-dependent + reflects live payment state — never prerender.
 export const dynamic = "force-dynamic";
+
+const ORDER_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type ReturnParams = {
+  order?: string | string[];
+  tier?: string | string[];
+};
+
+function paymentReference({ order, tier }: ReturnParams) {
+  if (order === undefined && tier === undefined) return "legacy";
+  if (
+    typeof order !== "string" ||
+    !ORDER_ID.test(order) ||
+    typeof tier !== "string" ||
+    !LISTING_TIERS.some(({ code }) => tier === `tier_${code}`)
+  )
+    return "invalid";
+  return { order, tier };
+}
 
 /**
  * Payment-return page (the gateway `return_url`). The provider callback flips
@@ -19,10 +40,13 @@ export const dynamic = "force-dynamic";
  */
 export default async function PaidPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<ReturnParams>;
 }) {
   const { locale, id } = await params;
+  const reference = paymentReference(await searchParams);
   setRequestLocale(locale);
   const t = await getTranslations("employer.paid");
 
@@ -30,7 +54,14 @@ export default async function PaidPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/sign-in`);
+  if (!user) {
+    // A gateway can send the employer back in a browser with no session.
+    if (typeof reference === "object") {
+      const next = `/${locale}/employer/jobs/${encodeURIComponent(id)}/paid?${new URLSearchParams(reference)}`;
+      redirect(`/${locale}/sign-in?next=${encodeURIComponent(next)}`);
+    }
+    redirect(`/${locale}/sign-in`);
+  }
 
   const { data: job } = await supabase
     .from("jobs")
@@ -41,19 +72,46 @@ export default async function PaidPage({
   if (!job) redirect(`/${locale}/employer/jobs`);
 
   const jobRow = job as { status: string; publish_at?: string | null };
-  const published = jobRow.status === "open";
-  let scheduledPaid = false;
-
-  if (!published && jobRow.status === "draft" && jobRow.publish_at) {
-    const { data: paidOrder } = await supabase
+  const scheduled = jobRow.status === "draft" && Boolean(jobRow.publish_at);
+  let confirmed = false;
+  let failure: "cancelled" | "unverified" | null = null;
+  if (reference === "invalid") {
+    failure = "unverified";
+  } else if (reference === "legacy") {
+    // Wallet purchases commit before redirecting. Older gateway links also
+    // lack a reference. Preserve their original job-based confirmation.
+    if (jobRow.status === "open") {
+      confirmed = true;
+    } else if (scheduled) {
+      const { data: paidOrder, error } = await supabase
+        .from("promotion_orders")
+        .select("id")
+        .eq("job_id", id)
+        .eq("status", "paid")
+        .limit(1)
+        .maybeSingle();
+      if (error) failure = "unverified";
+      else confirmed = Boolean(paidOrder);
+    }
+  } else {
+    // Use the authenticated client's RLS policy. An earlier paid order for
+    // this same job cannot confirm a pending upgrade.
+    const { data: order, error } = await supabase
       .from("promotion_orders")
-      .select("id")
+      .select("status")
       .eq("job_id", id)
-      .eq("status", "paid")
-      .limit(1)
+      .eq("id", reference.order)
+      .eq("product_code", reference.tier)
       .maybeSingle();
-    scheduledPaid = Boolean(paidOrder);
+    if (error || !order) failure = "unverified";
+    else if (order.status === "paid") confirmed = true;
+    else if (order.status === "cancelled" || order.status === "refunded")
+      failure = "cancelled";
+    else if (order.status !== "pending") failure = "unverified";
   }
+
+  const published = confirmed && jobRow.status === "open";
+  const scheduledPaid = confirmed && scheduled;
 
   return (
     <Container className="max-w-lg py-16 text-center">
@@ -90,17 +148,19 @@ export default async function PaidPage({
         </>
       ) : (
         <>
-          <div
-            className="border-primary/30 border-t-primary mx-auto size-10 animate-spin rounded-full border-4"
-            aria-hidden
-          />
+          {!failure && (
+            <div
+              className="border-primary/30 border-t-primary mx-auto size-10 animate-spin rounded-full border-4"
+              aria-hidden
+            />
+          )}
           <h1 className="text-foreground mt-6 text-[clamp(1.5rem,3vw,2rem)] leading-[1.08] font-light tracking-[-0.045em]">
-            {t("confirmingTitle")}
+            {t(`${failure ?? "confirming"}Title`)}
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            {t("confirmingSub")}
+            {t(`${failure ?? "confirming"}Sub`)}
           </p>
-          <PaidStatusPoller />
+          {!failure && <PaidStatusPoller />}
           <div className="mt-6">
             <Link
               href={`/${locale}/employer/jobs`}

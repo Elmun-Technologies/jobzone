@@ -28,6 +28,8 @@ For a credential-free verification run from `webapp/`:
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
 `pnpm start` serves the production build after `pnpm build`. No Supabase or
@@ -67,3 +69,17 @@ messages/            # uz.json · ru.json · en.json (kept in parity by a test)
   disabled and listings are empty, not mocked. Flutter instead shows a
   misconfigured-build screen until its compile-time Supabase defines are set.
 - Deployed on **Vercel** with Root Directory set to `webapp/`.
+
+
+## Browser and API checks
+
+Run the browser suite after building in a clean checkout without Supabase
+credentials. It starts a temporary production server on 127.0.0.1:3219,
+checks guest access and return URLs in all three languages, and exercises
+the vacancy and résumé wizards. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
+to use an existing Chromium installation instead of installing a browser.
+
+For the authenticated hiring flow, run `bash supabase/tests/e2e/run.sh`
+from the repository root with Docker Compose and Node 22 available.
+For row locking checks on PostgreSQL 15+ run `pnpm test:db-concurrency`
+from `webapp/`. Both checks create disposable local databases.
