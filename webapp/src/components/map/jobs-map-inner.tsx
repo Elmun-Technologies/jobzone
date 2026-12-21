@@ -1,8 +1,5 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-
-import L from "leaflet";
 import {
   List,
   Minus,
@@ -17,42 +14,31 @@ import {
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
-import { baseTiles } from "@/lib/map-tiles";
 
 import { categoryLabel } from "@/lib/category-label";
 import { useDocumentDark } from "@/lib/use-document-dark";
 
 import { HomePointButton } from "@/components/commute/home-point-button";
 import { Link } from "@/i18n/navigation";
-import { COMMUTE_RADII_KM, kmTo } from "@/lib/commute";
+import { COMMUTE_RADII_KM } from "@/lib/commute";
 import type { Job } from "@/lib/data/types";
-import { groupNumber, salaryPill } from "@/lib/format";
-import { haversineMeters, useUserLocation, type LatLng } from "@/lib/geo";
+import { groupNumber } from "@/lib/format";
+import { useUserLocation } from "@/lib/geo";
 import { useHomePoint } from "@/lib/home-point";
 import { cn } from "@/lib/utils";
-import { jobLatLng } from "@/lib/uz-geo";
 
-import { boundsOf, CLUSTER_MAX_ZOOM, gridCluster } from "./cluster";
 import { PinCardOverlay, usePinHover } from "./job-pin-card";
+import { LeafletMap } from "./leaflet-map";
 import type { MapApi } from "./map-api";
-import { LIST_PAGE, mapHeading, visibleCards } from "./map-heading";
 import { MapListRow } from "./map-list-row";
-import { clusterIcon, dotPinIcon, salaryPinIcon } from "./pin-icon";
 import { setActivePin } from "./pin-markup";
-import { foldOverlaps } from "./pin-groups";
-import { mapTier } from "./tier";
+import { useMapResults, type MapRatings } from "./use-map-results";
 import { YandexMap } from "./yandex-map";
 
-/** Average rating + review count per company id (map "by rating" facet). */
-export type MapRatings = Record<string, { avg: number; count: number }>;
+export type { MapRatings } from "./use-map-results";
 
-const TASHKENT: LatLng = { lat: 41.3111, lng: 69.2797 };
-const NEAR_RADIUS_M = 10_000;
-const SALARY_FROM = 4_000_000; // "4 mln dan" chip
-const TOP_RATED_MIN = 4; // avg rating for the top-rated facet
 /** From this width the list panel starts open. */
 const LIST_OPEN_QUERY = "(min-width: 1280px)";
 /** From this width the desktop layout (floating panels) applies. */
@@ -68,28 +54,6 @@ const JOB_TYPES = [
   "contract",
   "internship",
 ] as const;
-// A *JavaScript API* key (admin Integratsiyalar → useSiteConfig) switches the
-// engine to Yandex; empty → OSM/Leaflet.
-
-type Located = Job & {
-  lat: number;
-  lng: number;
-  /** The posting's own coordinates (null when it has no exact address). */
-  exactLat: number | null;
-  exactLng: number | null;
-  distance: number | null;
-  /** Km from home — exact addresses only, never a city-centre stand-in. */
-  homeKm: number | null;
-};
-
-/** The Leaflet camera: zoom and the (padded) visible box. */
-type LeafletView = {
-  zoom: number;
-  s: number;
-  w: number;
-  n: number;
-  e: number;
-};
 
 /** Zoom that frames a radius around home. */
 function zoomForRadius(km: number | null): number {
@@ -98,70 +62,6 @@ function zoomForRadius(km: number | null): number {
   if (km <= 5) return 13;
   if (km <= 10) return 12;
   return 11;
-}
-
-const meIcon = L.divIcon({
-  className: "",
-  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;
-    transform:translate(-50%,-50%);background:#2F6BFF;border:3px solid #fff;
-    box-shadow:0 0 0 4px rgba(47,107,255,.25)"></span>`,
-  iconSize: [0, 0],
-  iconAnchor: [0, 0],
-});
-
-const homeIcon = L.divIcon({
-  className: "",
-  html: `<span style="display:flex;align-items:center;justify-content:center;
-    width:32px;height:32px;border-radius:9999px;transform:translate(-50%,-50%);
-    background:#0A0A0A;border:2px solid #fff;box-shadow:0 2px 8px rgba(10,10,10,.35)">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff"
-      stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
-    </svg></span>`,
-  iconSize: [0, 0],
-  iconAnchor: [0, 0],
-});
-
-/** Hands the Leaflet map to the parent as a [MapApi]; reports the camera. */
-function LeafletBridge({
-  onApi,
-  onView,
-}: {
-  onApi: (api: MapApi) => void;
-  onView: (v: LeafletView) => void;
-}) {
-  const map = useMap();
-  useEffect(() => {
-    onApi({
-      zoomBy: (d) => map.setZoom(map.getZoom() + d),
-      panTo: (p, zoom) => {
-        if (zoom != null && zoom !== map.getZoom()) {
-          map.flyTo([p.lat, p.lng], zoom, { duration: 0.6 });
-        } else {
-          map.panTo([p.lat, p.lng], { duration: 0.35 });
-        }
-      },
-      fitBounds: (b) =>
-        map.flyToBounds(b, { padding: [48, 48], duration: 0.5, maxZoom: 17 }),
-    });
-    // A third of a screen of margin, so a short pan doesn't pop pins in.
-    const report = () => {
-      const b = map.getBounds().pad(0.35);
-      onView({
-        zoom: map.getZoom(),
-        s: b.getSouth(),
-        w: b.getWest(),
-        n: b.getNorth(),
-        e: b.getEast(),
-      });
-    };
-    report();
-    map.on("moveend", report);
-    return () => {
-      map.off("moveend", report);
-    };
-  }, [map, onApi, onView]);
-  return null;
 }
 
 export default function JobsMapInner({
@@ -185,7 +85,6 @@ export default function JobsMapInner({
   const { loc, status, request } = useUserLocation();
 
   const [api, setApi] = useState<MapApi | null>(null);
-  const [view, setView] = useState<LeafletView | null>(null);
   // The vacancy picked on the map or in the phone strip, and the list row
   // under the pointer (kept apart, so leaving a row never drops a pick).
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -250,153 +149,24 @@ export default function JobsMapInner({
     handlers,
   } = usePinHover(onPinClick, 88);
 
-  const located = useMemo<Located[]>(
-    () =>
-      // Every job resolves to a point (exact pin, city centroid, or Tashkent),
-      // so an open job is never dropped from the map.
-      jobs.map((j) => {
-        const pos = jobLatLng(j);
-        return {
-          ...j,
-          lat: pos.lat,
-          lng: pos.lng,
-          exactLat: j.lat,
-          exactLng: j.lng,
-          distance: loc ? haversineMeters(loc, pos) : null,
-          homeKm: kmTo(home, j.lat, j.lng),
-        };
-      }),
-    [jobs, loc, home],
-  );
-
-  // Stored names (what the filter compares), in the order of their labels.
-  const categories = useMemo(
-    () =>
-      (
-        [
-          ...new Set(located.map((j) => j.categoryName).filter(Boolean)),
-        ] as string[]
-      ).sort((a, b) =>
-        categoryLabel(locale, { name: a }).localeCompare(
-          categoryLabel(locale, { name: b }),
-          locale,
-        ),
-      ),
-    [located, locale],
-  );
-  const companies = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const j of located)
-      if (!seen.has(j.companyId)) seen.set(j.companyId, j.companyName);
-    return [...seen.entries()]
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [located]);
-
-  const q = query.trim().toLowerCase();
-  const shown = useMemo(
-    () =>
-      located.filter((j) => {
-        if (
-          q &&
-          !j.title.toLowerCase().includes(q) &&
-          !j.companyName.toLowerCase().includes(q) &&
-          !(j.categoryName ?? "").toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-        if (jobType && j.jobType !== jobType) return false;
-        if (
-          radiusKm != null &&
-          home &&
-          (j.homeKm == null || j.homeKm > radiusKm)
-        ) {
-          return false;
-        }
-        if (nearMe && (j.distance == null || j.distance > NEAR_RADIUS_M)) {
-          return false;
-        }
-        if (category && j.categoryName !== category) return false;
-        if (company && j.companyId !== company) return false;
-        if (topRated && (ratings?.[j.companyId]?.avg ?? 0) < TOP_RATED_MIN) {
-          return false;
-        }
-        if (salaryOn && (j.salaryMax ?? j.salaryMin ?? 0) < SALARY_FROM) {
-          return false;
-        }
-        if (schedule22 && j.schedulePattern !== "2_2") return false;
-        return true;
-      }),
-    [
-      located,
-      q,
-      jobType,
-      radiusKm,
-      home,
-      nearMe,
-      category,
-      company,
-      topRated,
-      salaryOn,
-      schedule22,
-      ratings,
-    ],
-  );
-
-  // Leaflet engine: pins in view (plus margin), clustered at this zoom;
-  // what stays single still folds same-address / overlapping pins ("+N").
-  const zoom = view?.zoom ?? (home ? 13 : 11);
-  const leafletMarks = useMemo(() => {
-    if (useYandex) return { clusters: [], pins: [] };
-    const inView = view
-      ? shown.filter(
-          (j) =>
-            j.lat >= view.s &&
-            j.lat <= view.n &&
-            j.lng >= view.w &&
-            j.lng <= view.e,
-        )
-      : shown;
-    const project = (lat: number, lng: number) =>
-      L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom);
-    const { clusters, singles } =
-      zoom >= CLUSTER_MAX_ZOOM
-        ? { clusters: [], singles: inView }
-        : gridCluster(inView, project);
-    return { clusters, pins: foldOverlaps(singles, project) };
-  }, [useYandex, view, shown, zoom]);
-
-  // The list order: nearest to home first when there is a home (pinless
-  // jobs last, in incoming order), else the feed's own order.
-  const listed = useMemo(() => {
-    if (!home || !sortNearest) return shown;
-    return shown
-      .map((j, i) => ({ j, i }))
-      .sort((a, b) => {
-        const da = a.j.homeKm;
-        const db = b.j.homeKm;
-        if (da == null && db == null) return a.i - b.i;
-        if (da == null) return 1;
-        if (db == null) return -1;
-        return da - db || a.i - b.i;
-      })
-      .map((e) => e.j);
-  }, [shown, home, sortNearest]);
-
-  // Extra facets behind "Filtrlar" — the badge counts them.
-  const extraCount = [
-    nearMe,
-    !!category,
-    !!company,
-    topRated,
-    salaryOn,
-    schedule22,
-  ].filter(Boolean).length;
-  const sheetCount = extraCount + (radiusKm != null && home ? 1 : 0);
-
-  // Cards render a page at a time; a new filter starts from the first page.
-  const filterSig = [
-    q,
+  const {
+    categories,
+    companies,
+    shown,
+    listed,
+    cards,
+    heading,
+    sheetCount,
+    limit,
+    showMore,
+  } = useMapResults({
+    jobs,
+    total,
+    ratings,
+    loc,
+    home,
+    activeId,
+    query,
     jobType,
     radiusKm,
     nearMe,
@@ -406,20 +176,6 @@ export default function JobsMapInner({
     salaryOn,
     schedule22,
     sortNearest,
-  ].join("|");
-  const [page, setPage] = useState({ sig: filterSig, limit: LIST_PAGE });
-  const limit = page.sig === filterSig ? page.limit : LIST_PAGE;
-  const showMore = () => setPage({ sig: filterSig, limit: limit + LIST_PAGE });
-  const cards = useMemo(
-    () => visibleCards(listed, limit, activeId),
-    [listed, limit, activeId],
-  );
-
-  const heading = mapHeading({
-    total,
-    onMap: located.length,
-    shown: listed.length,
-    filtered: !!q || !!jobType || sheetCount > 0,
   });
 
   function resetFilters() {
@@ -448,8 +204,8 @@ export default function JobsMapInner({
   // The ink pin follows the hovered row / selected card / hovered pin.
   const lit = rowHoverId ?? activeId ?? hover?.jobId ?? null;
   useEffect(() => {
-    setActivePin(wrapRef.current, lit);
-  }, [lit, leafletMarks, wrapRef]);
+    if (useYandex) setActivePin(wrapRef.current, lit);
+  }, [useYandex, lit, shown, wrapRef]);
 
   // Desktop: a pin's card scrolls into view in the list panel.
   useEffect(() => {
@@ -479,12 +235,6 @@ export default function JobsMapInner({
       }
       if (i >= cards.length - 3 && limit < listed.length) showMore();
     });
-  }
-
-  function zoomIntoCluster(members: Located[], at: LatLng) {
-    const b = boundsOf(members);
-    if (b) api?.fitBounds(b);
-    else api?.panTo(at, Math.min(zoom + 3, 18));
   }
 
   const initial = home
@@ -743,84 +493,16 @@ export default function JobsMapInner({
             onError={() => setYandexFailed(true)}
           />
         ) : (
-          <MapContainer
-            center={
-              initial
-                ? [initial.to.lat, initial.to.lng]
-                : [TASHKENT.lat, TASHKENT.lng]
-            }
-            zoom={initial ? initial.zoom : 11}
-            scrollWheelZoom={fullBleed}
-            zoomControl={false}
-            className="h-full w-full"
-          >
-            <TileLayer
-              key={mapDark ? "dark" : "light"}
-              {...baseTiles(mapDark)}
-            />
-            <LeafletBridge onApi={setApi} onView={setView} />
-            {loc ? (
-              <Marker
-                position={[loc.lat, loc.lng]}
-                icon={meIcon}
-                title={t("map.youAreHere")}
-              >
-                <Popup>{t("map.youAreHere")}</Popup>
-              </Marker>
-            ) : null}
-            {home ? (
-              <Marker
-                position={[home.lat, home.lng]}
-                icon={homeIcon}
-                title={tc("chipSet")}
-                zIndexOffset={500}
-              >
-                <Popup>{tc("chipSet")}</Popup>
-              </Marker>
-            ) : null}
-            {leafletMarks.clusters.map((c) => (
-              <Marker
-                key={`c:${c.key}`}
-                position={[c.lat, c.lng]}
-                icon={clusterIcon(c.members.length)}
-                title={t("map.cluster", {
-                  count: groupNumber(c.members.length),
-                  num: c.members.length,
-                })}
-                zIndexOffset={300}
-                riseOnHover
-                eventHandlers={{
-                  click: () => zoomIntoCluster(c.members, c),
-                }}
-              />
-            ))}
-            {leafletMarks.pins.map(({ lead, also }) => {
-              const lit_ =
-                lit === lead.id || (lit != null && also.includes(lit));
-              const pill = salaryPill(lead, locale);
-              const tier = mapTier(lead.boostKind);
-              return (
-                <Marker
-                  key={lead.id}
-                  position={[lead.lat, lead.lng]}
-                  // The pin's name for screen readers (a dot pin has no
-                  // text of its own; a salary pin only its pay).
-                  title={
-                    also.length > 0
-                      ? `${lead.title} +${also.length}`
-                      : lead.title
-                  }
-                  zIndexOffset={lit_ ? 1000 : 0}
-                  riseOnHover
-                  icon={
-                    pill
-                      ? salaryPinIcon(pill, lead.id, tier, also)
-                      : dotPinIcon(lead.id, tier, also)
-                  }
-                />
-              );
-            })}
-          </MapContainer>
+          <LeafletMap
+            jobs={shown}
+            loc={loc}
+            home={home}
+            initial={initial}
+            activeId={lit}
+            mapDark={mapDark}
+            wheelZoom={fullBleed}
+            onApi={setApi}
+          />
         )}
 
         {/* Hover preview at the hovered pin (desktop). */}
@@ -945,7 +627,7 @@ export default function JobsMapInner({
             ) : null}
             {listed.length === 0 ? (
               <li className="text-muted-foreground py-10 text-center text-sm">
-                {located.length === 0
+                {jobs.length === 0
                   ? t("map.emptyNoJobs")
                   : t("map.emptyFiltered")}
               </li>
@@ -1071,9 +753,7 @@ export default function JobsMapInner({
       {shown.length === 0 ? (
         <div className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center p-6 lg:hidden">
           <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
-            {located.length === 0
-              ? t("map.emptyNoJobs")
-              : t("map.emptyFiltered")}
+            {jobs.length === 0 ? t("map.emptyNoJobs") : t("map.emptyFiltered")}
           </p>
         </div>
       ) : null}

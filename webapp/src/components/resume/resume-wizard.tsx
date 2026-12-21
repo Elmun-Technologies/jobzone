@@ -19,13 +19,7 @@ import { UzPhoneInput } from "@/components/ui/uz-phone-input";
 import { generateResumeSummary } from "@/lib/actions/ai-resume";
 import { saveResume } from "@/lib/actions/resume";
 import { safeNext } from "@/lib/auth/safe-next";
-import {
-  EMPTY_RESUME,
-  type CertificateEntry,
-  type EducationEntry,
-  type ExperienceEntry,
-  type ResumeDraft,
-} from "@/lib/data/resume-draft";
+import type { ResumeDraft } from "@/lib/data/resume-draft";
 import { registerDraftCapture } from "@/lib/draft-stash";
 import { suggestProfessions } from "@/lib/professions";
 import { cn } from "@/lib/utils";
@@ -33,202 +27,26 @@ import { districtsFor } from "@/lib/uz-districts";
 import { isCompleteUzPhone } from "@/lib/uz-phone";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
-const inputClass =
-  "border-border bg-card text-foreground focus:ring-ring focus:border-foreground/40 block w-full rounded-lg border px-3 py-2 text-sm outline-none transition-all focus:ring-1";
+import {
+  Certificates,
+  EducationHistory,
+  inputClass,
+  WorkHistory,
+} from "./resume-history";
+import {
+  EXP_LEVELS,
+  MAX_POSITIONS,
+  reviveDraft,
+  VALID_EXP_SET,
+} from "./revive-draft";
+
+export { reviveDraft } from "./revive-draft";
 
 const STASH_KEY = "jz_resume_draft";
 const STASH_STEP_KEY = "jz_resume_step";
-const MAX_POSITIONS = 3;
 
-const EXP_LEVELS = ["none", "under_1", "1_3", "3_5", "5_plus"] as const;
-const VALID_EXP_SET = new Set<string>(EXP_LEVELS);
 const BUILTIN_LANGS = ["uz", "ru", "en", "tr", "tg"] as const;
 const LANG_LEVELS = ["none", "a1_a2", "b1_b2", "c1_c2", "native"] as const;
-
-const EMPTY_EDU: EducationEntry = {
-  institution: "",
-  degree: "",
-  field: "",
-  startYear: null,
-  endYear: null,
-  current: false,
-};
-
-const EMPTY_EXP: ExperienceEntry = {
-  title: "",
-  companyName: "",
-  description: "",
-  startYear: null,
-  startMonth: null,
-  endYear: null,
-  endMonth: null,
-  current: false,
-};
-
-const EMPTY_CERT: CertificateEntry = {
-  name: "",
-  organization: "",
-  issuedYear: null,
-  expiryYear: null,
-};
-
-function parseYear(v: unknown): number | null {
-  if (typeof v === "number" && Number.isInteger(v) && v >= 1900 && v <= 2100) {
-    return v;
-  }
-  if (typeof v === "string" && v.trim() !== "") {
-    const m = /^(\d{4})/.exec(v.trim());
-    if (m) {
-      const y = Number(m[1]);
-      return y >= 1900 && y <= 2100 ? y : null;
-    }
-  }
-  return null;
-}
-
-export function reviveDraft(d: Record<string, unknown>): ResumeDraft {
-  const positions = Array.isArray(d.positions)
-    ? d.positions
-        .filter((p): p is string => typeof p === "string")
-        .slice(0, MAX_POSITIONS)
-    : [];
-
-  const expLevel =
-    typeof d.experienceLevel === "string" &&
-    VALID_EXP_SET.has(d.experienceLevel)
-      ? d.experienceLevel
-      : "";
-
-  const educations: EducationEntry[] = (
-    Array.isArray(d.educations) ? d.educations : []
-  ).map((raw) => {
-    const e = (raw ?? {}) as Record<string, unknown>;
-    return {
-      id: typeof e.id === "string" && e.id ? e.id : undefined,
-      institution: typeof e.institution === "string" ? e.institution : "",
-      degree: typeof e.degree === "string" ? e.degree : "",
-      field: typeof e.field === "string" ? e.field : "",
-      startYear: parseYear(e.startYear),
-      endYear: parseYear(e.endYear),
-      current: e.current === true,
-    };
-  });
-
-  const experiences: ExperienceEntry[] = (
-    Array.isArray(d.experiences) ? d.experiences : []
-  ).map((raw) => {
-    const e = (raw ?? {}) as Record<string, unknown>;
-    return {
-      id: typeof e.id === "string" && e.id ? e.id : undefined,
-      title: typeof e.title === "string" ? e.title : "",
-      companyName: typeof e.companyName === "string" ? e.companyName : "",
-      description: typeof e.description === "string" ? e.description : "",
-      startYear: parseYear(e.startYear),
-      startMonth:
-        typeof e.startMonth === "number" &&
-        e.startMonth >= 1 &&
-        e.startMonth <= 12
-          ? e.startMonth
-          : null,
-      endYear: parseYear(e.endYear),
-      endMonth:
-        typeof e.endMonth === "number" && e.endMonth >= 1 && e.endMonth <= 12
-          ? e.endMonth
-          : null,
-      current: e.current === true,
-    };
-  });
-
-  const certificates: CertificateEntry[] = (
-    Array.isArray(d.certificates) ? d.certificates : []
-  ).map((raw) => {
-    const cert = (raw ?? {}) as Record<string, unknown>;
-    return {
-      id: typeof cert.id === "string" && cert.id ? cert.id : undefined,
-      name: typeof cert.name === "string" ? cert.name : "",
-      organization:
-        typeof cert.organization === "string" ? cert.organization : "",
-      issuedYear: parseYear(cert.issuedYear ?? cert.issueDate),
-      expiryYear: parseYear(cert.expiryYear),
-    };
-  });
-
-  const languages =
-    d.languages &&
-    typeof d.languages === "object" &&
-    !Array.isArray(d.languages)
-      ? Object.fromEntries(
-          Object.entries(d.languages as Record<string, unknown>).filter(
-            (entry): entry is [string, string] => typeof entry[1] === "string",
-          ),
-        )
-      : {};
-
-  return {
-    ...EMPTY_RESUME,
-    positions,
-    fullName: typeof d.fullName === "string" ? d.fullName : "",
-    region: typeof d.region === "string" && d.region ? d.region : null,
-    city: typeof d.city === "string" && d.city ? d.city : null,
-    experienceLevel: expLevel,
-    phone: typeof d.phone === "string" ? d.phone : "",
-    expectedSalary:
-      typeof d.expectedSalary === "string" ? d.expectedSalary : "",
-    currency: d.currency === "USD" ? "USD" : "UZS",
-    summary: typeof d.summary === "string" ? d.summary : "",
-    summaryAiGenerated: d.summaryAiGenerated === true,
-    languages,
-    educations,
-    experiences,
-    certificates,
-    resumeExists: d.resumeExists === true,
-  };
-}
-
-function YearSelect({
-  value,
-  onChange,
-  label,
-  hint,
-  futureYears = 0,
-  className,
-}: {
-  value: number | null;
-  onChange: (v: number | null) => void;
-  label: string;
-  hint?: string;
-  futureYears?: number;
-  className?: string;
-}) {
-  const maxYear = new Date().getFullYear() + futureYears;
-  const years = Array.from({ length: 60 + futureYears }, (_, i) => maxYear - i);
-  const id = useId();
-  return (
-    <div className={className}>
-      <label
-        htmlFor={id}
-        className="text-muted-foreground mb-1 block text-xs font-medium"
-      >
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value ?? ""}
-        onChange={(e) =>
-          onChange(e.target.value ? Number(e.target.value) : null)
-        }
-        className={inputClass}
-      >
-        <option value="">{hint || "—"}</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 export function ResumeWizard({
   initial,
@@ -381,72 +199,6 @@ export function ResumeWizard({
     }));
     setCustomLang("");
   };
-
-  const addEdu = () =>
-    setDraft((d) => ({
-      ...d,
-      educations: [...d.educations, { ...EMPTY_EDU }],
-    }));
-  const removeEdu = (i: number) =>
-    setDraft((d) => ({
-      ...d,
-      educations: d.educations.filter((_, j) => j !== i),
-    }));
-  const setEdu = <K extends keyof EducationEntry>(
-    i: number,
-    key: K,
-    value: EducationEntry[K],
-  ) =>
-    setDraft((d) => ({
-      ...d,
-      educations: d.educations.map((e, j) =>
-        j === i ? { ...e, [key]: value } : e,
-      ),
-    }));
-
-  const addExp = () =>
-    setDraft((d) => ({
-      ...d,
-      experiences: [...d.experiences, { ...EMPTY_EXP }],
-    }));
-  const removeExp = (i: number) =>
-    setDraft((d) => ({
-      ...d,
-      experiences: d.experiences.filter((_, j) => j !== i),
-    }));
-  const setExp = <K extends keyof ExperienceEntry>(
-    i: number,
-    key: K,
-    value: ExperienceEntry[K],
-  ) =>
-    setDraft((d) => ({
-      ...d,
-      experiences: d.experiences.map((e, j) =>
-        j === i ? { ...e, [key]: value } : e,
-      ),
-    }));
-
-  const addCert = () =>
-    setDraft((d) => ({
-      ...d,
-      certificates: [...d.certificates, { ...EMPTY_CERT }],
-    }));
-  const removeCert = (i: number) =>
-    setDraft((d) => ({
-      ...d,
-      certificates: d.certificates.filter((_, j) => j !== i),
-    }));
-  const setCert = <K extends keyof CertificateEntry>(
-    i: number,
-    key: K,
-    value: CertificateEntry[K],
-  ) =>
-    setDraft((d) => ({
-      ...d,
-      certificates: d.certificates.map((c, j) =>
-        j === i ? { ...c, [key]: value } : c,
-      ),
-    }));
 
   const steps = [
     t("stepPersonal"),
@@ -784,306 +536,23 @@ export function ResumeWizard({
               </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-foreground text-sm font-semibold">
-                    {t("workHistory")}
-                  </h2>
-                  <p className="text-muted-foreground text-xs">
-                    {t("workHistoryNudge")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={addExp}
-                  className="text-primary-ink flex shrink-0 items-center gap-1 text-xs font-bold hover:underline"
-                >
-                  <Plus className="size-3" />
-                  {t("addJob")}
-                </button>
-              </div>
-
-              {draft.experiences.map((exp, i) => (
-                <div
-                  key={exp.id ?? `exp-${i}`}
-                  className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
-                >
-                  <button
-                    type="button"
-                    onClick={() => removeExp(i)}
-                    aria-label={t("remove")}
-                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor={`${uid}-exp-title-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("jobPosition")}
-                      </label>
-                      <SuggestInput
-                        id={`${uid}-exp-title-${i}`}
-                        value={exp.title}
-                        onValueChange={(v) => setExp(i, "title", v)}
-                        suggest={suggestProfessions}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${uid}-exp-company-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("company")}
-                      </label>
-                      <input
-                        id={`${uid}-exp-company-${i}`}
-                        type="text"
-                        value={exp.companyName}
-                        onChange={(e) =>
-                          setExp(i, "companyName", e.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <YearSelect
-                      label={t("startYear")}
-                      value={exp.startYear}
-                      onChange={(v) => setExp(i, "startYear", v)}
-                    />
-                    {!exp.current && (
-                      <YearSelect
-                        label={t("endYear")}
-                        value={exp.endYear}
-                        onChange={(v) => setExp(i, "endYear", v)}
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id={`exp-current-${i}`}
-                      checked={exp.current}
-                      onChange={(e) => setExp(i, "current", e.target.checked)}
-                      className="accent-ink focus:ring-ring size-4 rounded border-gray-300"
-                    />
-                    <label
-                      htmlFor={`exp-current-${i}`}
-                      className="text-muted-foreground text-xs font-medium"
-                    >
-                      {t("currentlyWorking")}
-                    </label>
-                  </div>
-                  <textarea
-                    value={exp.description}
-                    onChange={(e) => setExp(i, "description", e.target.value)}
-                    placeholder={t("jobDutiesHint")}
-                    rows={2}
-                    className={inputClass}
-                  />
-                </div>
-              ))}
-            </div>
+            <WorkHistory
+              entries={draft.experiences}
+              onChange={(value) => set("experiences", value)}
+            />
           </div>
         )}
 
         {step === 2 && (
           <div className="rise-in space-y-8">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-foreground text-sm font-semibold">
-                  {t("education")}
-                </h2>
-                <button
-                  type="button"
-                  onClick={addEdu}
-                  className="text-primary-ink flex items-center gap-1 text-xs font-bold hover:underline"
-                >
-                  <Plus className="size-3" />
-                  {t("addEducation")}
-                </button>
-              </div>
-
-              {draft.educations.map((edu, i) => (
-                <div
-                  key={edu.id ?? `edu-${i}`}
-                  className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
-                >
-                  <button
-                    type="button"
-                    onClick={() => removeEdu(i)}
-                    aria-label={t("remove")}
-                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <label
-                        htmlFor={`${uid}-edu-school-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("school")}
-                      </label>
-                      <input
-                        id={`${uid}-edu-school-${i}`}
-                        type="text"
-                        value={edu.institution}
-                        onChange={(e) =>
-                          setEdu(i, "institution", e.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${uid}-edu-degree-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("degree")}
-                      </label>
-                      <input
-                        id={`${uid}-edu-degree-${i}`}
-                        type="text"
-                        value={edu.degree}
-                        onChange={(e) => setEdu(i, "degree", e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${uid}-edu-field-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("field")}
-                      </label>
-                      <input
-                        id={`${uid}-edu-field-${i}`}
-                        type="text"
-                        value={edu.field}
-                        onChange={(e) => setEdu(i, "field", e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <YearSelect
-                      label={t("startYear")}
-                      value={edu.startYear}
-                      onChange={(v) => setEdu(i, "startYear", v)}
-                    />
-                    {!edu.current && (
-                      <YearSelect
-                        label={t("endYear")}
-                        value={edu.endYear}
-                        onChange={(v) => setEdu(i, "endYear", v)}
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id={`edu-current-${i}`}
-                      checked={edu.current === true}
-                      onChange={(e) => setEdu(i, "current", e.target.checked)}
-                      className="accent-ink focus:ring-ring size-4 rounded border-gray-300"
-                    />
-                    <label
-                      htmlFor={`edu-current-${i}`}
-                      className="text-muted-foreground text-xs font-medium"
-                    >
-                      {t("studying")}
-                    </label>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-foreground text-sm font-semibold">
-                  {t("certificates")}
-                </h2>
-                <button
-                  type="button"
-                  onClick={addCert}
-                  className="text-primary-ink flex items-center gap-1 text-xs font-bold hover:underline"
-                >
-                  <Plus className="size-3" />
-                  {t("addCertificate")}
-                </button>
-              </div>
-
-              {draft.certificates.map((cert, i) => (
-                <div
-                  key={cert.id ?? `cert-${i}`}
-                  className="border-border bg-card relative space-y-4 rounded-2xl border p-4"
-                >
-                  <button
-                    type="button"
-                    onClick={() => removeCert(i)}
-                    aria-label={t("remove")}
-                    className="text-muted-foreground hover:text-destructive absolute top-2 right-2 p-1 transition-colors"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor={`${uid}-cert-name-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("certName")}
-                      </label>
-                      <input
-                        id={`${uid}-cert-name-${i}`}
-                        type="text"
-                        value={cert.name}
-                        onChange={(e) => setCert(i, "name", e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${uid}-cert-org-${i}`}
-                        className="text-muted-foreground mb-1 block text-xs font-medium"
-                      >
-                        {t("issuer")}
-                      </label>
-                      <input
-                        id={`${uid}-cert-org-${i}`}
-                        type="text"
-                        value={cert.organization}
-                        onChange={(e) =>
-                          setCert(i, "organization", e.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <YearSelect
-                      label={t("issuedYear")}
-                      value={cert.issuedYear}
-                      onChange={(v) => setCert(i, "issuedYear", v)}
-                    />
-                    <YearSelect
-                      label={t("expiryYear")}
-                      hint={t("expiryHint")}
-                      futureYears={15}
-                      value={cert.expiryYear}
-                      onChange={(v) => setCert(i, "expiryYear", v)}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <EducationHistory
+              entries={draft.educations}
+              onChange={(value) => set("educations", value)}
+            />
+            <Certificates
+              entries={draft.certificates}
+              onChange={(value) => set("certificates", value)}
+            />
 
             <div className="space-y-4">
               <h2 className="text-foreground text-sm font-semibold">
