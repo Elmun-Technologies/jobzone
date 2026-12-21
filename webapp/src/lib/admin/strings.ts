@@ -73,6 +73,7 @@ export const adminStrings = {
     dashboard: "Dashboard",
     users: "Foydalanuvchilar",
     companies: "Kompaniyalar",
+    companyClaims: "Kompaniya egaligi",
     jobs: "Eʼlonlar",
     reviews: "Sharhlar",
     verification: "Ishchi tekshiruvi",

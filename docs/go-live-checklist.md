@@ -78,7 +78,7 @@ supabase db push
 **Verify either target.** Compare all versions in the release checkout with
 the recorded versions. There is no file for 0107. New versions
 may be added after this checklist was written. For the release containing
-`0127_integration_catalog.sql`, there are 126 files. A matching highest
+`0128_company_claims.sql`, there are 127 files. A matching highest
 version alone can hide skipped migrations.
 
 ```bash
@@ -113,6 +113,7 @@ retrying. The self-hosted script records each version after its SQL commits.
 | 0108 | Confirm channel registration and the hourly main-channel digest. |
 | 0109, 0114–0115, 0117–0120 | Check subscription switches, trials, promotions and quotas for each audience. Team seats were removed. |
 | 0110, 0112, 0124, 0126 | Review the seeded active import sources and auto-publish settings before enabling external access or model spending. Verify stale and rejected posts stay out of the feed. |
+| 0128 | Verify the [company ownership workflow](company-ownership.md) on an imported profile. Deploy the migration before the updated clients. |
 | 0111, 0127 | Check the admin integration catalog and verify only public values appear in the site configuration. |
 | 0113, 0116 | Check the employer bot draft and Telegram linking flow. |
 | 0121, 0123, 0125 | Check the candidate notice, interview, scoring and expiration tasks. |

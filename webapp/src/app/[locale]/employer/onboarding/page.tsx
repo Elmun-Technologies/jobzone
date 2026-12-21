@@ -2,12 +2,19 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { CompanyForm } from "@/components/employer/company-form";
+import { CompanyOnboarding } from "@/components/employer/company-onboarding";
 import { Container } from "@/components/ui/container";
-import { createCompany } from "@/lib/actions/employer";
+import {
+  findClaimCompanies,
+  validId,
+  type MyClaim,
+} from "@/lib/data/company-claims";
+import { createClient } from "@/lib/supabase/server";
 import { getMyCompany } from "@/lib/data/employer";
 import { getCurrentUser } from "@/lib/auth/user";
 import { safeNext } from "@/lib/auth/safe-next";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -15,8 +22,8 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "employer" });
-  return { title: t("onboardingTitle"), robots: { index: false } };
+  const t = await getTranslations({ locale, namespace: "companyClaim" });
+  return { title: t("title"), robots: { index: false } };
 }
 
 export default async function EmployerOnboardingPage({
@@ -29,33 +36,46 @@ export default async function EmployerOnboardingPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const sp = await searchParams;
-  const next = typeof sp.next === "string" ? sp.next : undefined;
+  const next =
+    safeNext(typeof sp.next === "string" ? sp.next : null, "") || undefined;
+  const claimId = validId(sp.claim) ? sp.claim : undefined;
 
   // Auth-only gate (no role check): creating a company is how a signed-in
   // seeker *becomes* an employer — createCompany flips profiles.role to match.
   const user = await getCurrentUser();
   if (!user) {
-    redirect(`/${locale}/sign-in?next=/${locale}/employer/onboarding`);
+    const query = new URLSearchParams();
+    if (claimId) query.set("claim", claimId);
+    if (next) query.set("next", next);
+    const back = `/${locale}/employer/onboarding${query.size ? `?${query}` : ""}`;
+    redirect(`/${locale}/sign-in?next=${encodeURIComponent(back)}`);
   }
 
   const company = await getMyCompany();
   if (company) redirect(safeNext(next, `/${locale}/employer`));
 
-  const t = await getTranslations("employer");
+  const supabase = await createClient();
+  const [history, candidates, t] = await Promise.all([
+    supabase.rpc("my_company_claims"),
+    claimId ? findClaimCompanies(supabase, { id: claimId }) : [],
+    getTranslations("companyClaim"),
+  ]);
+  const claims: MyClaim[] = history.data ?? [];
+  const latest =
+    claims.find((claim) => claim.status === "pending") ?? claims[0];
 
   return (
     <Container className="max-w-xl py-12">
       <h1 className="text-foreground mb-1 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
-        {t("onboardingTitle")}
+        {t("title")}
       </h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        {t("onboardingSubtitle")}
-      </p>
-      <CompanyForm
-        action={createCompany}
-        submitLabel={t("createCompany")}
+      <CompanyOnboarding
+        key={`${user.id}:${claimId ?? ""}:${latest?.id ?? ""}:${latest?.status ?? ""}`}
         next={next}
-        showWebsite={false}
+        claim={latest}
+        initial={candidates?.[0]}
+        unavailable={sp.claim !== undefined && !candidates?.length}
+        loadFailed={Boolean(history.error) || candidates === null}
       />
     </Container>
   );

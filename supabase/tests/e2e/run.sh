@@ -55,3 +55,16 @@ wait_for http://127.0.0.1:55321/health
 "${stack[@]}" up -d rest
 wait_for http://127.0.0.1:55322/
 node hiring.mjs
+
+# Sign up the reviewer before the isolated server assigns their admin role.
+TEST_REVIEWER_PASSWORD="$(node -p 'crypto.randomUUID()')"
+export TEST_REVIEWER_PASSWORD
+node --input-type=module -e '
+  import { register } from "./client.mjs";
+  await register("job_seeker", {
+    email: "reviewer@example.com",
+    password: process.env.TEST_REVIEWER_PASSWORD,
+  });
+'
+"${psql[@]}" < claim-fixture.sql
+node company-claims.mjs

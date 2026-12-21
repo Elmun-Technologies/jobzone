@@ -10,9 +10,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JobCard } from "@/components/jobs/job-card";
 import { ReportButton } from "@/components/reports/report-button";
 import { JsonLd } from "@/components/seo/json-ld";
+import { Link } from "@/i18n/navigation";
+import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import {
   getCompanyById,
+  isCompanyClaimable,
   getCompanyJobs,
   getCompanyReviews,
 } from "@/lib/data/companies";
@@ -96,9 +99,11 @@ export default async function CompanyPage({
   if (!company) notFound();
 
   const t = await getTranslations("company");
-  const [jobs, reviews] = await Promise.all([
+  const [jobs, reviews, claimable, tc] = await Promise.all([
     getCompanyJobs(id),
     getCompanyReviews(id),
+    isCompanyClaimable(id),
+    getTranslations("companyClaim"),
   ]);
 
   const tb = await getTranslations("landingPage");
@@ -169,6 +174,28 @@ export default async function CompanyPage({
           </div>
         </div>
       </div>
+
+      {claimable ? (
+        <aside className="bg-muted mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+          <div className="max-w-lg">
+            <h2 className="text-foreground text-base font-bold">
+              {tc("question")}
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {tc("reviewHint")}
+            </p>
+          </div>
+          <Link
+            href={{
+              pathname: "/employer/onboarding",
+              query: { claim: company.id },
+            }}
+            className={buttonVariants({ variant: "ink", size: "md" })}
+          >
+            {tc("claim")}
+          </Link>
+        </aside>
+      ) : null}
 
       {company.about ? (
         <section className="mt-8">

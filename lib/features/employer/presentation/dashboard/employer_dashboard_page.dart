@@ -7,9 +7,11 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../data/applicants_repository.dart';
 import '../../data/company_admin_repository.dart';
+import '../../data/company_claims.dart';
 import '../../data/employer_stats_provider.dart';
 import '../../domain/employer_stats.dart';
 import '../applicants/widgets/applicant_card.dart';
+import '../onboarding/company_claim_page.dart';
 import 'getting_started_card.dart';
 
 /// Employer home: a greeting, hiring stat cards and recent applicants.
@@ -20,6 +22,9 @@ class EmployerDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final company = ref.watch(myCompanyProvider).value;
+    final claim = company == null
+        ? ref.watch(latestCompanyClaimProvider).asData?.value
+        : null;
     final stats = ref.watch(employerStatsProvider);
     final recent = ref.watch(allApplicantsProvider);
 
@@ -30,6 +35,7 @@ class EmployerDashboardPage extends ConsumerWidget {
             ref.invalidate(employerStatsProvider);
             ref.invalidate(allApplicantsProvider);
             ref.invalidate(myCompanyProvider);
+            ref.invalidate(latestCompanyClaimProvider);
             await Future.wait([
               ref.read(employerStatsProvider.future),
               ref.read(allApplicantsProvider.future),
@@ -65,6 +71,10 @@ class EmployerDashboardPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (claim != null && claim.status != ClaimStatus.cancelled) ...[
+                JzGroup(children: [CompanyClaimTile(claim: claim)]),
+                const SizedBox(height: AppSpacing.md),
+              ],
               stats.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),

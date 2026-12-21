@@ -78,6 +78,7 @@ states. Never put service-role keys or edge-function secrets in client config.
 
 - [Developer guide](CONTRIBUTING.md): architecture, setup, admin, testing
 - [Setup audit](docs/setup-audit.md): reproduced failures, corrections, limits
+- [Company ownership review](docs/company-ownership.md) (Uzbek): imported profiles, manager checks and posting rights
 - [Go-live checklist](docs/go-live-checklist.md): production operations (not needed for tests)
 - [Web deployment](docs/web-app-deploy.md)
 - [Calls and push](docs/phase-8-realtime-and-push.md)

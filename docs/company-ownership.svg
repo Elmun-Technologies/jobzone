@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1040" viewBox="0 0 1120 1040" role="img" aria-labelledby="title desc" xml:lang="uz">
+  <title id="title">Yolla’da kompaniya profilini vakilga biriktirish</title>
+  <desc id="desc">Agent topgan kompaniya uchun vakil ariza beradi. Menejer rasmiy manba orqali shaxsan tekshiradi. Faqat tasdiqlangan vakil shu profil nomidan vakansiya bera oladi. Rad etilsa, sababini ko‘rib arizani qayta yuborish mumkin.</desc>
+  <defs>
+    <style>
+      text {font-family:Arial, "Liberation Sans", sans-serif; fill:#142c45}
+      .label {font-size:16px; font-weight:700; letter-spacing:1.8px; fill:#166256}
+      .title {font-size:39px; font-weight:700; letter-spacing:-.8px}
+      .heading {font-size:26px; font-weight:700}
+      .body {font-size:21px; fill:#344d63}
+      .side {font-size:20px; fill:#344d63}
+      .number {fill:white; font-size:21px; font-weight:700; text-anchor:middle}
+      .box {fill:white; stroke:#cfdae6; stroke-width:1.5}
+      .flow {fill:none; stroke:#41647f; stroke-width:3; marker-end:url(#arrow)}
+      .note {fill:none; stroke:#94a9be; stroke-width:2; stroke-dasharray:6 5}
+    </style>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path fill="#41647f" d="M0 0 7 3.5 0 7Z"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="1040" rx="24" fill="#f3f7fa"/>
+  <g transform="translate(48,44)">
+    <rect width="12" height="12" rx="3" fill="#16856f"/>
+    <text x="24" y="12" class="label">YOLLA  /  ISH BERUVCHI</text>
+    <text y="70" class="title">Kompaniya profilini vakilga biriktirish</text>
+  </g>
+
+  <path class="flow" d="M367 283V323"/>
+  <path class="flow" d="M367 473V513"/>
+  <path class="flow" d="M367 663V704"/>
+  <path class="note" d="M686 214H724M686 400H724M686 590H724"/>
+
+  <rect class="box" x="48" y="148" width="638" height="135" rx="18"/>
+  <circle cx="96" cy="190" r="23" fill="#193952"/>
+  <text x="96" y="198" class="number">1</text>
+  <text x="140" y="198" class="heading">Agent kompaniyani topadi</text>
+  <text x="140" y="235" class="body">E’londa ish beruvchi nomi aniq ko‘rsatilgan.</text>
+  <text x="140" y="262" class="body">Yolla’dagi profil hali hech kimga biriktirilmagan.</text>
+  <text x="743" y="180" class="label">QACHON TUGMA CHIQMAYDI?</text>
+  <text x="743" y="216" class="side">Faqat kanal yoki sayt nomi bor,</text>
+  <text x="743" y="243" class="side">profil bloklangan yoki uni boshqa</text>
+  <text x="743" y="270" class="side">vakil boshqaradi.</text>
+
+  <rect class="box" x="48" y="328" width="638" height="145" rx="18"/>
+  <circle cx="96" cy="371" r="23" fill="#193952"/>
+  <text x="96" y="379" class="number">2</text>
+  <text x="140" y="379" class="heading">«Bu kompaniya siznikimi?»</text>
+  <text x="140" y="416" class="body">Vakil profilni tanlab, lavozimi, ish uchun aloqa</text>
+  <text x="140" y="444" class="body">ma’lumoti va vakolatini tekshirish yo‘lini yozadi.</text>
+  <text x="743" y="363" class="label">TEKSHIRUV KUTILMOQDA</text>
+  <text x="743" y="399" class="side">Vakil arizani bekor qilishi mumkin.</text>
+  <text x="743" y="426" class="side">Bu kompaniya nomidan e’lon</text>
+  <text x="743" y="453" class="side">berish hali yopiq.</text>
+
+  <rect x="48" y="518" width="638" height="145" rx="18" fill="#e3effc" stroke="#b6d2ec" stroke-width="1.5"/>
+  <circle cx="96" cy="561" r="23" fill="#205781"/>
+  <text x="96" y="569" class="number">3</text>
+  <text x="140" y="569" class="heading">Menejer shaxsan tekshiradi</text>
+  <text x="140" y="606" class="body">Rasmiy sayt yoki reyestrdan aloqa manzilini</text>
+  <text x="140" y="634" class="body">topadi va kompaniyadan vakolatni so‘raydi.</text>
+  <text x="743" y="553" class="label">NIZO BO‘LSA</text>
+  <text x="743" y="589" class="side">Ariza ochiq qoladi. Menejer</text>
+  <text x="743" y="616" class="side">kompaniya rahbari bilan bog‘lanib,</text>
+  <text x="743" y="643" class="side">kim vakolatli ekanini aniqlaydi.</text>
+
+  <rect x="48" y="709" width="1024" height="64" rx="16" fill="#193952"/>
+  <text x="560" y="750" text-anchor="middle" class="heading" style="fill:white">Vakilning huquqi tasdiqlandimi?</text>
+  <path class="flow" d="M297 773V813"/>
+  <path class="flow" d="M823 773V813"/>
+
+  <rect x="48" y="818" width="498" height="180" rx="18" fill="#def5ea" stroke="#a5d9c5"/>
+  <circle cx="91" cy="863" r="18" fill="#11755c"/>
+  <path d="m82 863 6 6 12-13" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="125" y="871" class="heading" style="fill:#0b624e">Ha, profil biriktiriladi</text>
+  <text x="74" y="909" class="body">Vakil vakansiya joylay oladi. Eski e’lonlar</text>
+  <text x="74" y="938" class="body">saqlanadi. Shu kompaniya uchun boshqa</text>
+  <text x="74" y="967" class="body">arizalar yopiladi va avtomatik import to‘xtaydi.</text>
+
+  <rect x="574" y="818" width="498" height="180" rx="18" fill="#fff0e7" stroke="#edcdb7"/>
+  <circle cx="617" cy="863" r="18" fill="#ad4d27"/>
+  <path d="m610 856 14 14m0-14-14 14" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="651" y="871" class="heading" style="fill:#913e20">Yo‘q, ariza rad etiladi</text>
+  <text x="600" y="909" class="body">Menejer sababini yozadi. Vakil ma’lumotni</text>
+  <text x="600" y="938" class="body">to‘g‘rilab, profil hali bo‘sh bo‘lsa, qaytadan</text>
+  <text x="600" y="967" class="body">ariza yuborishi mumkin.</text>
+</svg>
