@@ -68,6 +68,15 @@
 - Chromium bilan ikkita lokal production build, 34 ta sun’iy e’lon va Buxoro tanlovi ishlatildi. 390 px da kirgan hisob va 1280 px da mehmon tekshirildi. `/uz/jobs` ro‘yxatidagi 20 kartada bir-birining ichiga kirgan havola va tugmalar soni 80 dan 0 ga tushdi. Tafsilot sahifalariga avtomatik so‘rovlar 19 tadan 0 taga tushdi. Natija sinov tarmog‘iga tegishli. Tezlikni production’da p75 LCP, INP va CLS, xatolar va ariza yakunlanishi orqali qayta o‘lchang.
 - Sayt `nosniff`, bir manbali freym va referer cheklovlari hamda boshlang‘ich CSP ishlatadi. Bu barcha skriptlar uchun to‘liq ruxsat ro‘yxati emas. Proksidagi TLS, cookie va loglar, administrator MFA, eng kam vakolat, zaxira kalitlari va rotatsiya dalillari alohida tekshirilsin.
 
+### Vakansiyalar ro‘yxati uchun mahalliy o‘lchov
+
+| /uz/jobs | Yakunlangan so‘rovlar | Yuklangan baytlar | Siqilmagan HTML, bayt |
+|---|---|---|---|
+| Mobil brauzer, 390 px, kirgan hisob | 67 → 26 | 673 049 → 390 649 (−42%) | 294 778 → 305 122 (+3,5%) |
+| Kompyuter, 1280 px, mehmon | 59 → 35 | 614 888 → 473 081 (−23%) | 294 538 → 304 656 (+3,4%) |
+
+Har bir holat bir marta o‘lchandi. Har ikki qurilmada yangi Chromium konteksti, faqat lokal so‘rovlar, tahlil o‘chiq, tarmoq tinchigandan keyin 300 ms kutilgan. Yuklangan baytlar CDP orqali yakunlangan javoblar hajmi bo‘yicha, HTML esa siqish ochilgandan keyin o‘lchandi. Siqilmagan asosiy sahifa kattalashdi. Trafikning kamayishi sahifa shuncha foiz tezroq ochilishini anglatmaydi. Tafsilotlar endi bosilgandan keyin yuklangani uchun birinchi ochilish vaqtini ham kuzating.
+
 ### Chiqarish ketma-ketligi
 
 1. Sinov muhiti va alohida tiklash sinovidan o‘tgan zaxirani tayyorlang. [Dokploy qo‘llanmasi](self-hosting.md) bo‘yicha `migrate` ishini tekshiring. `0132`, so‘ng `0133` qo‘llanib, keyin yangilangan Edge funksiyalari xizmatga kirishi kerak. Yangi hisob o‘chirish funksiyasi yangi SQL bilan birga ishlaydi.
