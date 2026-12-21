@@ -4,6 +4,7 @@ import { ActionNote } from "@/components/admin/action-note";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Pagination } from "@/components/admin/pagination";
+import { PromoVisibility } from "@/components/admin/promo-visibility";
 import { ReadKeyMissing } from "@/components/admin/read-key-missing";
 import { StatusBadge, type BadgeTone } from "@/components/admin/status-badge";
 import {
@@ -513,7 +514,20 @@ export default async function AdminSubscriptionsPage({
         </form>
       </section>
 
-      <PromoSection promos={promos} plans={paidPlans} locale={locale} />
+      {promos === "unavailable" ? (
+        <section id="promokodlar" className="mt-8">
+          <h2 className="text-foreground text-lg font-bold">{s.promoTitle}</h2>
+          <ActionNote error={adminStrings.loadError} />
+        </section>
+      ) : (
+        <PromoSection
+          promos={promos}
+          plans={paidPlans}
+          locale={locale}
+          notice={notice}
+          now={now.getTime()}
+        />
+      )}
 
       <section className="mt-8">
         <h2 className="text-foreground mb-3 text-lg font-bold">
@@ -535,8 +549,12 @@ function PromoSection({
   promos,
   plans,
   locale,
+  notice,
+  now,
 }: {
   promos: AdminPromoRow[];
+  notice: string | undefined;
+  now: number;
   plans: AdminPlanRow[];
   locale: string;
 }) {
@@ -603,13 +621,33 @@ function PromoSection({
         </form>
       ),
     },
+    {
+      key: "public",
+      header: s.promoVisibility,
+      render: (row) => (
+        <PromoVisibility promo={row} locale={locale} now={now} />
+      ),
+    },
   ];
 
   return (
-    <section className="mt-8">
+    <section
+      id="promokodlar"
+      className="ph-no-capture ph-no-record ym-hide-content mt-8 scroll-mt-20"
+    >
       <h2 className="text-foreground text-lg font-bold">{s.promoTitle}</h2>
+      {notice === "visibility" && <ActionNote ok={s.promoVisibilitySaved} />}
+      {notice === "promoErr" && (
+        <ActionNote error={adminStrings.actionFailed} />
+      )}
+      {notice === "promoIneligible" && (
+        <ActionNote error={s.promoNotEligible} />
+      )}
       <p className="text-muted-foreground mt-1 mb-3 max-w-3xl text-sm">
         {s.promoHint}
+      </p>
+      <p className="text-muted-foreground mb-3 max-w-3xl text-sm">
+        {s.promoPublicHint}
       </p>
       <form
         action={upsertPromoCode}

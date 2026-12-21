@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../jobs/data/jobs_repository_impl.dart';
 import '../../jobs/domain/job.dart';
+import '../domain/plan_comparison.dart';
 import '../domain/seeker_plus.dart';
 import '../domain/subscription_plan.dart';
 
@@ -62,6 +65,20 @@ class SubscriptionRepository {
         : data as Map<String, dynamic>?;
     if (row == null) return null;
     return MySubscription.fromMap(row, trialAvailable: results[1] == true);
+  }
+
+  /// Only explicitly published, still usable codes. Missing optional RPCs
+  /// on older deployments must not prevent normal catalog or checkout use.
+  Future<List<PlanOffer>> offers() async {
+    if (!_live) return const [];
+    final client = _ref.read(supabaseClientProvider);
+    if (client.auth.currentUser == null) return const [];
+    final rows = await client.rpc<List>('public_plan_offers');
+    return rows
+        .cast<Map<String, dynamic>>()
+        .map(PlanOffer.read)
+        .whereType<PlanOffer>()
+        .toList();
   }
 
   /// Opens a pending gateway order and returns what the checkout addresses:
@@ -342,4 +359,29 @@ final subscriptionsEnabledProvider = Provider<bool>(
 final hasEarlyAccessProvider = Provider<bool>((ref) {
   final mine = ref.watch(mySubscriptionProvider).value;
   return mine == null || mine.has('early_access');
+});
+
+/// Offers depend on the viewer's redemption history. Refresh as soon as
+/// the next campaign expires, including while a catalog is left open.
+final planOffersProvider = FutureProvider.autoDispose<List<PlanOffer>>((
+  ref,
+) async {
+  ref.watch(currentUserIdProvider);
+  try {
+    final offers = await ref.watch(subscriptionRepositoryProvider).offers();
+    if (!ref.mounted) return const [];
+    final now = DateTime.now();
+    final live = offers.where((o) => o.validUntil.isAfter(now)).toList()
+      ..sort((a, b) => a.validUntil.compareTo(b.validUntil));
+    if (live.isNotEmpty) {
+      final timer = Timer(
+        live.first.validUntil.difference(now),
+        ref.invalidateSelf,
+      );
+      ref.onDispose(timer.cancel);
+    }
+    return live;
+  } on PostgrestException {
+    return const [];
+  }
 });

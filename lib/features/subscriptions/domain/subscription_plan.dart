@@ -138,10 +138,16 @@ class PlanFeature {
 }
 
 /// What a plan gives, in order. A flag that is off or a limit of 0 is left out.
-List<PlanFeature> planFeatures(SubscriptionPlan plan) {
+List<PlanFeature> planFeatures(SubscriptionPlan plan) =>
+    entitlementFeatures(plan.audience, plan.entitlements);
+
+List<PlanFeature> entitlementFeatures(
+  PlanAudience audience,
+  Entitlements entitlements,
+) {
   final out = <PlanFeature>[];
-  for (final key in kPlanFeatureOrder[plan.audience]!) {
-    final v = plan.entitlements[key];
+  for (final key in kPlanFeatureOrder[audience]!) {
+    final v = entitlements[key];
     final live = kLivePlanFeatures.contains(key);
     if (v == true) {
       out.add(PlanFeature(key: key, kind: FeatureValueKind.on, live: live));
@@ -171,7 +177,13 @@ List<PlanFeature> addedFeatures(
 ) {
   final all = planFeatures(plan);
   if (lower == null) return all;
-  final below = {for (final f in planFeatures(lower)) f.key: f};
+  return featureGains(all, {for (final f in planFeatures(lower)) f.key: f});
+}
+
+List<PlanFeature> featureGains(
+  List<PlanFeature> all,
+  Map<String, PlanFeature> below,
+) {
   return all.where((f) {
     final b = below[f.key];
     if (b == null) return true;

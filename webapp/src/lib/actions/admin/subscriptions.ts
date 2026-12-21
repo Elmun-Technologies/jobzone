@@ -9,6 +9,8 @@ import {
   parseEntitlements,
   subscriptionSettingsValue,
 } from "@/lib/admin/subscription-plans";
+import { isAdminUser } from "@/lib/auth/admin-role";
+import { getCurrentUser } from "@/lib/auth/user";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { PLANS_TAG } from "@/lib/data/subscriptions";
 import { normalizeAppLocale } from "@/lib/safe-origin";
@@ -43,6 +45,13 @@ function wholeNumber(raw: string): number | null {
     : null;
 }
 
+function refreshPricing() {
+  updateTag(PLANS_TAG);
+  revalidatePath("/[locale]/tariflar", "page");
+  revalidatePath("/[locale]/tariflar/[plan]", "page");
+  revalidatePath("/[locale]/admin/subscriptions", "page");
+}
+
 async function runRpc(
   fn: string,
   args: Record<string, unknown>,
@@ -56,9 +65,8 @@ async function runRpc(
     console.error(`${fn} failed`, error);
     redirect(`${backTo}?notice=err`);
   }
-  // The public price list (/tariflar) is cached under this tag.
-  updateTag(PLANS_TAG);
-  revalidatePath(backTo);
+  // Term edits and deactivation can also take a public offer down.
+  refreshPricing();
   redirect(`${backTo}?notice=${notice}`);
 }
 
@@ -270,4 +278,44 @@ export async function setPromoActive(formData: FormData): Promise<void> {
     backTo,
     "promo",
   );
+}
+
+/** Publishing a code is separate from activating or editing it. The RPC
+ * rechecks the admin, active state and deadline under the row lock. */
+export async function setPromoPublic(formData: FormData): Promise<void> {
+  const backTo = backPath(formData);
+  const code = field(formData, "code").toUpperCase();
+  const target = field(formData, "public");
+  const failure = `${backTo}?notice=promoErr#promokodlar`;
+  if (
+    !PROMO_RE.test(code) ||
+    (target !== "0" && target !== "1") ||
+    !hasSupabase() ||
+    !isAdminUser(await getCurrentUser())
+  )
+    redirect(failure);
+
+  let error;
+  try {
+    const client = await createClient();
+    ({ error } = await client.rpc("admin_set_promo_public", {
+      p_code: code,
+      p_public: target === "1",
+    }));
+  } catch {
+    redirect(failure);
+  }
+  if (error) {
+    if (
+      error.message === "promo_inactive" ||
+      error.message === "promo_expiry_required"
+    ) {
+      redirect(`${backTo}?notice=promoIneligible#promokodlar`);
+    }
+    redirect(failure);
+  }
+
+  refreshPricing();
+  revalidatePath("/[locale]/admin/audit", "page");
+  redirect(`${backTo}?notice=visibility#promokodlar`);
 }

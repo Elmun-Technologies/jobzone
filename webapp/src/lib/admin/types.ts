@@ -250,6 +250,7 @@ export interface AdminPromoRow {
   maxRedemptions: number | null;
   validUntil: string | null;
   isActive: boolean;
+  isPublic: boolean;
   note: string | null;
   /** Paid orders that used the code. */
   uses: number;

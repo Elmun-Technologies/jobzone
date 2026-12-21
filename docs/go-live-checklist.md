@@ -78,7 +78,7 @@ supabase db push
 **Verify either target.** Compare all versions in the release checkout with
 the recorded versions. There is no file for 0107. New versions
 may be added after this checklist was written. For the release containing
-`0128_company_claims.sql`, there are 127 files. A matching highest
+`0129_public_plan_offers.sql`, there are 128 files. A matching highest
 version alone can hide skipped migrations.
 
 ```bash
@@ -95,14 +95,15 @@ select version from supabase_migrations.schema_migrations order by version;
 select count(*) as categories from public.job_categories;
 select to_regclass('public.jobs_open_feed_idx') as feed_index,
        to_regprocedure('public.my_screenings()') as candidate_screenings,
-       to_regprocedure('public.integration_catalog()') as integration_catalog;
+       to_regprocedure('public.integration_catalog()') as integration_catalog,
+       to_regprocedure('public.public_plan_offers()') as plan_offers;
 select column_name from information_schema.columns
  where table_schema = 'public' and table_name = 'profiles'
    and column_name = 'desired_positions';
 select name, kind from public.integration_catalog() order by ord;
 ```
 
-Expect seeded categories, three non-null object names, the profile column and
+Expect seeded categories, four non-null object names, the profile column and
 a catalog of public and secret **names**. Older installs had duplicate
 versions 0065, 0070 and 0078. Check that their replacements 0072, 0081 and
 0082 landed. If a migration failed, inspect the logs and actual schema before
@@ -113,11 +114,12 @@ retrying. The self-hosted script records each version after its SQL commits.
 | 0108 | Confirm channel registration and the hourly main-channel digest. |
 | 0109, 0114–0115, 0117–0120 | Check subscription switches, trials, promotions and quotas for each audience. Team seats were removed. |
 | 0110, 0112, 0124, 0126 | Review the seeded active import sources and auto-publish settings before enabling external access or model spending. Verify stale and rejected posts stay out of the feed. |
-| 0128 | Verify the [company ownership workflow](company-ownership.md) on an imported profile. Deploy the migration before the updated clients. |
 | 0111, 0127 | Check the admin integration catalog and verify only public values appear in the site configuration. |
 | 0113, 0116 | Check the employer bot draft and Telegram linking flow. |
 | 0121, 0123, 0125 | Check the candidate notice, interview, scoring and expiration tasks. |
 | 0122 | Verify the public feed respects the employer's phone visibility choice. |
+| 0128 | Verify the [company ownership workflow](company-ownership.md) on an imported profile. Deploy the migration before the updated clients. |
+| 0129 | Deploy the migration before the admin panel and clients. Check [public offers](plan-offers.md) with test codes. Existing codes remain private until explicitly published. |
 
 <details>
 <summary>Earlier migration reference</summary>

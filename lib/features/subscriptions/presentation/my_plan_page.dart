@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../ai_screening/data/ai_screening_repository.dart';
 import '../../monetization/domain/promotion.dart' show formatUzs;
 import '../data/subscription_repository.dart';
+import '../domain/plan_comparison.dart';
 import '../domain/subscription_plan.dart';
 import 'plans_page.dart';
 import 'subscription_labels.dart';
@@ -28,6 +30,8 @@ class MyPlanPage extends ConsumerWidget {
     final mineAsync = ref.watch(mySubscriptionProvider);
     final plans = ref.watch(subscriptionPlansProvider).value ?? const [];
     final history = ref.watch(subscriptionHistoryProvider).value;
+    final ai =
+        _employer && ref.watch(screeningQuotaProvider).value?.enabled == true;
 
     String planName(String code) =>
         plans.where((p) => p.code == code).firstOrNull?.name ?? code;
@@ -53,6 +57,9 @@ class MyPlanPage extends ConsumerWidget {
                   final plan = mine == null
                       ? null
                       : plans.where((p) => p.code == mine.planCode).firstOrNull;
+                  final features = plan == null
+                      ? const <PlanFeature>[]
+                      : planFeatures(plan).where((f) => showPlanFeature(f, ai));
                   return RefreshIndicator(
                     onRefresh: () async {
                       ref.invalidate(mySubscriptionProvider);
@@ -89,11 +96,10 @@ class MyPlanPage extends ConsumerWidget {
                             text: l.planDisabled,
                           ),
                         ],
-                        if (plan != null && planFeatures(plan).isNotEmpty) ...[
+                        if (features.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.xl),
                           _Heading(l.myPlanGives),
-                          for (final f in planFeatures(plan))
-                            PlanFeatureRow(feature: f),
+                          for (final f in features) PlanFeatureRow(feature: f),
                         ],
                         const SizedBox(height: AppSpacing.xl),
                         _Heading(l.myPlanPayments),

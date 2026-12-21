@@ -35,11 +35,32 @@ const _getPlans = unstable_cache(
   { tags: [PLANS_TAG], revalidate: 300 },
 );
 
+// AI screening has a separate launch switch. A stored quota by itself
+// doesn't mean an employer can use it yet.
+const screeningAvailable = cache(async () => {
+  try {
+    const { data } = await createPublicClient().rpc("ai_screening_enabled");
+    return data === true;
+  } catch {
+    return false;
+  }
+});
+
 /** The public price list (every active plan, free plans included). */
 export async function getPlans(): Promise<Plan[]> {
   if (!hasSupabase()) return [];
   try {
-    return await _getPlans();
+    const [plans, aiEnabled] = await Promise.all([
+      _getPlans(),
+      screeningAvailable(),
+    ]);
+    if (aiEnabled) return plans;
+    return plans.map((plan) => {
+      if (!plan.entitlements.ai_screening) return plan;
+      const entitlements = { ...plan.entitlements };
+      delete entitlements.ai_screening;
+      return { ...plan, entitlements };
+    });
   } catch (e) {
     console.error("getPlans failed", e);
     return [];
