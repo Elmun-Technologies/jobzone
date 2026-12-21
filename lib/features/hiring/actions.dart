@@ -8,18 +8,45 @@ class _ShiftInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final theme = Theme.of(context);
+    final tokens = theme.extension<JzColors>();
+    final start = _stamp(row['shift_start']);
+    final end = _stamp(row['shift_end']);
+    final until = start.substring(0, 10) == end.substring(0, 10)
+        ? end.substring(end.length - 5)
+        : end;
+    Widget detail(IconData icon, String text) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: tokens?.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+      ],
+    );
     return Column(
+      spacing: 8,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${_amount(row["fixed_pay"], row["currency"])} · ${row["address_text"]}',
+          _amount(row["fixed_pay"], row["currency"]),
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.brightness == Brightness.dark
+                ? JzColors.dark.accent
+                : null,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        Text(
-          '${_stamp(row["shift_start"])} – ${_stamp(row["shift_end"])} · UTC+5',
+        detail(Icons.place_outlined, row["address_text"] ?? ''),
+        detail(Icons.schedule, '$start – $until · UTC+5'),
+        detail(
+          Icons.payments_outlined,
+          '${l.journeyPayment} · ${_stamp(row["shift_pay_at"])}',
         ),
-        Text('${l.journeyPayment} · ${_stamp(row["shift_pay_at"])}'),
         if (row["remaining"] != null)
-          Text('${l.journeyPlaces} · ${row["remaining"]}'),
+          detail(
+            Icons.people_outline,
+            '${l.journeyPlaces} · ${row["remaining"]}',
+          ),
       ],
     );
   }
@@ -128,6 +155,7 @@ class _ActionState extends ConsumerState<_ActionCard> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -151,6 +179,10 @@ class _ActionState extends ConsumerState<_ActionCard> {
               _ShiftInfo(row),
               if (public)
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: JzColors.light.accent,
+                    foregroundColor: JzColors.brandInk,
+                  ),
                   onPressed: () => context.push(Routes.jobDetails(row['id'])),
                   child: Text(l.journeyDetails),
                 ),

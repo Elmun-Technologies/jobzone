@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/router/routes.dart';
+import '../../design_system/theme/app_colors.dart';
 import '../../core/config/env.dart';
 import '../../core/feedback/app_feedback.dart';
 import '../../core/supabase/supabase_providers.dart';
@@ -138,6 +139,10 @@ class _JourneyState extends ConsumerState<JourneyPage> {
           children: [
             if (public)
               SegmentedButton<Journey>(
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: JzColors.light.accent,
+                  selectedForegroundColor: JzColors.brandInk,
+                ),
                 segments: [
                   ButtonSegment(
                     value: Journey.shifts,
@@ -172,7 +177,8 @@ class _JourneyState extends ConsumerState<JourneyPage> {
                       child: Text(public ? l.journeyEmpty : l.journeyNoItems),
                     );
                   }
-                  return ListView.builder(
+                  return ListView.separated(
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     padding: const EdgeInsets.all(12),
                     itemCount: data.length,
                     itemBuilder: (context, i) {

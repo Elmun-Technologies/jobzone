@@ -1622,7 +1622,7 @@
   "journeyServiceA2": "Tinglayman va buyurtmani tekshiraman",
   "journeyReview": "Menejer tekshiruvida",
   "journeyChanges": "Tuzatish kerak",
-  "journeyShift": "Smena haqini tekshirish",
+  "journeyShiftLesson": "Smena haqini tekshirish",
   "journeyShiftQ": "Smena uchun 180 000 so‘m kafolatlangan. Bonus 40 000 so‘mgacha va natijaga bog‘liq. Bonussiz qancha haq olasiz?",
   "journeyShiftA0": "220 000",
   "journeyShiftA1": "180 000",

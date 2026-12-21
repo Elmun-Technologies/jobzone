@@ -2233,7 +2233,7 @@
   "journeyServiceA2": "Listen and check the order",
   "journeyReview": "Under review",
   "journeyChanges": "Changes needed",
-  "journeyShift": "Checking shift pay",
+  "journeyShiftLesson": "Checking shift pay",
   "journeyShiftQ": "A shift pays a guaranteed 180,000 UZS plus a performance bonus of up to 40,000 UZS. What do you earn without the bonus?",
   "journeyShiftA0": "220,000",
   "journeyShiftA1": "180,000",

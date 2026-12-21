@@ -64,7 +64,7 @@ class _LessonsState extends ConsumerState<_Lessons> {
       ),
       (
         'shift',
-        l.journeyShift,
+        l.journeyShiftLesson,
         l.journeyShiftQ,
         [l.journeyShiftA0, l.journeyShiftA1, l.journeyShiftA2],
       ),
@@ -84,13 +84,15 @@ class _LessonsState extends ConsumerState<_Lessons> {
               .where((r) => r['course'] == c.$1)
               .firstOrNull;
           return Card(
+            margin: const EdgeInsets.only(top: 12),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
+                spacing: 8,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(c.$2, style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 8),
+
                   if (pass != null) ...[
                     Text('✓ Yolla · ${l.journeyCertificate}'),
                     Text(localStamp(DateTime.parse(pass['completed_at']))),
