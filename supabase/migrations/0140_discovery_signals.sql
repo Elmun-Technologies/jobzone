@@ -1,3 +1,22 @@
+-- Same normalization as 0130. Reuse the expression plan across all titles
+-- in a query while preserving the fixed search path and the invoker's rights.
+create or replace function public.fold_job_search(raw text)
+returns text language plpgsql immutable parallel safe strict
+set search_path = pg_catalog
+as $$
+begin
+  return regexp_replace(
+    replace(replace(replace(replace(replace(replace(replace(
+      translate(
+        translate(raw,
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЎҚҒҲ',
+          'abcdefghijklmnopqrstuvwxyzабвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ'),
+        'абвгдежзийклмнопрстуфхыэўқғҳъь''‘’ʻʼ`´ʹ′＇',
+        'abvgdejziyklmnoprstufxieoqgh'),
+        'ё','yo'), 'ц','ts'), 'ч','ch'), 'ш','sh'), 'щ','shch'), 'ю','yu'), 'я','ya'),
+    '\mye', 'e', 'g');
+end $$;
+
 -- Curated keyboard variants and aliases apply to occupation words only.
 -- Keep the literal job title intact for compound searches, company and sector.
 create function public.occupation_aliases(raw text)
@@ -58,17 +77,26 @@ end $$;
 -- requirement must still match as a whole. Treat %, _ and backslashes literally.
 create or replace function public.title_matches_positions(
  p_title text,p_headline text,p_positions text[])
-returns boolean language sql immutable set search_path=pg_catalog as $$
- select exists(
-   select from unnest(array_prepend(p_headline,p_positions)) as terms(pos)
-   where length(btrim(pos))>=3 and (
-      strpos(public.fold_job_search(p_title),public.fold_job_search(btrim(pos)))>0
-      and length(public.fold_job_search(btrim(pos)))>=3
-      or (public.fold_job_search(btrim(pos)) ~ '^[a-z]+$'
-          and public.occupation_aliases(p_title) && public.occupation_aliases(pos))
-   )
- )
-$$;
+returns boolean language plpgsql immutable set search_path=pg_catalog as $$
+declare
+  title_key text;
+  title_aliases text[];
+  pos text;
+  term text;
+begin
+  if p_title is null then return false; end if;
+  foreach pos in array array_prepend(p_headline,p_positions) loop
+    if pos is null or length(btrim(pos))<3 then continue; end if;
+    term := public.fold_job_search(btrim(pos));
+    title_key := coalesce(title_key,public.fold_job_search(p_title));
+    if length(term)>=3 and strpos(title_key,term)>0 then return true; end if;
+    if term ~ '^[a-z]+$' then
+      title_aliases := coalesce(title_aliases,public.occupation_aliases(p_title));
+      if title_aliases && public.occupation_aliases(pos) then return true; end if;
+    end if;
+  end loop;
+  return false;
+end $$;
 
 create or replace function public.local_candidates(
   p_job_id uuid, p_region text default null, p_district text default null
@@ -149,6 +177,37 @@ $$;
 revoke all on function public.local_candidates(uuid,text,text) from public, anon;
 grant execute on function public.local_candidates(uuid,text,text) to authenticated;
 
+-- Preserve the existing normalization rules with cached expression plans.
+create or replace function public.loc_norm(p text)
+returns text
+language plpgsql immutable set search_path = pg_catalog as $$
+begin
+  return nullif(
+    btrim(
+      regexp_replace(
+        translate(lower(btrim(coalesce(p, ''))), '''`ʻʼʹ‘’', ''),
+        '\s+(shahri|shahar|sh\.|viloyati|viloyat|tumani|tuman|rayoni|rayon|district|city)$',
+        ''
+      )
+    ),
+    ''
+  );
+end $$;
+
+create or replace function public.location_match_score(
+  p_job_region text, p_job_district text, p_job_city text,
+  p_region text, p_district text, p_city text
+) returns int language plpgsql immutable set search_path=pg_catalog as $$
+declare
+  job_city text := public.loc_norm(p_job_city);
+  job_district text := public.loc_norm(p_job_district);
+begin
+  if public.loc_norm(p_district) in (job_district,job_city)
+     or public.loc_norm(p_city) in (job_city,job_district) then return 3; end if;
+  if public.loc_norm(p_region) in (public.loc_norm(p_job_region),job_city) then return 2; end if;
+  return 0;
+end $$;
+
 create or replace function public.local_recommended_jobs(
   p_region text, p_district text default null,
   p_lat double precision default null, p_lng double precision default null
@@ -160,12 +219,16 @@ language sql stable security invoker set search_path = pg_catalog as $$
            dict, public._local_area(dict, p_region, p_district, null) as area
       from public.profiles p cross join names
      where p.id = auth.uid() and p.suspended_at is null
-  )
-  select f.*
-    from public.job_feed f cross join me
-    cross join lateral (
-      select (
-        public.location_match_score(f.region, f.district, f.city,
+  ),
+  -- Rank narrow rows once. Fetch the full (RLS and contact-restricted)
+  -- feed only for the winners, without retaining job descriptions in a sort.
+  scored as materialized (
+    select f.id, f.boost_active, f.posted_at,
+           f.region, f.district, f.city, f.lat, f.lng,
+           case when me.salary_expectation>0 and f.currency=me.currency
+                  and f.salary_period='month' and f.salary_display='exact'
+                  and f.salary_min>=me.salary_expectation then 1 else 0 end as pay_fit,
+           (public.location_match_score(f.region, f.district, f.city,
           me.desired_region, me.desired_district, me.city)
         + (case when public.title_matches_positions(f.title, me.headline, me.desired_positions)
                 then 3 else 0 end)
@@ -181,25 +244,25 @@ language sql stable security invoker set search_path = pg_catalog as $$
                and exists (select from unnest(f.skills_required) req
                             where lower(btrim(req)) = lower(btrim(s.name)))
           )::int, 3)
-      ) as score
-    ) sc
-   where f.status = 'open' and sc.score > 0
-     and f.salary_period is distinct from 'day'
+           ) as score
+    from public.job_feed f cross join me
+   where f.status = 'open' and f.salary_period is distinct from 'day'
      and not exists (select from public.applications a
                       where a.job_id = f.id and a.applicant_id = me.id)
      and not exists (select from public.dismissed_jobs d
                       where d.job_id = f.id and d.profile_id = me.id)
-   order by public._local_job_tier(me.area,
-              public._local_area(me.dict, f.region, f.district, f.city),
-              p_lat, p_lng, f.lat, f.lng) desc,
-            sc.score desc,
-            -- Salary only breaks a tie for the current seeker. Never expose
-            -- private salary expectations in the employer ranking.
-            (case when me.salary_expectation>0 and f.currency=me.currency
-                  and f.salary_period='month' and f.salary_display='exact'
-                  and f.salary_min>=me.salary_expectation then 1 else 0 end) desc,
-            f.boost_active desc, f.posted_at desc nulls last, f.id
-   limit 30;
+  ),
+  picks as materialized (
+    select s.id, s.score, s.pay_fit, s.boost_active, s.posted_at,
+           public._local_job_tier(me.area,
+              public._local_area(me.dict, s.region, s.district, s.city),
+              p_lat, p_lng, s.lat, s.lng) as tier
+      from scored s cross join me where s.score > 0
+     order by tier desc, score desc, pay_fit desc, boost_active desc, posted_at desc nulls last, s.id
+     limit 30
+  )
+  select f.* from picks p join public.job_feed f on f.id=p.id
+   order by p.tier desc, p.score desc, p.pay_fit desc, p.boost_active desc, p.posted_at desc nulls last, p.id;
 $$;
 
 create or replace function public.run_saved_search_alerts()

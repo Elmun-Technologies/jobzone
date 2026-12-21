@@ -6,6 +6,10 @@ begin
  assert (select count(*) from public.jobs where title like 'Водитель %')>=1000;
  perform tests.login(u);
  assert (select count(*) from public.course_completions where course='spreadsheet')=1;
+ started:=clock_timestamp();
+ select count(*) into n from public.local_recommended_jobs('Toshkent shahri',null,null,null);
+ assert n=30,format('expected 30 recommendations, got %s',n);
+ raise notice '10k jobs, 30 recommendations in % ms',round(extract(epoch from clock_timestamp()-started)*1000);
  perform tests.anon();
  perform tests.fails('select * from public.course_completions','permission denied');
  started:=clock_timestamp();
