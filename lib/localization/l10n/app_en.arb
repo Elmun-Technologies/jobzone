@@ -920,6 +920,8 @@
   "browseByCategory": "Browse by category",
   "mapPreviewTitle": "Jobs near you, on the map",
   "mapPreviewSubtitle": "See distance and salary at a glance — tap to open",
+  "mapLoadMore": "Load more jobs on map",
+  "mapRetryMore": "Retry loading more jobs",
   "mapSalaryNegotiable": "Negotiable",
   "openFullMap": "Open map",
   "profileNudge": "Complete your profile so employers notice you.",

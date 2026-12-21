@@ -22,7 +22,7 @@ Masofa to‘g‘ri chiziq bo‘yicha hisoblanadi. Import qilingan e’lonning nu
 
 Oddiy ro‘yxatda guruh ichida reklama, e’lon sanasi va barqaror tartib hisobga olinadi. «Siz uchun»da qiziqish, yangilik va ish beruvchilar xilma-xilligi har bir guruh ichida qo‘llanadi. Yaqin ishlar kam bo‘lsa, avval ko‘rilgan yaqin ish boshqa viloyatdagi yangi ishdan oldin chiqishi mumkin. Aniq shahar, masofa yoki boshqa saralashni tanlagan odamning tanlovi ustun. Vakansiyalar soni barcha mos natijalarni bildiradi.
 
-Xaritada hudud boshlang‘ich ko‘rinishni tanlashga yordam beradi. Biror viloyat boshqa viloyatdagi nuqtalarni yashirmaydi. Foydalanuvchi xaritani surgach, kech kelgan GPS javobi uni qaytarib yubormaydi. Xarita bir yuklashda 2 000 tagacha e’lon oladi. Saytdagi kompaniyalar katalogida eng yaqin ochiq vakansiya asosida saralanadi.
+Xaritada hudud boshlang‘ich ko‘rinishni tanlashga yordam beradi. Biror viloyat boshqa viloyatdagi nuqtalarni yashirmaydi. Foydalanuvchi xaritani surgach, kech kelgan GPS javobi uni qaytarib yubormaydi. Xarita dastlab 2 000 tagacha e’lon oladi. Undan ko‘p e’lon bo‘lsa, tugmani bosib har safar yana 1 000 tagacha ishni yuklash mumkin. Natija oxirigacha shu tartibda davom etadi. Joriy ko‘rinish va filtrlar saqlanadi. Sayt xaritasida qidiruv yuklangan e’lonlar orasida ishlaydi. Tarmoqda xato bo‘lsa, xaritani yopmasdan o‘sha sahifani qayta so‘rash mumkin. Saytdagi kompaniyalar katalogida eng yaqin ochiq vakansiya asosida saralanadi.
 
 ## Ish beruvchi
 
@@ -50,3 +50,7 @@ Tuman chegaralari qurilmada tekshiriladi. Hududiy tartiblash uchun GPS koordinat
 2. Sayt va mobil ilovani yangilang. Brauzerda joylashuv uchun HTTPS zarur.
 3. Toshkent shahri, Toshkent viloyati va Buxorodan kirishni tekshiring. Ruxsatni bekor qilish, boshqa viloyatni tanlash, umumiy tartibga qaytish, xaritada erkin yurish hamda boshqa viloyatdagi filialga nomzod topishni sinang.
 4. Natijani [tavsiyalar ko‘rsatkichlari](discovery.md) asosida baholang. Mos vakansiyani ochish, ariza tugallash va ish beruvchi taklifiga javob berish ulushlarini solishtiring. Kuzatuv hodisalariga aniq koordinata qo‘shmang.
+
+### Katta ro‘yxatni tekshirish
+
+Mahalliy sinovda 3 012 ta ochiq vakansiyadan eng eski e’lon Buxorodagi «Geodezist» edi. U Buxorodan ochilgan oddiy ro‘yxatda oltinchi chiqdi. Umumiy xaritada dastlabki 2 000 ta ish ichida yo‘q edi. Saytda «Geodezist» deb qidirib, xaritani surgandan so‘ng ikki marta yana yuklash orqali vakansiya topildi. Qidiruv va xaritaning joyi saqlandi. Flutter sinovida ham 2 000, 3 000 va 3 012 ta noyob e’lon ketma-ket olindi. Oxirgi sahifada yuklash tugmasi yashiriladi.

@@ -22,17 +22,19 @@ class _Repository implements SearchRepository {
   final counts = <Completer<int>>[];
 
   @override
-  Future<List<Job>> search(
-    SearchFilters filters, {
-    LocalArea? area,
-    bool forMap = false,
-  }) async {
+  Future<List<Job>> search(SearchFilters filters, {LocalArea? area}) async {
     queries.add(filters.query);
     if (filters.city == 'Nukus' || filters.query == 'no match') return [];
     return const [
       Job(id: '1', title: 'Oʻqituvchi', companyId: 'x', companyName: 'Maktab'),
     ];
   }
+
+  @override
+  Future<({List<Job> jobs, int? nextOffset})> mapPage(
+    SearchFilters filters,
+    int offset,
+  ) => throw UnimplementedError();
 
   @override
   Future<int> count(SearchFilters filters) {

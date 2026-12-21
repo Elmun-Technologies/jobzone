@@ -872,6 +872,8 @@
   "browseByCategory": "Kategoriya boʻyicha",
   "mapPreviewTitle": "Yaqiningizdagi ishlar — xaritada",
   "mapPreviewSubtitle": "Masofa va maosh bir qarashda — ochish uchun bosing",
+  "mapLoadMore": "Xaritada yana ishlarni koʻrsatish",
+  "mapRetryMore": "Ishlarni qayta yuklash",
   "mapSalaryNegotiable": "Kelishilgan",
   "openFullMap": "Xaritani ochish",
   "profileNudge": "Profilingizni toʻldiring — ish beruvchilar sizni koʻrsin.",

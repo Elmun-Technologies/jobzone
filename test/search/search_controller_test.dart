@@ -16,17 +16,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _ControlledRepository implements SearchRepository {
   final queries = <String>[];
   final requests = <Completer<List<Job>>>[];
+  final pages = <Completer<({List<Job> jobs, int? nextOffset})>>[];
 
   @override
-  Future<List<Job>> search(
-    SearchFilters filters, {
-    LocalArea? area,
-    bool forMap = false,
-  }) {
+  Future<List<Job>> search(SearchFilters filters, {LocalArea? area}) {
     queries.add(filters.query);
     final response = Completer<List<Job>>();
     requests.add(response);
     return response.future;
+  }
+
+  @override
+  Future<({List<Job> jobs, int? nextOffset})> mapPage(
+    SearchFilters filters,
+    int offset,
+  ) {
+    final page = Completer<({List<Job> jobs, int? nextOffset})>();
+    pages.add(page);
+    return page.future;
   }
 
   @override
@@ -64,6 +71,24 @@ void main() {
     );
   });
   tearDown(() => container.dispose());
+
+  test(
+    'closing or replacing the map cancels further paging of a stale query',
+    () async {
+      final old = mapJobsProvider(const SearchFilters(query: 'old'));
+      final subscription = container.listen(old, (_, _) {});
+      expect(repo.pages, hasLength(1));
+      subscription.close();
+      await container.pump();
+      final current = mapJobsProvider(const SearchFilters(query: 'new'));
+      container.listen(current, (_, _) {});
+      repo.pages.first.complete((jobs: [job], nextOffset: 1000));
+      repo.pages[1].complete((jobs: <Job>[], nextOffset: null));
+      await container.pump();
+      expect(repo.pages, hasLength(2));
+      expect((await container.read(current.future)).jobs, isEmpty);
+    },
+  );
 
   test(
     'the latest query wins over a slow initial response and stale errors',

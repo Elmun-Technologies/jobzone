@@ -28,8 +28,10 @@ const state = vi.hoisted(() => ({
   area: null as LocalArea | null,
   home: null as LatLng | null,
   yandex: false,
+  load: vi.fn(),
   camera: { panTo: vi.fn(), zoomBy: vi.fn(), fitBounds: vi.fn() },
 }));
+vi.mock("@/lib/actions/jobs", () => ({ loadMoreMapJobs: state.load }));
 vi.mock("@/lib/use-local-area", () => ({
   useLocalArea: () => ({ area: state.area }),
 }));
@@ -104,6 +106,7 @@ afterEach(() => {
   state.home = null;
   state.area = null;
   state.yandex = false;
+  state.load.mockReset();
   state.camera.panTo.mockClear();
   vi.restoreAllMocks();
 });
@@ -255,5 +258,67 @@ describe("Explore camera", () => {
     expect(screen.getByTestId("yandex")).toHaveTextContent(
       JSON.stringify(expected),
     );
+  });
+});
+
+describe("progressive map loading", () => {
+  it("finds a match after 2,000 even from an empty filter, without moving Yandex", async () => {
+    state.yandex = true;
+    const batch = Array.from({ length: 2000 }, (_, i) =>
+      makeJob({ id: String(i), title: "Kassir" }),
+    );
+    state.load.mockResolvedValueOnce({
+      jobs: [batch[1999], makeJob({ id: "last", title: "Muhandis" })],
+      total: 2002,
+      nextOffset: null,
+    });
+    render(<JobsMapInner jobs={batch} total={2002} fullBleed />);
+    expect(state.load).not.toHaveBeenCalled();
+    const engine = screen.getByTestId("yandex");
+    fireEvent.change(screen.getAllByRole("searchbox")[0], {
+      target: { value: "Muhandis" },
+    });
+    expect(engine).toHaveAttribute("data-count", "0");
+    expect(screen.getAllByText("map.emptyPartial")).toHaveLength(2);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /map.loadPins/ }));
+    });
+    expect(state.load).toHaveBeenCalledWith(2000);
+    expect(engine).toHaveAttribute("data-count", "1");
+    expect(screen.queryByRole("button", { name: /map.loadPins/ })).toBeNull();
+    expect(state.camera.panTo).not.toHaveBeenCalled();
+    fireEvent.change(screen.getAllByRole("searchbox")[0], {
+      target: { value: "" },
+    });
+    expect(engine).toHaveAttribute("data-count", "2001");
+  });
+
+  it("retries the same page on Leaflet, keeps the viewport and advances past duplicate rows", async () => {
+    state.load
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        jobs: [jobs[0], jobs[1]],
+        total: 4,
+        nextOffset: 3,
+      })
+      .mockResolvedValueOnce({ jobs: [jobs[2]], total: 4, nextOffset: null });
+    const { container } = render(
+      <JobsMapInner jobs={[jobs[0]]} total={4} fullBleed />,
+    );
+    const map = container.querySelector(".leaflet-container");
+    const panTo = vi.spyOn(L.Map.prototype, "panTo");
+    const flyTo = vi.spyOn(L.Map.prototype, "flyTo");
+    for (const name of [/map.loadPins/, /map.retryPins/, /map.loadPins/]) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name }));
+      });
+    }
+    expect(state.load.mock.calls).toEqual([[1], [1], [3]]);
+    expect(
+      document.querySelectorAll("#explore-list [data-row-id]"),
+    ).toHaveLength(3);
+    expect(container.querySelector(".leaflet-container")).toBe(map);
+    expect(flyTo).not.toHaveBeenCalled();
+    expect(panTo).not.toHaveBeenCalled();
   });
 });

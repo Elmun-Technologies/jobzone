@@ -1,5 +1,5 @@
 /**
- * What the /explore list heading says. The map holds at most MAP_JOB_CAP
+ * What the /explore list heading says. The map loads an initial batch of
  * vacancies while more may be open, and its filters run over the ones it
  * holds, so the heading must not pass the loaded count off as the total:
  *

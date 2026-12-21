@@ -90,9 +90,11 @@ void main() {
     late List<({Uri uri, Object? body})> calls;
     late FutureOr<Object> Function(Uri uri) response;
     late LocalArea? area;
+    int? mapCount;
     setUp(() async {
       calls = [];
       area = _area;
+      mapCount = null;
       response = (uri) => [
         {'id': 'first', 'region': 'Toshkent shahri'},
         {'id': 'second', 'region': 'Samarqand'},
@@ -108,6 +110,13 @@ void main() {
         final data = await response(request.uri);
         request.response.headers.contentType = ContentType.json;
         if (data is Map) request.response.statusCode = 404;
+        if (mapCount != null && data is List) {
+          final start = int.parse(request.uri.queryParameters['offset'] ?? '0');
+          request.response.headers.set(
+            'content-range',
+            '$start-${start + data.length - 1}/$mapCount',
+          );
+        }
         request.response.write(jsonEncode(data));
         await request.response.close();
       });
@@ -223,23 +232,51 @@ void main() {
     );
 
     test(
-      'map pages beyond the first thousand while preserving explicit filters',
+      'map loads beyond 2000 on request, retries without losing pins or filters',
       () async {
-        response = (uri) => [
-          for (var i = 0; i < 1000; i++)
-            {
-              'id':
-                  'job-${i + (int.tryParse(uri.queryParameters['offset'] ?? '') ?? 0)}',
-            },
-        ];
+        mapCount = 2002;
+        var fail = true;
+        response = (uri) {
+          final start = int.parse(uri.queryParameters['offset'] ?? '0');
+          if (start == 2000) {
+            if (fail) return {'code': 'offline', 'message': 'retry'};
+            return [
+              {'id': 'job-1999'},
+              {'id': 'job-2001'},
+            ];
+          }
+          return [
+            for (var i = 0; i < 1000; i++) {'id': 'job-${start + i}'},
+          ];
+        };
         const filters = SearchFilters(query: 'chef', nightShift: true);
         final map = mapJobsProvider(filters);
         container.listen(map, (_, _) {});
-        final jobs = await container.read(map.future);
+        final initial = await container.read(map.future);
+        final jobs = initial.jobs;
         expect(jobs, hasLength(2000));
         expect(jobs.last.id, 'job-1999');
         expect(calls, hasLength(2));
+        expect(initial.nextOffset, 2000);
+        final controller = container.read(map.notifier);
+        final request = controller.loadMore();
+        await controller.loadMore();
+        expect(container.read(map).requireValue.loadingMore, isTrue);
+        await request;
+        final failed = container.read(map).requireValue;
+        expect(failed.jobs, same(jobs));
+        expect(failed.failed, isTrue);
+        fail = false;
+        await controller.loadMore();
+        final all = container.read(map).requireValue;
+        expect(all.jobs, hasLength(2001));
+        expect(all.jobs[1999], same(jobs.last));
+        expect(all.jobs.last.id, 'job-2001');
+        expect(all.nextOffset, isNull);
+        await controller.loadMore();
+        expect(calls, hasLength(4));
         for (final call in calls) {
+          expect(call.uri.queryParameters['id'], 'not.in.(archived)');
           expect(call.uri.pathSegments.last, 'job_search_feed');
           expect(call.uri.queryParameters['night_shift'], 'eq.true');
           expect(call.uri.queryParameters['search_text'], contains('chef'));
@@ -249,7 +286,12 @@ void main() {
             isNot(contains('description')),
           );
         }
-        expect(calls.last.uri.queryParameters['offset'], '1000');
+        expect(calls.map((c) => c.uri.queryParameters['offset']), [
+          '0',
+          '1000',
+          '2000',
+          '2000',
+        ]);
       },
     );
 

@@ -35,7 +35,7 @@ export default async function ExplorePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("explore");
-  // Every open vacancy up to the map's cap (light columns only), plus the
+  // First batch of open vacancies (light columns only), plus the
   // true open total for the list heading.
   const [{ jobs, total }, ratings] = await Promise.all([
     getMapJobs(),

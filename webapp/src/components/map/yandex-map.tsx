@@ -88,6 +88,7 @@ export function YandexMap({
   const hoverApiRef = useRef(hoverApi);
   const onApiRef = useRef(onApi);
   const initialRef = useRef(initial);
+  const activeRef = useRef(activeId);
   useEffect(() => {
     onErrorRef.current = onError;
     onPinClickRef.current = onPinClick;
@@ -186,6 +187,8 @@ export function YandexMap({
               openBalloonOnClick: false,
               hasHint: false,
               zIndexHover: 900,
+              // Marker rebuilds finish after the selection effect.
+              zIndex: activeRef.current === job.id ? 800 : 0,
             },
           );
           pm.events.add("mouseenter", () =>
@@ -278,11 +281,12 @@ export function YandexMap({
   // Raise the selected pin above its neighbours (Yandex stacks each
   // placemark in its own pane element, so CSS z-index cannot do it).
   useEffect(() => {
+    activeRef.current = activeId;
     if (!activeId) return;
-    const pm = placemarks.current.get(activeId);
-    pm?.options.set("zIndex", 800);
-    return () => pm?.options.set("zIndex", 0);
-  }, [activeId, jobs]);
+    const pins = placemarks.current;
+    pins.get(activeId)?.options.set("zIndex", 800);
+    return () => pins.get(activeId)?.options.set("zIndex", 0);
+  }, [activeId]);
 
   useEffect(() => {
     return () => {
