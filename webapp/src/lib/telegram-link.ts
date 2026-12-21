@@ -27,3 +27,9 @@ export function botStartUrl(
   const t = token?.trim() ?? "";
   return base && START_TOKEN.test(t) ? `${base}?start=${t}` : null;
 }
+
+/** The employer's Telegram link from an imported post's @username, or null. */
+export function telegramContactHref(contact: string | null): string | null {
+  const m = /^@?([A-Za-z][A-Za-z0-9_]{3,31})$/.exec((contact ?? "").trim());
+  return m ? `https://t.me/${m[1]}` : null;
+}

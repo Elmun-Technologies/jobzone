@@ -9,10 +9,10 @@ import 'package:jobzone/app/router/app_router.dart';
 import 'package:jobzone/core/storage/local_cache.dart';
 import 'package:jobzone/features/jobs/application/jobs_providers.dart';
 import 'package:jobzone/features/jobs/data/mock_jobs.dart';
+import 'package:jobzone/features/jobs/domain/job.dart';
+import 'package:jobzone/features/jobs/presentation/widgets/job_source_actions.dart';
 
-/// A vacancy imported from a public source (0110) is applied for at its
-/// source: the page offers the employer's Telegram and the original post,
-/// never the apply form.
+/// Imported vacancies can only expose direct employer contacts.
 void main() {
   final imported = mockJobs.first.copyWith(
     id: 'imported-1',
@@ -21,13 +21,23 @@ void main() {
     sourceContact: '@hr_korzinka',
   );
 
-  Future<GoRouter> boot(WidgetTester tester) async {
+  const noContact = Job(
+    id: 'imported-1',
+    title: 'Kassir',
+    companyId: 'c-acme',
+    companyName: 'Korzinka',
+    sourceUrl: 'https://t.me/ish_toshkent/41',
+  );
+
+  Future<GoRouter> boot(WidgetTester tester, {Job? job}) async {
     SharedPreferences.setMockInitialValues({CacheKeys.locale: 'uz'});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        jobByIdProvider('imported-1').overrideWith((ref) async => imported),
+        jobByIdProvider(
+          'imported-1',
+        ).overrideWith((ref) async => job ?? imported),
       ],
     );
     addTearDown(container.dispose);
@@ -44,18 +54,82 @@ void main() {
     }
   }
 
-  testWidgets('details: Telegram and source instead of apply', (tester) async {
+  void noOriginalLinkOrApply() {
+    expect(find.text('Ariza topshirish', skipOffstage: false), findsNothing);
+    expect(
+      find.text('Eʼlonni manbada ochish', skipOffstage: false),
+      findsNothing,
+    );
+    expect(
+      find.textContaining('https://t.me/ish_toshkent/41', skipOffstage: false),
+      findsNothing,
+    );
+  }
+
+  testWidgets('details offer one direct Telegram contact', (tester) async {
     final router = await boot(tester);
     router.go('/jobs/imported-1');
     await settle(tester);
 
     expect(find.text('Telegramda yozish'), findsOneWidget);
-    expect(find.text('Ariza topshirish'), findsNothing);
+    final button = tester.widget<EmployerTelegramButton>(
+      find.byType(EmployerTelegramButton),
+    );
+    expect(button.contact.toString(), 'https://t.me/hr_korzinka');
+    noOriginalLinkOrApply();
     // The note sits in the scrolling body, below the fold of the test screen.
     expect(
       find.textContaining('«Ish Toshkent»', skipOffstage: false),
       findsOneWidget,
     );
+  });
+
+  testWidgets('no contact leaves no sticky bar or original post fallback', (
+    tester,
+  ) async {
+    final router = await boot(tester, job: noContact);
+    router.go('/jobs/imported-1');
+    await settle(tester);
+    noOriginalLinkOrApply();
+    expect(find.byType(EmployerTelegramButton), findsNothing);
+    expect(
+      find.textContaining('Bu vakansiyaga ilova orqali', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      tester.getBottomLeft(find.byType(NestedScrollView)).dy,
+      tester.view.physicalSize.height / tester.view.devicePixelRatio,
+    );
+  });
+
+  testWidgets('an invalid Telegram handle still shows the public phone', (
+    tester,
+  ) async {
+    const phone = '+998901112233';
+    final router = await boot(
+      tester,
+      job: noContact.copyWith(
+        sourceContact: 'https://t.me/ish_toshkent/41',
+        contactPhone: phone,
+        showPhoneOnListing: true,
+      ),
+    );
+    router.go('/jobs/imported-1');
+    await settle(tester);
+    noOriginalLinkOrApply();
+    expect(find.byType(EmployerTelegramButton), findsNothing);
+    expect(find.text(phone, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('native listings retain the normal apply action', (tester) async {
+    final router = await boot(
+      tester,
+      job: mockJobs.first.copyWith(id: 'imported-1'),
+    );
+    router.go('/jobs/imported-1');
+    await settle(tester);
+    expect(find.text('Ariza topshirish'), findsOneWidget);
+    expect(find.byType(EmployerTelegramButton), findsNothing);
   });
 
   testWidgets('apply route explains instead of showing a form', (tester) async {
@@ -65,5 +139,6 @@ void main() {
 
     expect(find.textContaining('«Ish Toshkent»'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+    noOriginalLinkOrApply();
   });
 }

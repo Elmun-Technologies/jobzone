@@ -206,8 +206,8 @@ export const adminStrings = {
       "saytdagi vakansiyalar roʻyxati) yangi eʼlonlarni oʻzi yigʻadi, matnni oʻqib vakansiyaga " +
       "aylantiradi va takrorlarini tashlab yuboradi. Hech narsa bosish shart emas: har bir manba " +
       "belgilangan vaqtda (odatda 30 daqiqada bir) oʻqiladi va vakansiya darhol chiqadi. Import " +
-      "qilingan vakansiya ilovada ham, saytda ham chiqadi; ariza tugmasi oʻrnida manbaga havola " +
-      "va ish beruvchining aloqasi turadi.",
+      "qilingan vakansiyada ish beruvchining telefoni yoki Telegram manzili berilgan boʻlsa, " +
+      "ular ilovada va saytda koʻrsatiladi.",
     keyMissing:
       "Claude API kaliti kiritilmagan: postlar yigʻilyapti, lekin oʻqilmayapti («Navbatda» soni " +
       "oʻsib boradi). Kalitni «Integratsiyalar» boʻlimiga qoʻying — import oʻsha zahoti boshlanadi.",

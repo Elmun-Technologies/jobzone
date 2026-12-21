@@ -16,6 +16,7 @@ void main() {
       });
       expect(job.isImported, isTrue);
       expect(job.sourceName, 'Ish Toshkent');
+      expect(job.sourceUrl, 'https://t.me/ish_toshkent/41');
       expect(job.sourceContact, '@hr_korzinka');
 
       final own = Job.fromMap({
@@ -39,16 +40,7 @@ void main() {
       expect(telegramContactUri('+998901112233'), isNull);
       expect(telegramContactUri('@a b'), isNull);
       expect(telegramContactUri(null), isNull);
-    });
-
-    test('only http(s) source links leave the app', () {
-      expect(
-        safeSourceUri('https://t.me/ish/41').toString(),
-        'https://t.me/ish/41',
-      );
-      expect(safeSourceUri('javascript:alert(1)'), isNull);
-      expect(safeSourceUri('ftp://x'), isNull);
-      expect(safeSourceUri(null), isNull);
+      expect(telegramContactUri('https://t.me/ish_toshkent/41'), isNull);
     });
   });
 }

@@ -181,7 +181,7 @@ class Job {
   /// Set on a vacancy the platform imported from a public source (0110): the
   /// source's name, the original post, and the employer's Telegram @username
   /// when the post gave one. Such a vacancy takes no applications in the
-  /// app; its page sends the seeker to the source or the employer instead.
+  /// app. Only direct employer contacts are shown as actions.
   final String? sourceName;
   final String? sourceUrl;
   final String? sourceContact;
