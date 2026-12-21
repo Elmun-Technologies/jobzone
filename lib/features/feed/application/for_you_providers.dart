@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/storage/local_cache.dart';
+import '../../applications/application/applications_controller.dart';
 import '../../commute/application/home_point_controller.dart';
+import '../../jobs/application/dismissed_controller.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/data/jobs_repository_impl.dart';
 import '../../jobs/domain/job.dart';
@@ -62,8 +64,8 @@ final interestsProvider =
       InterestsController.new,
     );
 
-/// The visit number: one per app launch, plus one per pull-to-refresh. It
-/// seeds the feed's shuffle, so each visit draws a different order.
+/// One seed per launch, long break or explicit refresh. Pushing a job
+/// detail page and returning leaves this process-scoped seed intact.
 class FeedSeedController extends Notifier<int> {
   @override
   int build() {
@@ -86,50 +88,77 @@ final feedSeedProvider = NotifierProvider<FeedSeedController, int>(
 /// The pool the personal feed draws from: the newest open jobs plus the
 /// résumé matches.
 final forYouPoolProvider = FutureProvider<List<Job>>((ref) async {
+  // Snapshot matches once. Changes to a résumé or a bookmark while the
+  // carousel is open should not move its cards under the reader's finger.
+  final matches = ref
+      .read(recommendedJobsProvider.future)
+      .onError((_, _) => const <Job>[]);
   final recent = await ref.watch(jobsRepositoryProvider).recent(limit: 60);
-  List<Job> matched;
-  try {
-    matched = await ref.watch(recommendedJobsProvider.future);
-  } catch (_) {
-    matched = const [];
-  }
-  final byId = <String, Job>{for (final j in recent) j.id: j};
-  for (final j in matched) {
-    byId.putIfAbsent(j.id, () => j);
-  }
-  return byId.values.toList();
+  return [...recent, ...await matches];
 });
+
+/// Old installations stored just the first six ids. Both formats are
+/// [seed, ids] pairs; ignore corrupt entries instead of losing the feed.
+Map<int, List<String>> _pastDraws(SharedPreferences? prefs, int seed) {
+  final history = <int, List<String>>{};
+  try {
+    final raw = prefs?.getString(CacheKeys.feedSeen);
+    if (raw == null) return history;
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return history;
+    for (final row in decoded) {
+      if (row case [int visit, List ids] when visit != seed) {
+        history[visit] = ids.whereType<String>().toList();
+      }
+    }
+  } on FormatException {
+    // A failed cache read should act like a first visit.
+  }
+  return history;
+}
 
 /// "Siz uchun": the pool ranked by interest, distance, freshness and salary,
 /// shuffled per visit, with the last visits' leaders pushed down.
 final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
   final seed = ref.watch(feedSeedProvider);
-  final home = ref.watch(homePointProvider);
+  // Prime the optional profile lookup while jobs load. Snapshot distance
+  // and interests together: a late GPS result must not trigger a new draw.
+  ref.read(homePointProvider);
+  // Start the same request that powers QuickApplyButton, without waiting
+  // for the application history before showing the first jobs.
+  ref.read(applicationsControllerProvider);
   final pool = await ref.watch(forYouPoolProvider.future);
-  // Read, not watch: a save or an open mid-visit must not reshuffle the
-  // screen under the seeker's thumb. It counts from the next visit.
+  if (!ref.mounted) return const [];
+  final home = ref.read(homePointProvider);
   final interests = ref.read(interestsProvider);
-  final prefs = _prefsOf(ref);
-
-  // Seen history: [[seed, [ids…]], …] for the last visits.
-  var history = <List<dynamic>>[];
-  try {
-    final raw = prefs?.getString(CacheKeys.feedSeen);
-    if (raw != null) {
-      history = (jsonDecode(raw) as List).cast<List<dynamic>>();
-    }
-  } catch (_) {}
-  final seen = <String>{
-    for (final h in history)
-      if (h[0] != seed) ...(h[1] as List).cast<String>(),
+  // Snapshot the exclusions so a successful application stays visible on
+  // its card until the next draw, when the vacancy leaves recommendations.
+  final excluded = <String>{
+    ...?ref.read(dismissedControllerProvider).value,
+    ...?ref.read(applicationsControllerProvider).value?.map((a) => a.job.id),
   };
-
+  final prefs = _prefsOf(ref);
+  final history = _pastDraws(prefs, seed);
+  final seen = history.values.expand((ids) => ids).toSet();
+  final previous = history.values.lastOrNull?.toSet() ?? const <String>{};
+  final byId = <String, Job>{};
+  final now = DateTime.now();
+  for (final job in pool) {
+    if (job.status == 'open' &&
+        (job.expiresAt?.isAfter(now) ?? true) &&
+        !excluded.contains(job.id)) {
+      byId.putIfAbsent(job.id, () => job);
+    }
+  }
   final ranked = rankForYou(
     [
-      for (final j in pool)
+      for (final j in byId.values)
         ForYouItem(
           id: j.id,
           category: j.categoryName,
+          companyKey: j.companyId.trim().isNotEmpty
+              ? j.companyId.trim()
+              : j.companyName.trim().toLowerCase(),
           km: home?.kmTo(j.lat, j.lng),
           postedAt: j.postedAt,
           hasSalary: j.salaryMin != null || j.salaryMax != null,
@@ -138,23 +167,21 @@ final forYouJobsProvider = FutureProvider<List<Job>>((ref) async {
     seed: seed,
     interests: interests,
     seen: seen,
-    nowMs: DateTime.now().millisecondsSinceEpoch,
+    previous: previous,
+    nowMs: now.millisecondsSinceEpoch,
   );
-  final byId = {for (final j in pool) j.id: j};
-  final out = [for (final id in ranked.take(8)) byId[id]!];
-
-  final kept = [
-    for (final h in history)
-      if (h[0] != seed) h,
-  ];
-  final nextHistory = [
-    ...kept.skip(
-      kept.length >= ForYou.seenVisits
-          ? kept.length - ForYou.seenVisits + 1
-          : 0,
-    ),
-    [seed, out.take(ForYou.head).map((j) => j.id).toList()],
-  ];
-  await prefs?.setString(CacheKeys.feedSeen, jsonEncode(nextHistory));
-  return out;
+  final shown = ranked.take(8).toList();
+  if (shown.isNotEmpty) {
+    history[seed] = shown;
+    while (history.length > ForYou.seenVisits) {
+      history.remove(history.keys.first);
+    }
+    await prefs?.setString(
+      CacheKeys.feedSeen,
+      jsonEncode([
+        for (final e in history.entries) [e.key, e.value],
+      ]),
+    );
+  }
+  return [for (final id in shown) byId[id]!];
 });

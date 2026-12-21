@@ -40,6 +40,19 @@ void main() {
       );
     });
 
+    test('mixed words span category, company and title before count', () async {
+      final repo = container.read(searchRepositoryProvider);
+      const filters = SearchFilters(query: 'Engineering acme ФЛУТТЕР');
+      final jobs = await repo.search(filters);
+      expect(jobs.map((j) => j.id), ['mock-1', 'mock-5']);
+      expect(await repo.count(filters), jobs.length);
+      expect(
+        await repo.search(filters.copyWith(query: 'acme product')),
+        isEmpty,
+      );
+      expect(await repo.search(filters.copyWith(city: 'Buxoro')), isEmpty);
+    });
+
     test('filters by job type', () async {
       final repo = container.read(searchRepositoryProvider);
       final res = await repo.search(

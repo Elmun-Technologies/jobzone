@@ -131,9 +131,13 @@ export function JobPinCard({
       {job.sourceUrl ? null : (
         <>
           <QuickApplyButton
+            key={job.id}
             tone="ink"
             jobId={job.id}
-            needsForm={job.screeningQuestions.some((q) => q.required)}
+            category={job.categoryName}
+            needsForm={
+              job.requireCoverLetter || job.screeningQuestions.some((q) => q.required)
+            }
             className="mt-3 w-full px-4 py-2 text-sm"
           />
           <div className="text-muted-foreground mt-1.5 text-center text-xs">

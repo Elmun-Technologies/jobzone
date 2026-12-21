@@ -29,32 +29,33 @@ class BookmarksController extends AsyncNotifier<Set<String>> {
 
   bool isBookmarked(String jobId) => state.value?.contains(jobId) ?? false;
 
-  Future<bool> toggle(String jobId) async {
-    final previous = <String>{...?state.value};
-    if (Env.hasSupabase &&
-        ref.read(supabaseClientProvider).auth.currentUser?.id == null) {
-      return false;
-    }
+  final _pending = <String>{};
 
-    final adding = !previous.contains(jobId);
-    final next = adding
-        ? <String>{jobId, ...previous}
-        : <String>{
-            for (final id in previous)
-              if (id != jobId) id,
-          };
-    state = AsyncData(next);
-    AppFeedback.select();
-
+  /// The user may tap the same vacancy on different surfaces. Preserve
+  /// their explicit intent and only acknowledge a committed change.
+  Future<BookmarkResult> setSaved(String jobId, {required bool save}) async {
+    if (!_pending.add(jobId)) return BookmarkResult.unchanged;
+    final scope = ref;
     try {
+      if (state.isLoading) await future;
+      if (!scope.mounted) return BookmarkResult.unchanged;
+      if (!state.hasValue) {
+        scope.invalidateSelf();
+        return BookmarkResult.failed;
+      }
+      if (isBookmarked(jobId) == save) return BookmarkResult.unchanged;
+
+      Set<String> updated(Set<String> previous) {
+        return save
+            ? <String>{jobId, ...previous}
+            : (<String>{...previous}..remove(jobId));
+      }
+
       if (Env.hasSupabase) {
         final client = ref.read(supabaseClientProvider);
         final uid = client.auth.currentUser?.id;
-        if (uid == null) {
-          state = AsyncData(previous);
-          return false;
-        }
-        if (adding) {
+        if (uid == null) return BookmarkResult.failed;
+        if (save) {
           await client.from('bookmarks').insert({
             'profile_id': uid,
             'job_id': jobId,
@@ -66,19 +67,37 @@ class BookmarksController extends AsyncNotifier<Set<String>> {
               .eq('profile_id', uid)
               .eq('job_id', jobId);
         }
+        if (client.auth.currentUser?.id != uid) return BookmarkResult.unchanged;
       } else {
-        await ref
-            .read(sharedPreferencesProvider)
-            .setStringList(CacheKeys.bookmarks, next.toList());
+        final prefs = ref.read(sharedPreferencesProvider);
+        final stored = await prefs.setStringList(
+          CacheKeys.bookmarks,
+          updated(
+            (prefs.getStringList(CacheKeys.bookmarks) ?? const <String>[])
+                .toSet(),
+          ).toList(),
+        );
+        if (!stored) return BookmarkResult.failed;
       }
-      return true;
+      if (!scope.mounted) return BookmarkResult.unchanged;
+      // Merge with other jobs saved while this request was in flight.
+      state = AsyncData(updated(state.requireValue));
+      if (save) {
+        AppFeedback.saved();
+        return BookmarkResult.saved;
+      }
+      AppFeedback.select();
+      return BookmarkResult.removed;
     } catch (_) {
-      state = AsyncData(previous);
-      ref.invalidateSelf();
-      return false;
+      if (scope.mounted && state.hasError) scope.invalidateSelf();
+      return BookmarkResult.failed;
+    } finally {
+      _pending.remove(jobId);
     }
   }
 }
+
+enum BookmarkResult { saved, removed, unchanged, failed }
 
 final bookmarksControllerProvider =
     AsyncNotifierProvider<BookmarksController, Set<String>>(

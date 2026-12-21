@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design_system/design_system.dart';
+import '../../../../localization/l10n_extension.dart';
 
 /// Tune icon with an active-filter-count badge.
 class FilterButton extends StatelessWidget {
@@ -16,6 +17,7 @@ class FilterButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         IconButton.filledTonal(
+          tooltip: context.l10n.filterTitle,
           onPressed: onTap,
           icon: const Icon(Icons.tune_rounded),
         ),

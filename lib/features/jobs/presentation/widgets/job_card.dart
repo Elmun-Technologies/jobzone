@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
+import '../../../../core/feedback/app_feedback.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
@@ -12,11 +13,10 @@ import '../../../commute/application/home_point_controller.dart';
 import '../../../commute/presentation/commute_badge.dart';
 import '../../../feed/application/for_you_providers.dart';
 import '../../../feed/domain/for_you.dart';
-import '../../application/bookmarks_controller.dart';
 import '../../application/dismissed_controller.dart';
 import '../../domain/job.dart';
 import '../util/job_labels.dart';
-import 'bookmark_confirm_sheet.dart';
+import 'job_bookmark_button.dart';
 import 'quick_apply_button.dart';
 
 /// Job summary card used across Home, See-all, Bookmarks and Search: logo,
@@ -76,8 +76,6 @@ class JobCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
-    final bookmarked =
-        ref.watch(bookmarksControllerProvider).value?.contains(job.id) ?? false;
     final dismissed =
         ref.watch(dismissedControllerProvider).value?.contains(job.id) ?? false;
     final hasDistance =
@@ -206,42 +204,7 @@ class JobCard extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      _IconToggle(
-                        active: bookmarked,
-                        activeIcon: Icons.bookmark_rounded,
-                        inactiveIcon: Icons.bookmark_border_rounded,
-                        activeColor: colors.textPrimary,
-                        semanticLabel: bookmarked
-                            ? l.removeBookmark
-                            : l.addBookmark,
-                        onTap: () async {
-                          final notifier = ref.read(
-                            bookmarksControllerProvider.notifier,
-                          );
-                          if (!bookmarked) {
-                            final ok = await notifier.toggle(job.id);
-                            if (ok) {
-                              ref
-                                  .read(interestsProvider.notifier)
-                                  .record(job.categoryName, ForYou.save);
-                            }
-                            if (!ok && context.mounted) {
-                              showErrorSnack(context, l.errUnknown);
-                            }
-                            return;
-                          }
-                          final remove = await showRemoveBookmarkSheet(
-                            context,
-                            job,
-                          );
-                          if (remove == true) {
-                            final ok = await notifier.toggle(job.id);
-                            if (!ok && context.mounted) {
-                              showErrorSnack(context, l.errUnknown);
-                            }
-                          }
-                        },
-                      ),
+                      JobBookmarkButton(job: job),
                       _IconToggle(
                         active: dismissed,
                         activeIcon: Icons.archive_rounded,
@@ -252,17 +215,22 @@ class JobCard extends ConsumerWidget {
                             ? l.jobDismissed
                             : l.dismissJob,
                         onTap: () async {
+                          // An archived card may leave the feed during the write.
+                          final interests = ref.read(
+                            interestsProvider.notifier,
+                          );
                           final ok = await ref
                               .read(dismissedControllerProvider.notifier)
                               .toggle(job.id);
-                          // Archiving says "not this trade" — unless it is
-                          // the un-archive tap.
-                          if (ok && !dismissed) {
-                            ref
-                                .read(interestsProvider.notifier)
-                                .record(job.categoryName, ForYou.dismiss);
-                          }
-                          if (!ok && context.mounted) {
+                          if (ok) {
+                            AppFeedback.select();
+                            if (!dismissed) {
+                              interests.record(
+                                job.categoryName,
+                                ForYou.dismiss,
+                              );
+                            }
+                          } else if (context.mounted) {
                             showErrorSnack(context, l.errUnknown);
                           }
                         },
@@ -540,7 +508,7 @@ class _RenderDotWrap extends RenderWrap {
   }
 }
 
-/// A small, animated toggle icon (bookmark / archive) on a 48×48 tap
+/// A small, animated archive toggle on a 48×48 tap
 /// target. The icon pops with a scale when its state flips.
 class _IconToggle extends StatelessWidget {
   const _IconToggle({
@@ -567,7 +535,9 @@ class _IconToggle extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
+      toggled: active,
       child: InkResponse(
+        enableFeedback: false,
         onTap: onTap,
         radius: 24,
         // 48×48 whatever the icon size: the platforms' minimum target, and
@@ -576,7 +546,9 @@ class _IconToggle extends StatelessWidget {
           dimension: 48,
           child: Center(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
               switchInCurve: Curves.easeOutBack,
               transitionBuilder: (child, anim) =>
                   ScaleTransition(scale: anim, child: child),

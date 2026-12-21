@@ -8,6 +8,7 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/utils/uz_geo.dart';
 import '../../../shared/widgets/jz_map/jz_map.dart';
+import '../../feed/application/feed_resume.dart';
 import '../../feed/application/for_you_providers.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
@@ -18,14 +19,68 @@ import '../../notifications/application/notifications_providers.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../search/presentation/category_results_page.dart';
 import 'widgets/collection_card.dart';
+import 'widgets/for_you_section.dart';
 
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage>
+    with WidgetsBindingObserver {
+  final _resume = FeedResume();
+  bool _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_resume.shouldRefresh(state, DateTime.now())) return;
+    // Home remains mounted under details and behind the other shell tabs.
+    // A backgrounded job detail must return to the same carousel.
+    if (TickerMode.valuesOf(context).enabled &&
+        ModalRoute.isCurrentOf(context) == true) {
+      _refresh(all: true);
+    }
+  }
+
+  Future<void> _refresh({bool all = false}) async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      if (all) {
+        ref.invalidate(recommendedJobsProvider);
+        ref.invalidate(recentJobsProvider);
+        ref.invalidate(categoryCountsProvider);
+      }
+      ref.invalidate(forYouPoolProvider);
+      ref.read(feedSeedProvider.notifier).next();
+      await Future.wait([
+        ref.read(forYouJobsProvider.future),
+        if (all) ref.read(recentJobsProvider.future),
+      ]);
+    } catch (_) {
+      // Each section shows its own retry state while preserving prior data.
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final forYou = ref.watch(forYouJobsProvider);
     final recent = ref.watch(recentJobsProvider);
     // Loaded, and not one open vacancy anywhere (launch week). Then the
     // shortcuts, the map and two "no vacancies" boxes would all be empty
@@ -34,27 +89,32 @@ class HomePage extends ConsumerWidget {
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: () async {
-          // A pull is a new visit: a fresh draw of "For you".
-          ref.read(feedSeedProvider.notifier).next();
-          ref.invalidate(forYouPoolProvider);
-          ref.invalidate(recentJobsProvider);
-          ref.invalidate(recommendedJobsProvider);
-          await ref.read(recentJobsProvider.future);
-        },
+        onRefresh: () => _refresh(all: true),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            // Staggered entrance: header → map → sections. One-shot (Home
+            // Staggered entrance for the header and sections. One-shot (Home
             // lives in the shell's IndexedStack, so it plays once per launch).
             const JzFadeSlideIn(dy: 10, child: _HomeHeader()),
             const SizedBox(height: AppSpacing.xl),
-            // Trades as photo cards: the fastest way in for someone who
-            // thinks "I'm a driver", not "I'll type a query".
-            const JzFadeSlideIn(
-              delay: Duration(milliseconds: 80),
-              child: _BrowseByCategory(),
-            ),
+            if (!marketEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
+                child: ForYouSection(onRefresh: _refresh),
+              ),
+              // Trades as photo cards: the fastest way in for someone who
+              // thinks "I'm a driver", not "I'll type a query".
+              const JzFadeSlideIn(
+                delay: Duration(milliseconds: 80),
+                child: _BrowseByCategory(),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -77,58 +137,6 @@ class HomePage extends ConsumerWidget {
                     const _HomeMapPreview(),
                     const SizedBox(height: AppSpacing.xl),
                     const _RecommendedForYou(),
-                    // "Siz uchun": ranked by interest, distance and freshness,
-                    // reshuffled every visit (feed/domain/for_you.dart).
-                    SectionHeader(
-                      title: l.forYouTitle,
-                      actionLabel: l.seeAll,
-                      onAction: () => context.push(Routes.suggestedJobs),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l.forYouSubtitle,
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    forYou.when(
-                      loading: () => SizedBox(
-                        height: 220,
-                        child: Shimmer(
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: 3,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: AppSpacing.md),
-                            itemBuilder: (_, _) =>
-                                const JobCardSkeleton(width: 300),
-                          ),
-                        ),
-                      ),
-                      error: (_, _) => SizedBox(
-                        height: 220,
-                        child: _ErrorBox(
-                          message: l.errUnknown,
-                          onRetry: () => ref.invalidate(forYouPoolProvider),
-                        ),
-                      ),
-                      data: (jobs) => jobs.isEmpty
-                          ? SizedBox(
-                              height: 220,
-                              child: _EmptyBox(message: l.noJobsTitle),
-                            )
-                          // Keyed by the draw, so a new visit's order fades in
-                          // rather than snapping.
-                          : AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 320),
-                              child: JobCardCarousel(
-                                key: ValueKey(jobs.map((j) => j.id).join()),
-                                jobs: jobs,
-                              ),
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
                     const _TelegramBanner(),
                     const SizedBox(height: AppSpacing.xl),
                     SectionHeader(
@@ -348,7 +356,9 @@ class _HomeHeader extends ConsumerWidget {
                     ? const SizedBox.shrink()
                     : TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: total.toDouble()),
-                        duration: const Duration(milliseconds: 1100),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 850),
                         curve: Curves.easeOutCubic,
                         builder: (context, v, _) => Text(
                           _group(v.round()),
@@ -678,7 +688,7 @@ class _RecommendedForYou extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: l.recommendedForYou),
+        SectionHeader(title: l.forYouProfile),
         const SizedBox(height: AppSpacing.md),
         JobCardCarousel(jobs: jobs),
         const SizedBox(height: AppSpacing.xl),

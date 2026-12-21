@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../app/router/routes.dart';
 import '../../../../core/config/env.dart';
+import '../../../../core/feedback/app_feedback.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
@@ -336,11 +337,24 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
           ),
         );
         if (mounted) context.pop();
-      } else if (scheduled) {
-        showInfoSnack(context, context.l10n.jobScheduledToast);
-        if (mounted) context.pop();
       } else {
-        showInfoSnack(context, context.l10n.jobSavedToast);
+        final wentLive =
+            saved.status == 'open' &&
+            (!_isEdit || widget.job!.status != 'open');
+        if (wentLive) {
+          AppFeedback.confirmed();
+        } else {
+          AppFeedback.saved();
+        }
+        final l = context.l10n;
+        showSuccessSnack(
+          context,
+          wentLive
+              ? l.payPublishedTitle
+              : scheduled && saved.publishAt != null
+              ? l.jobScheduledToast
+              : l.jobSavedToast,
+        );
         if (mounted) context.pop();
       }
     } catch (e) {
@@ -508,6 +522,7 @@ class _PostJobPageState extends ConsumerState<PostJobPage> {
                     Expanded(
                       child: JzPrimaryButton(
                         label: l.publishJob,
+                        hapticOnPress: false,
                         loading: _saving,
                         onPressed: () => _submit('open'),
                       ),

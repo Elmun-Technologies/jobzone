@@ -7,14 +7,13 @@ import '../../../../core/utils/web_links.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/report_content_dialog.dart';
-import '../../../../shared/widgets/snackbars.dart';
 import '../../../commute/presentation/commute_strip.dart';
 import '../../../employer/data/employer_plan_repository.dart';
-import '../../application/bookmarks_controller.dart';
 import '../../domain/job.dart';
 import '../category_label.dart';
 import '../category_photo.dart';
 import '../util/job_labels.dart';
+import 'job_bookmark_button.dart';
 import 'job_card.dart' show JobCompanyLogo;
 
 class JobDetailHeader extends ConsumerWidget {
@@ -26,10 +25,6 @@ class JobDetailHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final l = context.l10n;
-    final bookmarked =
-        !preview &&
-        (ref.watch(bookmarksControllerProvider).value?.contains(job.id) ??
-            false);
     final topPad = MediaQuery.of(context).padding.top;
     final photo = job.categoryName == null
         ? null
@@ -56,20 +51,7 @@ class JobDetailHeader extends ConsumerWidget {
               ),
               const Spacer(),
               if (!preview) ...[
-                JzCircleButton(
-                  icon: bookmarked
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  semanticLabel: bookmarked ? l.removeBookmark : l.addBookmark,
-                  onTap: () async {
-                    final ok = await ref
-                        .read(bookmarksControllerProvider.notifier)
-                        .toggle(job.id);
-                    if (!ok && context.mounted) {
-                      showErrorSnack(context, l.errUnknown);
-                    }
-                  },
-                ),
+                JobBookmarkButton(job: job, circular: true),
                 const SizedBox(width: AppSpacing.sm),
                 JzCircleButton(
                   icon: Icons.share_outlined,

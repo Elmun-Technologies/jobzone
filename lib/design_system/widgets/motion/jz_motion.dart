@@ -52,15 +52,18 @@ class _JzFadeSlideInState extends State<JzFadeSlideIn>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scheduled = true;
+      _c.value = 1;
+      return;
+    }
     if (_scheduled) return;
     _scheduled = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.value = 1;
-    } else if (widget.delay == Duration.zero) {
+    if (widget.delay == Duration.zero) {
       _c.forward();
     } else {
       Future<void>.delayed(widget.delay, () {
-        if (mounted) _c.forward();
+        if (mounted && !_c.isCompleted) _c.forward();
       });
     }
   }
@@ -151,7 +154,14 @@ class _JzPressableState extends State<JzPressable> {
   bool _down = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) _down = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return Listener(
       onPointerDown: (_) => setState(() => _down = true),
       onPointerUp: (_) => setState(() => _down = false),
@@ -183,14 +193,13 @@ class _JzPulseState extends State<JzPulse> with SingleTickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
-  bool _configured = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_configured) return;
-    _configured = true;
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 0;
+    } else if (!_c.isAnimating) {
       _c.repeat(reverse: true);
     }
   }
@@ -207,7 +216,7 @@ class _JzPulseState extends State<JzPulse> with SingleTickerProviderStateMixin {
       scale: Tween<double>(
         begin: 1.0,
         end: widget.maxScale,
-      ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+      ).animate(_c.drive(CurveTween(curve: Curves.easeInOut))),
       child: widget.child,
     );
   }

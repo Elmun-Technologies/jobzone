@@ -31,6 +31,23 @@
     "telegram": "Telegram kanallar",
     "tariffs": "Tariflar"
   },
+  "jobSearch": {
+    "recent": "Oxirgi qidiruv",
+    "title": "Vakansiya",
+    "category": "Soha",
+    "profession": "Kasb",
+    "clearAll": "Tarixni tozalash",
+    "remove": "«{value}»ni tarixdan o‘chirish",
+    "onDevice": "Shu qurilmadagi qidiruvlar",
+    "suggestions": "Qidiruv takliflari",
+    "keyboard": "Taklifni ↑ yoki ↓ bilan tanlang. Qidirish uchun Enter tugmasini bosing. Delete tanlangan so‘rovni, Shift va Delete esa tarixni o‘chiradi.",
+    "allCategories": "Barcha sohalar",
+    "wider": "Barcha hududlarda qidirish",
+    "anySalary": "Maosh filtrini olib tashlash",
+    "keywordsOnly": "Faqat kalit so‘z bilan qidirish",
+    "allJobs": "Barcha ishlarni ko‘rish",
+    "removeFilter": "«{value}» filtrini olib tashlash"
+  },
   "explore": {
     "title": "Ishlar xaritasi",
     "subtitle": "Ishlarni xaritada koʻring",
@@ -923,7 +940,12 @@
     "whereMap": "Xaritada",
     "whereMapBody": "Uyimga yaqin ishlar",
     "forYouTitle": "Siz uchun",
-    "forYouLead": "Har kirganingizda yangilanadi: qiziqishlaringiz, yangiligi va uyingizdan masofa boʻyicha."
+    "discovery": {
+      "picks": "Siz uchun",
+      "more": "Boshqa ishlar",
+      "browse": "Barcha ishlarni ko‘rish"
+    },
+    "forYouLead": "Qiziqishlaringiz, ish joyigacha bo‘lgan masofa va e’lon sanasi asosida tanlaymiz."
   },
   "homeFaq": {
     "heading": "Koʻp beriladigan savollar",
@@ -1172,7 +1194,9 @@
   },
   "sound": {
     "mute": "Ovozni oʻchirish",
-    "unmute": "Ovozni yoqish"
+    "unmute": "Ovozni yoqish",
+    "vibrateOn": "Tebranishni yoqish",
+    "vibrateOff": "Tebranishni oʻchirish"
   },
   "localeSwitcher": {
     "label": "Til",

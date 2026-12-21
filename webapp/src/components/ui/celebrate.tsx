@@ -1,29 +1,52 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
-import { playSuccess } from "@/lib/sound";
+import { track } from "@/lib/analytics/track";
+import { FOR_YOU } from "@/lib/for-you";
+import { recordInterest } from "@/lib/interests";
+import { playSuccess, primeFeedback } from "@/lib/sound";
+
+type Submission =
+  | { kind: "application"; jobId: string; category?: string | null }
+  | { kind: "publication" };
+let pending: (Submission & { id: string; started: number }) | null = null;
 
 /**
- * Plays the confirmation sound once, when a success screen appears.
- *
- * Renders nothing. It exists because the two moments worth a sound —
- * "application sent", "vacancy published" — are both server-rendered
- * confirmations reached by a redirect, so there is no click handler left to
- * hang the sound on by the time the good news is on screen.
- *
- * `useRef` rather than plain effect state: React runs effects twice in
- * development's strict mode, and a doubled chime is exactly the kind of
- * cheapness this is trying to avoid.
+ * Arm one confirmation in this tab. A validation failure, a duplicate, a
+ * draft or a payment detour never returns this reference on a success page.
  */
-export function Celebrate() {
-  const played = useRef(false);
+export function prepareConfirmation(form: FormData, submission: Submission) {
+  primeFeedback();
+  if (!globalThis.crypto?.getRandomValues) return;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+  pending = { ...submission, id, started: Date.now() };
+  form.set("confirmationId", id);
+}
 
+/** Consume once, even across Strict Mode effects, reloads and back/forward. */
+export function Celebrate({
+  kind,
+  id,
+}: {
+  kind: Submission["kind"];
+  id?: string;
+}) {
   useEffect(() => {
-    if (played.current) return;
-    played.current = true;
+    if (!pending || pending.kind !== kind || pending.id !== id) return;
+    const submission = pending;
+    pending = null;
+    if (Date.now() - submission.started > 120_000) return;
     playSuccess();
-  }, []);
+    if (submission.kind === "application") {
+      recordInterest(submission.category, FOR_YOU.apply);
+      track("job_apply_submit", { job_id: submission.jobId, path: "form" });
+    } else {
+      track("vacancy_post_complete");
+    }
+  }, [kind, id]);
 
   return null;
 }

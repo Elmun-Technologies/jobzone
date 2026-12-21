@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AppsSection } from "@/components/home/apps-section";
 import { CategoryCards } from "@/components/home/category-cards";
 import { EmployerPanel } from "@/components/home/employer-panel";
+import { DiscoveryProvider } from "@/components/home/discovery";
 import { ForYouGrid } from "@/components/home/for-you-grid";
 import { HomeHero } from "@/components/home/home-hero";
 import { WhereSection } from "@/components/home/where-section";
@@ -31,10 +32,8 @@ import { cn } from "@/lib/utils";
 // The feed reads go through the cached public readers, which a publish, close
 // or edit flushes via the "jobs" tag, so a new vacancy still shows up at once
 // (invariant #3). The saved hearts fill in from the browser
-// (SavedJobsProvider). What the page gives up is the seeker's personal
-// archive: a vacancy someone dismissed still appears in the showcase here, as
-// it already did on the region and category landings. The archive still
-// governs where a seeker actually browses — /jobs and /explore.
+// (SavedJobsProvider). DiscoveryProvider removes archived and applied-to
+// jobs from the recommendation cards in the browser after sign-in.
 
 /**
  * Rebuilt at most every five minutes, and immediately whenever an employer
@@ -115,47 +114,49 @@ export default async function HomePage({
       <JsonLd data={orgJsonLd()} />
       <JsonLd data={websiteJsonLd(locale)} />
 
-      <HomeHero
-        locale={locale}
-        total={total}
-        fresh={fresh}
-        latest={feed.slice(0, 3)}
-      />
+      <DiscoveryProvider jobs={feed}>
+        <HomeHero
+          categories={categories}
+          total={total}
+          fresh={fresh}
+          latest={feed}
+        />
 
-      {hasCategories ? (
-        <CategoryCards index={categoriesIndex} categories={categories} />
-      ) : null}
+        {hasCategories ? (
+          <CategoryCards index={categoriesIndex} categories={categories} />
+        ) : null}
 
-      {/* Fresh vacancies straight on the canvas — white cards on grey, no
+        {/* Fresh vacancies straight on the canvas — white cards on grey, no
           panel around them, so the page breathes between the big panels. */}
-      {recent.length > 0 ? (
-        <section className="px-2 py-10 sm:px-4 sm:py-14">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <SectionHeading
-              index={recentIndex}
-              eyebrow={t("forYouTitle")}
-              title={
-                total > 0
-                  ? t("jobCount", { count: groupNumber(total), num: total })
-                  : t("forYouTitle")
-              }
-              lead={t("forYouLead")}
-              action={
-                <Link
-                  href="/jobs"
-                  className={cn(
-                    buttonVariants({ variant: "ink", size: "md" }),
-                    "gap-2",
-                  )}
-                >
-                  {t("viewAll")}
-                </Link>
-              }
-            />
-          </div>
-          <ForYouGrid jobs={feed} />
-        </section>
-      ) : null}
+        {recent.length > 0 ? (
+          <section className="px-2 py-10 sm:px-4 sm:py-14">
+            <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+              <SectionHeading
+                index={recentIndex}
+                eyebrow={t("forYouTitle")}
+                title={
+                  total > 0
+                    ? t("jobCount", { count: groupNumber(total), num: total })
+                    : t("forYouTitle")
+                }
+                lead={t("forYouLead")}
+                action={
+                  <Link
+                    href="/jobs"
+                    className={cn(
+                      buttonVariants({ variant: "ink", size: "md" }),
+                      "gap-2",
+                    )}
+                  >
+                    {t("viewAll")}
+                  </Link>
+                }
+              />
+            </div>
+            <ForYouGrid />
+          </section>
+        ) : null}
+      </DiscoveryProvider>
 
       {/* The map — every vacancy with an address, around you. */}
       {mapIndex ? (

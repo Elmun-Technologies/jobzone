@@ -19,7 +19,8 @@ class ApplicationsController extends AsyncNotifier<List<Application>> {
     Map<String, dynamic>? answers,
     String? resumeId,
   }) async {
-    await ref
+    final scope = ref;
+    await scope
         .read(applicationsRepositoryProvider)
         .apply(
           job: job,
@@ -27,8 +28,9 @@ class ApplicationsController extends AsyncNotifier<List<Application>> {
           answers: answers,
           resumeId: resumeId,
         );
+    if (!scope.mounted) return;
     // The app's main success moment: a haptic and the Yolla chime.
-    AppFeedback.applicationSent();
+    AppFeedback.confirmed();
     // The strongest "more like this" signal for the personal feed.
     ref.read(interestsProvider.notifier).record(job.categoryName, ForYou.apply);
     // A refresh failure must not turn a successful write into a reported

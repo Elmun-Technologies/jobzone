@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/env.dart';
+import '../../../../core/feedback/app_feedback.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
@@ -200,6 +201,8 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
   late String _orderId;
 
   void _paid() {
+    if (_phase == _Phase.paid) return;
+    AppFeedback.confirmed();
     _poll?.cancel();
     ref.invalidate(myJobsProvider);
     ref.invalidate(myOrdersProvider);
@@ -328,6 +331,7 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
             const SizedBox(height: AppSpacing.sm),
             JzPrimaryButton(
               label: l.checkoutPayFromWallet,
+              hapticOnPress: false,
               loading: _busy,
               onPressed: () => _pay('wallet'),
             ),
@@ -431,12 +435,16 @@ class _ListingPaymentPageState extends ConsumerState<ListingPaymentPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            scheduledAt != null
-                ? Icons.schedule_rounded
-                : Icons.check_circle_rounded,
-            size: 72,
-            color: colors.primary,
+          JzFadeSlideIn(
+            scaleFrom: 0.86,
+            dy: 8,
+            child: Icon(
+              scheduledAt != null
+                  ? Icons.schedule_rounded
+                  : Icons.check_circle_rounded,
+              size: 72,
+              color: colors.primary,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(

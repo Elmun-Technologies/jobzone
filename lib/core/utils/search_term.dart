@@ -33,3 +33,71 @@ String ilikeSearchTerm(String raw) {
 /// all "oqituvchi"). Twin of the web's `withoutApostrophes`.
 String withoutApostrophes(String text) =>
     text.toLowerCase().replaceAll(_apostrophes, '');
+
+// Keep in sync with 0130's fold_job_search and webapp/src/lib/search-term.ts.
+const _cyrillic = {
+  'а': 'a',
+  'б': 'b',
+  'в': 'v',
+  'г': 'g',
+  'д': 'd',
+  'е': 'e',
+  'ё': 'yo',
+  'ж': 'j',
+  'з': 'z',
+  'и': 'i',
+  'й': 'y',
+  'к': 'k',
+  'л': 'l',
+  'м': 'm',
+  'н': 'n',
+  'о': 'o',
+  'п': 'p',
+  'р': 'r',
+  'с': 's',
+  'т': 't',
+  'у': 'u',
+  'ф': 'f',
+  'х': 'x',
+  'ц': 'ts',
+  'ч': 'ch',
+  'ш': 'sh',
+  'щ': 'shch',
+  'ъ': '',
+  'ы': 'i',
+  'ь': '',
+  'э': 'e',
+  'ю': 'yu',
+  'я': 'ya',
+  'ў': 'o',
+  'қ': 'q',
+  'ғ': 'g',
+  'ҳ': 'h',
+};
+final _otherMarks = RegExp('[ʹ′＇]');
+final _letters = RegExp('[а-яёўқғҳ]');
+final _initialYe = RegExp(r'\bye');
+final _word = RegExp(r'[a-z0-9+#%_]+');
+final _literal = RegExp(r'[a-z0-9]');
+
+/// Transliterate Uzbek Cyrillic and normalize the common apostrophe spellings.
+String foldJobSearch(String text) => withoutApostrophes(text)
+    .replaceAll(_otherMarks, '')
+    .replaceAllMapped(_letters, (m) => _cyrillic[m[0]]!)
+    .replaceAll(_initialYe, 'e');
+
+/// Same 120-character bound as saved searches. Keep C++ and C# meaningful.
+List<String> jobSearchWords(String raw) {
+  final query = String.fromCharCodes(raw.runes.take(120));
+  final words = <String>{};
+  for (final match in _word.allMatches(foldJobSearch(query))) {
+    final token = match[0]!;
+    if (_literal.hasMatch(token)) words.add(token);
+    if (words.length == 8) break;
+  }
+  return words.toList();
+}
+
+/// Pattern for one .like() value. User-entered % and _ are literal.
+String jobSearchPattern(String word) =>
+    '%${word.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';

@@ -9,71 +9,74 @@ import {
   useState,
 } from "react";
 
-import { hasAuthCookie } from "@/lib/auth/browser-session";
+import { useSession } from "@/components/auth/session-provider";
 
-interface SavedJobsValue {
-  saved: Set<string> | null;
-  setJobSaved: (jobId: string, isSaved: boolean) => void;
+interface SavedJobs {
+  userId: string | null;
+  loaded: Set<string> | null;
+  // Confirmed writes always take precedence over a slow initial read.
+  changes: Map<string, boolean>;
 }
 
-const noop = () => {};
+const SavedJobsContext = createContext<{
+  jobs: SavedJobs;
+  setJobSaved: (jobId: string, isSaved: boolean) => void;
+} | null>(null);
 
-/** `saved: null` until we know — a signed-out visitor settles on an empty set. */
-const SavedJobsContext = createContext<SavedJobsValue>({
-  saved: null,
-  setJobSaved: noop,
-});
-
-/**
- * The seeker's saved vacancies, fetched in the browser instead of on the
- * server so public pages stay CDN-cacheable.
- */
+/** Keep public pages cacheable and reuse the existing session lookup. */
 export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
-  const [saved, setSaved] = useState<Set<string> | null>(null);
-
-  const setJobSaved = useCallback((jobId: string, isSaved: boolean) => {
-    setSaved((prev) => {
-      const next = new Set(prev ?? []);
-      if (isSaved) next.add(jobId);
-      else next.delete(jobId);
-      return next;
+  const { userId } = useSession();
+  const [jobs, setJobs] = useState<SavedJobs>({
+    userId,
+    loaded: null,
+    changes: new Map(),
+  });
+  if (jobs.userId !== userId) {
+    // Keep writes made before initial auth hydration, never across accounts.
+    setJobs({
+      userId,
+      loaded: null,
+      changes: jobs.userId === null ? jobs.changes : new Map(),
     });
-  }, []);
+  }
+
+  const setJobSaved = useCallback(
+    (jobId: string, isSaved: boolean) => {
+      setJobs((prev) => {
+        if (userId && prev.userId !== userId) return prev;
+        const changes = new Map(prev.changes).set(jobId, isSaved);
+        return { ...prev, changes };
+      });
+    },
+    [userId],
+  );
 
   useEffect(() => {
+    if (!userId) return;
     let cancelled = false;
-    if (!hasAuthCookie()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSaved(new Set());
-      return;
-    }
     (async () => {
       try {
         const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
-          if (!cancelled) setSaved(new Set());
-          return;
-        }
-        const { data } = await supabase.from("my_bookmarked_jobs").select("id");
-        if (cancelled) return;
-        setSaved(
-          new Set((data ?? []).map((r) => String((r as { id: unknown }).id))),
+        const { data, error } = await createClient()
+          .from("my_bookmarked_jobs")
+          .select("id");
+        if (cancelled || error || !data) return;
+        const loaded = new Set(
+          data.map((r) => String((r as { id: unknown }).id)),
+        );
+        setJobs((prev) =>
+          prev.userId === userId ? { ...prev, loaded } : prev,
         );
       } catch {
-        if (!cancelled) setSaved(new Set());
+        // Keep server-rendered defaults and any confirmed client writes.
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
 
-  const value = useMemo(() => ({ saved, setJobSaved }), [saved, setJobSaved]);
-
+  const value = useMemo(() => ({ jobs, setJobSaved }), [jobs, setJobSaved]);
   return (
     <SavedJobsContext.Provider value={value}>
       {children}
@@ -81,15 +84,13 @@ export function SavedJobsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * Whether this job is saved, or `null` while unknown. A caller with its own
- * server-rendered answer (the saved list, the account pages) keeps using that.
- */
-export function useSavedJob(jobId: string): boolean | null {
-  const { saved } = useContext(SavedJobsContext);
-  return saved === null ? null : saved.has(jobId);
-}
-
-export function useSetSavedJob(): (jobId: string, isSaved: boolean) => void {
-  return useContext(SavedJobsContext).setJobSaved;
+/** A server-rendered saved list can report a save before client hydration. */
+export function useSavedJob(jobId: string, initial: boolean) {
+  const context = useContext(SavedJobsContext);
+  const [local, setLocal] = useState(initial);
+  if (!context) return [local, setLocal] as const;
+  const { jobs, setJobSaved } = context;
+  const saved =
+    jobs.changes.get(jobId) ?? (initial || !!jobs.loaded?.has(jobId));
+  return [saved, (next: boolean) => setJobSaved(jobId, next)] as const;
 }

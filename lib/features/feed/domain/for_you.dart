@@ -9,8 +9,8 @@ import 'dart:math' as math;
 ///
 /// The order is then drawn with Gumbel-top-k: each job's key is
 /// `score / T + Gumbel(seed, id)`. A new seed per visit reshuffles the feed
-/// while the strongest matches still tend to lead; the first six are capped
-/// at two per category so one trade can't fill the screen.
+/// while the strongest matches still tend to lead. Prefer alternatives to
+/// the last draw, varying employers and categories when supply permits.
 abstract final class ForYou {
   static const double wInterest = 3.0;
   static const double wProximity = 2.0;
@@ -67,12 +67,14 @@ class ForYouItem {
   const ForYouItem({
     required this.id,
     this.category,
+    this.companyKey,
     this.km,
     this.postedAt,
     this.hasSalary = false,
   });
   final String id;
   final String? category;
+  final String? companyKey;
 
   /// Distance from home, or null when unknown.
   final double? km;
@@ -128,41 +130,80 @@ int _mul32(int a, int b) {
   return (lo + hi * 65536) % 4294967296;
 }
 
-/// Ranks [items] for visit [seed]: Gumbel-perturbed scores, then the head's
-/// per-category cap. Returns ids in feed order.
+/// Prefer fresh choices to [previous], the immediately preceding carousel.
+/// [seen] also penalizes jobs shown on earlier visits. Scarce categories and
+/// tiny markets can still fill the carousel without duplicating any id.
 List<String> rankForYou(
   List<ForYouItem> items, {
   required int seed,
   required Map<String, InterestEntry> interests,
   required Set<String> seen,
+  Set<String> previous = const {},
   required int nowMs,
 }) {
-  final keyed = [
-    for (final it in items)
-      (
-        it,
-        forYouScore(it, interests: interests, seen: seen, nowMs: nowMs) /
-                ForYou.temperature -
-            math.log(-math.log(seededUniform(seed, it.id))),
-      ),
-  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  final unique = <String>{};
+  final keyed =
+      [
+        for (final (index, item) in items.indexed)
+          if (unique.add(item.id))
+            (
+              item: item,
+              index: index,
+              repeat: previous.contains(item.id),
+              score:
+                  forYouScore(
+                        item,
+                        interests: interests,
+                        seen: seen,
+                        nowMs: nowMs,
+                      ) /
+                      ForYou.temperature -
+                  math.log(-math.log(seededUniform(seed, item.id))),
+            ),
+      ]..sort((a, b) {
+        if (a.repeat != b.repeat) return a.repeat ? 1 : -1;
+        final byScore = b.score.compareTo(a.score);
+        // Dart's List.sort is not stable. Preserve the input order on ties,
+        // matching JavaScript's stable Array.sort.
+        return byScore == 0 ? a.index.compareTo(b.index) : byScore;
+      });
 
-  final headOut = <ForYouItem>[];
-  final rest = <ForYouItem>[];
-  final perCat = <String, int>{};
-  for (final (it, _) in keyed) {
-    if (headOut.length < ForYou.head) {
-      final c = it.category ?? '';
-      final n = perCat[c] ?? 0;
-      if (c.isEmpty || n < ForYou.perCategoryInHead) {
-        perCat[c] = n + 1;
-        headOut.add(it);
+  final selected = <String>{};
+  final categories = <String, int>{};
+  final companies = <String>{};
+  void fill({
+    bool varyCompany = false,
+    bool varyTrade = false,
+    bool allowRepeat = false,
+  }) {
+    for (final row in keyed) {
+      if (selected.length >= ForYou.head) break;
+      final item = row.item;
+      if (selected.contains(item.id) || (!allowRepeat && row.repeat)) continue;
+      final category = item.category?.trim() ?? '';
+      final company = item.companyKey?.trim() ?? '';
+      final count = categories[category] ?? 0;
+      if (varyTrade &&
+          category.isNotEmpty &&
+          count >= ForYou.perCategoryInHead) {
         continue;
       }
+      if (varyCompany && company.isNotEmpty && companies.contains(company)) {
+        continue;
+      }
+      selected.add(item.id);
+      categories[category] = count + 1;
+      companies.add(company);
     }
-    rest.add(it);
   }
+
+  fill(varyCompany: true, varyTrade: true);
+  fill(varyTrade: true);
+  fill();
+  fill(allowRepeat: true);
   return [
-    for (final it in [...headOut, ...rest]) it.id,
+    ...selected,
+    for (final row in keyed)
+      if (!selected.contains(row.item.id)) row.item.id,
   ];
 }

@@ -31,6 +31,23 @@
     "telegram": "Telegram channels",
     "tariffs": "Plans"
   },
+  "jobSearch": {
+    "recent": "Recent search",
+    "title": "Job title",
+    "category": "Category",
+    "profession": "Profession",
+    "clearAll": "Clear history",
+    "remove": "Remove “{value}” from history",
+    "onDevice": "History on this device",
+    "suggestions": "Search suggestions",
+    "keyboard": "Use up and down arrows to choose and Enter to search. Delete removes a selected recent search. Shift and Delete clear the history.",
+    "allCategories": "All categories",
+    "wider": "Search all locations",
+    "anySalary": "Remove salary limit",
+    "keywordsOnly": "Search keywords only",
+    "allJobs": "See all jobs",
+    "removeFilter": "Remove filter “{value}”"
+  },
   "explore": {
     "title": "Jobs map",
     "subtitle": "See jobs on the map",
@@ -923,7 +940,12 @@
     "whereMap": "On the map",
     "whereMapBody": "Jobs near my home",
     "forYouTitle": "For you",
-    "forYouLead": "Changes every visit: by your interests, freshness and distance from home."
+    "discovery": {
+      "picks": "Recommended",
+      "more": "Show other jobs",
+      "browse": "Browse all jobs"
+    },
+    "forYouLead": "We pick jobs based on your interests, distance from home and when they were posted."
   },
   "homeFaq": {
     "heading": "Frequently asked questions",
@@ -1172,7 +1194,9 @@
   },
   "sound": {
     "mute": "Turn sound off",
-    "unmute": "Turn sound on"
+    "unmute": "Turn sound on",
+    "vibrateOn": "Turn vibration on",
+    "vibrateOff": "Turn vibration off"
   },
   "localeSwitcher": {
     "label": "Language",

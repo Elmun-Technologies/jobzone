@@ -247,27 +247,14 @@ body {
   }
 }
 
-/* Search bars: cycles through example queries ("Sotuvchi" → "Haydovchi" →
-   …) in place of a static placeholder, so an empty search never reads as a
-   dead end. One cycle's duration matches the JS rotation interval so a word
-   is fully faded out exactly as the next one swaps in. */
+/* Keep the search hint readable between examples and in background
+   tabs where the timer can be suspended. */
 @keyframes placeholderCycle {
-  0% {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  15%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
+  from { opacity: 0.35; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 .animate-placeholder-cycle {
-  animation: placeholderCycle 2.6s ease both;
+  animation: placeholderCycle 0.28s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-placeholder-cycle {

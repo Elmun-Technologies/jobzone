@@ -444,14 +444,19 @@ class EmployerJobsRepository {
     if (!_live) {
       final jobs = mockEmployer.jobs;
       final i = jobs.indexWhere((j) => j.id == jobId);
-      if (i >= 0) jobs[i] = jobs[i].copyWith(status: status);
+      if (i < 0) throw StateError('job_not_found');
+      jobs[i] = jobs[i].copyWith(status: status);
       return;
     }
-    await _ref
+    // A zero-row update must not announce that a vacancy went live.
+    final row = await _ref
         .read(supabaseClientProvider)
         .from('jobs')
         .update({'status': status})
-        .eq('id', jobId);
+        .eq('id', jobId)
+        .select('status')
+        .single();
+    if (row['status'] != status) throw StateError('status_unchanged');
   }
 
   /// The caller's own vacancy, every column (phone included), read from

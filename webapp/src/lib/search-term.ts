@@ -44,3 +44,70 @@ export function apostrophesAsWildcard(term: string): string {
 export function withoutApostrophes(text: string): string {
   return text.toLowerCase().replace(APOSTROPHES, "");
 }
+
+/** Match 0130's fold_job_search and Flutter's foldJobSearch. This is
+ * transliteration for substring search, not a language translation. */
+const cyrillic: Record<string, string> = {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "j",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "x",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "shch",
+  ъ: "",
+  ы: "i",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+  ў: "o",
+  қ: "q",
+  ғ: "g",
+  ҳ: "h",
+};
+
+export function foldJobSearch(text: string): string {
+  return withoutApostrophes(text)
+    .replace(/[ʹ′＇]/g, "")
+    .replace(/[а-яёўқғҳ]/g, (c) => cyrillic[c])
+    .replace(/\bye/g, "e");
+}
+
+/** Bound the request even for pasted text and repeated terms. The saved
+ * search trigger accepts 120 characters. Keep programming names C++ / C#. */
+export function jobSearchWords(raw: string): string[] {
+  const words = new Set<string>();
+  // No more than 120 Unicode code points (at most 240 UTF-16 units).
+  const query = Array.from(raw.slice(0, 240)).slice(0, 120).join("");
+  for (const token of foldJobSearch(query).match(/[a-z0-9+#%_]+/g) ?? []) {
+    if (/[a-z0-9]/.test(token)) words.add(token);
+    if (words.size === 8) break;
+  }
+  return [...words];
+}
+
+/** Single value for .like(), never interpolated into .or() grammar. */
+export function jobSearchPattern(word: string): string {
+  return `%${word.replace(/[%_]/g, "\\$&")}%`;
+}

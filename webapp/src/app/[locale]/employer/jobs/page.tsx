@@ -46,12 +46,13 @@ export default async function MyJobsPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     posted?: string;
+    confirmation?: string;
     updated?: string;
     promoted?: string;
   }>;
 }) {
   const { locale } = await params;
-  const { posted, updated, promoted } = await searchParams;
+  const { posted, updated, promoted, confirmation } = await searchParams;
   setRequestLocale(locale);
   await requireEmployer(locale);
 
@@ -92,7 +93,7 @@ export default async function MyJobsPage({
               so the confirmation carries the sound the tap couldn't. Only for
               a vacancy that actually went live — a saved draft is a
               checkpoint, not an achievement. */}
-          {posted === "open" ? <Celebrate /> : null}
+          {posted === "open" ? <Celebrate kind="publication" id={confirmation} /> : null}
           <p className="text-accent-foreground flex items-center gap-2 text-sm font-medium">
             <span aria-hidden>🎉</span>
             {banner}

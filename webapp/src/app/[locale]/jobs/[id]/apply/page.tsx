@@ -132,6 +132,7 @@ export default async function ApplyPage({
               <div className="mb-6">
                 <QuickApplyButton
                   jobId={id}
+                  category={job.categoryName}
                   needsForm={false}
                   className="h-12 w-full text-base"
                 />
@@ -149,6 +150,7 @@ export default async function ApplyPage({
             ) : null}
             <ApplyForm
               jobId={id}
+              category={job.categoryName}
               questions={job.screeningQuestions}
               requireCoverLetter={job.requireCoverLetter}
             />

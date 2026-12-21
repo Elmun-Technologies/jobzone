@@ -12,7 +12,6 @@ import { FOR_YOU, bumpInterest, type InterestEntry } from "@/lib/for-you";
 const INTERESTS = "yolla.interests";
 const VISITS = "yolla.feedVisits";
 const SEEN = "yolla.feedSeen";
-const SESSION_SEED = "yolla.feedSeed";
 
 export function readInterests(): Record<string, InterestEntry> {
   try {
@@ -54,22 +53,20 @@ export function recordInterest(
   }
 }
 
-/**
- * This visit's number: one per browser session (a new tab after the last one
- * closed, or a fresh day's first open), so the feed holds still while the
- * seeker moves between pages and changes on the next visit.
- */
-export function visitSeed(): number {
+// React can ask for a snapshot more than once. Only an explicit new draw
+// increments the sequence, never reading a snapshot or opening a detail.
+let memorySeed = 0;
+export function nextSeed(): number {
+  memorySeed++;
   try {
-    const held = Number(window.sessionStorage.getItem(SESSION_SEED));
-    if (Number.isInteger(held) && held > 0) return held;
-    const next = (Number(window.localStorage.getItem(VISITS)) || 0) + 1;
-    window.localStorage.setItem(VISITS, String(next));
-    window.sessionStorage.setItem(SESSION_SEED, String(next));
-    return next;
+    const stored = Number(window.localStorage.getItem(VISITS));
+    if (Number.isSafeInteger(stored) && stored < Number.MAX_SAFE_INTEGER - 1)
+      memorySeed = Math.max(memorySeed, stored + 1);
+    window.localStorage.setItem(VISITS, String(memorySeed));
   } catch {
-    return 1;
+    // Storage can be disabled even when just accessing the property.
   }
+  return memorySeed;
 }
 
 type SeenHistory = [number, string[]][];
@@ -79,23 +76,27 @@ function readHistory(): SeenHistory {
     const raw = window.localStorage.getItem(SEEN);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed)
-      ? (parsed.filter(
-          (h) =>
-            Array.isArray(h) && typeof h[0] === "number" && Array.isArray(h[1]),
-        ) as SeenHistory)
+      ? (parsed
+          .filter(
+            (h) =>
+              Array.isArray(h) &&
+              Number.isSafeInteger(h[0]) &&
+              Array.isArray(h[1]) &&
+              h[1].every((id: unknown) => typeof id === "string"),
+          )
+          .slice(-FOR_YOU.seenVisits) as SeenHistory)
       : [];
   } catch {
     return [];
   }
 }
 
-/** Ids the last visits (not this one) showed at the head of the feed. */
-export function readSeen(seed: number): Set<string> {
-  const seen = new Set<string>();
-  for (const [s, ids] of readHistory()) {
-    if (s !== seed) for (const id of ids) seen.add(id);
-  }
-  return seen;
+export function recentDraws() {
+  const history = readHistory();
+  return {
+    previous: new Set(history.at(-1)?.[1] ?? []),
+    seen: new Set(history.flatMap(([, ids]) => ids)),
+  };
 }
 
 /** Remembers what visit [seed] showed first, keeping the last few visits. */

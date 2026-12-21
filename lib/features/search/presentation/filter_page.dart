@@ -32,6 +32,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
   /// Null until the first (debounced) count resolves.
   int? _count;
   Timer? _countTimer;
+  (SearchFilters, HomePoint?)? _pending;
 
   @override
   void initState() {
@@ -45,14 +46,22 @@ class _FilterPageState extends ConsumerState<FilterPage> {
     super.dispose();
   }
 
-  // Debounced live result count. Called from build (i.e. after each facet
-  // change); the change-guard lets it settle — an unchanged count skips
-  // setState, so no further rebuild reschedules the timer.
-  void _scheduleCount() {
+  // Each draft is immutable. A slow count for a previous selection must
+  // never overwrite the current button, or trigger another count on rebuild.
+  void _scheduleCount(HomePoint? home) {
+    final request = (_draft, _draft.radiusKm != null ? home : null);
+    if (_pending == request) return;
+    _pending = request;
+    _count = null;
     _countTimer?.cancel();
-    _countTimer = Timer(const Duration(milliseconds: 350), () async {
-      final n = await ref.read(searchRepositoryProvider).count(_draft);
-      if (mounted && n != _count) setState(() => _count = n);
+    _countTimer = Timer(const Duration(milliseconds: 250), () async {
+      try {
+        final n = await ref.read(searchRepositoryProvider).count(request.$1);
+        if (mounted && _pending == request) setState(() => _count = n);
+      } catch (_) {
+        // The preview is optional. Keep the generic Apply label and let the
+        // main search handle retries instead of failing the filter sheet.
+      }
     });
   }
 
@@ -64,7 +73,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
 
   @override
   Widget build(BuildContext context) {
-    _scheduleCount();
+    _scheduleCount(ref.watch(homePointProvider));
     final l = context.l10n;
     final colors = context.colors;
     // UZS-scaled range (this is a UZS-first market; jobs are in millions of

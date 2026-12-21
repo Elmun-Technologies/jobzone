@@ -77,6 +77,46 @@ void main() {
     expect(head.where('abc'.contains).length, lessThanOrEqualTo(2));
   });
 
+  test('deduplicates and spreads the first six across employers', () {
+    final varied = [
+      for (var i = 0; i < 8; i++)
+        ForYouItem(id: 'job-$i', companyKey: i < 3 ? ' same ' : 'co-$i'),
+      const ForYouItem(id: 'job-0', companyKey: 'other'),
+    ];
+    final ids = rankForYou(
+      varied,
+      seed: 1,
+      interests: const {},
+      seen: const {},
+      nowMs: nowMs,
+    );
+    expect(ids, hasLength(8));
+    expect(ids.toSet(), hasLength(8));
+    expect(
+      ids.take(6).where({'job-0', 'job-1', 'job-2'}.contains),
+      hasLength(1),
+    );
+  });
+
+  test('fresh alternatives fill first, even in a one-trade market', () {
+    final options = [
+      for (var i = 0; i < 8; i++)
+        ForYouItem(id: 'job-$i', category: 'Trade', companyKey: 'Same'),
+    ];
+    const previous = {'job-0', 'job-1', 'job-2', 'job-3'};
+    final ids = rankForYou(
+      options,
+      seed: 7,
+      interests: const {},
+      seen: const {},
+      previous: previous,
+      nowMs: nowMs,
+    );
+    expect(ids.take(4).where(previous.contains), isEmpty);
+    expect(ids.skip(4).toSet(), previous);
+    expect(ids, hasLength(8));
+  });
+
   test('interest decays by half in 14 days', () {
     final e = InterestEntry(4, nowMs);
     expect(e.at(nowMs + 14 * 86400000), closeTo(2, 1e-9));

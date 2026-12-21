@@ -130,6 +130,38 @@ describe("job status changes", () => {
       .mockReturnValueOnce(query(null));
     await expect(updateJobStatus({}, form())).resolves.toEqual({ error: true });
   });
+  it.each([
+    [
+      "open",
+      false,
+      "/uz/employer/jobs?posted=open&confirmation=" + "d".repeat(32),
+    ],
+    ["draft", false, "/uz/employer/jobs?posted=draft"],
+    ["open", true, "/uz/employer/jobs/job-1/pay"],
+  ] as const)(
+    "confirms only a published new job (%s, charged %s)",
+    async (status, charged, path) => {
+      mocks.paymentRequired.mockResolvedValue(charged);
+      mocks.stats.mockResolvedValue({ hasPublishedBefore: true });
+      const insert = {
+        insert: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
+        single: vi
+          .fn()
+          .mockResolvedValue({ data: { id: "job-1" }, error: null }),
+      };
+      mocks.from
+        .mockReturnValueOnce(query({ id: "company-1" }))
+        .mockReturnValueOnce(insert);
+      const fd = new FormData();
+      fd.set("title", "Driver");
+      fd.set("companyId", "company-1");
+      fd.set("status", status);
+      fd.set("confirmationId", "d".repeat(32));
+      await expect(createJob({}, fd)).rejects.toThrow(`REDIRECT:${path}`);
+      expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith(path);
+    },
+  );
   it("does not insert a new job if publication history cannot be checked", async () => {
     mocks.from.mockReturnValueOnce(query({ id: "company-1" }));
     mocks.stats.mockRejectedValue(new Error("offline"));
