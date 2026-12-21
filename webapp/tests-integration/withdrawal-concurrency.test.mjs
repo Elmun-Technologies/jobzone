@@ -1,6 +1,6 @@
 // Run via scripts/test-withdrawal-concurrency.sh (or `pnpm test:db-concurrency`
 // in webapp/). Provisions an isolated throwaway Postgres cluster, applies the
-// full 0001..0090 migration chain with minimal Supabase SQL stubs, and tests
+// full migration chain with minimal Supabase SQL stubs, and tests
 // genuine multi-connection row-lock serialization. Not a substitute for
 // staging verification of pg_net, Edge Functions, Auth/PostgREST, or Flutter.
 import assert from "node:assert/strict";
@@ -392,40 +392,50 @@ test("unauthorized status-history writes on a withdrawn application fail with 42
   });
 });
 
-for (const [label, competingEmployerWrite] of [
-  ["history insert", (client) => insertHistory(client, "hired")],
-  [
-    "direct update",
-    (client) =>
-      client.query(
-        "update public.applications set current_status = 'hired' where id = $1",
-        [app],
-      ),
-  ],
-]) {
-  test(`withdrawal commits first: concurrent employer ${label} blocks and fails with application_already_withdrawn`, async () => {
-    await beginAuth(a, applicant);
-    await withdraw(a);
-
-    await beginAuth(b, employer);
-    const pending = competingEmployerWrite(b).then(
-      () => null,
-      (error) => error,
-    );
-    await waitBlocked(bPid, aPid);
-    await a.query("commit");
-
-    const error = await pending;
-    assert.equal(error?.code, "P0001");
-    assert.equal(error?.message, "application_already_withdrawn");
-    await b.query("rollback");
-
-    assert.deepEqual(await snapshot(), {
-      status: "withdrawn",
-      history: ["submitted", "withdrawn"],
-    });
+test("withdrawal commits first: concurrent employer history insert blocks and fails with application_already_withdrawn", async () => {
+  await beginAuth(a, applicant);
+  await withdraw(a);
+  await beginAuth(b, employer);
+  const pending = insertHistory(b, "hired").then(
+    () => null,
+    (error) => error,
+  );
+  await waitBlocked(bPid, aPid);
+  await a.query("commit");
+  const error = await pending;
+  assert.equal(error?.code, "P0001");
+  assert.equal(error?.message, "application_already_withdrawn");
+  await b.query("rollback");
+  assert.deepEqual(await snapshot(), {
+    status: "withdrawn",
+    history: ["submitted", "withdrawn"],
   });
-}
+});
+
+test("employer cannot directly update an application before or during withdrawal", async () => {
+  // Since 0102, RLS excludes all rows for a direct UPDATE. No row lock
+  // should be requested, even while withdrawal holds one.
+  await beginAuth(b, employer);
+  await b.query("set local lock_timeout = '2s'");
+  const tryHire = async () => {
+    const result = await b.query(
+      "update public.applications set current_status = 'hired' where id = $1",
+      [app],
+    );
+    assert.equal(result.rowCount, 0);
+  };
+  await tryHire();
+  await beginAuth(a, applicant);
+  await withdraw(a);
+  await tryHire();
+  await a.query("commit");
+  await tryHire();
+  await b.query("commit");
+  assert.deepEqual(await snapshot(), {
+    status: "withdrawn",
+    history: ["submitted", "withdrawn"],
+  });
+});
 
 for (const finalStatus of ["hired", "rejected"]) {
   test(`employer ${finalStatus} commits first: concurrent withdrawal blocks and preserves final outcome`, async () => {
