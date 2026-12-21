@@ -82,6 +82,7 @@ describe("job keyword matching", () => {
       ]);
       expect(params.getAll("status")).toEqual(["eq.open"]);
       expect(params.getAll("or")).toEqual([
+        "(salary_period.neq.day,salary_period.is.null)",
         "(salary_max.gte.4000000,salary_min.gte.4000000)",
       ]);
       expect(params.get("city")).toBe("eq.Toshkent");
