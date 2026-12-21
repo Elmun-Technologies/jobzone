@@ -17,11 +17,12 @@ import { Link } from "@/i18n/navigation";
 import { appLinks, hasAnyAppLink } from "@/lib/app-links";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
 import { getCompanyRatings } from "@/lib/data/companies";
-import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
+import { getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
+import { getMarketplaceStats } from "@/lib/data/regions";
 import { groupNumber } from "@/lib/format";
+import { pickFreshStat } from "@/lib/home-stats";
 import { orgJsonLd, websiteJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-import { UZ_REGIONS } from "@/lib/uz-regions";
 
 // Nothing here is read per visitor any more, so the home page is prerendered
 // and served from the CDN — the single biggest thing standing between a
@@ -67,7 +68,7 @@ export default async function HomePage({
     answer: tfaq(`a${i + 1}`),
   }));
 
-  const [feed, ratings, categories, total, today, cities] = await Promise.all([
+  const [feed, ratings, categories, total, today, market] = await Promise.all([
     // One read feeds the hero's newest three, the "Siz uchun" pool (ranked
     // per visitor in the browser) and the map's pins (the landing map wants a salaried set of up to eight).
     getPublicJobs({ limit: 24 }),
@@ -75,10 +76,18 @@ export default async function HomePage({
     getCompanyRatings(),
     getCategoriesWithCounts(),
     getPublicJobCount(),
+    // Open vacancies posted in the last 24 hours (posted_at ≥ now − 1 day).
     getPublicJobCount({ postedWithin: 1 }),
-    getCities(),
+    // Companies hiring / regions covered — the hero's honest second figure
+    // when "added today" is nearly the whole feed (lib/home-stats).
+    getMarketplaceStats(),
   ]);
-  const regionOptions = cities.length > 0 ? cities : [...UZ_REGIONS];
+  const fresh = pickFreshStat({
+    total,
+    today,
+    hiringCompanies: market.hiringCompanies,
+    activeRegions: market.activeRegions,
+  });
   const recent = feed.slice(0, 6);
   const pinned = pickLandingMapJobs(feed);
 
@@ -109,9 +118,8 @@ export default async function HomePage({
       <HomeHero
         locale={locale}
         total={total}
-        today={today}
+        fresh={fresh}
         latest={feed.slice(0, 3)}
-        regions={regionOptions}
       />
 
       {hasCategories ? (

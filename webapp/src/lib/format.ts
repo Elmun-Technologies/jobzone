@@ -1,4 +1,5 @@
 import type { Job } from "@/lib/data/types";
+import { formatJobLocation } from "@/lib/job-location";
 
 /** Groups digits with regular spaces: 2500000 -> "2 500 000". */
 function groupDigits(n: number): string {
@@ -90,8 +91,9 @@ export function formatDate(iso: string | null): string {
 }
 
 /** City + country, e.g. "Tashkent, UZ". */
-export function locationText(job: Job): string {
-  return [job.city, job.country].filter(Boolean).join(", ");
+/** The job's place line — see {@link formatJobLocation}. */
+export function locationText(job: Pick<Job, "city" | "country">): string {
+  return formatJobLocation(job.city, job.country);
 }
 
 // Uzbekistan is a fixed UTC+5 offset with no DST, so formatting against it is

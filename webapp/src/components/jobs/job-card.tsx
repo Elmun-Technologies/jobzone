@@ -25,6 +25,12 @@ import { QuickApplyButton } from "./quick-apply-button";
  */
 const META_ITEM =
   "relative inline-flex min-w-0 items-center pl-4 before:absolute before:left-1.5 before:text-muted-foreground/60 before:content-['·']";
+/**
+ * The first fact of the line when it is known to be first (the place): no
+ * dot at all, so the line can never open with "·" even where the clipping
+ * above does not hold. The facts after it keep their dot.
+ */
+const META_FIRST = "relative inline-flex min-w-0 items-center pl-4";
 
 export function JobCard({
   job,
@@ -189,7 +195,7 @@ export function JobCard({
         <div className="mt-1 overflow-hidden">
           <p className="text-muted-foreground -ml-4 flex flex-wrap items-center gap-y-0.5 text-sm">
             {loc ? (
-              <span className={META_ITEM}>
+              <span className={META_FIRST}>
                 <span className="truncate">{loc}</span>
               </span>
             ) : null}
