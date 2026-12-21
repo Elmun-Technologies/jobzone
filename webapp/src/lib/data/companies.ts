@@ -179,6 +179,33 @@ export async function getCompanyById(id: string): Promise<Company | null> {
   }
 }
 
+// Only this public boolean is cached on the company page. Identity and
+// pending requests are checked again on the authenticated onboarding route.
+const _isCompanyClaimable = unstable_cache(
+  async (id: string) => {
+    const { data, error } = await createPublicClient().rpc(
+      "is_company_claimable",
+      {
+        p_company_id: id,
+      },
+    );
+    if (error) throw error;
+    return data === true;
+  },
+  ["company-claimable"],
+  { tags: ["companies"], revalidate: COMPANY_REVALIDATE },
+);
+
+export async function isCompanyClaimable(id: string): Promise<boolean> {
+  if (!hasSupabase() || !UUID_RE.test(id)) return false;
+  try {
+    return await _isCompanyClaimable(id);
+  } catch {
+    // A transient error must not hide the vacancy list or expose an action.
+    return false;
+  }
+}
+
 const _getCompanyJobs = unstable_cache(
   async (companyId: string): Promise<Job[]> => {
     const supabase = createPublicClient();

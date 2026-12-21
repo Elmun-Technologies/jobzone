@@ -9,6 +9,7 @@ import uz from "../messages/uz.json";
 const mocks = vi.hoisted(() => ({
   hasSupabase: vi.fn(() => true),
   publicFrom: vi.fn(),
+  publicRpc: vi.fn(),
   serverFrom: vi.fn(),
   serverRpc: vi.fn(),
   getUser: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock("@/lib/data/supabase-env", () => ({
   hasSupabase: () => mocks.hasSupabase(),
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createPublicClient: () => ({ from: mocks.publicFrom }),
+  createPublicClient: () => ({ from: mocks.publicFrom, rpc: mocks.publicRpc }),
   createClient: async () => ({
     from: mocks.serverFrom,
     rpc: mocks.serverRpc,
@@ -63,6 +64,7 @@ import {
   getSitemapCompanies,
   getCompanies,
   getCompanyById,
+  isCompanyClaimable,
   getCompanyRating,
 } from "@/lib/data/companies";
 
@@ -226,6 +228,21 @@ describe("submitReportAction & resolveReport", () => {
 });
 
 describe("companies data readers & admin moderation cache invalidation", () => {
+  it("only offers the ownership link for a positive public eligibility check", async () => {
+    expect(await isCompanyClaimable("invalid")).toBe(false);
+    expect(mocks.publicRpc).not.toHaveBeenCalled();
+    mocks.publicRpc
+      .mockResolvedValueOnce({ data: true })
+      .mockResolvedValueOnce({ data: false })
+      .mockResolvedValueOnce({ error: new Error("unavailable") });
+    expect(await isCompanyClaimable(VALID_COMPANY_ID)).toBe(true);
+    expect(mocks.publicRpc).toHaveBeenCalledWith("is_company_claimable", {
+      p_company_id: VALID_COMPANY_ID,
+    });
+    expect(await isCompanyClaimable(VALID_COMPANY_ID)).toBe(false);
+    expect(await isCompanyClaimable(VALID_COMPANY_ID)).toBe(false);
+  });
+
   it("escapes ILIKE wildcards, filters blocked_at is null, skips invalid UUIDs, and uses public client", async () => {
     const companiesChain = chainable({
       data: [

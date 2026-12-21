@@ -10,6 +10,8 @@ import '../../../localization/l10n_extension.dart';
 import '../../../shared/enums/enums.dart';
 import '../../../shared/providers/app_flags.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../employer/data/company_claims.dart';
+import '../../employer/presentation/onboarding/company_claim_page.dart';
 import '../../notifications/application/push_providers.dart';
 import '../../subscriptions/data/subscription_repository.dart';
 import '../../subscriptions/presentation/resume_broadcast_sheet.dart';
@@ -119,6 +121,7 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final profile = ref.watch(currentProfileProvider).value;
+    final claim = ref.watch(latestCompanyClaimProvider).asData?.value;
     final plansOn = ref.watch(subscriptionsEnabledProvider);
     final myPlan = ref.watch(mySubscriptionProvider).value;
     final lang = switch (Localizations.localeOf(context).languageCode) {
@@ -279,12 +282,15 @@ class ProfilePage extends ConsumerWidget {
             // turns the account into an employer one from here.
             JzGroup(
               children: [
-                JzGroupTile(
-                  icon: Icons.business_center_outlined,
-                  label: l.becomeEmployerTile,
-                  subtitle: l.becomeEmployerTileHint,
-                  onTap: () => showBecomeEmployerSheet(context),
-                ),
+                if (claim != null && claim.status != ClaimStatus.cancelled)
+                  CompanyClaimTile(claim: claim)
+                else
+                  JzGroupTile(
+                    icon: Icons.business_center_outlined,
+                    label: l.becomeEmployerTile,
+                    subtitle: l.becomeEmployerTileHint,
+                    onTap: () => showBecomeEmployerSheet(context),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

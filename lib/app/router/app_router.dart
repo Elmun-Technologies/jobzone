@@ -121,12 +121,41 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   ref.listen(appFlagsProvider, (_, _) => refresh.bump());
   ref.onDispose(refresh.dispose);
 
+  // Remember only the public company id across auth and setup. No contact
+  // information or evidence is stored, and every request needs a fresh tap.
+  String? pendingCompany;
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Routes.splash,
     debugLogDiagnostics: kDebugMode,
     refreshListenable: refresh,
-    redirect: (context, state) => redirectFromRef(ref, state.matchedLocation),
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      final next = redirectFromRef(ref, location);
+      if (location == Routes.employerOnboard) {
+        final id = state.uri.queryParameters['claim'];
+        if (next != null && id != null && id.isNotEmpty) {
+          pendingCompany = id;
+        } else if (next == null) {
+          final pending = pendingCompany;
+          pendingCompany = null;
+          if (id == null && pending != null) {
+            return Routes.companyClaim(pending);
+          }
+        }
+      }
+      if (pendingCompany != null &&
+          (next == Routes.home ||
+              next == Routes.employerDashboard ||
+              (next == null &&
+                  (location == Routes.home ||
+                      location == Routes.employerDashboard)))) {
+        final id = pendingCompany!;
+        pendingCompany = null;
+        return Routes.companyClaim(id);
+      }
+      return next;
+    },
     routes: [
       GoRoute(path: Routes.splash, builder: (c, s) => const SplashPage()),
       GoRoute(path: Routes.welcome, builder: (c, s) => const WelcomePage()),
@@ -252,7 +281,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // Employer (Yolla Business) — onboarding + its own bottom-nav shell
       GoRoute(
         path: Routes.employerOnboard,
-        builder: (c, s) => const CreateCompanyPage(),
+        builder: (c, s) =>
+            CreateCompanyPage(claimCompanyId: s.uri.queryParameters['claim']),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

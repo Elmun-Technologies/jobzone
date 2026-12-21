@@ -1273,3 +1273,47 @@ test("0101 telegram network: main and region channels need no category, one per 
   );
   await admin.query(`delete from public.telegram_channels`);
 });
+
+test("0128: simultaneous manager approvals assign a single imported company once", async () => {
+  const { rows: [org] } = await admin.query(
+    "insert into public.companies (name, slug, import_key) values ('Atlas', 'atlas', 'atlas') returning id",
+  );
+  async function claim(client, who) {
+    await beginAuth(client, who);
+    const { rows: [row] } = await client.query(
+      "select public.request_company_claim($1, 'HR', 'hr@example.org', 'Corporate directory') as id",
+      [org.id],
+    );
+    await client.query("commit");
+    return row.id;
+  }
+  const one = await claim(a, applicant);
+  const two = await claim(b, applicant2);
+  async function reviewer(client, who) {
+    await beginAuth(client, who);
+    await client.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: who, app_metadata: { role: "admin" } }),
+    ]);
+  }
+  await reviewer(a, employer);
+  await reviewer(b, outsider);
+  const approve =
+    "select public.review_company_claim($1, true, 'Independent callback confirmed')";
+  await a.query(approve, [one]);
+  const waiting = b.query(approve, [two]).catch((error) => error);
+  await waitBlocked(bPid, aPid);
+  await a.query("commit");
+  assert.equal((await waiting).message, "claim_not_pending");
+  await b.query("rollback");
+  const result = await observer.query(
+    `select c.owner_id, q.status, p.role
+     from public.company_claims q join public.companies c on c.id = q.company_id
+     join public.profiles p on p.id = q.applicant_id
+     where c.id = $1 order by q.status`,
+    [org.id],
+  );
+  assert.deepEqual(result.rows, [
+    { owner_id: applicant, status: "approved", role: "employer" },
+    { owner_id: applicant, status: "superseded", role: "job_seeker" },
+  ]);
+});

@@ -118,6 +118,8 @@ abstract final class Routes {
   // ── Employer (Yolla Business / HR side) ────────────────────────────────
   // Create-company onboarding (the employer's "complete setup" step).
   static const employerOnboard = '/employer/onboarding';
+  static String companyClaim(String id) =>
+      Uri(path: employerOnboard, queryParameters: {'claim': id}).toString();
 
   // Employer shell tabs.
   static const employerDashboard = '/employer/dashboard';

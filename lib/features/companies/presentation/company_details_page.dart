@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
+import '../../employer/data/company_claims.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
@@ -42,18 +43,26 @@ class CompanyDetailsPage extends ConsumerWidget {
   }
 }
 
-class _CompanyDetail extends StatelessWidget {
+class _CompanyDetail extends ConsumerWidget {
   const _CompanyDetail({required this.company});
   final Company company;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final claimable =
+        ref.watch(canClaimCompanyProvider(company.id)).value == true;
     return DefaultTabController(
       length: 5,
       child: Column(
         children: [
           CompanyHeader(company: company),
+          if (claimable)
+            TextButton.icon(
+              icon: const Icon(Icons.business_outlined),
+              onPressed: () => context.push(Routes.companyClaim(company.id)),
+              label: Text(l.claimQuestion),
+            ),
           TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,

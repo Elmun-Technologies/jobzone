@@ -35,6 +35,12 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/companies",
         enabled: true,
       },
+      {
+        key: "companyClaims",
+        label: n.companyClaims,
+        href: "/admin/company-claims",
+        enabled: true,
+      },
       { key: "jobs", label: n.jobs, href: "/admin/jobs", enabled: true },
       {
         key: "reviews",

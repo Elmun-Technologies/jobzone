@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/auth/safe-next";
+import { claimError, findClaimCompanies } from "@/lib/data/company-claims";
 import { getEmployerStats } from "@/lib/data/employer";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { isListingPaymentRequired } from "@/lib/data/settings";
@@ -119,7 +120,7 @@ export async function createCompany(
   _prev: CompanyFormState,
   formData: FormData,
 ): Promise<CompanyFormState> {
-  const locale = field(formData, "locale") || "uz";
+  const locale = normalizeAppLocale(field(formData, "locale"));
   const name = field(formData, "name");
   if (!name) return { error: "missing" };
 
@@ -130,13 +131,21 @@ export async function createCompany(
   if (!user) redirect(`/${locale}/sign-in`);
 
   // Idempotent on double-submit: 0028 enforces one company per owner_id.
-  const { data: existing } = await supabase
+  const { data: existing, error: ownerError } = await supabase
     .from("companies")
     .select("id")
     .eq("owner_id", user.id)
     .maybeSingle();
 
+  if (ownerError) return { error: "unknown" };
   if (!existing) {
+    // An Enter key, stale lookup or direct form submission must not create a
+    // second profile for an imported company. The DB also guards the insert.
+    const matches = await findClaimCompanies(supabase, { name });
+    if (!matches) return { error: "lookupFailed" };
+    const exact = matches.find((company) => company.exact_match);
+    if (exact) return { error: exact.claimable ? "required" : "owned" };
+
     const ownerSuffix = user.id.replace(/-/g, "").slice(0, 12);
     const { error } = await supabase.from("companies").insert({
       owner_id: user.id,
@@ -147,9 +156,15 @@ export async function createCompany(
       website: optional(formData, "website"),
       headquarters: optional(formData, "headquarters"),
     });
-    if (error && error.code !== "23505") {
-      console.error("createCompany failed", error);
-      return { error: "unknown" };
+    if (error) {
+      if (error.code !== "23505") return { error: claimError(error.message) };
+      // A unique-name collision is not a successful double submission.
+      const { data: mine } = await supabase
+        .from("companies")
+        .select("id")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (!mine) return { error: "duplicate" };
     }
   }
 
