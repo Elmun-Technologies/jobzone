@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CheckoutForm } from "@/components/tariffs/checkout-form";
-import { PlanMark, formatUzs } from "@/components/tariffs/plan-card";
+import {
+  FeatureRow,
+  PlanMark,
+  formatUzs,
+} from "@/components/tariffs/plan-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Link } from "@/i18n/navigation";
@@ -16,6 +20,7 @@ import {
   getPlans,
   getSubscriptionSettings,
 } from "@/lib/data/subscriptions";
+import { getPlanOffers } from "@/lib/data/plan-offers";
 import { getWallet } from "@/lib/data/wallet";
 import { availableProviders } from "@/lib/payments/gateway";
 import { audienceOfRole, planFeatures } from "@/lib/subscriptions";
@@ -82,6 +87,7 @@ export default async function CheckoutPage({
   );
 
   let right: ReactNode;
+  let timing: string | null = null;
   if (plan.rank === 0) {
     right = notice(t("checkout.freePlan"), {
       href: `/tariflar?for=${plan.audience}`,
@@ -110,8 +116,8 @@ export default async function CheckoutPage({
       </div>
     );
   } else {
-    const role = await getMyRole();
-    const audience = audienceOfRole(role);
+    const [role, mine] = await Promise.all([getMyRole(), getMySubscription()]);
+    const audience = mine?.audience ?? audienceOfRole(role);
     if (audience !== plan.audience) {
       right = notice(
         audience === "employer"
@@ -119,17 +125,36 @@ export default async function CheckoutPage({
           : t("checkout.wrongEmployer"),
         { href: `/tariflar?for=${audience}`, label: t("checkout.seePlans") },
       );
+    } else if (mine && !mine.enabled) {
+      right = notice(t("errors.disabled"));
     } else {
-      const [mine, company] = await Promise.all([
-        getMySubscription(),
+      const [offers, company] = await Promise.all([
+        getPlanOffers(),
         audience === "employer" ? getMyCompany() : Promise.resolve(null),
       ]);
       const wallet = company ? await getWallet(company.id) : null;
+      const offer = offers.find(
+        (o) => o.planCode === code && o.listPrice === plan.priceUzs,
+      );
+      // 0109 queues the new period behind all coverage at or above its rank.
+      // A higher plan starts immediately and receives no prorated credit.
+      if (mine && mine.rank > 0) {
+        timing =
+          plan.rank > mine.rank
+            ? t("checkout.upgradeNow")
+            : plan.rank < mine.rank
+              ? t("checkout.downgradeLater")
+              : t("checkout.extend");
+      }
       right = (
         <CheckoutForm
+          key={`${user.id}:${plan.code}:${plan.priceUzs}`}
           plan={plan.code}
           priceUzs={plan.priceUzs}
-          trialDays={mine?.trialAvailable ? plan.trialDays : 0}
+          offer={offer}
+          trialDays={
+            mine?.rank === 0 && mine.trialAvailable ? plan.trialDays : 0
+          }
           providers={availableProviders()}
           walletBalanceUzs={wallet ? wallet.balanceUzs : null}
         />
@@ -162,6 +187,9 @@ export default async function CheckoutPage({
           </div>
           {plan.rank > 0 ? (
             <p className="mt-3">
+              <span className="text-muted-foreground block text-sm">
+                {t("checkout.listPrice")}
+              </span>
               <span className="text-foreground text-2xl font-bold tabular-nums">
                 {formatUzs(plan.priceUzs, locale)}
               </span>
@@ -171,34 +199,28 @@ export default async function CheckoutPage({
               </span>
             </p>
           ) : null}
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t(`tagline.${plan.code}`)}
-          </p>
-          <ul className="border-border mt-4 grid gap-2.5 border-t pt-4">
-            {planFeatures(plan).map((f) => (
-              <li key={f.key} className="flex gap-2.5 text-sm">
-                <Check
-                  aria-hidden="true"
-                  className={cn(
-                    "mt-0.5 size-4 shrink-0",
-                    f.live ? "text-primary-ink" : "text-muted-foreground",
-                  )}
-                />
-                <span className="text-foreground">
-                  {t(`features.${f.key}.title`, vars)}
-                  {!f.live ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {t("soon")}
-                    </span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
+          {t.has(`tagline.${plan.code}`) ? (
+            <p className="text-muted-foreground mt-1 text-sm">
+              {t(`tagline.${plan.code}`)}
+            </p>
+          ) : null}
+          {timing && (
+            <p className="bg-muted text-foreground mt-4 rounded-2xl p-4 text-sm leading-relaxed">
+              {timing}
+            </p>
+          )}
+          <ul className="border-border divide-border mt-4 divide-y border-t">
+            {planFeatures(plan)
+              .filter((f) => f.live)
+              .map((feature) => (
+                <FeatureRow key={feature.key} feature={feature} vars={vars} />
+              ))}
           </ul>
-          <p className="text-muted-foreground border-border mt-4 border-t pt-4 text-xs leading-relaxed">
-            {t("noAutoRenew", { days: plan.durationDays })}
-          </p>
+          {plan.rank > 0 ? (
+            <p className="text-muted-foreground border-border mt-4 border-t pt-4 text-xs leading-relaxed">
+              {t("noAutoRenew", { days: plan.durationDays })}
+            </p>
+          ) : null}
         </section>
 
         {right}

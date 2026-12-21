@@ -2,7 +2,14 @@
 
 import { Gift, ShieldCheck, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useState, useTransition } from "react";
+import {
+  useActionState,
+  useCallback,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -12,9 +19,43 @@ import {
   startTrial,
   type SubscriptionActionState,
 } from "@/lib/actions/subscription";
+import type { PlanOffer } from "@/lib/data/plan-offers";
 import { groupNumber, keepFiguresTogether, uzsLabel } from "@/lib/format";
 import { normalizePromo, type PayProvider } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
+
+/** Recheck on foregrounding as well as at expiry. Browser timers can be
+ * paused in background tabs and cannot safely schedule more than 24 days. */
+function useExpired(deadline?: string) {
+  const until = deadline ? Date.parse(deadline) : Infinity;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!Number.isFinite(until)) return () => {};
+      let timer: number;
+      const check = () => {
+        window.clearTimeout(timer);
+        const remaining = until - Date.now();
+        if (remaining <= 0) notify();
+        else
+          timer = window.setTimeout(check, Math.min(remaining, 2_000_000_000));
+      };
+      check();
+      document.addEventListener("visibilitychange", check);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("visibilitychange", check);
+      };
+    },
+    [until],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => !(Date.now() < until),
+    () => false,
+  );
+}
+
+type Quote = { code: string; percent: number; amount: number };
 
 /**
  * The checkout's right column: the free trial (when this person may still
@@ -24,12 +65,14 @@ import { cn } from "@/lib/utils";
 export function CheckoutForm({
   plan,
   priceUzs,
+  offer,
   trialDays,
   providers,
   walletBalanceUzs,
 }: {
   plan: string;
   priceUzs: number;
+  offer?: PlanOffer;
   /** 0 when the plan has no trial or this person already had one. */
   trialDays: number;
   providers: PayProvider[];
@@ -49,39 +92,110 @@ export function CheckoutForm({
     methods[0] ?? null,
   );
 
-  const [promoInput, setPromoInput] = useState("");
-  const [promo, setPromo] = useState<{
-    code: string;
-    percent: number;
-    amount: number;
-  } | null>(null);
+  // A manual choice, including clearing a code, survives refreshed offers.
+  const automatic =
+    offer?.planCode === plan && offer.listPrice === priceUzs ? offer : null;
+  const [edited, setEdited] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Quote | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [checking, startChecking] = useTransition();
+  const revision = useRef(0);
+  const promoInput = edited ?? automatic?.code ?? "";
+  const code = normalizePromo(promoInput);
+  const deadline = automatic?.code === code ? automatic.validUntil : undefined;
+  const expired = useExpired(deadline);
+  const quote =
+    edited === null && automatic
+      ? {
+          code: automatic.code,
+          percent: automatic.percentOff,
+          amount: automatic.amount,
+        }
+      : checked?.code === code
+        ? checked
+        : null;
+  const promo = expired || promoError || checking ? null : quote;
   const total = promo ? promo.amount : priceUzs;
+  const needsCheck = !!code && !promo;
+
+  function editCode(value: string) {
+    revision.current++;
+    setEdited(value.toUpperCase().slice(0, 32));
+    setChecked(null);
+    setPromoError(null);
+  }
+
+  // Recheck the selected price before submitting an order, including a
+  // manual code with no published expiry. The payment RPC validates again.
+  async function validate(
+    value: string,
+    version: number,
+  ): Promise<Quote | null> {
+    const result = await checkPromo(plan, value).catch(() => null);
+    if (version !== revision.current) return null;
+    const amount = result?.amountUzs;
+    const percent = result?.percentOff;
+    if (deadline && Date.parse(deadline) <= Date.now()) {
+      setPromoError(t("errors.promoExpired"));
+    } else if (!result?.ok) {
+      setPromoError(t(`errors.${result?.error ?? "unknown"}`));
+    } else if (
+      amount === undefined ||
+      percent === undefined ||
+      !Number.isSafeInteger(amount) ||
+      !Number.isInteger(percent) ||
+      amount < 1 ||
+      amount >= priceUzs ||
+      percent < 1 ||
+      percent > 99 ||
+      amount !== Math.max(1, Math.round((priceUzs * (100 - percent)) / 100))
+    ) {
+      setPromoError(t("checkout.priceChanged"));
+    } else {
+      return { code: value, percent, amount };
+    }
+    return null;
+  }
 
   const [payState, payAction, paying] = useActionState<
     SubscriptionActionState,
     FormData
-  >(paySubscription, {});
+  >(async (prev, data) => {
+    if (checking || needsCheck || data.get("promo") !== (promo?.code ?? ""))
+      return {};
+    if (promo) {
+      const fresh = await validate(promo.code, revision.current);
+      if (!fresh) return {};
+      if (fresh.amount !== promo.amount || fresh.percent !== promo.percent) {
+        setPromoError(t("checkout.priceChanged"));
+        return {};
+      }
+    }
+    const result = await paySubscription(prev, data);
+    if (promo && result.error?.startsWith("promo")) {
+      setPromoError(t(`errors.${result.error}`));
+      return {};
+    }
+    return result;
+  }, {});
   const [trialState, trialAction, starting] = useActionState<
     SubscriptionActionState,
     FormData
   >(startTrial, {});
 
-  const applyPromo = () => {
-    const code = normalizePromo(promoInput);
-    if (!code) return;
+  function applyPromo() {
+    if (!code || checking || paying || starting || expired || promo) return;
+    const version = ++revision.current;
     setPromoError(null);
+    setChecked(null);
     startChecking(async () => {
-      const res = await checkPromo(plan, code);
-      if (res.ok && res.amountUzs !== undefined) {
-        setPromo({ code, percent: res.percentOff ?? 0, amount: res.amountUzs });
-      } else {
-        setPromo(null);
-        setPromoError(t(`errors.${res.error ?? "unknown"}`));
+      const result = await validate(code, version);
+      if (result) {
+        setEdited(code);
+        setChecked(result);
       }
     });
-  };
+  }
 
   const label = (p: PayProvider) =>
     p === "wallet" ? t("checkout.wallet") : t(`checkout.${p}`);
@@ -115,7 +229,7 @@ export function CheckoutForm({
           </div>
           <button
             type="submit"
-            disabled={starting}
+            disabled={starting || paying || checking}
             className={cn(
               buttonVariants({ variant: "primary", size: "lg" }),
               "mt-4 w-full",
@@ -151,7 +265,10 @@ export function CheckoutForm({
             {t("checkout.noProviders")}
           </p>
         ) : (
-          <fieldset className="divide-border mt-2 divide-y">
+          <fieldset
+            disabled={paying || starting}
+            className="divide-border mt-2 divide-y"
+          >
             <legend className="sr-only">{t("checkout.method")}</legend>
             {methods.map((p) => (
               <label
@@ -191,9 +308,8 @@ export function CheckoutForm({
             <input
               id="promo-input"
               value={promoInput}
-              onChange={(e) =>
-                setPromoInput(e.target.value.toUpperCase().slice(0, 32))
-              }
+              disabled={paying || starting}
+              onChange={(e) => editCode(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -207,7 +323,9 @@ export function CheckoutForm({
             <button
               type="button"
               onClick={applyPromo}
-              disabled={checking || !promoInput.trim()}
+              disabled={
+                checking || starting || paying || !code || !!promo || expired
+              }
               className={cn(
                 buttonVariants({ variant: "outline", size: "md" }),
                 "min-w-0 shrink-0",
@@ -216,16 +334,43 @@ export function CheckoutForm({
               {t("checkout.promoApply")}
             </button>
           </div>
-          {promo ? (
-            <p className="text-primary-ink mt-2 text-sm font-semibold">
-              {t("checkout.promoApplied", { percent: promo.percent })}
-            </p>
-          ) : null}
-          {promoError ? (
-            <p role="alert" className="text-destructive mt-2 text-sm">
-              {promoError}
-            </p>
-          ) : null}
+          <div aria-live="polite" className="mt-2 space-y-1 text-sm">
+            {promo && (
+              <p className="text-primary-ink font-semibold">
+                {t("checkout.promoApplied", { percent: promo.percent })}
+              </p>
+            )}
+            {promo && deadline && (
+              <p className="text-muted-foreground">
+                {t("checkout.offerUntil", {
+                  date: new Intl.DateTimeFormat(locale, {
+                    timeZone: "Asia/Tashkent",
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(deadline)),
+                })}
+              </p>
+            )}
+            {expired || promoError ? (
+              <p role="alert" className="text-destructive">
+                {expired ? t("errors.promoExpired") : promoError}
+              </p>
+            ) : checking ? (
+              <p>{t("checkout.checking")}</p>
+            ) : needsCheck ? (
+              <p>{t("checkout.applyFirst")}</p>
+            ) : null}
+          </div>
+          {code && (
+            <button
+              className="text-muted-foreground hover:text-foreground mt-2 text-sm underline"
+              type="button"
+              onClick={() => editCode("")}
+              disabled={paying || starting}
+            >
+              {t("checkout.removePromo")}
+            </button>
+          )}
         </div>
 
         <dl className="border-border mt-4 grid gap-1.5 border-t pt-4 text-sm">
@@ -257,7 +402,7 @@ export function CheckoutForm({
 
         <button
           type="submit"
-          disabled={paying || !provider}
+          disabled={paying || starting || checking || needsCheck || !provider}
           className={cn(
             buttonVariants({ variant: "primary", size: "lg" }),
             "mt-4 w-full",

@@ -32,6 +32,7 @@ export async function SiteFooter() {
   const locale = await getLocale();
   const t = await getTranslations("footer");
   const tn = await getTranslations("nav");
+  const plans = await getTranslations("tariffs");
   const year = new Date().getFullYear();
   const categories = (await getCategoriesWithCounts())
     .filter((c) => c.count > 0)
@@ -121,6 +122,11 @@ export async function SiteFooter() {
               <li>
                 <Link href="/employer" className={linkClass}>
                   {tn("forEmployers")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/tariflar" className={linkClass}>
+                  {plans("title")}
                 </Link>
               </li>
               <li>

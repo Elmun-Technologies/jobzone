@@ -707,6 +707,18 @@ export const adminStrings = {
     promoEnable: "Yoqish",
     promoEmpty: "Hali promokod yoʻq.",
     promoSaved: "Promokod saqlandi",
+    promoVisibility: "Tariflar sahifasi",
+    promoPublicHint:
+      "Yangi kod yashirin. Eʼlon qilsangiz, kodni hamma koʻrishi mumkin. Obunalar yoqilganda har bir tarif uchun foydalanuvchiga mos eng katta chegirma, yangi narx va qolgan vaqt koʻrsatiladi. Kodni oʻchirsangiz yoki chegirma shartlarini oʻzgartirsangiz, uni qayta eʼlon qiling.",
+    promoPublic: "Ommaviy",
+    promoPrivate: "Yashirin",
+    promoExpired: "Muddati tugagan",
+    promoPublish: "Eʼlon qilish",
+    promoHide: "Yashirish",
+    promoPublishConfirm: "Kod hammaga ochilsinmi?",
+    promoHideConfirm: "Kod yashirilsinmi?",
+    promoNotEligible: "Kodni yoqing va amal qilish muddatini belgilang.",
+    promoVisibilitySaved: "Promokodning koʻrinishi yangilandi.",
     aiTitle: "AI saralash",
     aiHint:
       "Yoqilganda ish beruvchi vakansiyasida nomzodlarni test va AI suhbatdan " +

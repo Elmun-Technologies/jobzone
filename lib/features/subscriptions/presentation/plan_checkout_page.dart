@@ -11,10 +11,12 @@ import '../../../core/config/env.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../../shared/widgets/snackbars.dart';
+import '../../ai_screening/data/ai_screening_repository.dart';
 import '../../employer/data/wallet_repository.dart';
 import '../../monetization/domain/checkout_url.dart';
 import '../../monetization/domain/promotion.dart' show formatUzs;
 import '../data/subscription_repository.dart';
+import '../domain/plan_comparison.dart';
 import '../domain/subscription_plan.dart';
 import 'plans_page.dart';
 import 'subscription_labels.dart';
@@ -33,9 +35,11 @@ class PlanCheckoutPage extends ConsumerStatefulWidget {
     super.key,
     required this.planCode,
     required this.audience,
+    this.initialPromo,
   });
 
   final String planCode;
+  final String? initialPromo;
   final PlanAudience audience;
 
   @override
@@ -43,7 +47,13 @@ class PlanCheckoutPage extends ConsumerStatefulWidget {
 }
 
 class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
-  final _promo = TextEditingController();
+  late final _promo = TextEditingController(text: widget.initialPromo);
+  bool _initialPromoChecked = false;
+
+  bool get _promoPending =>
+      _checkingPromo ||
+      (normalizePromo(_promo.text).isNotEmpty &&
+          _quote?.code != normalizePromo(_promo.text));
   String? _provider;
   PromoQuote? _quote;
   bool _busy = false;
@@ -77,6 +87,7 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
   }
 
   Future<void> _applyPromo() async {
+    if (_busy || _checkingPromo || _awaiting) return;
     final code = normalizePromo(_promo.text);
     if (code.isEmpty) {
       setState(() => _quote = null);
@@ -91,10 +102,13 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
       final quote = await ref
           .read(subscriptionRepositoryProvider)
           .checkPromo(widget.planCode, code);
-      if (mounted) setState(() => _quote = quote);
+      if (mounted && normalizePromo(_promo.text) == quote.code) {
+        setState(() => _quote = quote);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _quote = null);
+        ref.invalidate(planOffersProvider);
         showErrorSnack(context, _errorText(e));
       }
     } finally {
@@ -106,6 +120,7 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
   void _done(String message) {
     _poll?.cancel();
     ref.invalidate(mySubscriptionProvider);
+    ref.invalidate(planOffersProvider);
     ref.invalidate(subscriptionHistoryProvider);
     if (_employer) ref.invalidate(walletProvider);
     showSuccessSnack(context, message);
@@ -127,11 +142,32 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
   Future<void> _pay(SubscriptionPlan plan) async {
     final l = context.l10n;
     final provider = _provider;
-    if (provider == null) return;
+    if (provider == null || _promoPending || _busy) return;
     final promo = _quote?.code;
     setState(() => _busy = true);
     try {
       final repo = ref.read(subscriptionRepositoryProvider);
+      if (promo != null) {
+        // Reconfirm a quote after the checkout has been left open. Never
+        // silently turn an expired offer into a full-price wallet purchase.
+        final PromoQuote fresh;
+        try {
+          fresh = await repo.checkPromo(plan.code, promo);
+        } catch (_) {
+          if (mounted) {
+            setState(() => _quote = null);
+            ref.invalidate(planOffersProvider);
+          }
+          rethrow;
+        }
+        if (!mounted) return;
+        if (fresh.amountUzs != _quote?.amountUzs ||
+            fresh.percentOff != _quote?.percentOff) {
+          setState(() => _quote = fresh);
+          showErrorSnack(context, l.planOfferChanged);
+          return;
+        }
+      }
       if (provider == 'wallet') {
         await repo.buyWithWallet(plan.code, promoCode: promo);
         if (mounted) _done(l.planActivated(plan.name));
@@ -140,6 +176,14 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
       final locale = Localizations.localeOf(context).languageCode;
       _endsBefore = ref.read(mySubscriptionProvider).value?.endsAt;
       final order = await repo.createOrder(plan.code, promoCode: promo);
+      if (!mounted) return;
+      if (order.amountUzs != (_quote?.amountUzs ?? plan.priceUzs)) {
+        ref.invalidate(subscriptionPlansProvider);
+        ref.invalidate(planOffersProvider);
+        setState(() => _quote = null);
+        showErrorSnack(context, l.planOfferChanged);
+        return;
+      }
       // The gateway needs a page to send the payer back to; the web "my plan"
       // page is that landing spot, while the app confirms by polling.
       final returnUrl = '${Env.webBaseUrl}/$locale/account/tarif?paid=1';
@@ -256,15 +300,21 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
   Widget _body(SubscriptionPlan plan, MySubscription? mine) {
     final l = context.l10n;
     final colors = context.colors;
-    final enabled = mine?.enabled ?? false;
+    final enabled =
+        mine != null && mine.enabled && mine.audience == widget.audience;
     final balance = _employer
         ? ref.watch(walletProvider).value?.balanceUzs ?? 0
         : 0;
     final amount = _quote?.amountUzs ?? plan.priceUzs;
     final providers = _providers;
     final canBuy = enabled && !plan.isFree;
-    final trial =
-        canBuy && plan.trialDays > 0 && (mine?.trialAvailable ?? false);
+    final trial = canTryPlan(plan, mine);
+    if (canBuy && !_initialPromoChecked && widget.initialPromo != null) {
+      _initialPromoChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyPromo();
+      });
+    }
     final walletShort = _provider == 'wallet' && balance < amount;
 
     return Column(
@@ -278,7 +328,7 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
               AppSpacing.lg,
             ),
             children: [
-              _Summary(plan: plan),
+              _Summary(plan: plan, quote: _quote),
               const SizedBox(height: AppSpacing.lg),
               if (plan.isFree)
                 PlanNotice(
@@ -291,6 +341,15 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
                   text: l.planErrDisabled,
                 )
               else ...[
+                if (mine.isPaid && plan.rank != mine.rank) ...[
+                  PlanNotice(
+                    icon: Icons.schedule_rounded,
+                    text: plan.rank > mine.rank
+                        ? l.planStartsNow
+                        : l.planStartsLater,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (_awaiting) ...[
                   PlanNotice(
                     icon: Icons.hourglass_top_rounded,
@@ -347,6 +406,8 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
                         label: l.planPromo,
                         hint: l.planPromoHint,
                         controller: _promo,
+                        readOnly: _busy || _checkingPromo,
+                        onChanged: (_) => setState(() => _quote = null),
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _applyPromo(),
                       ),
@@ -355,12 +416,13 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.xl),
                       child: TextButton(
-                        onPressed: _checkingPromo ? null : _applyPromo,
+                        onPressed: _busy || _checkingPromo ? null : _applyPromo,
                         child: Text(l.planPromoApply),
                       ),
                     ),
                   ],
                 ),
+                if (_promoPending && !_checkingPromo) Text(l.planConfirmPromo),
                 if (_quote case final q?) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
@@ -395,7 +457,7 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: walletShort
+              child: walletShort && !_promoPending
                   // Short on the Hamyon: the button becomes the way to fix
                   // that, carrying the shortfall to the top-up screen.
                   ? JzPrimaryButton(
@@ -408,7 +470,7 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
                   : JzPrimaryButton(
                       label: l.planPayCta(formatUzs(amount)),
                       loading: _busy,
-                      onPressed: _busy || _provider == null
+                      onPressed: _busy || _promoPending || _provider == null
                           ? null
                           : () => _pay(plan),
                     ),
@@ -419,17 +481,21 @@ class _PlanCheckoutPageState extends ConsumerState<PlanCheckoutPage> {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.plan});
+class _Summary extends ConsumerWidget {
+  const _Summary({required this.plan, required this.quote});
+  final PromoQuote? quote;
 
   final SubscriptionPlan plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
     final tagline = planTagline(l, plan.code);
-    final features = planFeatures(plan);
+    final ai =
+        plan.audience == PlanAudience.employer &&
+        ref.watch(screeningQuotaProvider).value?.enabled == true;
+    final features = planFeatures(plan).where((f) => showPlanFeature(f, ai));
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -459,7 +525,7 @@ class _Summary extends StatelessWidget {
           Text(
             plan.isFree
                 ? l.planFree
-                : '${formatUzs(plan.priceUzs)} · '
+                : '${formatUzs(quote?.amountUzs ?? plan.priceUzs)} · '
                       '${l.planPeriodDays(plan.durationDays)}',
             style: context.text.titleMedium?.copyWith(
               color: colors.primary,

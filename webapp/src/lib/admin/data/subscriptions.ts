@@ -143,8 +143,10 @@ export async function getAdminSubscriptions(
   }
 }
 
-/** Every promo code (0113) with how many paid orders used it, newest first. */
-export async function getAdminPromoCodes(): Promise<AdminPromoRow[] | null> {
+/** Every promo code (0114, 0129) with how many paid orders used it, newest first. */
+export async function getAdminPromoCodes(): Promise<
+  AdminPromoRow[] | "unavailable" | null
+> {
   const client = await adminReadClient();
   if (!client) return null;
   try {
@@ -152,7 +154,7 @@ export async function getAdminPromoCodes(): Promise<AdminPromoRow[] | null> {
       client
         .from("promo_codes")
         .select(
-          "code, percent_off, audience, plan_code, max_redemptions, valid_until, is_active, note",
+          "code, percent_off, audience, plan_code, max_redemptions, valid_until, is_active, is_public, note",
         )
         .order("created_at", { ascending: false })
         .limit(200),
@@ -163,13 +165,13 @@ export async function getAdminPromoCodes(): Promise<AdminPromoRow[] | null> {
         .not("promo_code", "is", null)
         .limit(5000),
     ]);
-    if (codes.error) throw codes.error;
+    if (codes.error || !codes.data) return "unavailable";
     const uses = new Map<string, number>();
     for (const row of used.data ?? []) {
       const c = String((row as { promo_code: unknown }).promo_code);
       uses.set(c, (uses.get(c) ?? 0) + 1);
     }
-    return (codes.data ?? []).map((row) => {
+    return codes.data.map((row) => {
       const r = row as Record<string, unknown>;
       const code = String(r.code);
       return {
@@ -183,13 +185,13 @@ export async function getAdminPromoCodes(): Promise<AdminPromoRow[] | null> {
         maxRedemptions:
           r.max_redemptions == null ? null : Number(r.max_redemptions),
         validUntil: typeof r.valid_until === "string" ? r.valid_until : null,
-        isActive: r.is_active !== false,
+        isActive: r.is_active === true,
+        isPublic: r.is_public === true,
         note: typeof r.note === "string" ? r.note : null,
         uses: uses.get(code) ?? 0,
       };
     });
-  } catch (e) {
-    console.error("getAdminPromoCodes failed", e);
-    return [];
+  } catch {
+    return "unavailable";
   }
 }

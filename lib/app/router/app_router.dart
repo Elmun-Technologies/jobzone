@@ -417,6 +417,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/employer/plans/:code',
         builder: (c, s) => PlanCheckoutPage(
+          initialPromo: s.extra is String ? s.extra as String : null,
           planCode: s.pathParameters['code']!,
           audience: PlanAudience.employer,
         ),
@@ -612,6 +613,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/plans/:code',
         builder: (c, s) => PlanCheckoutPage(
+          initialPromo: s.extra is String ? s.extra as String : null,
           planCode: s.pathParameters['code']!,
           audience: PlanAudience.seeker,
         ),
