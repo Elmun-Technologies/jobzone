@@ -12,12 +12,14 @@ on:
       - "supabase/migrations/**"
       - "supabase/seed.sql"
       - "supabase/tests/db/**"
+      - "supabase/tests/e2e/**"
       - ".github/workflows/db-tests.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
       - "supabase/seed.sql"
       - "supabase/tests/db/**"
+      - "supabase/tests/e2e/**"
       - ".github/workflows/db-tests.yml"
 
 jobs:
@@ -44,3 +46,14 @@ jobs:
         run: bash supabase/tests/db/run.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yolla_test
+
+  hiring:
+    name: Hiring journey (Supabase Auth and PostgREST)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash supabase/tests/e2e/run.sh

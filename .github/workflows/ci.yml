@@ -6,10 +6,8 @@ on:
   pull_request:
 
 jobs:
-  # Migrations never run in CI — they reach the database through the operator's
-  # `supabase db push` — so this is the only automated check they get. It costs
-  # seconds and catches the one mistake that would otherwise surface as a
-  # missing table in production.
+  # Fast filename check on every change. db-tests.yml applies the full
+  # migration chain and tests database behavior on backend changes.
   migrations:
     name: Migration versions
     runs-on: ubuntu-latest
@@ -27,6 +25,7 @@ jobs:
           channel: stable
           flutter-version: 3.44.2
           cache: true
+      - run: python3 scripts/test-mobile-public-config.py
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter analyze
