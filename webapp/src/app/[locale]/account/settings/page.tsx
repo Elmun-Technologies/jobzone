@@ -1,3 +1,4 @@
+import { RecoveryAccess } from "@/components/auth/recovery-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -48,6 +49,13 @@ export default async function SettingsPage({
       </h1>
       <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
 
+      <RecoveryAccess
+        key={user.id}
+        kind="link"
+        account={user.id}
+        hasEmail={Boolean(user.email)}
+        emailVerified={Boolean(user.email_confirmed_at)}
+      />
       <VisibilitySettings account={user.id} />
       <section className="border-border mt-8 rounded-2xl border p-5">
         <h2 className="text-foreground text-lg font-semibold">

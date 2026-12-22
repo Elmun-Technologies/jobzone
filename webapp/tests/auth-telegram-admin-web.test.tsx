@@ -50,7 +50,10 @@ vi.mock("@/lib/supabase/server", () => ({
     functions: {
       invoke: invokeMock,
     },
-    rpc: rpcMock,
+    rpc: (method: string, ...args: unknown[]) =>
+      method === "admin_assured"
+        ? { data: true, error: null }
+        : rpcMock(method, ...args),
   }),
 }));
 
@@ -109,16 +112,16 @@ describe("0096 — P0 Admin privilege escalation & ban authorization gates", () 
     // 1. Unauthenticated caller + malicious locale open-redirect attempt
     getUserMock.mockResolvedValueOnce({ data: { user: null } });
     await expect(
-      setProfileAdmin(
-        fd({ locale: "/evil.com", id: TARGET_ID, isAdmin: "1" }),
-      ),
+      setProfileAdmin(fd({ locale: "/evil.com", id: TARGET_ID, isAdmin: "1" })),
     ).rejects.toThrow("NEXT_REDIRECT:/uz");
     expect(createAdminClientMock).not.toHaveBeenCalled();
     expect(adminUpdateUserByIdMock).not.toHaveBeenCalled();
 
     // 2. Non-admin signed-in caller attempting self-promotion
     getUserMock.mockResolvedValueOnce({
-      data: { user: { id: TARGET_ID, app_metadata: { role: "authenticated" } } },
+      data: {
+        user: { id: TARGET_ID, app_metadata: { role: "authenticated" } },
+      },
     });
     await expect(
       setProfileAdmin(fd({ locale: "ru", id: TARGET_ID, isAdmin: "1" })),
@@ -319,7 +322,9 @@ describe("0096 — Edge Function auth, Telegram HTML, Storage cleanup & Meilisea
       new URL("../../supabase/functions/_shared/auth.ts", import.meta.url),
       "utf8",
     );
-    expect(sharedAuth).toContain("export async function requireUserOrEdgeSecret");
+    expect(sharedAuth).toContain(
+      "export async function requireUserOrEdgeSecret",
+    );
     expect(sharedAuth).not.toContain("i % b.length");
 
     const genJob = readFileSync(

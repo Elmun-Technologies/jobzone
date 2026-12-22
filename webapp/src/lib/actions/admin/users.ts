@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { getCurrentUser } from "@/lib/auth/user";
 import { isAdminUser } from "@/lib/auth/admin-role";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { normalizeAppLocale } from "@/lib/safe-origin";
@@ -47,9 +48,7 @@ export async function setProfileAdmin(formData: FormData): Promise<void> {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user: caller },
-  } = await supabase.auth.getUser();
+  const caller = await getCurrentUser();
   if (!caller || !isAdminUser(caller)) {
     redirect(`/${locale}`);
   }

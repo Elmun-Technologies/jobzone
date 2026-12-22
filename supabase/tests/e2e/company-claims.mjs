@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { register, request, rest, signIn } from "./client.mjs";
+import { register, request, rest, signIn, secondFactor } from "./client.mjs";
 
-const reviewer = await signIn({
+const firstFactor = await signIn({
   email: "reviewer@example.com",
   password: process.env.TEST_REVIEWER_PASSWORD,
 });
-assert.equal(reviewer.user.app_metadata.role, "admin");
+assert.equal(firstFactor.user.app_metadata.role, "admin");
+assert.equal(await request(rest + "/rpc/is_admin", firstFactor, {}), false);
+const reviewer = await secondFactor(firstFactor);
+assert.equal(await request(rest + "/rpc/is_admin", reviewer, {}), true);
 const applicant = await register("job_seeker");
 const rival = await register("employer");
 const rpc = (name, user, args = {}) =>

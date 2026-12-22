@@ -48,7 +48,9 @@ export default async function SignInPage({
 
   return (
     <AuthShell>
-      <h1 className="text-foreground mb-2 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-light tracking-[-0.04em]">{t("signIn")}</h1>
+      <h1 className="text-foreground mb-2 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-light tracking-[-0.04em]">
+        {t("signIn")}
+      </h1>
       <p className="text-muted-foreground mb-6 text-sm">
         {t("signInSubtitle")}
       </p>
@@ -65,7 +67,12 @@ export default async function SignInPage({
         </p>
       ) : null}
 
-      <AuthMethods mode="signIn" next={next} providers={providers} />
+      <AuthMethods
+        mode="signIn"
+        next={next}
+        initialRole={role}
+        providers={providers}
+      />
 
       <p className="text-muted-foreground mt-6 text-center text-sm">
         {t("noAccount")}{" "}

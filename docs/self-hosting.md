@@ -93,7 +93,7 @@ Everything else is set in the compose Environment in Dokploy, then **Deploy**.
 | Feature | Set | Notes |
 |---|---|---|
 | Auth emails (confirm, password reset) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL`, `SMTP_SENDER_NAME`; then `ENABLE_EMAIL_AUTOCONFIRM=false` | Until SMTP is set, email sign-ups are auto-confirmed and password reset mails are not sent. |
-| Telegram OTP sign-in | `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_ENABLED=true` | The hook is the DB function `public.send_sms_telegram` (`SEND_SMS_HOOK_URI` is already set); the deploy writes the token into `private.app_secrets`. |
+| Telegram OTP sign-in (legacy PG hook, see [HTTP delivery](auth-release.md) for Eskiz) | `TELEGRAM_GATEWAY_TOKEN`, `SEND_SMS_HOOK_ENABLED=true` | The hook is the DB function `public.send_sms_telegram` (`SEND_SMS_HOOK_URI` is already set); the deploy writes the token into `private.app_secrets`. |
 | Google sign-in | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Authorized redirect URI in Google Cloud: `https://yolla-api.oymoysklad.com/auth/v1/callback`. |
 | Product emails (welcome, digests) | `RESEND_API_KEY`, and add `EMAIL_FROM` to the env **and** to the `functions` service | Needs a DKIM/SPF/DMARC-verified sending domain. |
 | Telegram bot / channels | admin → Integratsiyalar (or `TELEGRAM_BOT_TOKEN`; `TELEGRAM_WEBHOOK_SECRET` optional) | Saving the token in the panel connects the webhook at once. Nothing else to wire: the webhook (`https://yolla-api.oymoysklad.com/functions/v1/telegram-webhook`) is set by the hourly digest run or on opening admin → Telegram kanallar, and its secret is derived from the token when `TELEGRAM_WEBHOOK_SECRET` is empty. See "Telegram channels" below. |

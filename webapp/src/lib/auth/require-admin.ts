@@ -21,6 +21,8 @@ export async function requireAdmin(
   if (!hasSupabase()) notFound();
   const user = await getCurrentUser();
   if (!user) redirect(`/${locale}/sign-in?next=/${locale}/admin`);
+  if (user.app_metadata?.role === "admin_pending")
+    redirect("/" + locale + "/admin-verify");
   if (!isAdminUser(user)) notFound();
   return { userId: user.id };
 }

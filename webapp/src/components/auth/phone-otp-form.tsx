@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { safeNext } from "@/lib/auth/safe-next";
@@ -50,78 +50,121 @@ export function PhoneOtpForm({ next }: { next?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
+  const lock = useRef(false);
+  const [wait, setWait] = useState(0);
+  const deadline = useRef(0);
+  useEffect(() => {
+    function tick() {
+      setWait(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    }
+    try {
+      const saved = Number(sessionStorage.getItem("yolla.otp.until"));
+      if (saved > Date.now() && saved <= Date.now() + 60000)
+        deadline.current = saved;
+    } catch {}
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  function pause() {
+    deadline.current = Date.now() + 60000;
+    setWait(60);
+    try {
+      sessionStorage.setItem("yolla.otp.until", String(deadline.current));
+    } catch {}
+  }
+  async function requestCode() {
+    if (lock.current || Date.now() < deadline.current) return;
     const normalized = normalizeOtpPhone(phone);
     if (!normalized) {
       setError(t("errPhoneInvalid"));
       return;
     }
+    lock.current = true;
     setPending(true);
     setError(undefined);
-    const supabase = createClient();
-    const { error: sendError } = await supabase.auth.signInWithOtp({
-      phone: normalized,
-    });
-    setPending(false);
-    if (sendError) {
-      // Surface the real reason (rate limit, phone auth disabled, SMS-hook /
-      // Telegram Gateway failure…) — a generic message here made live
-      // misconfiguration undiagnosable from the screen.
-      console.error("phone OTP send failed", sendError);
-      setError(sendError.message || t("errUnknown"));
-      return;
+    try {
+      const { error: issue } = await createClient().auth.signInWithOtp({
+        phone: normalized,
+      });
+      if (issue) {
+        if (issue.status === 429) {
+          pause();
+          setError(t("authWait"));
+        } else setError(t("errUnknown"));
+        return;
+      }
+      pause();
+      setCode("");
+      setPhone(normalized);
+      setStage("code");
+    } catch {
+      setError(t("errUnknown"));
+    } finally {
+      lock.current = false;
+      setPending(false);
     }
-    setPhone(normalized);
-    setStage("code");
   }
-
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
-    const cleanCode = code.replace(/\D/g, "");
-    if (cleanCode.length < 4) {
+    if (lock.current) return;
+    const token = code.replace(/\D/g, "");
+    if (token.length < 4) {
       setError(t("errCodeInvalid"));
       return;
     }
+    lock.current = true;
     setPending(true);
     setError(undefined);
-    const supabase = createClient();
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      phone,
-      token: cleanCode,
-      type: "sms",
-    });
-    if (verifyError) {
-      setPending(false);
-      console.error("phone OTP verify failed", verifyError);
-      // 403 = genuinely wrong/expired code; anything else is operational
-      // (rate limit, config) — show the real reason.
-      setError(
-        verifyError.status === 403
-          ? t("errCodeInvalid")
-          : verifyError.message || t("errCodeInvalid"),
+    try {
+      const supabase = createClient();
+      const { error: issue } = await supabase.auth.verifyOtp({
+        phone,
+        token,
+        type: "sms",
+      });
+      if (issue) {
+        setError(
+          issue.status === 429
+            ? t("authWait")
+            : issue.status === 403 || issue.code === "otp_expired"
+              ? t("errCodeInvalid")
+              : t("errUnknown"),
+        );
+        return;
+      }
+      await supabase.rpc("confirm_phone").then(
+        () => undefined,
+        () => undefined,
       );
-      return;
+      try {
+        sessionStorage.removeItem("yolla.otp.until");
+      } catch {}
+      router.push(safeNext(next, "/" + locale + "/account"));
+      router.refresh();
+    } catch {
+      setError(t("errUnknown"));
+    } finally {
+      lock.current = false;
+      setPending(false);
     }
-    // Belt-and-suspenders alongside `on_auth_user_updated_sync`: stamp
-    // `profiles.phone_verified_at` on the freshly minted session.
-    await supabase.rpc("confirm_phone").then(
-      () => undefined,
-      () => undefined,
-    );
-    setPending(false);
-    router.push(safeNext(next, `/${locale}/account`));
-    router.refresh();
   }
 
   if (stage === "phone") {
     return (
-      <form onSubmit={sendCode} className="flex flex-col gap-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void requestCode();
+        }}
+        className="flex flex-col gap-4"
+      >
         <label className="block">
           <span className="text-foreground mb-1 block text-sm font-medium">
             {t("phone")}
           </span>
           <input
+            disabled={pending}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -132,16 +175,17 @@ export function PhoneOtpForm({ next }: { next?: string }) {
             className={inputClass}
           />
           <span className="text-muted-foreground mt-1 block text-xs">
-            {t("phoneHint")}
+            {t("otpChannels")}
           </span>
         </label>
         <FormError message={error} />
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || wait > 0}
           className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
           {t("sendCode")}
+          {wait > 0 && " · " + wait + "s"}
         </button>
       </form>
     );
@@ -164,7 +208,7 @@ export function PhoneOtpForm({ next }: { next?: string }) {
           className={inputClass}
         />
         <span className="text-muted-foreground mt-1 block text-xs">
-          {t("codeHint", { phone })}
+          {phone} · {t("otpChannels")}
         </span>
       </label>
       <FormError message={error} />
@@ -177,6 +221,17 @@ export function PhoneOtpForm({ next }: { next?: string }) {
       </button>
       <button
         type="button"
+        disabled={pending || wait > 0}
+        onClick={requestCode}
+        className="disabled:text-muted-foreground min-h-11 text-sm font-medium"
+      >
+        {t("resendOtp")}
+        {wait > 0 && " · " + wait + "s"}
+      </button>
+      <p className="text-muted-foreground text-sm">{t("linkedLogin")}</p>
+      <button
+        type="button"
+        disabled={pending}
         onClick={() => {
           setStage("phone");
           setCode("");
