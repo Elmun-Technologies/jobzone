@@ -28,6 +28,7 @@ on:
       - ".github/workflows/android-release.yml"
       - ".github/actions/mobile-public-config/**"
       - "scripts/mobile-public-config.py"
+      - "scripts/build-android.sh"
 
 concurrency:
   group: aab-${{ github.ref }}
@@ -45,6 +46,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      # APK and AAB share downloaded modules. Keep signing data and build
+      # outputs out of this cache, including Gradle's local build cache.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-*
+          key: android-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties', 'pubspec.lock') }}
+          restore-keys: |
+            android-deps-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - uses: subosito/flutter-action@v2
         with:
@@ -88,7 +101,7 @@ jobs:
 
       - name: Build app bundle
         run: >
-          flutter build appbundle --release
+          bash scripts/build-android.sh appbundle --release
           --build-number=$(( ${{ github.run_number }} + 100 ))
           --obfuscate --split-debug-info=build/symbols
           --dart-define=FLAVOR=prod
