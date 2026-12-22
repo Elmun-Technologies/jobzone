@@ -1,1 +1,4 @@
+// Local defaults (scripts/run-ios-local.sh); --dart-define values in
+// Generated.xcconfig replace them.
+#include? "LocalDefines.xcconfig"
 #include "Generated.xcconfig"
