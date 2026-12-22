@@ -483,14 +483,13 @@ class _HomeMapPreview extends ConsumerWidget {
     final area = ref.watch(localAreaProvider);
     final jobs = ref.watch(recentJobsProvider).value ?? const <Job>[];
     final markers = [
-      // Every job gets a pin — pinless postings fall back to their city
-      // centroid so they still show on the preview map (matches Explore + web).
       for (final j in jobs)
-        JzMapMarker(
-          id: j.id,
-          point: jobMapPoint(j),
-          label: jobSalaryLabel(context, j, pin: true),
-        ),
+        if (jobMapPoint(j) case final position?)
+          JzMapMarker(
+            id: j.id,
+            point: position,
+            label: jobSalaryLabel(context, j, pin: true),
+          ),
     ];
 
     final center =

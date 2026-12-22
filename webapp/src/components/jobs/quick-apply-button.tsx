@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/components/auth/session-provider";
 
 import { Check, Loader2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -47,6 +48,7 @@ export function QuickApplyButton({
   const tt = useTranslations("tariffs");
   const locale = useLocale();
   const router = useRouter();
+  const { userId } = useSession();
   const [pending, start] = useTransition();
   const [applied, setApplied] = useState<"sent" | "duplicate" | null>(null);
   const [failed, setFailed] = useState(false);
@@ -97,7 +99,7 @@ export function QuickApplyButton({
         onApplied?.();
         playSuccess();
         track("job_apply_submit", { job_id: jobId, path: "quick" });
-        recordInterest(category, FOR_YOU.apply);
+        recordInterest(category, FOR_YOU.apply, userId);
       } else {
         setFailed(true);
       }

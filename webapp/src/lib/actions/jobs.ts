@@ -1,5 +1,6 @@
 "use server";
 
+import { validMapQuery, type MapQuery } from "@/lib/map-query";
 import { readLocalArea } from "@/lib/local-area-server";
 import { sanitizeCommute } from "@/lib/commute";
 import { getOpenJobs, readMapJobs } from "@/lib/data/jobs";
@@ -41,12 +42,17 @@ export async function loadMoreJobs(
 }
 
 /** A single bounded map page, always read using the current session. */
-export async function loadMoreMapJobs(offset: number, daily = false) {
+export async function loadMoreMapJobs(
+  offset: number,
+  daily = false,
+  scope: MapQuery = {},
+) {
+  if (!validMapQuery(scope)) return null;
   if (
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     offset > Number.MAX_SAFE_INTEGER - 1000
   )
     return null;
-  return readMapJobs(offset, undefined, daily === true);
+  return readMapJobs(offset, undefined, daily === true, scope);
 }

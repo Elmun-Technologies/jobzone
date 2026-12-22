@@ -56,6 +56,7 @@ export type YmapsMap = {
     zoom?: number,
     opts?: Record<string, unknown>,
   ) => void;
+  getBounds: () => [[number, number], [number, number]];
   getZoom: () => number;
   setZoom: (zoom: number, opts?: Record<string, unknown>) => void;
   panTo: (c: [number, number], opts?: Record<string, unknown>) => unknown;

@@ -82,3 +82,29 @@ describe("pay scope in map reads", () => {
     },
   );
 });
+
+it("filters the entire map on the server before the result window", async () => {
+  await loadMoreMapJobs(0, false, {
+    q: "Водитель",
+    bounds: [39, 64, 40, 65],
+    jobType: "full_time",
+    schedule: true,
+  });
+  const { params } = feed[0];
+  expect(params.getAll("map_lat")).toEqual(["gte.39", "lte.40"]);
+  expect(params.getAll("map_lng")).toEqual(["gte.64", "lte.65"]);
+  expect(params.get("search_text")).toBe("like.%voditel%");
+  expect(params.get("job_type")).toBe("eq.full_time");
+  expect(params.get("schedule_pattern")).toBe("eq.2_2");
+  expect(params.get("id")).toBe("not.in.(archived)");
+});
+it("rejects reversed, non-finite or out-of-domain boxes", async () => {
+  for (const bounds of [
+    [40, 64, 39, 65],
+    [39, NaN, 40, 65],
+    [39, 64, 91, 65],
+  ] as [number, number, number, number][]) {
+    expect(await loadMoreMapJobs(0, false, { bounds })).toBeNull();
+  }
+  expect(feed).toHaveLength(0);
+});

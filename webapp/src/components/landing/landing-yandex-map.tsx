@@ -100,6 +100,7 @@ export function LandingYandexMap({
         const points: [number, number][] = [];
         for (const job of jobs) {
           const pos = jobLatLng(job);
+          if (!pos) continue;
           points.push([pos.lat, pos.lng]);
           const tier = mapTier(job.boostKind);
           const pm = new ymaps.Placemark(

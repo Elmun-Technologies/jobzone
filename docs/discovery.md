@@ -10,7 +10,7 @@ Vebda 24 ta ochiq e’londan birinchi ekranga 3 ta, keyingi bo‘limga 6 tagacha
 
 ## Qidiruv
 
-Avval bazaga [0130 migratsiyasini](../supabase/migrations/0130_job_search.sql) qo‘llang. Keyin mijozlarni yangilang. Tekshirish uchun bitta ish nomini o‘qituvchi, oqituvchi va ўқитувчи shakllarida qidiring. Uchala holda ro‘yxat, natijalar soni, xarita va saqlangan qidiruv mosligini tekshiring. Ikki so‘zli qidiruvda bir so‘z kompaniya, ikkinchisi lavozim nomida bo‘lishi mumkin. Bu yozuvlar orasidagi moslikni topadi. Masalan, «ўқитувчи» so‘rovi «учитель»ga tarjima qilinmaydi.
+Avval [bazani 0148 gacha yangilang](discovery-release.md). Keyin mijozlarni yangilang. Tekshirish uchun bitta ish nomini o‘qituvchi, oqituvchi va ўқитувчи shakllarida qidiring. Uchala holda ro‘yxat, natijalar soni, xarita va saqlangan qidiruv mosligini tekshiring. Ikki so‘zli qidiruvda bir so‘z kompaniya, ikkinchisi lavozim nomida bo‘lishi mumkin. Bu yozuvlar orasidagi moslikni topadi. Kasblar lug‘atida «ўқитувчи», «учитель» va «teacher» bir guruhga kiradi. Lug‘atdan tashqaridagi matn avtomatik tarjima qilinmaydi.
 
 ## Nima o‘zgarganini qanday baholaymiz?
 

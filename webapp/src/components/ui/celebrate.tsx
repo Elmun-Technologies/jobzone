@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/components/auth/session-provider";
 
 import { useEffect } from "react";
 
@@ -34,6 +35,7 @@ export function Celebrate({
   kind: Submission["kind"];
   id?: string;
 }) {
+  const { userId } = useSession();
   useEffect(() => {
     if (!pending || pending.kind !== kind || pending.id !== id) return;
     const submission = pending;
@@ -41,12 +43,12 @@ export function Celebrate({
     if (Date.now() - submission.started > 120_000) return;
     playSuccess();
     if (submission.kind === "application") {
-      recordInterest(submission.category, FOR_YOU.apply);
+      recordInterest(submission.category, FOR_YOU.apply, userId);
       track("job_apply_submit", { job_id: submission.jobId, path: "form" });
     } else {
       track("vacancy_post_complete");
     }
-  }, [kind, id]);
+  }, [kind, id, userId]);
 
   return null;
 }

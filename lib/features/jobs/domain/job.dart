@@ -21,6 +21,8 @@ class Job {
     this.district,
     this.lat,
     this.lng,
+    this.mapLat,
+    this.mapLng,
     this.jobType,
     this.experienceLevel,
     this.workingModel,
@@ -88,6 +90,9 @@ class Job {
 
   final double? lat;
   final double? lng;
+
+  /// Optional city estimate. Never use this to compute a commute.
+  final double? mapLat, mapLng;
   final String? jobType;
   final String? experienceLevel;
   final String? workingModel;
@@ -308,6 +313,8 @@ class Job {
       district: m['district'] as String?,
       lat: (m['lat'] as num?)?.toDouble(),
       lng: (m['lng'] as num?)?.toDouble(),
+      mapLat: (m['map_lat'] as num?)?.toDouble(),
+      mapLng: (m['map_lng'] as num?)?.toDouble(),
       jobType: m['job_type'] as String?,
       experienceLevel: m['experience_level'] as String?,
       workingModel: m['working_model'] as String?,
@@ -468,6 +475,8 @@ class Job {
     district: district ?? this.district,
     lat: lat ?? this.lat,
     lng: lng ?? this.lng,
+    mapLat: mapLat,
+    mapLng: mapLng,
     jobType: jobType ?? this.jobType,
     experienceLevel: experienceLevel ?? this.experienceLevel,
     workingModel: workingModel ?? this.workingModel,

@@ -22,8 +22,8 @@ MIGRATIONS="$ROOT/supabase/migrations"
 cleanup() { :; }
 trap 'cleanup' EXIT
 
-if [[ "${RESTORE_DRILL:-0}" == 1 && ( -n "${DATABASE_URL:-}" || -n "${KEEP:-}" ) ]]; then
-  echo "RESTORE_DRILL requires a new disposable local database" >&2
+if [[ ( "${RESTORE_DRILL:-0}" == 1 || "${DISCOVERY_SCALE:-0}" == 1 ) && ( -n "${DATABASE_URL:-}" || -n "${KEEP:-}" ) ]]; then
+  echo "RESTORE_DRILL and DISCOVERY_SCALE require a new disposable local database" >&2
   exit 2
 fi
 if [[ -z "${DATABASE_URL:-}" ]]; then
@@ -107,4 +107,11 @@ if [[ "${RESTORE_DRILL:-0}" == 1 ]]; then
     "$PGBIN/pg_restore" --exit-on-error --single-transaction -d "$RECOVERED"
   psql "$RECOVERED" -X -q -v ON_ERROR_STOP=1 -f "$HERE/restore-check.sql"
   echo "  ✓ recovery and search checks"
+fi
+if [[ "${DISCOVERY_SCALE:-0}" == 1 ]]; then
+  echo "▸ 100k listings and 1M standalone index records"
+  if [[ "${RESTORE_DRILL:-0}" != 1 ]]; then
+    "${PSQL[@]}" -f "$HERE/helpers.sql" >/dev/null
+  fi
+  "${PSQL[@]}" -f "$HERE/discovery-scale.sql" >/dev/null
 fi

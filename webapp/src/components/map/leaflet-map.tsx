@@ -11,6 +11,7 @@ import type { LatLng } from "@/lib/geo";
 import { baseTiles } from "@/lib/map-tiles";
 
 import { boundsOf, CLUSTER_MAX_ZOOM, gridCluster } from "./cluster";
+import { cameraBox } from "@/lib/map-query";
 import type { MapApi } from "./map-api";
 import { clusterIcon, dotPinIcon, salaryPinIcon } from "./pin-icon";
 import { RATE_HALF_WIDTH, setActivePin } from "./pin-markup";
@@ -55,6 +56,10 @@ const homeIcon = L.divIcon({
 
 function cameraFor(map: L.Map): MapApi {
   return {
+    bounds: () => {
+      const b = map.getBounds();
+      return cameraBox(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
+    },
     zoomBy: (d) => map.setZoom(map.getZoom() + d),
     panTo: (p, zoom) => {
       if (zoom != null && zoom !== map.getZoom()) {

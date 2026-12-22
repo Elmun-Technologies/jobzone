@@ -8,6 +8,7 @@ enum SearchSort { local, newest, salaryHigh, salaryLow, nearest }
 class SearchFilters {
   const SearchFilters({
     this.extra = const {},
+    this.mapBounds,
     this.query = '',
     this.jobTypes = const {},
     this.experienceLevels = const {},
@@ -28,6 +29,8 @@ class SearchFilters {
     this.radiusKm,
   });
 
+  /// Map-only query window. Never saved as a home or profile location.
+  final ({double south, double west, double north, double east})? mapBounds;
   final Map<String, dynamic> extra;
   final String query;
   final Set<String> jobTypes;
@@ -100,6 +103,7 @@ class SearchFilters {
       (radiusKm != null ? 1 : 0);
 
   SearchFilters copyWith({
+    ({double south, double west, double north, double east})? mapBounds,
     String? query,
     Set<String>? jobTypes,
     Set<String>? experienceLevels,
@@ -124,6 +128,7 @@ class SearchFilters {
     bool clearRadius = false,
   }) => SearchFilters(
     extra: extra,
+    mapBounds: mapBounds,
     query: query ?? this.query,
     jobTypes: jobTypes ?? this.jobTypes,
     experienceLevels: experienceLevels ?? this.experienceLevels,

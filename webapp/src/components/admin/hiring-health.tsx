@@ -18,6 +18,14 @@ const metrics: Record<string, string> = {
   applicants: "Nomzodlar",
   returned: "7+ kun o‘tib yana ariza bergan",
 };
+const reviewLabels: Record<string, string> = {
+  missing_map_point: "Xarita uchun joyi aniqlanmagan e’lonlar",
+  daily_review: "Oylik deb yozilgan, stavkasi tekshiriladigan e’lonlar",
+  offers_unconfirmed: "Ish takliflariga ochiq, tanlov qaydi yo‘q",
+  area_unconfirmed: "Hududini ulashgan, tanlov qaydi yo‘q",
+  under18: "18 yoshga to‘lmagan ish izlovchilar",
+  no_birth_date: "Tug‘ilgan sanasi kiritilmagan ish izlovchilar",
+};
 interface Risk {
   job_id: string;
   title: string;
@@ -27,10 +35,12 @@ interface Risk {
 }
 export async function HiringHealth({ offset }: { offset: number }) {
   const db = await createClient();
-  const [{ data: m, error }, { data, error: err }] = await Promise.all([
-    db.rpc("hiring_metrics"),
-    db.rpc("review_inventory", { p_limit: 21, p_offset: offset }),
-  ]);
+  const [{ data: m, error }, { data, error: err }, { data: review }] =
+    await Promise.all([
+      db.rpc("hiring_metrics"),
+      db.rpc("discovery_review"),
+      db.rpc("review_inventory", { p_limit: 21, p_offset: offset }),
+    ]);
   if (error || err || !m)
     return <p role="status">Ko‘rsatkichlarni yuklab bo‘lmadi.</p>;
   const rows = (data ?? []) as Risk[];
@@ -48,6 +58,27 @@ export async function HiringHealth({ offset }: { offset: number }) {
         ))}
       </dl>
       <p>Smena bo‘yicha to‘lov e’tirozlari · {m.unpaid}</p>
+      <details className="mt-4">
+        <summary className="cursor-pointer font-medium">
+          E’lonlar va maxfiylik nazorati
+        </summary>
+        <p className="text-muted-foreground my-2 text-sm">
+          Joriy holat. Hisob egasi sozlamani o‘zgartirganidan keyin tanlov qayd
+          etiladi. Eski sozlamalar uchun rozilikni alohida tekshiring.
+        </p>
+        {review ? (
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {Object.entries(reviewLabels).map(([k, label]) => (
+              <div key={k}>
+                <dt className="text-sm">{label}</dt>
+                <dd className="text-xl font-semibold">{review[k]}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p role="status">Nazorat ma’lumotlarini yuklab bo‘lmadi.</p>
+        )}
+      </details>
       <details open={offset > 0} className="mt-4">
         <summary className="cursor-pointer font-medium">
           Ochiq e’lonlarni tekshirish

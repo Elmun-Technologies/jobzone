@@ -9,7 +9,13 @@ import {
   PREVIEW,
 } from "@/lib/discovery";
 import { rankForYou } from "@/lib/for-you";
-import { nextSeed, writeSeen, recentDraws } from "@/lib/interests";
+import {
+  nextSeed,
+  writeSeen,
+  recentDraws,
+  recordInterest,
+  readInterests,
+} from "@/lib/interests";
 
 const nowMs = Date.UTC(2026, 1, 1);
 const options = {
@@ -204,4 +210,21 @@ describe("rotating recommendations within a local area", () => {
     );
     expect(refreshed.at(-1)).toBe("distant");
   });
+});
+
+it("isolates job interests and seen ids between accounts and guest sessions", () => {
+  sessionStorage.clear();
+  localStorage.clear();
+  localStorage.setItem(
+    "yolla.interests",
+    JSON.stringify({ Secret: [5, Date.now()] }),
+  );
+  recordInterest("Transport", 3, "first");
+  writeSeen(9, ["delivery"], "first");
+  expect(readInterests("first").Transport.weight).toBe(3);
+  expect([...recentDraws("first").seen]).toEqual(["delivery"]);
+  for (const owner of ["second", null]) {
+    expect(readInterests(owner)).toEqual({});
+    expect(recentDraws(owner).seen.size).toBe(0);
+  }
 });

@@ -32,7 +32,13 @@ class MapJobCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final estimate =
+        job.sourceName != null ||
+        job.lat == null ||
+        job.lng == null ||
+        (job.lat == 0 && job.lng == 0);
     final meta = [
+      if (estimate) context.l10n.mapEstimated,
       ?jobTypeLabel(context, job.jobType),
       ?schedulePatternLabel(context, job.schedulePattern),
       if (job.locationText.isNotEmpty) job.locationText,
@@ -125,7 +131,7 @@ class MapJobCard extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      CommuteBadge(lat: job.lat, lng: job.lng),
+                      if (!estimate) CommuteBadge(lat: job.lat, lng: job.lng),
                     ],
                   ),
                   if (meta.isNotEmpty)

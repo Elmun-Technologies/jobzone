@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/components/auth/session-provider";
 
 import { useEffect } from "react";
 
@@ -19,10 +20,13 @@ export function InterestView({
   jobId: string;
   category: string | null;
 }) {
+  const { userId, signedIn } = useSession();
   useEffect(() => {
-    if (!category || counted.has(jobId)) return;
-    counted.add(jobId);
-    recordInterest(category, FOR_YOU.view);
-  }, [jobId, category]);
+    if (signedIn === null || (signedIn && !userId)) return;
+    const key = (userId ?? "guest") + ":" + jobId;
+    if (!category || counted.has(key)) return;
+    counted.add(key);
+    recordInterest(category, FOR_YOU.view, userId);
+  }, [jobId, category, userId, signedIn]);
   return null;
 }

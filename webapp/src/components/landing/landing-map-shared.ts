@@ -14,7 +14,9 @@ export const LANDING_MAP_PIN_COUNT = 8;
 const UZ_BOUNDS = { latMin: 37.0, latMax: 45.7, lngMin: 55.9, lngMax: 73.3 };
 
 function inUzbekistan(job: Job): boolean {
-  const { lat, lng } = jobLatLng(job);
+  const pos = jobLatLng(job);
+  if (!pos) return false;
+  const { lat, lng } = pos;
   return (
     lat >= UZ_BOUNDS.latMin &&
     lat <= UZ_BOUNDS.latMax &&

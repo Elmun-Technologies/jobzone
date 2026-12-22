@@ -9,14 +9,19 @@ import { makeJob } from "./fixtures";
 
 describe("pickLandingMapJobs", () => {
   it("keeps only salaried jobs from the regular feed", () => {
-    const withPay = makeJob({ id: "a", salaryMin: 4_000_000 });
+    const withPay = makeJob({ id: "a", city: "Buxoro", salaryMin: 4_000_000 });
     const noPay = makeJob({ id: "b", salaryMin: null, salaryMax: null });
     const daily = makeJob({
       id: "daily",
       salaryMin: 180000,
       salaryPeriod: "day",
     });
-    const picked = pickLandingMapJobs([daily, withPay, noPay]);
+    const picked = pickLandingMapJobs([
+      daily,
+      withPay,
+      noPay,
+      makeJob({ salaryMin: 3000000, city: null }),
+    ]);
     expect(picked.map((j) => j.id)).toEqual(["a"]);
   });
 

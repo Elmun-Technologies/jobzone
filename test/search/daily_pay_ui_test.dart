@@ -28,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _daily = Job(
   id: 'day',
   title: 'Daily cook',
+  city: 'Buxoro',
   companyName: 'Kitchen',
   companyId: 'k',
   salaryPeriod: 'day',

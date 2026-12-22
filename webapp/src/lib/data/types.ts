@@ -43,6 +43,7 @@ export interface Job {
   district?: string | null;
   country: string | null;
   location: string | null;
+  mapPoint?: { lat: number; lng: number };
   lat: number | null;
   lng: number | null;
   salaryMin: number | null;

@@ -38,6 +38,7 @@ class ExplorePage extends ConsumerStatefulWidget {
 
 class _ExplorePageState extends ConsumerState<ExplorePage> {
   final _map = JzMapController();
+  SearchFilters? _boxOrigin, _bounded;
 
   // Default view: Tashkent. Replaced by the device location on "my location".
   static const _initialCenter = LatLng(41.3111, 69.2797);
@@ -81,7 +82,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   void _onCardShown(Job job) {
     if (_programmatic || _selectedId == job.id) return;
     setState(() => _selectedId = job.id);
-    _map.moveTo(jobMapPoint(job), zoom: 14);
+    if (jobMapPoint(job) case final point?) _map.moveTo(point, zoom: 14);
   }
 
   Future<void> _goToMyLocation() async {
@@ -133,14 +134,17 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     // Keep the loaded pages when a job detail covers the map. Release them
     // when filters change so an old fetch cannot update the new results.
     if (mapActive) _visibleMapFilters = filters;
-    final mapSource = mapJobsProvider(filters);
+    final scoped = identical(_boxOrigin, filters) ? _bounded : null;
+    final mapSource = mapJobsProvider(scoped ?? filters);
     final results = _visibleMapFilters == filters
         ? ref.watch(mapSource)
         : const AsyncLoading<MapJobs>();
     final area = ref.watch(localAreaProvider);
     final jobs = results.isLoading || results.hasError
         ? const <Job>[]
-        : results.requireValue.jobs;
+        : results.requireValue.jobs
+              .where((j) => jobMapPoint(j) != null)
+              .toList();
     final home = ref.watch(homePointProvider);
     final homeCenter = home == null ? null : LatLng(home.lat, home.lng);
     final commuting =
@@ -210,13 +214,10 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                   point: LatLng(home.lat, home.lng),
                   kind: JzMarkerKind.home,
                 ),
-              // Every job gets a pin: exact coords when set, else the
-              // city centroid (jittered) so a pinless posting is never
-              // dropped from the map — matches the web.
               for (final job in jobs)
                 JzMapMarker(
                   id: job.id,
-                  point: jobMapPoint(job),
+                  point: jobMapPoint(job)!,
                   // The pin IS the salary (Joyme-style price pill);
                   // the full title and details live in the preview
                   // sheet that opens on tap. Falls back to a
@@ -240,6 +241,22 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             status: results,
             onRetry: () => ref.invalidate(mapSource),
             onMore: () => ref.read(mapSource.notifier).loadMore(),
+            onHere: () {
+              final b = _map.readBounds?.call();
+              if (b == null) return;
+              setState(() {
+                _boxOrigin = filters;
+                _bounded = filters.copyWith(mapBounds: b);
+                _selectedId = null;
+              });
+            },
+            onCountry: scoped == null
+                ? null
+                : () => setState(() {
+                    _boxOrigin = null;
+                    _bounded = null;
+                    _selectedId = null;
+                  }),
           ),
           SafeArea(
             bottom: false,
@@ -285,6 +302,8 @@ class _MapTab extends StatelessWidget {
     required this.status,
     required this.onRetry,
     required this.onMore,
+    required this.onHere,
+    required this.onCountry,
   });
 
   final JzMapController map;
@@ -305,7 +324,8 @@ class _MapTab extends StatelessWidget {
   /// silently showing a bare Tashkent map with no pins and no explanation.
   final AsyncValue<MapJobs> status;
   final VoidCallback onRetry;
-  final VoidCallback onMore;
+  final VoidCallback onMore, onHere;
+  final VoidCallback? onCountry;
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +354,33 @@ class _MapTab extends StatelessWidget {
             child: Column(
               children: [
                 header,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: FilledButton.tonalIcon(
+                          onPressed: onHere,
+                          icon: const Icon(Icons.location_searching, size: 18),
+                          label: Text(
+                            context.l10n.mapSearchArea,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      if (onCountry != null)
+                        IconButton.filledTonal(
+                          tooltip: context.l10n.mapSearchAll,
+                          onPressed: onCountry,
+                          icon: const Icon(Icons.public),
+                        ),
+                    ],
+                  ),
+                ),
                 if (status.isLoading && carousel.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: AppSpacing.md),

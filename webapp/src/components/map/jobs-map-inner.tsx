@@ -2,6 +2,8 @@
 
 import {
   List,
+  ScanSearch,
+  Globe,
   Minus,
   Moon,
   Navigation,
@@ -33,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { areaCamera, exploreEntry } from "./explore-camera";
 import { PinCardOverlay, usePinHover } from "./job-pin-card";
 import { LeafletMap } from "./leaflet-map";
+import type { MapBox, MapQuery } from "@/lib/map-query";
 import type { MapApi } from "./map-api";
 import { MapListRow } from "./map-list-row";
 import { MapPaySwitch } from "./map-pay-switch";
@@ -85,13 +88,6 @@ export default function JobsMapInner({
   daily?: boolean;
   nextOffset?: number | null;
 }) {
-  const {
-    jobs,
-    total,
-    load,
-    status: pageStatus,
-    hasMore,
-  } = useMapPages(firstJobs, initialTotal, nextOffset, daily);
   const locale = useLocale();
   const t = useTranslations("explore");
   const tj = useTranslations("jobs");
@@ -151,6 +147,28 @@ export default function JobsMapInner({
   const [schedule22, setSchedule22] = useState(
     filters.get("schedule") === "2_2",
   );
+  const [bounds, setBounds] = useState<MapBox>();
+  const text = query.trim().slice(0, 120);
+  const scope: MapQuery | null =
+    fullBleed &&
+    (text || bounds || jobType || salaryOn || schedule22 || category || company)
+      ? {
+          ...(text ? { q: text } : {}),
+          ...(bounds ? { bounds } : {}),
+          ...(jobType ? { jobType } : {}),
+          ...(salaryOn ? { salary: true } : {}),
+          ...(schedule22 ? { schedule: true } : {}),
+          ...(category ? { category } : {}),
+          ...(company ? { company } : {}),
+        }
+      : null;
+  const {
+    jobs,
+    total,
+    load,
+    status: pageStatus,
+    hasMore,
+  } = useMapPages(firstJobs, initialTotal, nextOffset, daily, scope);
   const [yandexFailed, setYandexFailed] = useState(false);
   // Night tiles by default in the dark theme; the map's own sun/moon
   // button still flips them either way.
@@ -209,7 +227,7 @@ export default function JobsMapInner({
     loc,
     home,
     activeId,
-    query,
+    query: fullBleed ? "" : query,
     jobType,
     radiusKm,
     nearMe,
@@ -222,6 +240,7 @@ export default function JobsMapInner({
   });
 
   function resetFilters() {
+    setBounds(undefined);
     setRadiusKm(null);
     setNearMe(false);
     setCategory("");
@@ -488,13 +507,19 @@ export default function JobsMapInner({
   );
 
   const emptyMessage =
-    jobs.length === 0
-      ? daily
-        ? t("map.dailyEmpty")
-        : t("map.emptyNoJobs")
-      : fullBleed && hasMore
-        ? t("map.emptyPartial")
-        : t("map.emptyFiltered");
+    pageStatus === "loading"
+      ? t("map.loadingPins")
+      : pageStatus === "error"
+        ? t("map.retryPins")
+        : scope
+          ? t("map.emptyFiltered")
+          : jobs.length === 0
+            ? daily
+              ? t("map.dailyEmpty")
+              : t("map.emptyNoJobs")
+            : fullBleed && hasMore
+              ? t("map.emptyPartial")
+              : t("map.emptyFiltered");
   const pinProgress = t("map.pinProgress", {
     count: groupNumber(jobs.length),
     total: groupNumber(total),
@@ -509,6 +534,15 @@ export default function JobsMapInner({
   const headingBlock = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0" aria-live="polite">
+        {bounds && (
+          <button
+            type="button"
+            className="mb-1 text-xs underline"
+            onClick={() => setBounds(undefined)}
+          >
+            {t("map.country")} ×
+          </button>
+        )}
         <p className="text-foreground text-[15px] font-bold">
           {t("map.total", {
             count: groupNumber(heading.count),
@@ -734,7 +768,7 @@ export default function JobsMapInner({
                 <span className="text-foreground block font-semibold">
                   {emptyMessage}
                 </span>
-                {daily && !jobs.length && (
+                {daily && !scope && !jobs.length && (
                   <p className="mt-2 px-3 text-pretty">
                     {t("map.dailyEmptyBody")}
                   </p>
@@ -829,6 +863,40 @@ export default function JobsMapInner({
           "max-lg:[@media(max-height:665px)]:flex-row",
         )}
       >
+        {fullBleed && api?.bounds && (
+          <>
+            <button
+              type="button"
+              className={cn(
+                ctrlBtn,
+                "rounded-xl",
+                bounds && "bg-primary text-primary-foreground",
+              )}
+              title={t("map.here")}
+              aria-label={t("map.here")}
+              onClick={() => {
+                setActiveId(null);
+                setBounds(api.bounds?.());
+              }}
+            >
+              <ScanSearch className="size-5" />
+            </button>
+            {bounds && (
+              <button
+                type="button"
+                className={cn(ctrlBtn, "rounded-xl")}
+                title={t("map.country")}
+                aria-label={t("map.country")}
+                onClick={() => {
+                  setActiveId(null);
+                  setBounds(undefined);
+                }}
+              >
+                <Globe className="size-5" />
+              </button>
+            )}
+          </>
+        )}
         <div className="flex flex-col overflow-hidden rounded-xl max-lg:[@media(max-height:665px)]:flex-row">
           <button
             type="button"
@@ -913,7 +981,7 @@ export default function JobsMapInner({
         >
           <p className="bg-background text-foreground max-w-xs rounded-xl px-4 py-3 text-center text-sm font-medium shadow">
             {emptyMessage}
-            {daily && !jobs.length && (
+            {daily && !scope && !jobs.length && (
               <span className="text-muted-foreground mt-1 block text-xs font-normal">
                 {t("map.dailyEmptyBody")}
               </span>

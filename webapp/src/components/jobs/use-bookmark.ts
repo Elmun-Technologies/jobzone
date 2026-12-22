@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/components/auth/session-provider";
 
 import { useLocale, useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
@@ -20,6 +21,7 @@ export function useBookmark(
 ) {
   const t = useTranslations("common");
   const locale = useLocale();
+  const { userId } = useSession();
   const [saved, confirm] = useSavedJob(jobId, initial);
   const [shown, optimistic] = useOptimistic(saved);
   const [pending, startTransition] = useTransition();
@@ -53,7 +55,7 @@ export function useBookmark(
         setAdded(true);
         playSuccess("save");
         track("bookmark_added", { job_id: jobId });
-        recordInterest(category, FOR_YOU.save);
+        recordInterest(category, FOR_YOU.save, userId);
       }
       if (!result.saved) onRemove?.();
     });

@@ -39,6 +39,9 @@ export function toJob(r: Row): Job {
     district: str(r.district),
     country: str(r.country),
     location: str(r.location),
+    ...(num(r.map_lat) != null && num(r.map_lng) != null
+      ? { mapPoint: { lat: Number(r.map_lat), lng: Number(r.map_lng) } }
+      : {}),
     lat: num(r.lat),
     lng: num(r.lng),
     salaryMin: num(r.salary_min),
