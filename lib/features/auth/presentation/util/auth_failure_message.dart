@@ -14,6 +14,6 @@ String authFailureMessage(BuildContext context, Object error) {
     InvalidOtpFailure() => l.errInvalidOtp,
     NetworkAuthFailure() => l.errNetwork,
     RateLimitedAuthFailure() => l.authRateLimit,
-    UnknownAuthFailure() => l.errUnknown,
+    UnknownAuthFailure() || CancelledAuthFailure() => l.errUnknown,
   };
 }

@@ -9,6 +9,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_providers.dart';
+import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
 // Nonce charset from Apple's "Sign in with Apple" reference (URL-safe,
@@ -64,13 +65,21 @@ class SupabaseAuthRepository implements AuthRepository {
     // hash to Apple, then pass raw + id_token to Supabase.
     final rawNonce = _generateNonce();
     final hashedNonce = sha256.convert(utf8.encode(rawNonce)).toString();
-    final credential = await SignInWithApple.getAppleIDCredential(
-      scopes: const [
-        AppleIDAuthorizationScopes.email,
-        AppleIDAuthorizationScopes.fullName,
-      ],
-      nonce: hashedNonce,
-    );
+    final AuthorizationCredentialAppleID credential;
+    try {
+      credential = await SignInWithApple.getAppleIDCredential(
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        throw const CancelledAuthFailure();
+      }
+      rethrow;
+    }
     final idToken = credential.identityToken;
     if (idToken == null) {
       throw const AuthException(

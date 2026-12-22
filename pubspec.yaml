@@ -68,6 +68,9 @@ dependencies:
   firebase_core: ^4.11.0
   firebase_messaging: ^16.4.1
   url_launcher: ^6.3.1
+  # Reads which sign-in methods the auth server has on (supabase_flutter has
+  # no call for it); already in the tree through supabase_flutter.
+  http: ^1.6.0
   # Sentry — crash + performance reporting. Wired dark: bootstrap only
   # enables it when SENTRY_DSN is passed via --dart-define. See
   # docs/go-live-checklist.md when the DSN is issued.

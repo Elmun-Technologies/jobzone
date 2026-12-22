@@ -109,6 +109,7 @@ class _VerifyCodePageState extends ConsumerState<VerifyCodePage> {
               const SizedBox(height: AppSpacing.xs),
               Center(
                 child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     final message = l.codeResent;
@@ -132,12 +133,14 @@ class _VerifyCodePageState extends ConsumerState<VerifyCodePage> {
                       );
                     }
                   },
-                  child: Text(
-                    l.resendCode,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                      decoration: TextDecoration.underline,
+                  child: JzTapTarget(
+                    child: Text(
+                      l.resendCode,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
                 ),

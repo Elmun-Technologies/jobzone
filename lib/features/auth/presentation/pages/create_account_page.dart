@@ -149,12 +149,6 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
               ),
               const SizedBox(height: AppSpacing.xl),
               AuthSocialRow(label: l.orSignUpWith),
-              const SizedBox(height: AppSpacing.lg),
-              OutlinedButton.icon(
-                onPressed: () => context.push(Routes.phoneSignIn),
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: Text(l.continueWithPhone),
-              ),
               const SizedBox(height: AppSpacing.xl),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -170,11 +164,7 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => context.go(Routes.signIn),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                        horizontal: AppSpacing.xs,
-                      ),
+                    child: JzTapTarget(
                       child: Text(
                         l.signIn,
                         style: context.text.bodyMedium?.copyWith(

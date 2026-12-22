@@ -200,6 +200,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   const LegalLinks(),
+                  const SizedBox(height: AppSpacing.lg),
                   JzPrimaryButton(
                     label: l.sendCode,
                     loading: loading,
@@ -255,17 +256,20 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   const SizedBox(height: AppSpacing.sm),
                   Center(
                     child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: loading
                           ? null
                           : () => setState(() {
                               _sentTo = null;
                               _pin.clear();
                             }),
-                      child: Text(
-                        l.changePhoneNumber,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: colors.textSecondary,
-                          decoration: TextDecoration.underline,
+                      child: JzTapTarget(
+                        child: Text(
+                          l.changePhoneNumber,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ),

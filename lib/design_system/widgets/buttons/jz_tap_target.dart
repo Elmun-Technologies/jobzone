@@ -7,7 +7,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// Put it INSIDE the GestureDetector/InkWell, so the room it adds is part of
 /// what a thumb can hit; give a GestureDetector `HitTestBehavior.opaque`, or
-/// taps on the empty band fall through.
+/// taps on the empty band fall through. A screen reader hears it as a button;
+/// a bare GestureDetector around a Text sounds like plain text.
 class JzTapTarget extends StatelessWidget {
   const JzTapTarget({
     super.key,
@@ -23,13 +24,19 @@ class JzTapTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: minSize, minHeight: minSize),
-      child: Align(
-        alignment: alignment,
-        widthFactor: 1,
-        heightFactor: 1,
-        child: child,
+    return Semantics(
+      button: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: minSize,
+          minHeight: minSize,
+        ),
+        child: Align(
+          alignment: alignment,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: child,
+        ),
       ),
     );
   }
