@@ -26,11 +26,13 @@ on:
       - "scripts/prepare-test-signing.py"
 
 permissions:
-  contents: write # create/update the apk-latest release
+  contents: read
 
 jobs:
   build:
     name: Build APK
+    outputs:
+      fingerprint: ${{ steps.signing.outputs.fingerprint }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -101,9 +103,12 @@ jobs:
           cd build/app/outputs/flutter-apk
           cp app-arm64-v8a-release.apk app-release.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --print-certs app-release.apk > "$RUNNER_TEMP/apk-cert"
-          actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}' "$RUNNER_TEMP/apk-cert")
-          [[ -n "$actual" && ( -z "$EXPECTED" || "$EXPECTED" == "$actual" ) ]]
+          "$verifier" verify --verbose --print-certs app-release.apk > "$RUNNER_TEMP/apk-cert"
+          cat "$RUNNER_TEMP/apk-cert"
+          if [[ -n "$EXPECTED" ]]; then
+            actual=$(awk '/certificate SHA-256 digest:/ {print tolower($NF);exit}' "$RUNNER_TEMP/apk-cert")
+            [[ "$EXPECTED" == "$actual" ]] || { echo "::error::Unexpected signing certificate"; exit 1; }
+          fi
 
       # Downloadable from the run's Artifacts section (zipped).
       - uses: actions/upload-artifact@v4
@@ -119,6 +124,25 @@ jobs:
           path: build/symbols
           if-no-files-found: warn
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-emulator
+          path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: yolla-emulator
+          path: build/app/outputs/flutter-apk
       - name: Enable KVM for the disposable emulator
         run: sudo chown "$(id -u)" /dev/kvm
       - name: Cold start, offline start and reinstall
@@ -137,11 +161,24 @@ jobs:
           path: device-report/
           if-no-files-found: warn
 
+  publish:
+    needs: [build, smoke]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.fingerprint != '' && !inputs.build_only
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-yolla-apk
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yolla-apk
+          path: build/app/outputs/flutter-apk
       - name: Publish rolling APK release
-        if: github.ref == 'refs/heads/main' && steps.signing.outputs.fingerprint != '' && !inputs.build_only
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || exit 0
           file=build/app/outputs/flutter-apk/app-release.apk
           if gh release view apk-latest >/dev/null 2>&1; then
             gh release upload apk-latest "$file" --clobber
