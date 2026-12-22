@@ -14,6 +14,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: Upload the artifact without replacing the rolling test release
+        type: boolean
+        default: false
   push:
     branches: [main, claude/project-completion-review-6lsdq6]
     paths:
@@ -24,14 +29,16 @@ on:
       - ".github/workflows/android-apk.yml"
       - ".github/actions/mobile-public-config/**"
       - "scripts/mobile-public-config.py"
+      - "scripts/build-android.sh"
 
 permissions:
   contents: write # create/update the apk-latest release
 
 jobs:
   build:
-    name: Build & publish APK
+    name: Build APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +46,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      # APK and AAB share downloaded modules. Keep signing data and build
+      # outputs out of this cache, including Gradle's local build cache.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-*
+          key: android-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties', 'pubspec.lock') }}
+          restore-keys: |
+            android-deps-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - uses: subosito/flutter-action@v2
         with:
@@ -64,8 +83,9 @@ jobs:
       # points at the self-hosted backend (docs/self-hosting.md). Split-debug-
       # info keeps the symbols so obfuscated crash traces can be de-symbolized
       # from the uploaded artifact.
-      - run: >
-          flutter build apk --release
+      - name: Build APK
+        run: >
+          bash scripts/build-android.sh apk --release
           --target-platform android-arm64
           --obfuscate --split-debug-info=build/symbols
           --dart-define-from-file="$RUNNER_TEMP/mobile-public.json"
@@ -88,6 +108,7 @@ jobs:
 
       # Direct .apk download link (best for installing on a phone).
       - name: Publish rolling APK release
+        if: github.event_name == 'push' || !inputs.build_only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
