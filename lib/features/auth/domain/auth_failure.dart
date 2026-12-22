@@ -20,6 +20,12 @@ sealed class AuthFailure {
     if (error is AuthException) {
       final code = error.code;
       final msg = error.message.toLowerCase();
+      if (error.statusCode == '429' ||
+          code == 'over_sms_send_rate_limit' ||
+          code == 'over_request_rate_limit' ||
+          code == 'over_email_send_rate_limit') {
+        return const RateLimitedAuthFailure();
+      }
       if (code == 'invalid_credentials' || msg.contains('invalid login')) {
         return const InvalidCredentialsFailure();
       }
@@ -34,7 +40,7 @@ sealed class AuthFailure {
       if (code == 'otp_expired' ||
           msg.contains('expired') ||
           msg.contains('invalid otp') ||
-          msg.contains('token')) {
+          msg.contains('invalid token')) {
         return const InvalidOtpFailure();
       }
       return UnknownAuthFailure(error.message);
@@ -67,4 +73,8 @@ class NetworkAuthFailure extends AuthFailure {
 class UnknownAuthFailure extends AuthFailure {
   const UnknownAuthFailure(this.message);
   final String? message;
+}
+
+class RateLimitedAuthFailure extends AuthFailure {
+  const RateLimitedAuthFailure();
 }

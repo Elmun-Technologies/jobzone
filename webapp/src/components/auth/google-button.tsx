@@ -19,21 +19,22 @@ export function GoogleButton({ next }: { next?: string }) {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     setPending(true);
     setError(undefined);
-    const supabase = createClient();
-    const dest = next ?? `/${locale}/account`;
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(dest)}`,
-      },
-    });
-    // On success the browser is already navigating to Google — only a failure
-    // to even start the flow (provider disabled, network) lands here. Show the
-    // real reason; a silent dead button made misconfiguration undiagnosable.
-    if (oauthError) {
-      console.error("Google OAuth start failed", oauthError);
+    try {
+      const supabase = createClient();
+      const dest = next ?? `/${locale}/account`;
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(dest)}`,
+        },
+      });
+      if (oauthError) {
+        setPending(false);
+        setError(t("errUnknown"));
+      }
+    } catch {
       setPending(false);
-      setError(oauthError.message || t("errUnknown"));
+      setError(t("errUnknown"));
     }
   }
 

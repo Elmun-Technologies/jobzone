@@ -1,16 +1,8 @@
 name: Build Android APK
 
-# Produces an installable Android APK for hands-on testing and publishes it to a
-# rolling GitHub pre-release (tag: apk-latest) so it can be downloaded directly
-# on a phone — no Android Studio needed. Runs on demand (Actions → Run workflow)
-# and on every push to main; also builds on the active development branch so a
-# fresh APK is available while the app is still being worked on.
-#
-# The APK is signed with the debug key (the app has no release keystore yet), so
-# Android will ask to "allow install from unknown sources" — expected for a test
-# build. The Supabase credentials below are the same client-safe, RLS-protected
-# publishable keys the live web demo ships with, so the APK talks to the same
-# backend and data.
+# ARM64 test package plus a separate x86_64 device check. Only builds
+# signed with the configured test certificate may replace apk-latest.
+# No Play upload credentials are used by this workflow.
 
 on:
   workflow_dispatch:
@@ -30,13 +22,17 @@ on:
       - ".github/actions/mobile-public-config/**"
       - "scripts/mobile-public-config.py"
       - "scripts/build-android.sh"
+      - "scripts/android-device-smoke.sh"
+      - "scripts/prepare-test-signing.py"
 
 permissions:
-  contents: write # create/update the apk-latest release
+  contents: read
 
 jobs:
   build:
     name: Build APK
+    outputs:
+      fingerprint: ${{ steps.signing.outputs.fingerprint }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -77,20 +73,42 @@ jobs:
           TELEGRAM_BOT: ${{ vars.TELEGRAM_BOT }}
           WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
 
-      # arm64-only, R8-shrunk, Dart-obfuscated release build — the smallest
-      # single APK that installs on essentially every real phone (minSdk 26 =
-      # Android 8, all arm64-v8a). Debug-signed (no release keystore committed);
-      # points at the self-hosted backend (docs/self-hosting.md). Split-debug-
-      # info keeps the symbols so obfuscated crash traces can be de-symbolized
-      # from the uploaded artifact.
+      - name: Configure the test signing key on main
+        if: github.ref == 'refs/heads/main'
+        id: signing
+        env:
+          APK_KEYSTORE: ${{ secrets.ANDROID_APK_KEYSTORE_BASE64 }}
+          APK_PASSWORD: ${{ secrets.ANDROID_APK_PASSWORD }}
+          APK_CERT: ${{ vars.ANDROID_APK_CERT_SHA256 }}
+        run: python3 scripts/prepare-test-signing.py
+
       - name: Build APK
         run: >
           bash scripts/build-android.sh apk --release
-          --target-platform android-arm64
+          --target-platform android-arm64,android-x64 --split-per-abi
+          --build-number=$(( ${{ github.run_number }} + 100 ))
           --obfuscate --split-debug-info=build/symbols
           --dart-define-from-file="$RUNNER_TEMP/mobile-public.json"
           --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
           --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
+
+      - name: Clean up signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/yolla-test.p12"
+
+      - name: Check APK signature and prepare phone artifact
+        env:
+          EXPECTED: ${{ steps.signing.outputs.fingerprint }}
+        run: |
+          cd build/app/outputs/flutter-apk
+          cp app-arm64-v8a-release.apk app-release.apk
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose --print-certs app-release.apk > "$RUNNER_TEMP/apk-cert"
+          cat "$RUNNER_TEMP/apk-cert"
+          if [[ -n "$EXPECTED" ]]; then
+            actual=$(awk '/certificate SHA-256 digest:/ {print tolower($NF);exit}' "$RUNNER_TEMP/apk-cert")
+            [[ "$EXPECTED" == "$actual" ]] || { echo "::error::Unexpected signing certificate"; exit 1; }
+          fi
 
       # Downloadable from the run's Artifacts section (zipped).
       - uses: actions/upload-artifact@v4
@@ -106,15 +124,65 @@ jobs:
           path: build/symbols
           if-no-files-found: warn
 
-      # Direct .apk download link (best for installing on a phone).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yolla-emulator
+          path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: yolla-emulator
+          path: build/app/outputs/flutter-apk
+      - name: Enable KVM for the disposable emulator
+        run: sudo chown "$(id -u)" /dev/kvm
+      - name: Cold start, offline start and reinstall
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash scripts/android-device-smoke.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-device-report
+          path: device-report/
+          if-no-files-found: warn
+
+  publish:
+    needs: [build, smoke]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.fingerprint != '' && !inputs.build_only
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-yolla-apk
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yolla-apk
+          path: build/app/outputs/flutter-apk
       - name: Publish rolling APK release
-        if: github.event_name == 'push' || !inputs.build_only
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete apk-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create apk-latest \
-            "build/app/outputs/flutter-apk/app-release.apk" \
-            --title "Yolla — APK (eng so'nggi test versiya)" \
-            --prerelease \
-            --notes $'Yolla mobil ilovasining test uchun APK fayli.\n\n**O\'rnatish:**\n1. Quyidagi `app-release.apk` faylini Android telefoningizga yuklab oling.\n2. Ochganda "Notanish manbalardan o\'rnatish" so\'ralsa — ruxsat bering (bu debug-imzoli test versiya).\n3. O\'rnating va oching.\n\nIlova jonli demo backendga ulanadi (web versiya bilan bir xil). Har yangi build shu sahifani yangilaydi.'
+          [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || exit 0
+          file=build/app/outputs/flutter-apk/app-release.apk
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest "$file" --clobber
+            gh release edit apk-latest --notes "Yolla test APK · ARM64 · $GITHUB_SHA"
+          else
+            gh release create apk-latest "$file" --target "$GITHUB_SHA" --title "Yolla · Android test" --prerelease --notes "Yolla test APK · ARM64 · $GITHUB_SHA"
+          fi

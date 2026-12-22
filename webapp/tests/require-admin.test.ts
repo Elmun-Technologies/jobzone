@@ -92,3 +92,12 @@ describe("requireAdmin", () => {
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });
+
+it("requires a second factor before entering the panel", async () => {
+  mocks.getCurrentUser.mockResolvedValue(
+    fakeUser({ app_metadata: { role: "admin_pending" } }),
+  );
+  await expect(requireAdmin("uz")).rejects.toThrow(
+    "NEXT_REDIRECT:/uz/admin-verify",
+  );
+});

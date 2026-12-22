@@ -17,6 +17,17 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    // Readers and mutations using the service client must also require AAL2.
+    // A pending role is a UI hint only. It never passes isAdminUser().
+    if (user?.app_metadata?.role === "admin") {
+      const check = await supabase.rpc("admin_assured");
+      if (check.error || check.data !== true) {
+        return {
+          ...user,
+          app_metadata: { ...user.app_metadata, role: "admin_pending" },
+        };
+      }
+    }
     return user;
   } catch {
     return null;

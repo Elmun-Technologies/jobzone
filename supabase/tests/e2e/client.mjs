@@ -59,3 +59,21 @@ export async function signIn(credentials) {
   assert.equal(user.email, credentials.email);
   return session;
 }
+
+// Exercise the same GoTrue enrollment/challenge flow as the admin UI.
+// The test account and authenticator exist only in the disposable stack.
+export async function secondFactor(session) {
+  const { createHmac } = await import("node:crypto");
+  const factor = await request(auth + "/factors", session, { factor_type: "totp" });
+  const url = auth + "/factors/" + factor.id;
+  const challenge = await request(url + "/challenge", session, {});
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = Array.from(factor.totp.secret.replace(/=+$/, ""), c =>
+    alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const code = String((mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6,"0");
+  return request(url + "/verify", session, {challenge_id: challenge.id, code});
+}

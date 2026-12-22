@@ -55,7 +55,10 @@ beforeEach(() => {
   });
   mocks.createClient.mockResolvedValue({
     auth: { getUser: mocks.getUser },
-    rpc: mocks.rpc,
+    rpc: (method: string, ...args: unknown[]) =>
+      method === "admin_assured"
+        ? { data: true, error: null }
+        : mocks.rpc(method, ...args),
   });
   mocks.getUserById.mockResolvedValue({
     data: {
@@ -197,4 +200,15 @@ describe("setProfileAdmin", () => {
 
     expect(mocks.updateUserById).toHaveBeenCalledOnce();
   });
+});
+
+it("does not access the service role with only a first factor", async () => {
+  mocks.createClient.mockResolvedValue({
+    auth: { getUser: mocks.getUser },
+    rpc: async () => ({ data: false, error: null }),
+  });
+  await expect(setProfileAdmin(adminForm(true))).rejects.toThrow(
+    "redirect:/ru",
+  );
+  expect(mocks.createAdminClient).not.toHaveBeenCalled();
 });

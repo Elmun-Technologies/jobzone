@@ -222,6 +222,20 @@ async function setListingPayment(required) {
   );
 }
 
+async function beginVerifiedAdmin(client, who) {
+  await admin.query(
+    `update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+     where id = $1 and (raw_app_meta_data->>'role') is distinct from 'admin'`,
+    [who],
+  );
+  await beginAuth(client, who);
+  await client.query("select set_config('request.jwt.claims', $1, true)", [
+    JSON.stringify({
+      sub: who, role: "authenticated", aal: "aal2", app_metadata: { role: "admin" },
+    }),
+  ]);
+}
+
 async function beginAuth(client, userId) {
   await client.query("begin");
   await client.query("set local role authenticated");
@@ -1005,18 +1019,7 @@ test("13. parallel complete_telegram_link token race + catch-all channel uniquen
     [catTg],
   );
 
-  const beginAdmin = async (client) => {
-    await client.query("begin");
-    await client.query(`set local role authenticated`);
-    await client.query(
-      `select
-         set_config('request.jwt.claim.role', 'authenticated', true),
-         set_config('request.jwt.claim.sub', $1, true),
-         set_config('request.jwt.claims', json_build_object('sub', $1, 'app_metadata', json_build_object('role', 'admin'))::text, true)`,
-      [employer],
-    );
-  };
-
+  const beginAdmin = (client) => beginVerifiedAdmin(client, employer);
   await beginAdmin(a);
   await beginAdmin(b);
 
@@ -1213,22 +1216,7 @@ test("15. auth.users OTP phone_confirmed_at sync + verified-phone anti-spoofing 
   });
 
   // 15d: Two admin_broadcast calls in the same transaction succeed without temp-table collision.
-  await a.query("begin");
-  await a.query("set local role authenticated");
-  await a.query(
-    `select
-       set_config('request.jwt.claim.role', 'authenticated', true),
-       set_config('request.jwt.claim.sub', $1, true),
-       set_config('request.jwt.claims', $2, true)`,
-    [
-      employer,
-      JSON.stringify({
-        sub: employer,
-        role: "authenticated",
-        app_metadata: { role: "admin" },
-      }),
-    ],
-  );
+  await beginVerifiedAdmin(a, employer);
   const bc1 = await a.query(
     `select public.admin_broadcast('Broadcast 1', 'Body 1', 'all', null, false) as n`,
   );
@@ -1303,14 +1291,8 @@ test("0128: simultaneous manager approvals assign a single imported company once
   }
   const one = await claim(a, applicant);
   const two = await claim(b, applicant2);
-  async function reviewer(client, who) {
-    await beginAuth(client, who);
-    await client.query("select set_config('request.jwt.claims', $1, true)", [
-      JSON.stringify({ sub: who, app_metadata: { role: "admin" } }),
-    ]);
-  }
-  await reviewer(a, employer);
-  await reviewer(b, outsider);
+  await beginVerifiedAdmin(a, employer);
+  await beginVerifiedAdmin(b, outsider);
   const approve =
     "select public.review_company_claim($1, true, 'Independent callback confirmed')";
   await a.query(approve, [one]);

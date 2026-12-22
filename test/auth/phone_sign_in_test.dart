@@ -10,6 +10,20 @@ import 'package:jobzone/features/auth/presentation/pages/phone_sign_in_page.dart
 import 'package:jobzone/features/auth/presentation/util/uz_phone_input_formatter.dart';
 import 'package:jobzone/localization/generated/app_localizations.dart';
 
+import 'package:jobzone/features/auth/domain/auth_repository.dart';
+import 'package:jobzone/features/auth/data/auth_repository_impl.dart';
+
+class _Phones implements AuthRepository {
+  int count = 0;
+  @override
+  Future<void> sendPhoneOtp(String phone) async {
+    count++;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
 void main() {
   group('Validators.e164Phone', () {
     test('normalizes common Uzbek input shapes', () {
@@ -88,5 +102,43 @@ void main() {
     expect(find.text('Sign in with Telegram'), findsOneWidget);
     expect(find.text('Phone Number'), findsOneWidget);
     expect(find.text('Send code'), findsOneWidget);
+  });
+  testWidgets('OTP cooldown survives changing back to the same number', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final repo = _Phones();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const PhoneSignInPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).first, '901234567');
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Send code'));
+    expect(find.textContaining('Resend code ·'), findsOneWidget);
+    await tap(find.textContaining('Resend code ·'));
+    final l = AppLocalizations.of(tester.element(find.byType(PhoneSignInPage)));
+    await tap(find.text(l.changePhoneNumber));
+    await tap(find.text('Send code'));
+    expect(repo.count, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

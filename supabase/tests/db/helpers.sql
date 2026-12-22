@@ -37,6 +37,7 @@ begin
       'sub', p_uid,
       'role', 'authenticated',
       'aud', 'authenticated',
+      'aal', case when admin then 'aal2' else 'aal1' end,
       'app_metadata', case when admin then json_build_object('role', 'admin')
                            else '{}'::json end
     )::text,

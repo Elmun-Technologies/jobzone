@@ -1,11 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 
+import { safeNext } from "@/lib/auth/safe-next";
 import type { AuthProviders } from "@/lib/auth-providers";
 
+import { RecoveryAccess } from "./recovery-access";
 import { GoogleButton } from "./google-button";
 import { PhoneOtpForm } from "./phone-otp-form";
 import { SignInForm } from "./sign-in-form";
@@ -37,6 +39,14 @@ export function AuthMethods({
   providers?: AuthProviders;
 }) {
   const t = useTranslations("auth");
+  const locale = useLocale();
+  const onboarding = "/" + locale + "/employer/onboarding";
+  const safe = safeNext(next, "");
+  // A destination is only intent. Company ownership remains a server decision.
+  const destination =
+    initialRole === "employer" && safe.split("?")[0] !== onboarding
+      ? onboarding + (safe ? "?next=" + encodeURIComponent(safe) : "")
+      : next;
   const emailOnly = providers.email && !providers.google && !providers.phone;
   const [emailOpen, setEmailOpen] = useState(emailOnly);
 
@@ -45,9 +55,9 @@ export function AuthMethods({
       {emailOpen ? (
         <>
           {mode === "signUp" ? (
-            <SignUpForm next={next} initialRole={initialRole} />
+            <SignUpForm next={destination} initialRole={initialRole} />
           ) : (
-            <SignInForm next={next} />
+            <SignInForm next={destination} />
           )}
           {emailOnly ? null : (
             <button
@@ -87,7 +97,7 @@ export function AuthMethods({
               })}
             </p>
           ) : null}
-          {providers.phone ? <PhoneOtpForm next={next} /> : null}
+          {providers.phone ? <PhoneOtpForm next={destination} /> : null}
 
           {providers.phone && providers.google ? (
             <div className="text-muted-foreground flex items-center gap-3 text-xs">
@@ -97,7 +107,7 @@ export function AuthMethods({
             </div>
           ) : null}
 
-          {providers.google ? <GoogleButton next={next} /> : null}
+          {providers.google ? <GoogleButton next={destination} /> : null}
 
           {providers.email ? (
             <button
@@ -109,6 +119,9 @@ export function AuthMethods({
             </button>
           ) : null}
         </>
+      )}
+      {mode === "signIn" && providers.email && (
+        <RecoveryAccess kind="recover" next={destination} />
       )}
     </div>
   );

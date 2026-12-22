@@ -88,7 +88,7 @@ export async function requireTelegramSecret(req: Request): Promise<Response | nu
   return null;
 }
 
-/** The rule of `is_admin()` (0016): JWT app_metadata.role = 'admin'. */
+/** First-factor role check only. requireAdmin also enforces database assurance. */
 export function isAdminUser(user: { app_metadata?: Record<string, unknown> } | null): boolean {
   return user?.app_metadata?.role === "admin";
 }
@@ -114,5 +114,7 @@ export async function requireAdmin(req: Request): Promise<Response | null> {
   const { data, error } = await asCaller.auth.getUser();
   if (error || !data?.user) return json({ ok: false, error: "unauthorized" }, 401);
   if (!isAdminUser(data.user)) return json({ ok: false, error: "forbidden" }, 403);
+  const check = await asCaller.rpc("admin_assured");
+  if (check.error || check.data !== true) return json({ ok: false, error: "second factor required" }, 403);
   return null;
 }

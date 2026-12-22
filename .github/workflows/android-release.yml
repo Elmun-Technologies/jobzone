@@ -17,6 +17,11 @@ name: Build Android App Bundle
 
 on:
   workflow_dispatch:
+    inputs:
+      offline_signing:
+        description: Build an unsigned bundle for signing on the owner’s computer
+        type: boolean
+        default: false
   push:
     branches: [main, "claude/**"]
     paths:
@@ -85,6 +90,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [[ "${{ inputs.offline_signing }}" == true ]]; then
+            echo "signed=unsigned" >> "$GITHUB_OUTPUT"
+            echo "YOLLA_UNSIGNED_BUNDLE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ -z "$KEYSTORE_B64" ]; then
             echo "signed=debug" >> "$GITHUB_OUTPUT"
             echo "::warning::No upload keystore secrets: the bundle is debug-signed and Play will refuse it. See docs/android-signing.md."
@@ -109,7 +119,15 @@ jobs:
           --dart-define=SUPABASE_URL=https://yolla-api.oymoysklad.com
           --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTcwNzM0MTksImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.8my6I_zBhbW7fY6ZuHD7LYPCjIKHJ7lyMTppAo372hY
 
+      - name: Validate offline bundle
+        if: steps.keystore.outputs.signed == 'unsigned'
+        run: |
+          file=build/app/outputs/bundle/release/app-release.aab
+          unzip -tq "$file"
+          if unzip -Z1 "$file" | grep -Ei '^META-INF/.*[.](RSA|DSA|EC|SF)$'; then exit 1; fi
+
       - name: Show the signing certificate
+        if: steps.keystore.outputs.signed != 'unsigned'
         run: |
           keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | head -12
           echo "Signed with: ${{ steps.keystore.outputs.signed }}"
