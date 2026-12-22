@@ -1,5 +1,6 @@
 name: Telegram OTP setup
 
+# Supabase Cloud only. The self-hosted deployment uses docs/auth-release.md.
 # One-shot ops workflow: takes Telegram-OTP sign-in live without any local
 # tooling. It deploys the send-sms-hook edge function, sets its secrets, and
 # configures Supabase Auth (phone provider + Send SMS hook) via the Management
@@ -73,7 +74,7 @@ jobs:
             -d "$BODY" \
             "https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth")
           CODE=$(echo "$RESP" | tail -n1)
-          echo "$RESP" | sed '$d' | head -c 2000; echo
+          # Never print the auth configuration. It may include credentials.
           if [ "$CODE" != "200" ]; then
             echo "::error::auth config PATCH failed (HTTP $CODE)"; exit 1
           fi
@@ -86,7 +87,6 @@ jobs:
           CODE=$(curl -sS -o /tmp/resp.json -w "%{http_code}" -X POST \
             -H "Content-Type: application/json" -d '{}' \
             "https://${PROJECT_REF}.supabase.co/functions/v1/send-sms-hook")
-          cat /tmp/resp.json; echo
-          if [ "$CODE" != "200" ]; then
-            echo "::error::unexpected status $CODE (JWT gate still on?)"; exit 1
+          if [ "$CODE" != "200" ] || ! jq -e ' .error.http_code == 401 ' /tmp/resp.json >/dev/null; then
+            echo "::error::unsigned call did not return the expected rejection (HTTP $CODE)"; exit 1
           fi
