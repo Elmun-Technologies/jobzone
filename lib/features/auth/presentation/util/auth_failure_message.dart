@@ -13,6 +13,7 @@ String authFailureMessage(BuildContext context, Object error) {
     WeakPasswordFailure() => l.errWeakPassword,
     InvalidOtpFailure() => l.errInvalidOtp,
     NetworkAuthFailure() => l.errNetwork,
-    UnknownAuthFailure(:final message) => message ?? l.errUnknown,
+    RateLimitedAuthFailure() => l.authRateLimit,
+    UnknownAuthFailure() => l.errUnknown,
   };
 }

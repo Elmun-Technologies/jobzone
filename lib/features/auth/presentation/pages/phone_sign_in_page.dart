@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/legal_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,15 +33,37 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
 
   /// E.164 number the code was sent to; null while still on the phone stage.
   String? _sentTo;
+  Timer? _clock;
+  final _until = <String, DateTime>{};
+  int get _wait {
+    final deadline = _until[_sentTo];
+    if (deadline == null) return 0;
+    return ((deadline.difference(DateTime.now()).inMilliseconds + 999) ~/ 1000)
+        .clamp(0, 60);
+  }
+
+  void _codeRequested(String phone) {
+    _clock?.cancel();
+    _until.removeWhere((_, until) => !until.isAfter(DateTime.now()));
+    _until[phone] = DateTime.now().add(const Duration(seconds: 60));
+    _pin.clear();
+    setState(() => _sentTo = phone);
+    _clock = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_until.values.every((d) => !d.isAfter(DateTime.now()))) t.cancel();
+      if (_sentTo != null) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
+    _clock?.cancel();
     _phone.dispose();
     _pin.dispose();
     super.dispose();
   }
 
   Future<void> _sendCode() async {
+    if (ref.read(authControllerProvider).isLoading) return;
     final l = context.l10n;
     // The field holds only the national part; "+998" is fixed in the UI.
     final normalized = Validators.uzLocalPhoneE164(_phone.text);
@@ -48,12 +71,16 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
       showErrorSnack(context, l.valPhoneRequired);
       return;
     }
+    if (_until[normalized]?.isAfter(DateTime.now()) ?? false) {
+      setState(() => _sentTo = normalized);
+      return;
+    }
     final ok = await ref
         .read(authControllerProvider.notifier)
         .sendPhoneOtp(normalized);
     if (!mounted) return;
     if (ok) {
-      setState(() => _sentTo = normalized);
+      _codeRequested(normalized);
     } else {
       showErrorSnack(
         context,
@@ -64,7 +91,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
 
   Future<void> _verify(String code) async {
     final phone = _sentTo;
-    if (phone == null) return;
+    if (phone == null || ref.read(authControllerProvider).isLoading) return;
     final ok = await ref
         .read(authControllerProvider.notifier)
         .verifyPhoneOtp(phone: phone, token: code);
@@ -83,16 +110,25 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
 
   Future<void> _resend() async {
     final phone = _sentTo;
-    if (phone == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final message = context.l10n.codeResent;
+    if (phone == null ||
+        _wait > 0 ||
+        ref.read(authControllerProvider).isLoading) {
+      return;
+    }
     final ok = await ref
         .read(authControllerProvider.notifier)
         .sendPhoneOtp(phone);
+    if (!mounted || _sentTo != phone) return;
     if (ok) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      _codeRequested(phone);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.codeResent)));
+    } else {
+      showErrorSnack(
+        context,
+        authFailureMessage(context, ref.read(authControllerProvider).error!),
+      );
     }
   }
 
@@ -180,6 +216,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   Pinput(
                     length: 6,
                     controller: _pin,
+                    enabled: !loading,
                     defaultPinTheme: base,
                     focusedPinTheme: base.copyWith(
                       decoration: base.decoration!.copyWith(
@@ -198,25 +235,32 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Center(
-                    child: GestureDetector(
-                      onTap: _resend,
+                    child: TextButton(
+                      onPressed: loading || _wait > 0 ? null : _resend,
                       child: Text(
-                        l.resendCode,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
-                        ),
+                        _wait > 0
+                            ? '${l.resendCode} · ${_wait}s'
+                            : l.resendCode,
                       ),
+                    ),
+                  ),
+                  Center(
+                    child: TextButton(
+                      onPressed: loading
+                          ? null
+                          : () => context.go(Routes.signIn),
+                      child: Text(l.useLinkedLogin),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Center(
                     child: GestureDetector(
-                      onTap: () => setState(() {
-                        _sentTo = null;
-                        _pin.clear();
-                      }),
+                      onTap: loading
+                          ? null
+                          : () => setState(() {
+                              _sentTo = null;
+                              _pin.clear();
+                            }),
                       child: Text(
                         l.changePhoneNumber,
                         style: context.text.bodyMedium?.copyWith(

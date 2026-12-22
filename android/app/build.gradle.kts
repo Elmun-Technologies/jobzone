@@ -72,7 +72,10 @@ android {
             // back to the debug key so `flutter run --release` still works on
             // dev machines, but a Play upload will be rejected until the
             // developer follows docs/android-signing.md.
-            signingConfig = if (hasReleaseKeystore) {
+            signingConfig = if (System.getenv("YOLLA_UNSIGNED_BUNDLE") == "1") {
+                check(!hasReleaseKeystore) { "Do not mix local signing and offline bundle export" }
+                null
+            } else if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
