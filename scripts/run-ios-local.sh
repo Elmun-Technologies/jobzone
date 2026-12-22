@@ -22,8 +22,9 @@ MODE=run
 DEVICE=""
 
 while [ $# -gt 0 ]; do
-  case "$1" in
-    --all|--check|--setup) MODE="${1#--}" ;;
+  arg="${1%\~}" # a paste into Terminal can leave a stray ~ at the end
+  case "$arg" in
+    --all|--check|--setup) MODE="${arg#--}" ;;
     --device) shift; DEVICE="${1:-}"; [ -n "$DEVICE" ] || { echo "--device needs a name"; exit 2; } ;;
     -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)"; exit 2 ;;
