@@ -6,7 +6,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 TEST_DB_PASSWORD="$(node -p 'crypto.randomUUID()')"
 TEST_JWT_SECRET="$(node -p 'crypto.randomUUID()')"
-export TEST_DB_PASSWORD TEST_JWT_SECRET
+TEST_SMS_SECRET="v1,whsec_$(node -p 'require("crypto").randomBytes(32).toString("base64")')"
+export TEST_DB_PASSWORD TEST_JWT_SECRET TEST_SMS_SECRET
 project="yolla-test-$(node -p 'crypto.randomUUID()')"
 stack=(docker compose --env-file /dev/null -f compose.yaml -p "$project")
 cleanup() { "${stack[@]}" down --volumes; }
@@ -68,3 +69,5 @@ node --input-type=module -e '
 '
 "${psql[@]}" < claim-fixture.sql
 node company-claims.mjs
+
+"${stack[@]}" run --rm -T --no-deps otp

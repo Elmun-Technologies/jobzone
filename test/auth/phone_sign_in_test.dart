@@ -135,9 +135,7 @@ void main() {
     await tap(find.text('Send code'));
     expect(find.textContaining('Resend code ·'), findsOneWidget);
     await tap(find.textContaining('Resend code ·'));
-    final l = AppLocalizations.of(
-      tester.element(find.byType(PhoneSignInPage)),
-    );
+    final l = AppLocalizations.of(tester.element(find.byType(PhoneSignInPage)));
     await tap(find.text(l.changePhoneNumber));
     await tap(find.text('Send code'));
     expect(repo.count, 1);

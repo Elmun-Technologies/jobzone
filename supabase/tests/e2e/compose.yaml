@@ -26,6 +26,12 @@ services:
       GOTRUE_MFA_ENABLED: "true"
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_SMS_OTP_LENGTH: "6"
+      GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_URI: http://127.0.0.1:9998/sms
+      GOTRUE_HOOK_SEND_SMS_SECRETS: ${TEST_SMS_SECRET:?}
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
     ports: ["127.0.0.1:55321:9999"]
@@ -36,3 +42,14 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${TEST_JWT_SECRET:?}
     ports: ["127.0.0.1:55322:3000"]
+  otp:
+    image: node:22-alpine
+    network_mode: service:auth
+    environment:
+      TEST_SMS_SECRET: ${TEST_SMS_SECRET:?}
+      TEST_JWT_SECRET: ${TEST_JWT_SECRET:?}
+    volumes:
+      - ../../functions:/test/functions:ro
+      - ./:/test/tests/e2e:ro
+    working_dir: /test/tests/e2e
+    command: ["node", "--experimental-strip-types", "otp.mjs"]
