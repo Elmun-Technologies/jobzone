@@ -25,6 +25,10 @@ function storageImagePattern() {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Dokploy builds from webapp/ alone, and some tests import the edge functions
+  // in ../supabase. The build checks the app's own code; `pnpm typecheck`
+  // (CI) still checks everything, tests included.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   async headers() {
     return [
       {
