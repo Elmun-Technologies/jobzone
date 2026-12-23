@@ -1,6 +1,6 @@
 # Yolla iOS: sinov hisoboti
 
-**Sana:** 2026-12-22 · **Kod:** `main` 76bf868b + `ios-local-development` tarmog‘i (GitHub’ga yuborilmagan)
+**Sana:** 2026-12-22, yangilandi 2026-12-23 · **Kod:** `main` 76bf868b + `ios-local-development` tarmog‘i (GitHub’ga yuborilmagan)
 
 ## Xulosa
 
@@ -21,12 +21,12 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | iOS Simulator | ✅ | iPhone 18 Pro, `screenshots/01`–`08` | Faqat bitta qurilma |
 | iOS Release Build | ✅ | Imzosiz, 91 MB (tuzatishlardan oldingi kod) | Qayta yig‘ish kerak |
 | Backend | 🟡 | HTTPS va Auth javob berdi | REST, Storage, Realtime ko‘rilmagan |
-| Telegram OTP | ⚪ | Bo‘sh raqam rad etildi, 60 soniyalik kutish kodda bor | Haqiqiy kod bilan sinov |
-| Eskiz SMS | ⚪ | Kodda bor (server) | Server sozlamasi va ruxsatli raqam |
+| Telegram OTP | 🟡 | Izolyatsiyada: Auth + hook sinovi o‘tdi (CI). Ilovada bo‘sh raqam rad etildi | Haqiqiy kod bilan sinov |
+| Eskiz SMS | 🟡 | Izolyatsiyada: funksiya testlari o‘tdi (CI) | Server sozlamasi va ruxsatli raqam |
 | Google Sign-In | 🔴 | Server: `provider is not enabled` (`08`) | Serverda yoqish |
 | Apple Sign-In | 🔴 | Belgi qora fonda ko‘rinmasdi (`06`) | Kod tuzatildi, serverda yoqilgani noma’lum |
-| Job seeker features | ⚪ | Faqat avtomatik testlar | Hisob bilan sinash |
-| Employer features | ⚪ | Faqat avtomatik testlar | Sinov hisobi kerak |
+| Job seeker features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Hisob bilan sinash |
+| Employer features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Sinov hisobi kerak |
 | Maps | ⚪ | Yandex MapKit yig‘ildi | Ekranda ko‘rilmagan |
 | Geolocation | ⚪ | Kod: rad etilsa ilova davom etadi, nuqta ~1 km gacha yaxlitlanadi | 5 shahar bilan sinov |
 | Notifications | ⚪ | Firebase yig‘ildi | Haqiqiy iPhone kerak |
@@ -45,6 +45,8 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | Apple oynasini yopish “noma’lum xato” ko‘rsatardi | Xabar chiqmaydi, test qo‘shildi |
 | Huquqiy matn “Kod yuborish” tugmasiga yopishgan edi | Oraliq qo‘shildi (2 ekran) |
 | “Kirish” va shunga o‘xshash havolalar VoiceOver’da tugma emas edi | Tugma deb e’lon qilinadi, test qo‘shildi |
+| Apple bergan ism saqlanmasdi, keyin qayta so‘ralardi | Profilga yoziladi, test qo‘shildi |
+| Email kodini darhol qayta so‘rash mumkin edi, server rad etardi | 60 soniyalik hisob, test qo‘shildi |
 | Xcode’dan ishga tushganda backend sozlamalari yo‘qolishi mumkin edi | `LocalDefines.xcconfig` |
 | Mac’da `flutter analyze` `build/` ichidagi begona fayllarda to‘xtardi | `build/` chiqarib tashlandi |
 | Accessibility testi Mac’da SQLite sababli yiqilardi | Test muhiti to‘ldirildi, talablar o‘zgarmadi |
@@ -52,10 +54,22 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 ## Ochiq qolgan masalalar
 
 1. **Sessiya oddiy xotirada.** Kirish tokeni Keychain’da emas, `UserDefaults` da saqlanadi. Yangi paket kerak, shu sabab alohida qaror.
-2. **Apple bergan ism saqlanmaydi**, keyin qayta so‘raladi. App Store shuni rad etishi mumkin.
-3. **Email kodini qayta yuborishda kutish vaqti ko‘rsatilmaydi** (telefonda bor).
-4. **CI’dagi oxirgi iOS yig‘ish bekor bo‘lgan**: GitHub’da bo‘sh macOS serveri topilmagan. Kod xatosi emas.
-5. **PR #434 ochiq**: faqat server va vebga tegadi, mobil kodni o‘zgartirmaydi.
+2. **CI’dagi oxirgi iOS yig‘ish bekor bo‘lgan**: GitHub’da bo‘sh macOS serveri topilmagan. Kod xatosi emas.
+3. **PR #433** `main` da. **PR #434 ochiq**: faqat server va vebga tegadi, bu tarmoq bilan umumiy fayli yo‘q.
+
+Server, Apple va Google sozlamalari: [SOZLASH.md](SOZLASH.md).
+
+## Izolyatsiyadagi tekshiruvlar (haqiqiy serversiz)
+
+Bular server mantiqini isbotlaydi, iPhone ekranlarini emas. Shuning uchun pastdagi foizga qo‘shilmagan.
+
+| Tekshiruv | Qayerda | Natija |
+|---|---|---|
+| 149 ta migratsiya va 47 ta SQL test: RLS, vakansiya, ariza, kunlik ish, xarita, tavsiyalar, bildirishnoma | Vaqtinchalik PostgreSQL 16, 2026-12-23 | ✅ 47 / 47 |
+| Kompaniya → vakansiya → ariza → suhbat → taklif → ishga olish, kompaniyaga da’vo, OTP | CI: Supabase Auth + PostgREST, `main` 76bf868b | ✅ |
+| Server funksiyalari (webhook, to‘lov, AI, Telegram, SMS) | CI, `main` 76bf868b | ✅ |
+
+Ilovani shu izolyatsiyaga ulab bo‘lmadi: Mac’da Docker yo‘q.
 
 ## Testlar (birinchi ishga tushirish)
 

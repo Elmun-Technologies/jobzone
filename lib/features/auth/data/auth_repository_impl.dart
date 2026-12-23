@@ -18,6 +18,13 @@ import '../domain/auth_repository.dart';
 const String _nonceCharset =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
 
+/// The name Apple gave, or null when it gave none (every later sign-in).
+@visibleForTesting
+String? appleFullName(String? given, String? family) {
+  final name = '${given ?? ''} ${family ?? ''}'.trim();
+  return name.isEmpty ? null : name;
+}
+
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._client);
 
@@ -87,11 +94,22 @@ class SupabaseAuthRepository implements AuthRepository {
         statusCode: '400',
       );
     }
-    await _auth.signInWithIdToken(
+    final session = await _auth.signInWithIdToken(
       provider: OAuthProvider.apple,
       idToken: idToken,
       nonce: rawNonce,
     );
+    // Apple hands the name over once, on the very first sign-in, and it is not
+    // in the token. Keep it, so the profile form does not ask for it again
+    // (App Store review refuses that).
+    final name = appleFullName(credential.givenName, credential.familyName);
+    final known = session.user?.userMetadata?['full_name'];
+    if (name == null || known != null) return;
+    try {
+      await _auth.updateUser(UserAttributes(data: {'full_name': name}));
+    } catch (_) {
+      // Signed in all the same; the form is there to type it in.
+    }
   }
 
   String _generateNonce([int length = 32]) {
