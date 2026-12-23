@@ -1,23 +1,30 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/routes.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../application/auth_controller.dart';
+import '../../application/auth_methods_provider.dart';
+import '../../domain/auth_failure.dart';
+import '../../domain/auth_methods.dart';
 import '../util/auth_failure_message.dart';
 
-/// "Or sign in with" divider + Google (and, on Apple platforms, Apple).
+/// "Or sign in with" divider + Google (and, on Apple platforms, Apple) + the
+/// phone code. Only the methods the backend has on are shown ([AuthMethods]).
 ///
-/// Both providers dispatch through Supabase Auth: Google via browser OAuth,
+/// Google and Apple dispatch through Supabase Auth: Google via browser OAuth,
 /// Apple via native SIWA on iOS/macOS.
 ///
 /// The Apple button is **iOS/macOS-only**. On Android it was pure noise — a
 /// sign-in method most users there can't complete — so it's hidden. It must
 /// keep rendering on Apple platforms for as long as any other social provider
 /// is offered: App Store Review Guideline 4.8 makes Sign in with Apple
-/// mandatory there, and dropping it is a rejection at review.
+/// mandatory there, and dropping it is a rejection at review. So switch Apple
+/// on in the backend before (or together with) Google.
 class AuthSocialRow extends ConsumerWidget {
   const AuthSocialRow({super.key, required this.label});
 
@@ -53,6 +60,7 @@ class AuthSocialRow extends ConsumerWidget {
     // above have already checked context.mounted at the await boundary.
     if (ok) return;
     final err = ref.read(authControllerProvider).error;
+    if (err is CancelledAuthFailure) return;
     showErrorSnack(
       context,
       err == null ? context.l10n.errUnknown : authFailureMessage(context, err),
@@ -62,7 +70,13 @@ class AuthSocialRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final methods = ref.watch(authMethodsProvider).value ?? AuthMethods.none;
+    final apple = _showApple && methods.apple;
+    if (!apple && !methods.google && !methods.phone) {
+      return const SizedBox.shrink();
+    }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
@@ -87,58 +101,79 @@ class AuthSocialRow extends ConsumerWidget {
             Expanded(child: Divider(color: colors.border)),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (_showApple) ...[
-              _SocialButton(
-                onTap: () => _apple(context, ref),
-                child: const Icon(
-                  Icons.apple,
-                  color: Color(0xFF1A1A1A),
-                  size: 28,
+        if (apple || methods.google) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: AppSpacing.lg,
+            children: [
+              if (apple)
+                _SocialButton(
+                  label: 'Apple',
+                  onTap: () => _apple(context, ref),
+                  // The mark takes the text color: a fixed near-black one
+                  // vanished on the dark theme.
+                  child: Icon(Icons.apple, color: colors.textPrimary, size: 28),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
+              if (methods.google)
+                _SocialButton(
+                  label: 'Google',
+                  onTap: () => _google(context, ref),
+                  child: Text(
+                    'G',
+                    style: context.text.titleLarge?.copyWith(
+                      color: const Color(0xFF4285F4),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
             ],
-            _SocialButton(
-              onTap: () => _google(context, ref),
-              child: Text(
-                'G',
-                style: context.text.titleLarge?.copyWith(
-                  color: const Color(0xFF4285F4),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
+        if (methods.phone) ...[
+          const SizedBox(height: AppSpacing.lg),
+          OutlinedButton.icon(
+            onPressed: () => context.push(Routes.phoneSignIn),
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: Text(context.l10n.continueWithPhone),
+          ),
+        ],
       ],
     );
   }
 }
 
 class _SocialButton extends StatelessWidget {
-  const _SocialButton({required this.child, required this.onTap});
+  const _SocialButton({
+    required this.label,
+    required this.child,
+    required this.onTap,
+  });
+
+  /// What a screen reader says: the button itself shows only a mark.
+  final String label;
   final Widget child;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.border),
+          ),
+          child: ExcludeSemantics(child: child),
         ),
-        child: child,
       ),
     );
   }

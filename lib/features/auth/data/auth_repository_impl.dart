@@ -9,6 +9,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_providers.dart';
+import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
 // Nonce charset from Apple's "Sign in with Apple" reference (URL-safe,
@@ -16,6 +17,13 @@ import '../domain/auth_repository.dart';
 // the 128 bits Apple recommends.
 const String _nonceCharset =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
+
+/// The name Apple gave, or null when it gave none (every later sign-in).
+@visibleForTesting
+String? appleFullName(String? given, String? family) {
+  final name = '${given ?? ''} ${family ?? ''}'.trim();
+  return name.isEmpty ? null : name;
+}
 
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._client);
@@ -64,13 +72,21 @@ class SupabaseAuthRepository implements AuthRepository {
     // hash to Apple, then pass raw + id_token to Supabase.
     final rawNonce = _generateNonce();
     final hashedNonce = sha256.convert(utf8.encode(rawNonce)).toString();
-    final credential = await SignInWithApple.getAppleIDCredential(
-      scopes: const [
-        AppleIDAuthorizationScopes.email,
-        AppleIDAuthorizationScopes.fullName,
-      ],
-      nonce: hashedNonce,
-    );
+    final AuthorizationCredentialAppleID credential;
+    try {
+      credential = await SignInWithApple.getAppleIDCredential(
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        throw const CancelledAuthFailure();
+      }
+      rethrow;
+    }
     final idToken = credential.identityToken;
     if (idToken == null) {
       throw const AuthException(
@@ -78,11 +94,22 @@ class SupabaseAuthRepository implements AuthRepository {
         statusCode: '400',
       );
     }
-    await _auth.signInWithIdToken(
+    final session = await _auth.signInWithIdToken(
       provider: OAuthProvider.apple,
       idToken: idToken,
       nonce: rawNonce,
     );
+    // Apple hands the name over once, on the very first sign-in, and it is not
+    // in the token. Keep it, so the profile form does not ask for it again
+    // (App Store review refuses that).
+    final name = appleFullName(credential.givenName, credential.familyName);
+    final known = session.user?.userMetadata?['full_name'];
+    if (name == null || known != null) return;
+    try {
+      await _auth.updateUser(UserAttributes(data: {'full_name': name}));
+    } catch (_) {
+      // Signed in all the same; the form is there to type it in.
+    }
   }
 
   String _generateNonce([int length = 32]) {

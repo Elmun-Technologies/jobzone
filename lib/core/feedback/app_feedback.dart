@@ -14,7 +14,11 @@ abstract final class AppFeedback {
   static bool _ready = false;
   static bool _sounds = true;
   static bool _haptics = true;
+  static bool _vibrator = false;
   static FeedbackAudio? _audio;
+
+  /// `MainActivity.kt` answers this on Android.
+  static const vibration = MethodChannel('io.jobzone.jobzone/vibration');
 
   static bool get soundsEnabled => _sounds;
   static bool get hapticsEnabled => _haptics;
@@ -28,6 +32,8 @@ abstract final class AppFeedback {
   }) async {
     _sounds = prefs.getBool(CacheKeys.soundsEnabled) ?? true;
     _haptics = prefs.getBool(CacheKeys.hapticsEnabled) ?? true;
+    _vibrator = false;
+    unawaited(_findVibrator());
     _ready = true;
     _audio = null;
     try {
@@ -43,10 +49,11 @@ abstract final class AppFeedback {
   static void setSoundsEnabled(bool value) => _sounds = value;
   static void setHapticsEnabled(bool value) => _haptics = value;
 
-  static void tap() => _haptic(HapticFeedback.lightImpact);
-  static void select() => _haptic(HapticFeedback.selectionClick);
-  static void successHaptic() => _haptic(HapticFeedback.mediumImpact);
-  static void error() => _haptic(HapticFeedback.heavyImpact);
+  static void tap() => _haptic('tap', HapticFeedback.lightImpact);
+  static void select() => _haptic('select', HapticFeedback.selectionClick);
+  static void successHaptic() =>
+      _haptic('success', HapticFeedback.mediumImpact);
+  static void error() => _haptic('error', HapticFeedback.heavyImpact);
 
   static void messageSent() {
     tap();
@@ -71,9 +78,26 @@ abstract final class AppFeedback {
     _play(YollaSound.success);
   }
 
-  static void _haptic(Future<void> Function() fire) {
+  /// Android's own touch feedback is off or too weak to feel on many phones,
+  /// so there the app drives the vibrator itself ([cue]). iOS, and an Android
+  /// device without one, get the platform's [standard] feedback.
+  static void _haptic(String cue, Future<void> Function() standard) {
     if (!_active || !_haptics || kIsWeb) return;
+    final fire = _vibrator
+        ? () => vibration.invokeMethod<void>('vibrate', cue)
+        : standard;
     unawaited(Future.sync(fire).catchError((Object _) {}));
+  }
+
+  /// Startup never waits for this: until the answer comes, and without one,
+  /// the standard feedback is used.
+  static Future<void> _findVibrator() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      _vibrator = await vibration.invokeMethod<bool>('available') ?? false;
+    } catch (_) {
+      // No channel on this build.
+    }
   }
 
   static void _play(YollaSound sound, {double volume = 0.6}) {

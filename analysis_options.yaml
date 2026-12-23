@@ -7,6 +7,8 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.mocks.dart"
+    # An iOS build links whole plugin packages, their tests included, in here.
+    - build/**
 
 linter:
   rules:

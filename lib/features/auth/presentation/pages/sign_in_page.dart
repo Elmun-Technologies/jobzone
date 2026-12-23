@@ -199,13 +199,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               ),
               const SizedBox(height: AppSpacing.xl),
               const LegalLinks(),
-              AuthSocialRow(label: l.orSignInWith),
               const SizedBox(height: AppSpacing.lg),
-              OutlinedButton.icon(
-                onPressed: () => context.push(Routes.phoneSignIn),
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: Text(l.continueWithPhone),
-              ),
+              AuthSocialRow(label: l.orSignInWith),
               const SizedBox(height: AppSpacing.xl),
               // Wrap: "Akkauntingiz yo'qmi? Ro'yxatdan o'tish" is wider than
               // a small phone; the link drops to the next line instead of

@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// The image cache's own dependency; only its test double is set up here.
+// ignore: depend_on_referenced_packages
+import 'package:sqflite/sqflite.dart'
+    show databaseFactory, databaseFactorySqflitePlugin;
 
 import 'package:jobzone/app/app.dart';
 import 'package:jobzone/app/router/app_router.dart';
@@ -131,6 +135,24 @@ void main() {
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     messenger.setMockMethodCallHandler(pathProvider, (_) async => tmp.path);
     addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    // On a Mac the image cache keeps its index in SQLite (on Linux, where CI
+    // runs, in a file). Answer as an empty, up-to-date database.
+    const sqlite = MethodChannel('com.tekartik.sqflite');
+    databaseFactory = databaseFactorySqflitePlugin;
+    messenger.setMockMethodCallHandler(sqlite, (call) async {
+      if (call.method == 'openDatabase' || call.method == 'insert') return 1;
+      if (call.method != 'query') return null;
+      final sql = (call.arguments as Map)['sql'] as String;
+      return sql.contains('user_version')
+          ? {
+              'columns': ['user_version'],
+              'rows': [
+                [3],
+              ],
+            }
+          : {'columns': <String>[], 'rows': <List<Object?>>[]};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(sqlite, null));
 
     SharedPreferences.setMockInitialValues({CacheKeys.locale: 'uz'});
     final prefs = await SharedPreferences.getInstance();

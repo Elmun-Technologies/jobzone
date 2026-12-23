@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,8 +31,53 @@ class VerifyCodePage extends ConsumerStatefulWidget {
 class _VerifyCodePageState extends ConsumerState<VerifyCodePage> {
   final _pin = TextEditingController();
 
+  /// The auth server refuses a second code within a minute of the last one.
+  static const _pause = Duration(seconds: 60);
+  Timer? _clock;
+  late DateTime _nextCode;
+  int get _wait =>
+      ((_nextCode.difference(DateTime.now()).inMilliseconds + 999) ~/ 1000)
+          .clamp(0, _pause.inSeconds);
+
+  @override
+  void initState() {
+    super.initState();
+    // The page opens right after the first code went out.
+    _startPause();
+  }
+
+  void _startPause() {
+    _clock?.cancel();
+    _nextCode = DateTime.now().add(_pause);
+    _clock = Timer.periodic(const Duration(seconds: 1), (clock) {
+      if (_wait == 0) clock.cancel();
+      setState(() {});
+    });
+  }
+
+  Future<void> _resend() async {
+    if (_wait > 0 || ref.read(authControllerProvider).isLoading) return;
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .resendSignupOtp(widget.args.email);
+    if (!mounted) return;
+    if (ok) {
+      _pin.clear();
+      setState(_startPause);
+      showInfoSnack(context, context.l10n.codeResent);
+    } else {
+      // A failed resend (rate limit, network) used to say nothing, so the
+      // person waited for a code that was never coming.
+      showErrorSnack(
+        context,
+        authFailureMessage(context, ref.read(authControllerProvider).error!),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _clock?.cancel();
     _pin.dispose();
     super.dispose();
   }
@@ -108,37 +155,10 @@ class _VerifyCodePageState extends ConsumerState<VerifyCodePage> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Center(
-                child: GestureDetector(
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final message = l.codeResent;
-                    final ok = await ref
-                        .read(authControllerProvider.notifier)
-                        .resendSignupOtp(widget.args.email);
-                    if (ok) {
-                      messenger
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(content: Text(message)));
-                    } else if (context.mounted) {
-                      // A failed resend (rate limit, network) used to say
-                      // nothing, so the person waited for a code that was
-                      // never coming.
-                      showErrorSnack(
-                        context,
-                        authFailureMessage(
-                          context,
-                          ref.read(authControllerProvider).error!,
-                        ),
-                      );
-                    }
-                  },
+                child: TextButton(
+                  onPressed: loading || _wait > 0 ? null : _resend,
                   child: Text(
-                    l.resendCode,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                      decoration: TextDecoration.underline,
-                    ),
+                    _wait > 0 ? '${l.resendCode} · ${_wait}s' : l.resendCode,
                   ),
                 ),
               ),

@@ -75,6 +75,11 @@ class UnknownAuthFailure extends AuthFailure {
   final String? message;
 }
 
+/// The person closed the provider's sheet. Not an error: nothing is shown.
+class CancelledAuthFailure extends AuthFailure {
+  const CancelledAuthFailure();
+}
+
 class RateLimitedAuthFailure extends AuthFailure {
   const RateLimitedAuthFailure();
 }

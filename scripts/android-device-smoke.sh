@@ -27,3 +27,22 @@ adb shell svc data enable
 adb shell settings put system font_scale 1.0
 adb install -r "$apk"
 launch reinstall
+
+# The first screen's button must vibrate even with the phone's own touch
+# feedback off: that is what the app's vibrator channel is for.
+adb shell settings put system haptic_feedback_enabled 0
+read -r width height < <(adb shell wm size | tr -d '\r' | sed -nE 's/.*: ([0-9]+)x([0-9]+)$/\1 \2/p' | tail -1)
+for percent in 95 93 91 89 87 85; do
+  adb shell input tap $((width / 2)) $((height * percent / 100))
+  sleep 1
+  adb shell dumpsys vibrator_manager > device-report/vibration.txt
+  grep -F "$package" device-report/vibration.txt > device-report/vibration-app.txt || true
+  [[ -s device-report/vibration-app.txt ]] && break
+done
+adb exec-out screencap -p > device-report/vibration.png
+grep -iE 'mVibratorIds|hasVibrator|capabilities' device-report/vibration.txt | head -5 || true
+cat device-report/vibration-app.txt
+grep -qvi ignored device-report/vibration-app.txt || {
+  echo "::error::The app did not vibrate"
+  exit 1
+}

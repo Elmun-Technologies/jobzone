@@ -94,8 +94,8 @@ const _routes = <String>[
   Routes.profileSkills,
   Routes.profileResume,
   '/account/my-applications/app-1',
-  // A vacancy imported from a public source (0110): source note + Telegram
-  // button in place of apply.
+  // A vacancy imported from a public source (0110): source note, and the call
+  // and Telegram buttons in place of apply.
   '/jobs/imported-1',
   '/jobs/imported-1/apply',
   // Subscription plans (0109), swept with the catalog and a paid plan so the
@@ -213,6 +213,8 @@ void main() {
               sourceName: 'Toshkent ish eʼlonlari kanali',
               sourceUrl: 'https://t.me/ish_toshkent/41',
               sourceContact: '@hr_korzinka',
+              contactPhone: '+998901112233',
+              showPhoneOnListing: true,
             ),
           ),
         ],

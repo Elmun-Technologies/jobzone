@@ -52,3 +52,8 @@ app.*.map.json
 /lib/localization/generated/
 
 tool/logo_preview.png
+
+# Local iOS runs (scripts/run-ios-local.sh)
+/ios/Flutter/LocalDefines.xcconfig
+/reports/ios-qa/logs/
+/reports/ios-qa/screenshots/launch.png
