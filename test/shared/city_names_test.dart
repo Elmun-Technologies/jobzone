@@ -15,7 +15,7 @@ void main() {
       'Nukus': 'Nukus',
     };
     for (final city in cityOptions(AppLocalizationsUz()).keys) {
-      expect(cityNames(city), containsAll([city, stored[city]]));
+      expect(cityNames(city), containsAll({city, stored[city]}));
     }
     expect(cityNames('Tashkent'), contains('Toshkent shahri'));
     expect(cityNames('Tashkent'), isNot(contains('Toshkent viloyati')));

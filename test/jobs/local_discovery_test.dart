@@ -237,7 +237,10 @@ void main() {
           expect(calls.last.uri.pathSegments.last, 'job_search_feed');
           expect(calls.last.uri.queryParameters.containsKey('order'), isTrue);
         }
-        expect(calls[1].uri.queryParameters['city'], 'eq.Andijan');
+        expect(
+          calls[1].uri.queryParameters['city'],
+          'in.("Andijan","Andijon","Andijon shahri")',
+        );
         expect(
           calls[4].uri.queryParameters['order'],
           contains('salary_max.desc'),
