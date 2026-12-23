@@ -35,15 +35,18 @@ interface Risk {
 }
 export async function HiringHealth({ offset }: { offset: number }) {
   const db = await createClient();
-  const [{ data: m, error }, { data, error: err }, { data: review }] =
-    await Promise.all([
-      db.rpc("hiring_metrics"),
-      db.rpc("discovery_review"),
-      db.rpc("review_inventory", { p_limit: 21, p_offset: offset }),
-    ]);
-  if (error || err || !m)
+  const [
+    { data: m, error },
+    { data: review },
+    { data: inventory, error: inventoryError },
+  ] = await Promise.all([
+    db.rpc("hiring_metrics"),
+    db.rpc("discovery_review"),
+    db.rpc("review_inventory", { p_limit: 21, p_offset: offset }),
+  ]);
+  if (error || !m)
     return <p role="status">Ko‘rsatkichlarni yuklab bo‘lmadi.</p>;
-  const rows = (data ?? []) as Risk[];
+  const rows = (inventory ?? []) as Risk[];
   return (
     <section className="bg-card mb-6 rounded-3xl p-5">
       <h2 className="text-lg font-semibold">
@@ -87,7 +90,11 @@ export async function HiringHealth({ offset }: { offset: number }) {
           E’lonni ochib, sababini tekshiring. Ro‘yxatdagi belgi e’lonni
           avtomatik yopmaydi.
         </p>
-        {!rows.length && <p>Bu sahifada tekshiriladigan e’lon yo‘q.</p>}
+        {inventoryError ? (
+          <p role="status">E’lonlar ro‘yxatini yuklab bo‘lmadi.</p>
+        ) : (
+          !rows.length && <p>Bu sahifada tekshiriladigan e’lon yo‘q.</p>
+        )}
         {rows.slice(0, 20).map((r) => (
           <div key={r.job_id} className="border-border border-t py-3">
             <Link
