@@ -119,6 +119,47 @@ void main() {
     noOriginalLinkOrApply();
     expect(find.byType(EmployerTelegramButton), findsNothing);
     expect(find.text(phone, skipOffstage: false), findsOneWidget);
+    // The number is also the button at the bottom, without any scrolling.
+    final call = tester.widget<EmployerCallButton>(
+      find.byType(EmployerCallButton),
+    );
+    expect(call.phone.toString(), 'tel:+998901112233');
+    expect(find.text('+998 90 111 22 33'), findsOneWidget);
+  });
+
+  testWidgets('a phone and a Telegram handle are both offered, call first', (
+    tester,
+  ) async {
+    final router = await boot(
+      tester,
+      job: imported.copyWith(
+        contactPhone: '+998901112233',
+        showPhoneOnListing: true,
+      ),
+    );
+    router.go('/jobs/imported-1');
+    await settle(tester);
+    noOriginalLinkOrApply();
+    expect(
+      tester.getTopLeft(find.byType(EmployerCallButton)).dy,
+      lessThan(tester.getTopLeft(find.byType(EmployerTelegramButton)).dy),
+    );
+  });
+
+  testWidgets('a phone kept off the listing makes no call button', (
+    tester,
+  ) async {
+    final router = await boot(
+      tester,
+      job: imported.copyWith(
+        contactPhone: '+998901112233',
+        showPhoneOnListing: false,
+      ),
+    );
+    router.go('/jobs/imported-1');
+    await settle(tester);
+    expect(find.byType(EmployerCallButton), findsNothing);
+    expect(find.byType(EmployerTelegramButton), findsOneWidget);
   });
 
   testWidgets('native listings retain the normal apply action', (tester) async {

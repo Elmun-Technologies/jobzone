@@ -210,9 +210,15 @@ class _ApplyBar extends ConsumerWidget {
     final contact = job.isImported
         ? telegramContactUri(job.sourceContact)
         : null;
-    // Salary is already in the header and any public phone in the About tab.
-    // Leave no sticky footer when there is no direct employer chat.
-    if (job.isImported && contact == null) return const SizedBox.shrink();
+    // An imported vacancy takes no applications: calling or writing to the
+    // employer is the way to apply, so both stand where "apply" would.
+    final phone = job.isImported && job.showPhoneOnListing
+        ? phoneContactUri(job.contactPhone)
+        : null;
+    // Leave no sticky footer when there is no direct contact at all.
+    if (job.isImported && contact == null && phone == null) {
+      return const SizedBox.shrink();
+    }
     final application = job.isImported
         ? null
         : ref.watch(applicationForJobProvider(job.id));
@@ -278,9 +284,15 @@ class _ApplyBar extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
+              if (phone != null) EmployerCallButton(phone: phone),
+              if (phone != null && contact != null)
+                const SizedBox(height: AppSpacing.sm),
               if (contact != null)
-                EmployerTelegramButton(contact: contact)
-              else
+                EmployerTelegramButton(
+                  contact: contact,
+                  secondary: phone != null,
+                ),
+              if (!job.isImported)
                 JzPrimaryButton(
                   label: application != null
                       ? l.applicationStatusTitle

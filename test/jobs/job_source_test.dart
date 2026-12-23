@@ -28,6 +28,30 @@ void main() {
       expect(own.isImported, isFalse);
     });
 
+    test('a phone becomes a dialer link however the advert writes it', () {
+      String? tel(String? phone) => phoneContactUri(phone)?.toString();
+      expect(tel('+998901234567'), 'tel:+998901234567');
+      expect(tel('90 123-45-67'), 'tel:+998901234567');
+      expect(tel('998 90 123 45 67'), 'tel:+998901234567');
+      expect(
+        tel('+998 (90) 123-45-67, +998 91 765 43 21'),
+        'tel:+998901234567',
+      );
+      expect(tel('1221'), 'tel:1221');
+      expect(tel('+7 912 345 67 89'), 'tel:+79123456789');
+      expect(tel('yozing'), isNull);
+      expect(tel(''), isNull);
+      expect(tel(null), isNull);
+    });
+
+    test('a phone reads in groups', () {
+      expect(
+        readablePhone(phoneContactUri('+998901234567')!),
+        '+998 90 123 45 67',
+      );
+      expect(readablePhone(phoneContactUri('1221')!), '1221');
+    });
+
     test('an employer @username becomes a t.me link, nothing else does', () {
       expect(
         telegramContactUri('@hr_korzinka').toString(),

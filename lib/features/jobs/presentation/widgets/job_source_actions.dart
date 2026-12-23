@@ -5,22 +5,53 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
 import '../../domain/job.dart';
+import '../../domain/job_source.dart';
 
-/// The only external action offered here is a direct employer chat.
-class EmployerTelegramButton extends StatelessWidget {
-  const EmployerTelegramButton({super.key, required this.contact});
-  final Uri contact;
+/// Opens the dialer or Telegram, and says so when the device has neither.
+Future<void> openEmployerContact(BuildContext context, Uri contact) async {
+  var ok = false;
+  try {
+    ok = await launchUrl(contact, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // No app takes the link: reported below.
+  }
+  if (!ok && context.mounted) {
+    showErrorSnack(context, context.l10n.errUnknown);
+  }
+}
+
+/// Calls the employer. The number is the label: a person may want to write it
+/// down or dial it from another phone.
+class EmployerCallButton extends StatelessWidget {
+  const EmployerCallButton({super.key, required this.phone});
+  final Uri phone;
 
   @override
   Widget build(BuildContext context) => JzPrimaryButton(
-    label: context.l10n.jobSourceTelegram,
-    onPressed: () async {
-      final ok = await launchUrl(contact, mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) {
-        showErrorSnack(context, context.l10n.errUnknown);
-      }
-    },
+    icon: Icons.phone_rounded,
+    label: readablePhone(phone),
+    onPressed: () => openEmployerContact(context, phone),
   );
+}
+
+/// A direct chat with the employer. [secondary] when a call is offered above.
+class EmployerTelegramButton extends StatelessWidget {
+  const EmployerTelegramButton({
+    super.key,
+    required this.contact,
+    this.secondary = false,
+  });
+  final Uri contact;
+  final bool secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => openEmployerContact(context, contact);
+    final label = context.l10n.jobSourceTelegram;
+    return secondary
+        ? OutlinedButton(onPressed: open, child: Text(label))
+        : JzPrimaryButton(label: label, onPressed: open);
+  }
 }
 
 String importedJobNotice(BuildContext context, Job job) {

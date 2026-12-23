@@ -7,6 +7,7 @@ import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../subscriptions/presentation/early_access_notice.dart';
 import '../../domain/job.dart';
+import '../../domain/job_source.dart';
 import '../util/job_labels.dart';
 import 'job_match_card.dart';
 import 'job_source_actions.dart';
@@ -346,6 +347,7 @@ class _SkillChip extends StatelessWidget {
 }
 
 /// Employer contact phone shown on the listing (when the employer opted in).
+/// The employer's phone; a tap calls it.
 class _ContactTile extends StatelessWidget {
   const _ContactTile({required this.phone});
   final String phone;
@@ -353,37 +355,45 @@ class _ContactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.cardBorder),
+    final tel = phoneContactUri(phone);
+    final radius = BorderRadius.circular(AppRadius.md);
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: colors.cardBorder),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.phone_rounded, color: colors.primary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.fieldContactPhone,
-                  style: context.text.labelSmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: tel == null ? null : () => openEmployerContact(context, tel),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Icon(Icons.phone_rounded, color: colors.primary),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.fieldContactPhone,
+                      style: context.text.labelSmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      phone,
+                      style: context.text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-                SelectableText(
-                  phone,
-                  style: context.text.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
