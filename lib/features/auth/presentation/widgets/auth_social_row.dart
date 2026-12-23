@@ -113,11 +113,7 @@ class AuthSocialRow extends ConsumerWidget {
                   onTap: () => _apple(context, ref),
                   // The mark takes the text color: a fixed near-black one
                   // vanished on the dark theme.
-                  child: Icon(
-                    Icons.apple,
-                    color: colors.textPrimary,
-                    size: 28,
-                  ),
+                  child: Icon(Icons.apple, color: colors.textPrimary, size: 28),
                 ),
               if (methods.google)
                 _SocialButton(

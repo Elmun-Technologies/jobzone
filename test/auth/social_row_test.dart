@@ -100,10 +100,8 @@ void main() {
       {'external': <String, Object?>{}},
     ]) {
       final methods = AuthMethods.fromSettings(body);
-      expect(
-        [methods.google, methods.apple, methods.phone],
-        everyElement(isTrue),
-      );
+      final shown = [methods.google, methods.apple, methods.phone];
+      expect(shown, everyElement(isTrue));
     }
   });
 
