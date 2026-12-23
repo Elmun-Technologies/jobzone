@@ -1,12 +1,12 @@
 # Yolla iOS: sinov hisoboti
 
-**Sana:** 2026-12-22, yangilandi 2026-12-23 · **Kod:** `main` 76bf868b + `ios-local-development` → GitHub’da `claude/ios-local-development` 397a607a (PR ochilmagan)
+**Sana:** 2026-12-22, yangilandi 2026-12-23 · **Tarmoq:** `claude/ios-local-development`
 
 ## Xulosa
 
 Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi: ochildi, yopilib qolmadi, til tanlashdan kirish ekranigacha o‘tildi. **Kirishdan keyingi ekranlar hali ko‘rilmagan**: ularga faqat haqiqiy hisob bilan kiriladi.
 
-**Tuzatilgan kod GitHub’da to‘liq tekshiruvdan o‘tdi:** 529 ta test, `flutter analyze`, format, iOS va Android yig‘ish. Mac’dagi simulyatorda esa hali 22-dekabrdagi eski yig‘ma turibdi, tuzatishlar ekranda ko‘rilmagan.
+**Tuzatilgan kod GitHub’da to‘liq tekshiruvdan o‘tdi:** 536 ta test, `flutter analyze`, format, iOS va Android yig‘ish. Mac’dagi simulyatorda esa hali 22-dekabrdagi eski yig‘ma turibdi, tuzatishlar ekranda ko‘rilmagan.
 
 ## Holat
 
@@ -20,10 +20,10 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | CocoaPods | ✅ | Kerak emas: plaginlar Swift Package orqali | – |
 | iOS Simulator | ✅ | iPhone 18 Pro, `screenshots/01`–`08` | Faqat bitta qurilma |
 | iOS Release Build | ✅ | Tuzatilgan kod, imzosiz: GitHub Actions 51243908719 | – |
-| Backend | 🟡 | HTTPS va Auth javob berdi | REST, Storage, Realtime ko‘rilmagan |
-| Telegram OTP | 🟡 | Izolyatsiyada: Auth + hook sinovi o‘tdi (CI). Ilovada bo‘sh raqam rad etildi | Haqiqiy kod bilan sinov |
+| Backend | 🟡 | 0150 gacha migratsiyalar serverda, zaxira nusxa R2’da, saytda e’lonlar chiqadi | Storage, Realtime ko‘rilmagan |
+| Telegram OTP | 🟡 | Token serverda (`telegram gateway token set`), izolyatsiyada sinov o‘tdi | Haqiqiy kod bilan sinov |
 | Eskiz SMS | 🟡 | Izolyatsiyada: funksiya testlari o‘tdi (CI) | Server sozlamasi va ruxsatli raqam |
-| Google Sign-In | 🔴 | Server: `provider is not enabled` (`08`) | Eski Supabase loyihasidagi kalitni ko‘chirish ([SOZLASH.md](SOZLASH.md)) |
+| Google Sign-In | 🟡 | Serverda yoqilgan, Google sahifasi simulyatorda ochildi | Oxirigacha kirish tasdiqlanmagan |
 | Apple Sign-In | 🔴 | Belgi qora fonda ko‘rinmasdi (`06`) | Kod tuzatildi, serverda yoqilgani noma’lum |
 | Job seeker features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Hisob bilan sinash |
 | Employer features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Sinov hisobi kerak |
@@ -45,6 +45,8 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | Apple oynasini yopish “noma’lum xato” ko‘rsatardi | Xabar chiqmaydi, test qo‘shildi |
 | Huquqiy matn “Kod yuborish” tugmasiga yopishgan edi | Oraliq qo‘shildi (2 ekran) |
 | “Kirish” va shunga o‘xshash havolalar VoiceOver’da tugma emas edi | Tugma deb e’lon qilinadi, test qo‘shildi |
+| Olingan e’lonlarda telefon tugmasi yo‘q edi, faqat Telegram chiqardi | Qo‘ng‘iroq tugmasi qo‘shildi, test qo‘shildi |
+| Android’da vibratsiya sezilmasdi | Ilova vibratorni o‘zi boshqaradi, emulyatorda tekshirildi |
 | Apple bergan ism saqlanmasdi, keyin qayta so‘ralardi | Profilga yoziladi, test qo‘shildi |
 | Email kodini darhol qayta so‘rash mumkin edi, server rad etardi | 60 soniyalik hisob, test qo‘shildi |
 | Xcode’dan ishga tushganda backend sozlamalari yo‘qolishi mumkin edi | `LocalDefines.xcconfig` |
@@ -54,8 +56,8 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 ## Ochiq qolgan masalalar
 
 1. **Sessiya oddiy xotirada.** Kirish tokeni Keychain’da emas, `UserDefaults` da saqlanadi. Yangi paket kerak, shu sabab alohida qaror.
-2. **CI’dagi oxirgi iOS yig‘ish bekor bo‘lgan**: GitHub’da bo‘sh macOS serveri topilmagan. Kod xatosi emas.
-3. **PR #433** `main` da. **PR #434 ochiq**: faqat server va vebga tegadi, bu tarmoq bilan umumiy fayli yo‘q.
+2. **Android telefonida** vibratsiya va qo‘ng‘iroq tugmasi hali sinalmagan.
+3. **PR #434 ochiq**: faqat server va vebga tegadi, bu tarmoq bilan umumiy fayli yo‘q.
 
 Server, Apple va Google sozlamalari: [SOZLASH.md](SOZLASH.md).
 
@@ -77,7 +79,7 @@ Ilovani shu izolyatsiyaga ulab bo‘lmadi: Mac’da Docker yo‘q.
 |---|---|---|
 | Kod formati | ✅ | ✅ |
 | `flutter analyze` | 🔴 77 ta | ✅ 0 ta |
-| `flutter test` | 🔴 521 o‘tdi, 1 yiqildi | ✅ 529 / 529 |
+| `flutter test` | 🔴 521 o‘tdi, 1 yiqildi | ✅ 536 / 536 |
 | iOS Release va simulyator | ✅ | ✅ |
 | Android AAB | – | ✅ (sinov imzosi) |
 
@@ -92,7 +94,7 @@ Foiz = jonli tekshirib o‘tilgan bandlar / jami bandlar. Bu ilova sifatining em
 | Muhit | 6 / 6 | 100% |
 | Yig‘ish (simulyator, Release, Xcode Run, tuzatilgan kod) | 3 / 4 | 75% |
 | Avtomatik tekshiruvlar | 4 / 4 | 100% |
-| Backend | 2 / 6 | 33% |
+| Backend | 🟡 | 0150 gacha migratsiyalar serverda, zaxira nusxa R2’da, saytda e’lonlar chiqadi | Storage, Realtime ko‘rilmagan |
 | Kirish va ro‘yxatdan o‘tish | 3 / 10 | 30% |
 | Ish qidiruvchi | 0 / 15 | 0% |
 | Ish beruvchi | 0 / 12 | 0% |
