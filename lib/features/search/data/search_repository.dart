@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../core/utils/search_term.dart';
+import '../../../shared/options/option_lists.dart';
 import '../../commute/application/home_point_controller.dart';
 import '../../geo/domain/local_area.dart';
 import '../../jobs/application/dismissed_controller.dart';
@@ -237,7 +238,9 @@ class SearchRepository {
       // A job matches if its required licenses overlap the seeker's selection.
       q = q.overlaps('driver_licenses', f.driverLicenses.toList());
     }
-    if (f.city != null && f.city!.isNotEmpty) q = q.eq('city', f.city!);
+    if (f.city != null && f.city!.isNotEmpty) {
+      q = q.inFilter('city', cityNames(f.city!));
+    }
     if (f.womenFriendly) q = q.eq('women_friendly', true);
     if (f.nightShift) q = q.eq('night_shift', true);
     if (f.disabilityFriendly) q = q.eq('disability_friendly', true);
@@ -324,7 +327,7 @@ class SearchRepository {
       }
       if (f.city != null &&
           f.city!.isNotEmpty &&
-          (j.city?.toLowerCase() != f.city!.toLowerCase())) {
+          !cityNames(f.city!).contains(j.city)) {
         return false;
       }
       if (f.womenFriendly && !j.womenFriendly) return false;

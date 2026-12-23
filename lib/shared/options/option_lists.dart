@@ -6,7 +6,8 @@ import '../../localization/generated/app_localizations.dart';
 /// Wire values are deliberately NOT localized:
 /// - job-title keywords are matched with ILIKE against employer-written job
 ///   titles (the product is Uzbek-first, so the Uzbek keyword matches best);
-/// - city values match the `city` column / mock data ("Tashkent" …).
+/// - city values are the names the app stores ("Tashkent" …); a search must go
+///   through [cityNames], because most vacancies carry the Uzbek name.
 
 /// Blue-collar job-title keywords for the title facet / preference step
 /// (replaces the old hardcoded white-collar English list, which was both
@@ -35,6 +36,20 @@ Map<String, String> cityOptions(AppLocalizations l) => {
   'Namangan': l.cityNamangan,
   'Fergana': l.cityFergana,
   'Nukus': l.cityNukus,
+};
+
+/// Every way a vacancy may write the town of a [cityOptions] value. The app's
+/// own post form writes the English name; the website and the imported adverts
+/// write the Uzbek one. Web twin: `webapp/src/lib/city-names.ts`.
+List<String> cityNames(String city) => switch (city) {
+  'Tashkent' => const ['Tashkent', 'Toshkent', 'Toshkent shahri'],
+  'Samarkand' => const ['Samarkand', 'Samarqand', 'Samarqand shahri'],
+  'Bukhara' => const ['Bukhara', 'Buxoro', 'Buxoro shahri'],
+  'Andijan' => const ['Andijan', 'Andijon', 'Andijon shahri'],
+  'Namangan' => const ['Namangan', 'Namangan shahri'],
+  'Fergana' => const ['Fergana', "Farg'ona", 'Fargʻona', 'Farg‘ona'],
+  'Nukus' => const ['Nukus', 'Nukus shahri'],
+  _ => [city],
 };
 
 /// Localized promotion-product name for a catalog [code]. The live catalog and

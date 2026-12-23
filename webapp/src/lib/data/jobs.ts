@@ -5,6 +5,7 @@ import type { MapQuery } from "@/lib/map-query";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
+import { cityNames } from "@/lib/city-names";
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
 import type { LocalArea } from "@/lib/local-area";
 import { canPreferLocal, localJobArgs } from "@/lib/local-job-feed";
@@ -95,7 +96,7 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
       r = r.like("search_text", jobSearchPattern(word));
     }
   }
-  if (query.city) r = r.eq("city", query.city);
+  if (query.city) r = r.in("city", cityNames(query.city));
   if (query.region) r = r.eq("region", query.region);
   if (query.category) r = r.eq("category_name", query.category);
   if (query.jobType) r = r.eq("job_type", query.jobType);
