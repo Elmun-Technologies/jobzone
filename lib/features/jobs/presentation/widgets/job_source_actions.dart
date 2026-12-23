@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
 import '../../../../shared/widgets/snackbars.dart';
-import '../../domain/job.dart';
 import '../../domain/job_source.dart';
 
 /// Opens the dialer or Telegram, and says so when the device has neither.
@@ -54,16 +53,9 @@ class EmployerTelegramButton extends StatelessWidget {
   }
 }
 
-String importedJobNotice(BuildContext context, Job job) {
-  final source = job.sourceName?.trim() ?? '';
-  final l = context.l10n;
-  return source.isEmpty ? l.jobImportNoApply : l.jobSourceNote(source);
-}
-
-/// Attribution is informational. The original post is never a contact option.
-class JobSourceNote extends StatelessWidget {
-  const JobSourceNote({super.key, required this.job});
-  final Job job;
+/// Said only when an imported vacancy leaves nobody to call or write to.
+class JobNoContactNote extends StatelessWidget {
+  const JobNoContactNote({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +68,7 @@ class JobSourceNote extends StatelessWidget {
         border: Border.all(color: colors.cardBorder),
       ),
       child: Text(
-        importedJobNotice(context, job),
+        context.l10n.jobNoContact,
         style: context.text.bodySmall?.copyWith(color: colors.textSecondary),
       ),
     );

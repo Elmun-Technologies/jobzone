@@ -77,11 +77,11 @@ void main() {
     );
     expect(button.contact.toString(), 'https://t.me/hr_korzinka');
     noOriginalLinkOrApply();
-    // The note sits in the scrolling body, below the fold of the test screen.
     expect(
-      find.textContaining('«Ish Toshkent»', skipOffstage: false),
-      findsOneWidget,
+      find.textContaining('Ish Toshkent', skipOffstage: false),
+      findsNothing,
     );
+    expect(find.byType(JobNoContactNote, skipOffstage: false), findsNothing);
   });
 
   testWidgets('no contact leaves no sticky bar or original post fallback', (
@@ -92,10 +92,7 @@ void main() {
     await settle(tester);
     noOriginalLinkOrApply();
     expect(find.byType(EmployerTelegramButton), findsNothing);
-    expect(
-      find.textContaining('Bu vakansiyaga ilova orqali', skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.byType(JobNoContactNote, skipOffstage: false), findsOneWidget);
     expect(
       tester.getBottomLeft(find.byType(NestedScrollView)).dy,
       tester.view.physicalSize.height / tester.view.devicePixelRatio,
@@ -173,12 +170,13 @@ void main() {
     expect(find.byType(EmployerTelegramButton), findsNothing);
   });
 
-  testWidgets('apply route explains instead of showing a form', (tester) async {
+  testWidgets('apply route leads back to the vacancy, not to a form', (tester) async {
     final router = await boot(tester);
     router.go('/jobs/imported-1/apply');
     await settle(tester);
 
-    expect(find.textContaining('«Ish Toshkent»'), findsOneWidget);
+    expect(find.text('Ish tafsilotlari'), findsOneWidget);
+    expect(find.textContaining('Ish Toshkent'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     noOriginalLinkOrApply();
   });

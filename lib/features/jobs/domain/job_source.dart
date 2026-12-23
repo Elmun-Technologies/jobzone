@@ -2,6 +2,8 @@
 /// Mirrors `webapp/src/components/jobs/source-cta.tsx`.
 library;
 
+import 'job.dart';
+
 final _telegramUser = RegExp(r'^@?([A-Za-z][A-Za-z0-9_]{3,31})$');
 
 /// The employer's Telegram chat from an imported post's @username, or null.
@@ -33,4 +35,18 @@ String readablePhone(Uri tel) {
   ).firstMatch(tel.path);
   if (m == null) return tel.path;
   return '+998 ${m.group(1)} ${m.group(2)} ${m.group(3)} ${m.group(4)}';
+}
+
+/// How to reach the employer of an imported vacancy, which takes no
+/// applications. Both are null for an ordinary vacancy.
+({Uri? phone, Uri? telegram}) importedJobContacts(Job job) => (
+  phone: job.isImported && job.showPhoneOnListing
+      ? phoneContactUri(job.contactPhone)
+      : null,
+  telegram: job.isImported ? telegramContactUri(job.sourceContact) : null,
+);
+
+bool hasImportedContact(Job job) {
+  final contacts = importedJobContacts(job);
+  return contacts.phone != null || contacts.telegram != null;
 }

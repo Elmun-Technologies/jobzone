@@ -207,14 +207,9 @@ class _ApplyBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
-    final contact = job.isImported
-        ? telegramContactUri(job.sourceContact)
-        : null;
     // An imported vacancy takes no applications: calling or writing to the
     // employer is the way to apply, so both stand where "apply" would.
-    final phone = job.isImported && job.showPhoneOnListing
-        ? phoneContactUri(job.contactPhone)
-        : null;
+    final (:phone, telegram: contact) = importedJobContacts(job);
     // Leave no sticky footer when there is no direct contact at all.
     if (job.isImported && contact == null && phone == null) {
       return const SizedBox.shrink();

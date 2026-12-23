@@ -39,10 +39,10 @@ class JobAboutTab extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             child: _ContactTile(phone: job.contactPhone!),
           ),
-        if (job.isImported)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            child: JobSourceNote(job: job),
+        if (job.isImported && !hasImportedContact(job))
+          const Padding(
+            padding: EdgeInsets.only(bottom: AppSpacing.lg),
+            child: JobNoContactNote(),
           ),
         if (job.description != null && job.description!.isNotEmpty)
           _Section(

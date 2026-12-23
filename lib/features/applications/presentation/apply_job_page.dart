@@ -13,7 +13,6 @@ import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/domain/screening_question.dart';
 import '../../jobs/presentation/widgets/job_route_state.dart';
-import '../../jobs/presentation/widgets/job_source_actions.dart';
 import '../../profile/application/cv_providers.dart';
 import '../../profile/data/cv_repository.dart';
 import '../../profile/domain/cv_models.dart';
@@ -228,7 +227,7 @@ class _ApplyJobPageState extends ConsumerState<ApplyJobPage> {
             return JobRouteState(
               child: JzEmptyState(
                 icon: Icons.info_outline_rounded,
-                title: importedJobNotice(context, job),
+                title: job.title,
                 action: OutlinedButton(
                   onPressed: () =>
                       context.pushReplacement(Routes.jobDetails(job.id)),
