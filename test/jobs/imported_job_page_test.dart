@@ -170,7 +170,7 @@ void main() {
     expect(find.byType(EmployerTelegramButton), findsNothing);
   });
 
-  testWidgets('apply route leads back to the vacancy, not to a form', (tester) async {
+  testWidgets('apply route leads back to the vacancy', (tester) async {
     final router = await boot(tester);
     router.go('/jobs/imported-1/apply');
     await settle(tester);

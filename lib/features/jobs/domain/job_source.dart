@@ -5,6 +5,7 @@ library;
 import 'job.dart';
 
 final _telegramUser = RegExp(r'^@?([A-Za-z][A-Za-z0-9_]{3,31})$');
+final _uzPhone = RegExp(r'^\+998(\d{2})(\d{3})(\d{2})(\d{2})$');
 
 /// The employer's Telegram chat from an imported post's @username, or null.
 Uri? telegramContactUri(String? contact) {
@@ -21,18 +22,15 @@ Uri? phoneContactUri(String? phone) {
   // Short numbers of taxis and call centers (1221) are dialed as they are.
   if (digits.length < 3) return null;
   if (digits.length == 9) digits = '998$digits';
-  final international =
-      first.startsWith('+') ||
-      (digits.length == 12 && digits.startsWith('998'));
+  final uzbek = digits.length == 12 && digits.startsWith('998');
+  final international = uzbek || first.startsWith('+');
   return Uri(scheme: 'tel', path: international ? '+$digits' : digits);
 }
 
 /// "+998901234567" as people read it: "+998 90 123 45 67". Other numbers are
 /// left as they are.
 String readablePhone(Uri tel) {
-  final m = RegExp(
-    r'^\+998(\d{2})(\d{3})(\d{2})(\d{2})$',
-  ).firstMatch(tel.path);
+  final m = _uzPhone.firstMatch(tel.path);
   if (m == null) return tel.path;
   return '+998 ${m.group(1)} ${m.group(2)} ${m.group(3)} ${m.group(4)}';
 }
