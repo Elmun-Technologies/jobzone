@@ -14,12 +14,17 @@ Apple’ni Google’dan **oldin yoki u bilan birga** yoqing: App Store’da Goog
 
 ## 2. Google orqali kirish
 
-1. Google Cloud → Credentials → OAuth client, turi **Web application**.
-2. Redirect URI: `https://yolla-api.oymoysklad.com/auth/v1/callback`
-3. Dokploy: `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` → **Deploy**.
-4. Auth ruxsat ro‘yxatida `io.jobzone.jobzone://login-callback` bo‘lsin, aks holda ilovaga qaytmaydi.
+Yangi kalit ochish shart emas: eski Supabase loyihasida (`nzxdnsxwxrstcrumwzwu`) ishlagan Google kaliti bor.
 
-Tekshirish: kirish sahifasi qayta ochilganda tugma o‘zi paydo bo‘ladi, ilovani yangilash shart emas.
+1. Eski loyiha → Authentication → Sign In / Providers → **Google**: Client ID va Client Secret (Reveal) shu yerda.
+2. Google Cloud → Credentials → shu client → Authorized redirect URIs ga qo‘shing, eskisini o‘chirmang:
+   `https://yolla-api.oymoysklad.com/auth/v1/callback`
+3. Dokploy → yolla → supabase → Environment: `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` → **Deploy**.
+4. Ilovaga qaytish manzili (`io.jobzone.jobzone://**`) `ADDITIONAL_REDIRECT_URLS` da bo‘lishi kerak.
+
+Yangi yig‘mada tugma o‘zi paydo bo‘ladi, ilovani yangilash shart emas.
+
+⚠️ Eski loyihada haqiqiy foydalanuvchilar bor va bazasi 0067-migratsiyada qolgan. Uni sinov uchun ishlatmang va o‘chirmang.
 
 ## 3. Telegram Gateway (kirish kodi)
 

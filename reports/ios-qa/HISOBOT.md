@@ -1,12 +1,12 @@
 # Yolla iOS: sinov hisoboti
 
-**Sana:** 2026-12-22, yangilandi 2026-12-23 · **Kod:** `main` 76bf868b + `ios-local-development` tarmog‘i (GitHub’ga yuborilmagan)
+**Sana:** 2026-12-22, yangilandi 2026-12-23 · **Kod:** `main` 76bf868b + `ios-local-development` → GitHub’da `claude/ios-local-development` 397a607a (PR ochilmagan)
 
 ## Xulosa
 
 Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi: ochildi, yopilib qolmadi, til tanlashdan kirish ekranigacha o‘tildi. **Kirishdan keyingi ekranlar hali ko‘rilmagan**: ularga faqat haqiqiy hisob bilan kiriladi.
 
-⚠️ Quyidagi tuzatishlar kodga yozildi, lekin ular bilan ilova **hali qayta yig‘ilmagan** va testlar qayta o‘tkazilmagan.
+**Tuzatilgan kod GitHub’da to‘liq tekshiruvdan o‘tdi:** 529 ta test, `flutter analyze`, format, iOS va Android yig‘ish. Mac’dagi simulyatorda esa hali 22-dekabrdagi eski yig‘ma turibdi, tuzatishlar ekranda ko‘rilmagan.
 
 ## Holat
 
@@ -19,11 +19,11 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | Flutter | ✅ | 3.44.9, faqat `~/Yolla/flutter` ichida | CI 3.44.2 da, u Xcode 27 bilan ishlamaydi |
 | CocoaPods | ✅ | Kerak emas: plaginlar Swift Package orqali | – |
 | iOS Simulator | ✅ | iPhone 18 Pro, `screenshots/01`–`08` | Faqat bitta qurilma |
-| iOS Release Build | ✅ | Imzosiz, 91 MB (tuzatishlardan oldingi kod) | Qayta yig‘ish kerak |
+| iOS Release Build | ✅ | Tuzatilgan kod, imzosiz: GitHub Actions 51243908719 | – |
 | Backend | 🟡 | HTTPS va Auth javob berdi | REST, Storage, Realtime ko‘rilmagan |
 | Telegram OTP | 🟡 | Izolyatsiyada: Auth + hook sinovi o‘tdi (CI). Ilovada bo‘sh raqam rad etildi | Haqiqiy kod bilan sinov |
 | Eskiz SMS | 🟡 | Izolyatsiyada: funksiya testlari o‘tdi (CI) | Server sozlamasi va ruxsatli raqam |
-| Google Sign-In | 🔴 | Server: `provider is not enabled` (`08`) | Serverda yoqish |
+| Google Sign-In | 🔴 | Server: `provider is not enabled` (`08`) | Eski Supabase loyihasidagi kalitni ko‘chirish ([SOZLASH.md](SOZLASH.md)) |
 | Apple Sign-In | 🔴 | Belgi qora fonda ko‘rinmasdi (`06`) | Kod tuzatildi, serverda yoqilgani noma’lum |
 | Job seeker features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Hisob bilan sinash |
 | Employer features | 🟡 | Izolyatsiyada server mantiqi, ekranlar ko‘rilmagan | Sinov hisobi kerak |
@@ -34,7 +34,7 @@ Yolla manba koddan yig‘ildi va iPhone 18 Pro simulyatorida (iOS 27.3) ishladi:
 | Performance | ⚪ | Safari’dan qaytish ishladi | O‘lchanmagan |
 | Security | 🟡 | Kod ko‘rib chiqildi | Pastdagi 1–2-band |
 | Physical iPhone readiness | 🔴 | iPhone ulanmagan, imzo sertifikati 0 ta | Xcode’da Apple hisobi va Team |
-| TestFlight readiness | 🔴 | Workflow tayyor | GitHub sirlari tekshirilmagan |
+| TestFlight readiness | 🔴 | Workflow tayyor | GitHub’da 4 ta Apple siridan birortasi yo‘q |
 
 ## Tuzatilgan xatolar
 
@@ -71,18 +71,17 @@ Bular server mantiqini isbotlaydi, iPhone ekranlarini emas. Shuning uchun pastda
 
 Ilovani shu izolyatsiyaga ulab bo‘lmadi: Mac’da Docker yo‘q.
 
-## Testlar (birinchi ishga tushirish)
+## Testlar
 
-| Tekshiruv | Natija |
-|---|---|
-| Kod formati | ✅ |
-| Skript testlari | ✅ |
-| `flutter analyze` | 🔴 77 ta, bittasi yangi testda, qolgani `build/` ichida |
-| `flutter test` | 🔴 521 o‘tdi, 1 yiqildi (Mac’dagi test muhiti) |
-| Simulyator yig‘ish | ✅ |
-| Release yig‘ish | ✅ |
+| Tekshiruv | Birinchi marta, Mac | Tuzatilgan kod, GitHub |
+|---|---|---|
+| Kod formati | ✅ | ✅ |
+| `flutter analyze` | 🔴 77 ta | ✅ 0 ta |
+| `flutter test` | 🔴 521 o‘tdi, 1 yiqildi | ✅ 529 / 529 |
+| iOS Release va simulyator | ✅ | ✅ |
+| Android AAB | – | ✅ (sinov imzosi) |
 
-Repoda `integration_test` yo‘q, shuning uchun integratsiya testi o‘tkazilmagan.
+GitHub’da Flutter 3.44.2 va Linux. Mac uchun tuzatilgan accessibility testi Mac’ning o‘zida qayta o‘tkazilmagan. Repoda `integration_test` yo‘q.
 
 ## Tayyorlik foizi
 
@@ -91,8 +90,8 @@ Foiz = jonli tekshirib o‘tilgan bandlar / jami bandlar. Bu ilova sifatining em
 | Yo‘nalish | Bandlar | Foiz |
 |---|---|---|
 | Muhit | 6 / 6 | 100% |
-| Yig‘ish (simulyator, Release, Xcode Run, tuzatilgan kod) | 2 / 4 | 50% |
-| Avtomatik tekshiruvlar | 2 / 4 | 50% |
+| Yig‘ish (simulyator, Release, Xcode Run, tuzatilgan kod) | 3 / 4 | 75% |
+| Avtomatik tekshiruvlar | 4 / 4 | 100% |
 | Backend | 2 / 6 | 33% |
 | Kirish va ro‘yxatdan o‘tish | 3 / 10 | 30% |
 | Ish qidiruvchi | 0 / 15 | 0% |
@@ -101,7 +100,7 @@ Foiz = jonli tekshirib o‘tilgan bandlar / jami bandlar. Bu ilova sifatining em
 | UI/UX | 4 / 9 | 44% |
 | Barqarorlik va tezlik | 1 / 8 | 13% |
 | iPhone va TestFlight | 1 / 6 | 17% |
-| **Jami** | **21 / 90** | **23%** |
+| **Jami** | **24 / 90** | **27%** |
 
 ## Keyingi qadam
 
