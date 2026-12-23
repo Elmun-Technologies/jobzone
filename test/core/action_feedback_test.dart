@@ -143,6 +143,73 @@ void main() {
     },
   );
 
+  group('on a phone with a vibrator', () {
+    late List<String> cues;
+    late bool present;
+    setUp(() {
+      cues = [];
+      present = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(AppFeedback.vibration, (call) async {
+            if (call.method == 'available') return present;
+            cues.add(call.arguments as String);
+            return null;
+          });
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(AppFeedback.vibration, null);
+    });
+
+    void every() {
+      AppFeedback.select();
+      AppFeedback.tap();
+      AppFeedback.successHaptic();
+      AppFeedback.error();
+    }
+
+    testWidgets('Android drives it, until the switch is off', (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await AppFeedback.init(prefs, audio: audio);
+      every();
+      await tester.pump();
+      expect(cues, ['select', 'tap', 'success', 'error']);
+      expect(touches, isEmpty);
+      AppFeedback.setHapticsEnabled(false);
+      every();
+      await tester.pump();
+      expect(cues, hasLength(4));
+      expect(touches, isEmpty);
+    });
+
+    testWidgets('a device without one keeps the standard feedback', (
+      tester,
+    ) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      present = false;
+      await AppFeedback.init(prefs, audio: audio);
+      every();
+      await tester.pump();
+      expect(cues, isEmpty);
+      expect(touches, hasLength(4));
+    });
+
+    testWidgets(
+      'iOS keeps the standard feedback',
+      (tester) async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await AppFeedback.init(prefs, audio: audio);
+        every();
+        await tester.pump();
+        expect(cues, isEmpty);
+        expect(touches, hasLength(4));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  });
+
   testWidgets('failed bookmark and a duplicate tap make no success cue', (
     tester,
   ) async {
