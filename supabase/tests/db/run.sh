@@ -58,7 +58,8 @@ echo "▸ migrations"
 count=0
 for f in "$MIGRATIONS"/*.sql; do
   # pg_net is a Supabase extension; bootstrap.sql provides its net schema.
-  if ! sed '/create extension if not exists pg_net/d' "$f" |
+  # Applied as the server applies them: not as a superuser (bootstrap.sql).
+  if ! { echo 'set role yolla_migrator;'; sed '/create extension if not exists pg_net/d' "$f"; } |
     "${PSQL[@]}" --single-transaction -f - >/dev/null 2>"$HERE/.last-error"; then
     echo "  ✗ $(basename "$f")" >&2
     cat "$HERE/.last-error" >&2
@@ -71,7 +72,7 @@ rm -f "$HERE/.last-error"
 echo "  ✓ $count migrations applied"
 
 echo "▸ seed"
-"${PSQL[@]}" -f "$ROOT/supabase/seed.sql" >/dev/null
+"${PSQL[@]}" -c 'set role yolla_migrator' -f "$ROOT/supabase/seed.sql" >/dev/null
 echo "  ✓ seed.sql"
 
 echo "▸ tests"

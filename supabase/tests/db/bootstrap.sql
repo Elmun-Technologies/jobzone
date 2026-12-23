@@ -193,3 +193,25 @@ $$;
 
 -- ------------------------------------------------------------ realtime
 create publication supabase_realtime;
+
+-- ------------------------------------------------------------ migrator
+-- The server applies migrations as Supabase's `postgres`, which is not a
+-- superuser: it owns the project's schema, bypasses RLS and may put triggers
+-- on auth and policies on storage, nothing more. run.sh applies every
+-- migration as this role, so a statement only a superuser may run fails here.
+create role yolla_migrator nologin nosuperuser createdb createrole bypassrls;
+grant anon, authenticated, service_role to yolla_migrator with admin option;
+grant all on schema public, extensions, auth, storage, net to yolla_migrator with grant option;
+grant all on all tables in schema auth, storage, net to yolla_migrator with grant option;
+grant all on all sequences in schema auth, storage, net to yolla_migrator with grant option;
+grant all on all functions in schema auth, storage, net, extensions to yolla_migrator with grant option;
+alter table storage.objects owner to yolla_migrator;
+alter table storage.buckets owner to yolla_migrator;
+alter default privileges for role yolla_migrator in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges for role yolla_migrator in schema public
+  grant all on functions to anon, authenticated, service_role;
+alter default privileges for role yolla_migrator in schema public
+  grant all on sequences to anon, authenticated, service_role;
+alter publication supabase_realtime owner to yolla_migrator;
+grant create on database current_database_placeholder to yolla_migrator;
