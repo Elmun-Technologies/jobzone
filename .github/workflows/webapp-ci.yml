@@ -39,6 +39,13 @@ jobs:
       # The Ubuntu runner includes PostgreSQL. The harness creates a private
       # throwaway cluster listening only on a temporary Unix socket.
       - run: pnpm test:db-concurrency
+      # The server builds from webapp/ alone: the app's own code must type-check
+      # with nothing of the repo around it.
+      - name: Type-check as the server builds it
+        run: |
+          cp -r . "$RUNNER_TEMP/webapp-alone"
+          cd "$RUNNER_TEMP/webapp-alone"
+          pnpm exec tsc --noEmit -p tsconfig.build.json
       # Never bake hosted credentials into the isolated browser test build.
       - run: pnpm build
         env:
