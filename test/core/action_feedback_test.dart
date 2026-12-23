@@ -171,6 +171,7 @@ void main() {
     testWidgets('Android drives it, until the switch is off', (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await AppFeedback.init(prefs, audio: audio);
+      await tester.pump();
       every();
       await tester.pump();
       expect(cues, ['select', 'tap', 'success', 'error']);
@@ -188,6 +189,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       present = false;
       await AppFeedback.init(prefs, audio: audio);
+      await tester.pump();
       every();
       await tester.pump();
       expect(cues, isEmpty);
@@ -201,6 +203,7 @@ void main() {
           AppLifecycleState.resumed,
         );
         await AppFeedback.init(prefs, audio: audio);
+        await tester.pump();
         every();
         await tester.pump();
         expect(cues, isEmpty);

@@ -32,7 +32,8 @@ abstract final class AppFeedback {
   }) async {
     _sounds = prefs.getBool(CacheKeys.soundsEnabled) ?? true;
     _haptics = prefs.getBool(CacheKeys.hapticsEnabled) ?? true;
-    _vibrator = await _hasVibrator();
+    _vibrator = false;
+    unawaited(_findVibrator());
     _ready = true;
     _audio = null;
     try {
@@ -88,12 +89,14 @@ abstract final class AppFeedback {
     unawaited(Future.sync(fire).catchError((Object _) {}));
   }
 
-  static Future<bool> _hasVibrator() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  /// Startup never waits for this: until the answer comes, and without one,
+  /// the standard feedback is used.
+  static Future<void> _findVibrator() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
-      return await vibration.invokeMethod<bool>('available') ?? false;
+      _vibrator = await vibration.invokeMethod<bool>('available') ?? false;
     } catch (_) {
-      return false;
+      // No channel on this build.
     }
   }
 
