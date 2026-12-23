@@ -3,6 +3,10 @@
 import { Phone } from "lucide-react";
 
 import { track } from "@/lib/analytics/track";
+import { cn } from "@/lib/utils";
+
+const base =
+  "border-border text-foreground flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold";
 
 /**
  * Sanitize a raw phone string into a dialable `tel:` target containing only
@@ -27,15 +31,17 @@ export function PhoneLink({
   phone,
   jobId,
   companyId,
+  className,
 }: {
   phone: string;
   jobId: string;
   companyId: string;
+  className?: string;
 }) {
   const telHref = sanitizeTelHref(phone);
   if (!telHref) {
     return (
-      <div className="border-border text-foreground mt-3 flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold">
+      <div className={cn(base, className)}>
         <Phone className="size-4" />
         {phone}
       </div>
@@ -47,7 +53,11 @@ export function PhoneLink({
       onClick={() =>
         track("phone_click", { job_id: jobId, company_id: companyId })
       }
-      className="border-border text-foreground hover:border-foreground/25 mt-3 flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors"
+      className={cn(
+        base,
+        "hover:border-foreground/25 transition-colors",
+        className,
+      )}
     >
       <Phone className="size-4" />
       {phone}

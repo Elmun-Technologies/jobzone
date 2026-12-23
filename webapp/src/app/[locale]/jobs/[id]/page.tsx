@@ -226,13 +226,10 @@ export default async function JobDetailsPage({
   // username must not fall back to the original post or to an application.
   const imported = Boolean(job.sourceUrl);
   const telegram = imported ? telegramContactHref(job.sourceContact) : null;
-  const hasAction = !imported || Boolean(telegram);
-  const sourceName = job.sourceName?.trim();
-  const sourceNote = imported
-    ? sourceName
-      ? t("sourceNote", { source: sourceName })
-      : t("importNoApply")
-    : null;
+  const phone = imported ? job.contactPhone : null;
+  const hasAction = !imported || Boolean(telegram) || Boolean(phone);
+  // Said only when there is nobody to write to or call.
+  const contactNote = hasAction ? null : t("noContact");
 
   const renderAction = (className: string) => {
     if (!imported) {
@@ -447,9 +444,9 @@ export default async function JobDetailsPage({
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
               {renderAction("mt-5 mb-2 h-12 w-full text-base")}
-              {sourceNote ? (
+              {contactNote ? (
                 <p className="text-muted-foreground mt-3 mb-2 text-xs leading-relaxed">
-                  {sourceNote}
+                  {contactNote}
                 </p>
               ) : null}
               <BookmarkButton
@@ -463,6 +460,7 @@ export default async function JobDetailsPage({
                   phone={job.contactPhone}
                   jobId={job.id}
                   companyId={job.companyId}
+                  className="mt-3"
                 />
               ) : null}
               <dl className="mt-5 flex gap-8 border-t border-white/10 pt-4">
@@ -572,6 +570,14 @@ export default async function JobDetailsPage({
                 </div>
                 <div className="w-56 shrink-0">
                   {renderAction("h-12 w-full text-base")}
+                  {phone ? (
+                    <PhoneLink
+                      phone={phone}
+                      jobId={job.id}
+                      companyId={job.companyId}
+                      className={telegram ? "mt-3" : undefined}
+                    />
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -627,9 +633,9 @@ export default async function JobDetailsPage({
               {/* Phones: saving and the phone number live here — the hero
                   keeps only the pay, and the bar below holds "apply". */}
               <div className="mt-3 lg:hidden">
-                {sourceNote ? (
+                {contactNote ? (
                   <p className="text-muted-foreground mb-3 text-xs leading-relaxed">
-                    {sourceNote}
+                    {contactNote}
                   </p>
                 ) : null}
                 <BookmarkButton
@@ -643,6 +649,7 @@ export default async function JobDetailsPage({
                     phone={job.contactPhone}
                     jobId={job.id}
                     companyId={job.companyId}
+                    className="mt-3"
                   />
                 ) : null}
                 {job.postedAt ? (
@@ -690,11 +697,33 @@ export default async function JobDetailsPage({
             </div>
             {/* The button renders full-width by default; boxed here so the
                 salary keeps its half of the bar. */}
-            <div className="max-w-[56%] min-w-0">
-              {renderAction(
-                "min-h-11 max-w-full px-3 py-2 text-center text-sm",
-              )}
-            </div>
+            {phone ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <PhoneLink
+                  phone={phone}
+                  jobId={job.id}
+                  companyId={job.companyId}
+                  className="bg-primary text-primary-foreground min-h-11 border-transparent px-4"
+                />
+                {telegram ? (
+                  <a
+                    href={telegram}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow ugc"
+                    aria-label={t("sourceTelegram")}
+                    className="border-border text-foreground grid size-11 shrink-0 place-items-center rounded-full border"
+                  >
+                    <Send className="size-4" aria-hidden />
+                  </a>
+                ) : null}
+              </div>
+            ) : (
+              <div className="max-w-[56%] min-w-0">
+                {renderAction(
+                  "min-h-11 max-w-full px-3 py-2 text-center text-sm",
+                )}
+              </div>
+            )}
           </div>
         ) : null}
       </Container>
