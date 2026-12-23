@@ -62,14 +62,14 @@ describe("public vacancy actions", () => {
       contactPhone: "+998 90 123 45 67",
     });
     expect(page.innerHTML).not.toContain(imported.sourceUrl);
-    expect(page).toHaveTextContent(imported.sourceName);
+    expect(page).not.toHaveTextContent(imported.sourceName);
+    expect(page).not.toHaveTextContent(uz.jobs.noContact);
+    // The bar on a phone: call first, then Telegram.
     expect(
-      page.querySelector('a[href="tel:+998901234567"]'),
-    ).toBeInTheDocument();
-    expect(page.querySelector("[data-bottom-bar] a")).toHaveAttribute(
-      "href",
-      "https://t.me/sahro_hr",
-    );
+      [...page.querySelectorAll("[data-bottom-bar] a")].map((a) =>
+        a.getAttribute("href"),
+      ),
+    ).toEqual(["tel:+998901234567", "https://t.me/sahro_hr"]);
     expect(
       page.querySelectorAll('a[href="https://t.me/sahro_hr"]'),
     ).toHaveLength(3);
@@ -84,6 +84,7 @@ describe("public vacancy actions", () => {
       expect(page.querySelector("[data-bottom-bar]")).toBeNull();
       expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
       expect(page).not.toHaveTextContent(uz.jobs.closerTitle);
+      expect(page).toHaveTextContent(uz.jobs.noContact);
     },
   );
 
@@ -92,9 +93,9 @@ describe("public vacancy actions", () => {
       sourceUrl: "https://jobs.example.org/32",
       contactPhone: "+998901234567",
     });
-    expect(page).toHaveTextContent(uz.jobs.importNoApply);
+    expect(page).not.toHaveTextContent(uz.jobs.noContact);
     expect(
-      page.querySelector('a[href="tel:+998901234567"]'),
+      page.querySelector('[data-bottom-bar] a[href="tel:+998901234567"]'),
     ).toBeInTheDocument();
     expect(
       page.querySelector('a[href="https://jobs.example.org/32"]'),
