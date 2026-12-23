@@ -45,8 +45,12 @@ create policy "personal replacement needs a current profile" on storage.objects
 -- Keep companies, business records, recipients' own messages and other users'
 -- attachments. The orphan-company closure trigger from 0096 still runs.
 create function public.clean_departing_profile()
-returns trigger language plpgsql security definer set search_path = pg_catalog
-set app.moderating = '1' set app.granting_verification = '1' as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  -- Only a superuser may put a custom setting in a function's SET clause, and
+  -- the server's migration role is not one. Set both flags in the body.
+  v_moderating text := coalesce(current_setting('app.moderating', true), '');
+  v_granting   text := coalesce(current_setting('app.granting_verification', true), '');
 begin
   if exists (select from public.account_storage_batch(old.id)) then
     raise exception 'account_storage_cleanup_required' using errcode = '23503';
@@ -54,8 +58,11 @@ begin
 
   -- 0016/0039 protect these columns even during an FK SET NULL. Without
   -- this step a former verifier/moderator cannot delete their account. The
-  -- two flags above revert automatically when this trigger returns. Keep
-  -- the verification and moderation decisions, unlink only the actor.
+  -- flags are put back before this trigger returns, and an error rolls them
+  -- back with the transaction. Keep the verification and moderation
+  -- decisions, unlink only the actor.
+  perform set_config('app.moderating', '1', true);
+  perform set_config('app.granting_verification', '1', true);
   update public.profiles set worker_verified_by = null where worker_verified_by = old.id and id <> old.id;
   update public.profiles set suspended_by = null where suspended_by = old.id and id <> old.id;
   update public.companies set verified_by = null where verified_by = old.id;
@@ -83,6 +90,8 @@ begin
           ));
   update public.jobs set contact_phone = null, show_phone_on_listing = false
    where posted_by = old.id and (contact_phone is not null or show_phone_on_listing);
+  perform set_config('app.moderating', v_moderating, true);
+  perform set_config('app.granting_verification', v_granting, true);
   return old;
 end;
 $$;
