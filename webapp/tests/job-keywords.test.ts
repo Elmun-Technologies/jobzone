@@ -85,9 +85,7 @@ describe("job keyword matching", () => {
         "(salary_period.neq.day,salary_period.is.null)",
         "(salary_max.gte.4000000,salary_min.gte.4000000)",
       ]);
-      expect(params.get("city")).toBe(
-        "in.(Tashkent,Toshkent,Toshkent shahri)",
-      );
+      expect(params.get("city")).toBe("in.(Tashkent,Toshkent,Toshkent shahri)");
       expect(params.get("night_shift")).toBe("eq.true");
       expect(params.get("id")).toBe("not.in.(archived)");
     }
