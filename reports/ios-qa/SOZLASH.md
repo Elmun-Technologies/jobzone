@@ -2,6 +2,12 @@
 
 Kod tayyor. Quyidagilar server, Apple va Google kabinetlarida qilinadi. Kalitlarni yozishmalarga, GitHub’ga yoki ilova kodiga qo‘ymang: faqat Dokploy → Environment yoki admin panelga.
 
+## 0. Deploy’dan oldin
+
+- **Zaxira nusxa.** Dokploy’da supabase → Backups bo‘sh. Deploy bazaga 23 ta yangi migratsiyani (0128–0150) qo‘llaydi, shuning uchun avval nusxa oling.
+- **Sayt.** #427 dan #433 gacha saytning 7 ta joylashi xato bilan tugagan: server faqat `webapp/` ni yig‘adi, testlar esa `../supabase` ni so‘raydi. Tuzatish `claude/web-build-fix` tarmog‘ida, main’ga hali qo‘shilmagan.
+- **Tartib.** 0149 dan keyin admin panel ikkinchi tasdiqni (TOTP) talab qiladi, uni sozlash sahifasi yangi saytda. Backend va saytni ketma-ket joylang.
+
 ## 1. Apple orqali kirish
 
 Apple’ni Google’dan **oldin yoki u bilan birga** yoqing: App Store’da Google bo‘lsa, Apple ham bo‘lishi shart.
@@ -14,25 +20,27 @@ Apple’ni Google’dan **oldin yoki u bilan birga** yoqing: App Store’da Goog
 
 ## 2. Google orqali kirish
 
-Yangi kalit ochish shart emas: eski Supabase loyihasida (`nzxdnsxwxrstcrumwzwu`) ishlagan Google kaliti bor.
+23.12 da serverda ko‘rilgan holat: `auth` servisida Google ulanishi yozilgan, lekin o‘chiq. Kod o‘zgarishi kerak emas.
 
-1. Eski loyiha → Authentication → Sign In / Providers → **Google**: Client ID va Client Secret (Reveal) shu yerda.
-2. Google Cloud → Credentials → shu client → Authorized redirect URIs ga qo‘shing, eskisini o‘chirmang:
-   `https://yolla-api.oymoysklad.com/auth/v1/callback`
-3. Dokploy → yolla → supabase → Environment: `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` → **Deploy**.
-4. Ilovaga qaytish manzili (`io.jobzone.jobzone://**`) `ADDITIONAL_REDIRECT_URLS` da bo‘lishi kerak.
+1. Client. Eski client (`445301537589-…`) loyihasiga Chrome’dagi hozirgi Google hisobida ruxsat yo‘q. Ikki yo‘l bor:
+   - o‘sha loyiha egasi bo‘lgan hisob bilan kirish, yoki
+   - yangi client ochish: Google Cloud → Google Auth Platform → Clients → **Web application**.
+2. Authorized redirect URI: `https://yolla-api.oymoysklad.com/auth/v1/callback`
+3. Dokploy → yolla → supabase → Environment: `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET`.
+4. `ADDITIONAL_REDIRECT_URLS` ichida `io.jobzone.jobzone://**` borligini tekshiring.
+5. **Deploy**, avval 0-bo‘limni o‘qing.
 
-Yangi yig‘mada tugma o‘zi paydo bo‘ladi, ilovani yangilash shart emas.
-
-⚠️ Eski loyihada haqiqiy foydalanuvchilar bor va bazasi 0067-migratsiyada qolgan. Uni sinov uchun ishlatmang va o‘chirmang.
+⚠️ Eski Supabase loyihasida (`nzxdnsxwxrstcrumwzwu`) haqiqiy foydalanuvchilar bor. Uni sinov uchun ishlatmang va o‘chirmang.
 
 ## 3. Telegram Gateway (kirish kodi)
 
-1. [gateway.telegram.org](https://gateway.telegram.org) da hisob va balans. Bu bot tokeni **emas**.
-2. Token: admin → Integratsiyalar yoki `TELEGRAM_GATEWAY_TOKEN`.
-3. Yangi HTTP hook: `GOTRUE_HOOK_SEND_SMS_ENABLED`, `GOTRUE_HOOK_SEND_SMS_URI`, `GOTRUE_HOOK_SEND_SMS_SECRETS`. Shu sirni funksiyaga `SEND_SMS_HOOK_SECRET` sifatida ham bering.
-4. Eski `pg_net` hook bilan birga ishlatmang.
-5. Kod uzunligi 6 raqam, qayta yuborish oralig‘i kamida 60 soniya.
+23.12 da ko‘rilgan holat: admin panelda Gateway tokeni **kiritilmagan**. Server eski ulanishda: kodni bazadagi `send_sms_telegram` funksiyasi yuboradi.
+
+1. [gateway.telegram.org](https://gateway.telegram.org): hisob, balans, API tokeni. Bu bot tokeni **emas**.
+2. Dokploy → yolla → supabase → Environment: `TELEGRAM_GATEWAY_TOKEN` va `SEND_SMS_HOOK_ENABLED=true`, keyin **Deploy**.
+3. Admin paneldagi token hozircha yetarli emas: uni faqat yangi HTTP hook o‘qiydi, bazadagi funksiya o‘qimaydi.
+
+Keyinroq, Eskiz zaxirasi kerak bo‘lganda, HTTP hook’ga o‘tiladi: compose’ga `GOTRUE_HOOK_SEND_SMS_SECRETS`, funksiyaga `SEND_SMS_HOOK_SECRET` qo‘shiladi, `SEND_SMS_HOOK_URI` o‘zgaradi. Ikkisini birga ishlatmang.
 
 ## 4. Eskiz (zaxira SMS)
 
