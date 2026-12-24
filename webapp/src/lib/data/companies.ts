@@ -9,6 +9,7 @@ import { createPublicClient } from "@/lib/supabase/server";
 
 import { getOpenJobs } from "./jobs";
 import { toCompany, toJob, toReview } from "./mappers";
+import { readAllPages } from "./read-all-pages";
 import { hasSupabase } from "./supabase-env";
 import type { Company, CompanyReview, CompanyWithJobs, Job } from "./types";
 
@@ -291,19 +292,21 @@ export async function getCompanyReviews(
 /** Every company the sitemap may list, with whether its profile says
  * anything about itself (see `companyIndexable`). Blocked companies are
  * left out, as on the profile page. */
-export async function getSitemapCompanies(
-  limit = 1000,
-): Promise<{ id: string; hasAbout: boolean }[]> {
+export async function getSitemapCompanies(): Promise<
+  { id: string; hasAbout: boolean }[]
+> {
   if (!hasSupabase()) return [];
   try {
     const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from("companies")
-      .select("id, about")
-      .is("blocked_at", null)
-      .limit(Math.min(Math.max(1, limit), 5000));
-    if (error) throw error;
-    return (data ?? []).map((r) => {
+    const data = await readAllPages((from, to) =>
+      supabase
+        .from("companies")
+        .select("id, about")
+        .is("blocked_at", null)
+        .order("id")
+        .range(from, to),
+    );
+    return data.map((r) => {
       const row = r as { id: unknown; about: unknown };
       return {
         id: String(row.id),

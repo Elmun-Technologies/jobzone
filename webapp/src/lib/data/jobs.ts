@@ -19,6 +19,7 @@ import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { JOB_CARD_COLUMNS } from "./job-card-columns";
 import { openCities } from "./feed-aggregates";
 import { toJob } from "./mappers";
+import { readAllPages } from "./read-all-pages";
 import { hasSupabase } from "./supabase-env";
 import type { Job, JobQuery } from "./types";
 
@@ -719,25 +720,24 @@ export interface SitemapJob {
   district: string | null;
 }
 
-/** All open job (id, postedAt, category, city) tuples — for sitemap
- * `lastmod`. Capped for the same reason as getAllJobIds (bounded
- * sitemap). */
-export async function getAllJobsForSitemap(
-  limit = 1000,
-): Promise<SitemapJob[]> {
+/** Every open job (id, postedAt, category, city) tuple — for the sitemap. The
+ * API answers at most 1 000 rows at a time, so they are read page by page. */
+export async function getAllJobsForSitemap(): Promise<SitemapJob[]> {
   if (!hasSupabase()) return [];
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("job_feed")
-      .select(
-        "id, company_id, posted_at, category_name, city, region, district",
-      )
-      .eq("status", "open")
-      .order("posted_at", { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return (data ?? []).map((r) => {
+    const data = await readAllPages((from, to) =>
+      supabase
+        .from("job_feed")
+        .select(
+          "id, company_id, posted_at, category_name, city, region, district",
+        )
+        .eq("status", "open")
+        .order("posted_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    );
+    return data.map((r) => {
       const row = r as {
         id: unknown;
         company_id: unknown;

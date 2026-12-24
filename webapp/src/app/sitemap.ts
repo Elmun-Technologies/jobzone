@@ -29,9 +29,8 @@ import { slugify } from "@/lib/slug";
  *                    (among the jobs read here) or an "about" text
  *
  * All URLs use the origin returned by siteUrl() (defaults to
- * https://www.yollla.uz); never a Vercel preview host. Bounded per data
- * loader — the current caps (1 000 jobs, all cities/categories/companies)
- * are far under the 50 000 URL sitemap-spec limit.
+ * https://www.yollla.uz); never a Vercel preview host. Every open job and
+ * company is read (readAllPages), up to a cap under the spec's 50 000 URLs.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
