@@ -453,7 +453,11 @@ export default async function JobDetailsPage({
                 jobId={id}
                 initial={false}
                 category={job.categoryName}
-                className="w-full justify-center"
+                className={cn(
+                  "w-full justify-center",
+                  // Only a phone: no button or note above to keep the distance.
+                  imported && !telegram && !contactNote && "mt-5",
+                )}
               />
               {job.contactPhone ? (
                 <PhoneLink
