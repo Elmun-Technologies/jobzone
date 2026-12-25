@@ -191,6 +191,11 @@ void main() {
       expect(suggestedTrack(tracks, 'drivers'), 'retail_sales');
       expect(suggestedTrack(tracks, null), 'retail_sales');
       expect(suggestedTrack(const [], 'retail'), '');
+      final general = readTracks([
+        {'code': 'call_center'},
+        {'code': 'general'},
+      ]);
+      expect(suggestedTrack(general, 'drivers'), 'general');
     });
 
     test("adds the month's rest and the packs into what is left", () {

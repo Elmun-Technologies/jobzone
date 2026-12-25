@@ -1913,9 +1913,9 @@
       }
     }
   },
-  "aiScrRecConsider": "Worth a look",
-  "aiScrRecStrong": "Strong",
-  "aiScrRecWeak": "Weak",
+  "aiScrRecConsider": "Partly fits",
+  "aiScrRecStrong": "Fits",
+  "aiScrRecWeak": "Does not fit",
   "aiScrResultsCounts": "Completed: {completed} · In progress: {inProgress} · Not taken: {notTaken}",
   "@aiScrResultsCounts": {
     "placeholders": {
@@ -1964,7 +1964,7 @@
   "aiScrStatusTesting": "Taking the test",
   "aiScrStepInterviewBody": "An AI assistant asks up to 10 questions. Answer with concrete examples from your own experience.",
   "aiScrStepInterviewTitle": "Written interview",
-  "aiScrStepTestBody": "{count, plural, one{{count} question} other{{count} questions}}, {minutes} min. The clock does not stop once you start.",
+  "aiScrStepTestBody": "{count, plural, one{{count} question} other{{count} questions}}, {minutes} min: about the job and simple logic. The clock does not stop once you start.",
   "@aiScrStepTestBody": {
     "placeholders": {
       "count": {
@@ -2158,7 +2158,7 @@
   "geoJizzakh": "Jizzakh",
   "geoSyrdarya": "Syrdarya",
   "geoKhorezm": "Khorezm",
-  "aiScrPrivacyNotice": "Yolla stores your test answers, interview transcript and scores. Anthropic (Claude) processes the job title and interview text to ask questions and assess answers. Processing may take place abroad.",
+  "aiScrPrivacyNotice": "Yolla stores your test answers, interview transcript and scores. Anthropic (Claude) processes the job title, the vacancy’s requirements and interview text to ask questions and assess answers. Processing may take place abroad.",
   "aiScrPrivacyDecision": "The employer can read the interview and assessment and makes the hiring decision.",
   "aiScrPrivacyConsent": "I agree to share the interview text with Anthropic for AI assessment.",
   "aiScrPrivacyReminder": "Do not include contact details, addresses or ID numbers.",

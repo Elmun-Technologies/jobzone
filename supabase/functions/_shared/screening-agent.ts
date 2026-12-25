@@ -12,7 +12,8 @@ import { maskPrivateText } from "./ai-privacy.ts";
 //      against the track's rubric, each with the evidence it rests on, a
 //      short summary for the employer, and flags. The numbers that rank the
 //      candidate are computed from these in SQL (screening_complete), never by
-//      the model.
+//      the model. The same pass says, for each thing the vacancy requires,
+//      whether the candidate meets it (0155).
 //
 // Fairness: the agent asks and scores only job competencies. It never asks
 // about age, sex, family, ethnicity, nationality, religion, health or looks,
@@ -30,8 +31,16 @@ export type ScreeningLang = "uz" | "ru";
 export interface Competency {
   key: string;
   weight?: number;
+  /** hard = the trade itself, soft = how the person works (0155). */
+  kind?: "hard" | "soft";
   name: Partial<Record<"uz" | "ru" | "en", string>>;
   rubric: Partial<Record<"1" | "3" | "5", string>>;
+}
+
+/** One thing the vacancy states as required (_job_requirements, 0155). */
+export interface Requirement {
+  type: string;
+  value: string;
 }
 
 export interface GuideItem {
@@ -52,6 +61,7 @@ export interface AgentContext {
   status: string;
   lang: ScreeningLang;
   job: { id: string; title: string; description?: string | null };
+  requirements?: Requirement[];
   track: { code: string; competencies: Competency[]; guide: GuideItem[] };
   test_score: number | null;
   transcript: Turn[];
@@ -61,6 +71,8 @@ export interface AgentContext {
 export const MAX_QUESTIONS = 10;
 /** Longest candidate answer kept (the DB keeps 2000 characters). */
 export const MAX_ANSWER_CHARS = 2000;
+
+export const FIT_ANSWERS = ["yes", "partly", "no", "unknown"] as const;
 
 /** Flags the scorer may raise; anything else is dropped. */
 export const SCORING_FLAGS = [
@@ -103,6 +115,36 @@ function jobBlock(ctx: AgentContext): string {
   return `Vacancy: ${title}`;
 }
 
+const LANGUAGE: Record<string, string> = {
+  uz: "Uzbek", ru: "Russian", en: "English", tr: "Turkish", tg: "Tajik",
+};
+const LEVEL: Record<string, string> = {
+  a1_a2: "basic", b1_b2: "conversational", c1_c2: "fluent", native: "native",
+};
+
+/** A requirement in words for the model. */
+export function requirementText(r: Requirement): string {
+  const value = maskPrivateText(String(r.value ?? "").slice(0, 80)).replace(/\s+/g, " ").trim();
+  switch (r.type) {
+    case "license":
+      return `Driving licence category: ${value}`;
+    case "language": {
+      const [code, level] = value.split(" ");
+      return `Speaks ${LANGUAGE[code] ?? code}${LEVEL[level] ? ` (${LEVEL[level]})` : ""}`;
+    }
+    case "night_shift":
+      return "Can work night shifts";
+    case "schedule":
+      return `Can work the schedule ${value.replace("_", " days on / ")} off`;
+    default:
+      return `Skill: ${value}`;
+  }
+}
+
+function requirementList(ctx: AgentContext): string {
+  return (ctx.requirements ?? []).map((r, i) => `${i}. ${requirementText(r)}`).join("\n");
+}
+
 function renderTranscript(transcript: Turn[]): string {
   if (!transcript.length) return "(empty: the interview has not started)";
   return transcript
@@ -138,11 +180,12 @@ const DATA_RULE =
 export function interviewSystem(ctx: AgentContext): string {
   const lang = LANG_NAME[ctx.lang];
   const comps = ctx.track.competencies
-    .map((c) => `- ${c.key} (${compName(c, "en")})`)
+    .map((c) => `- ${c.key} (${compName(c, "en")}${c.kind ? `, ${c.kind} skill` : ""})`)
     .join("\n");
   const guide = ctx.track.guide
     .map((g) => `- [${g.competency}] ${g.question}`)
     .join("\n");
+  const required = requirementList(ctx);
   return [
     "You are the screening interviewer of Yolla, a job marketplace in " +
     "Uzbekistan, interviewing a candidate who applied for a vacancy. Your " +
@@ -150,9 +193,17 @@ export function interviewSystem(ctx: AgentContext): string {
     jobBlock(ctx),
     `Competencies to cover, one question each (follow up once if an answer is thin or vague):\n${comps}`,
     `Interview guide (use these questions, in this language, adapting them to the vacancy):\n${guide}`,
+    ...(required
+      ? [
+        "The vacancy requires the following. Find out about each one inside the questions above or their " +
+        `follow-ups, several at a time where that is natural:\n${required}`,
+      ]
+      : []),
     `Rules:\n` +
     `- Write in ${lang}, whatever language the candidate uses.\n` +
     `- One short question per message (at most 2 sentences). Ask for a concrete example or what they would do, not opinions.\n` +
+    `- For a hard skill, check real knowledge: how exactly it is done, in what order, with which tools, what usually goes wrong. For a soft skill, ask for a real situation and what they themselves did.\n` +
+    `- Build on the last answer. If it is general, ask for the missing detail once, then move on. Medium difficulty: a person who does this work can answer without preparing.\n` +
     `- The first message greets the candidate in one sentence, says it is a short interview of a few questions, then asks the first question.\n` +
     `- Be polite and neutral. Do not praise, judge, score, or hint at a result. Do not answer questions about the salary or the employer beyond the vacancy text; say the employer will answer them.\n` +
     `- ${FAIRNESS}\n` +
@@ -232,6 +283,14 @@ export function scoringSystem(ctx: AgentContext): string {
     "rank the candidates fairly.",
     jobBlock(ctx),
     `Score every competency from 1 to 5 against this rubric (2 and 4 fall between):\n${rubric}`,
+    ...(requirementList(ctx)
+      ? [
+        "The vacancy requires the following. For each number say whether the candidate meets it: " +
+        `yes, partly, no, or unknown.\n${requirementList(ctx)}\n` +
+        "no means the candidate said they cannot, do not know it or do not have it. If it did not come up, " +
+        "or the answer is unclear, it is unknown; never read a no out of silence.",
+      ]
+      : []),
     "Rules:\n" +
     "- Score only what the transcript shows. A competency the candidate did not " +
     "address, or answered with nothing concrete, scores 1 or 2.\n" +
@@ -240,6 +299,8 @@ export function scoringSystem(ctx: AgentContext): string {
     `- ${DATA_RULE}\n` +
     "- summary: 2–3 sentences for the employer in " +
     `${LANG_NAME[ctx.lang]}: strengths, gaps, and anything to check at a face-to-face interview.\n` +
+    "- Say plainly in the summary's first sentence how well the candidate suits this vacancy and why. " +
+    "Never write that they were hired, rejected, or should be.\n" +
     `- flags: only if clearly true. ${SCORING_FLAGS.join(", ")}.`,
   ].join("\n\n");
 }
@@ -250,7 +311,10 @@ export function scoringPrompt(ctx: AgentContext): string {
     "Score the interview.";
 }
 
-export function scoringSchema(competencies: Competency[]): Record<string, unknown> {
+export function scoringSchema(
+  competencies: Competency[],
+  requirements: Requirement[] = [],
+): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   for (const c of competencies) {
     props[c.key] = {
@@ -274,10 +338,49 @@ export function scoringSchema(competencies: Competency[]): Record<string, unknow
       },
       summary: { type: "string" },
       flags: { type: "array", items: { type: "string", enum: [...SCORING_FLAGS] } },
+      ...(requirements.length
+        ? {
+          fit: {
+            type: "array",
+            description: "One entry per requirement, by its number.",
+            items: {
+              type: "object",
+              properties: {
+                n: { type: "integer" },
+                met: { type: "string", enum: [...FIT_ANSWERS] },
+                evidence: { type: "string", description: "One short sentence; empty when unknown." },
+              },
+              required: ["n", "met", "evidence"],
+              additionalProperties: false,
+            },
+          },
+        }
+        : {}),
     },
-    required: ["scores", "summary", "flags"],
+    required: ["scores", "summary", "flags", ...(requirements.length ? ["fit"] : [])],
     additionalProperties: false,
   };
+}
+
+export interface FitItem extends Requirement {
+  met: (typeof FIT_ANSWERS)[number];
+  evidence: string;
+}
+
+/** The model's findings, one per requirement in its order; one it left out, or
+ * answered with anything else, is unknown. */
+export function readFit(raw: Record<string, unknown>, requirements: Requirement[]): FitItem[] {
+  const given = (Array.isArray(raw.fit) ? raw.fit : []) as Record<string, unknown>[];
+  return requirements.map((r, i) => {
+    const f = given.find((x) => x?.n === i);
+    const met = FIT_ANSWERS.find((m) => m === f?.met) ?? "unknown";
+    return {
+      type: r.type,
+      value: r.value,
+      met,
+      evidence: met === "unknown" ? "" : maskPrivateText(String(f?.evidence ?? "").trim().slice(0, 400)),
+    };
+  });
 }
 
 export interface Verdict {

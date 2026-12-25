@@ -10,6 +10,8 @@ import {
   interviewSystem,
   MAX_QUESTIONS,
   pendingQuestion,
+  readFit,
+  requirementText,
   readInterviewReply,
   readVerdict,
   SCORING_FLAGS,
@@ -161,6 +163,61 @@ describe("screening agent: scoring", () => {
   });
 });
 
+const REQS = [
+  { type: "license", value: "B, C" },
+  { type: "language", value: "ru b1_b2" },
+  { type: "schedule", value: "5_2" },
+  { type: "skill", value: "Isuzu, +998 90 123 45 67" },
+];
+
+describe("screening agent: the vacancy's requirements", () => {
+  it("names them to the interviewer and the scorer, without contacts", () => {
+    assert.equal(requirementText(REQS[1]), "Speaks Russian (conversational)");
+    assert.equal(requirementText(REQS[2]), "Can work the schedule 5 days on / 2 off");
+    for (const prompt of [interviewSystem(ctx({ requirements: REQS })), scoringSystem(ctx({ requirements: REQS }))]) {
+      assert.match(prompt, /0\. Driving licence category: B, C/);
+      assert.doesNotMatch(prompt, /123 45/);
+    }
+    assert.doesNotMatch(interviewSystem(ctx()), /The vacancy requires/);
+    assert.match(scoringSystem(ctx({ requirements: REQS })), /never read a no out of silence/);
+  });
+
+  it("tells hard skills from soft ones", () => {
+    const comps = COMPS.map((c, i) => ({ ...c, kind: i ? "hard" as const : "soft" as const }));
+    const s = interviewSystem(ctx({ track: { code: "x", competencies: comps, guide: [] } }));
+    assert.match(s, /cash_accuracy \(Cash accuracy, hard skill\)/);
+    assert.match(s, /customer_service \(Customer service, soft skill\)/);
+  });
+
+  it("an answer it did not get is unknown, never a no", () => {
+    const fit = readFit({ fit: [{ n: 0, met: "no", evidence: "B toifam yoʻq, telefonim +998 90 123 45 67" }, { n: 2, met: "maybe", evidence: "x" }, null, { n: 9, met: "no" }] }, REQS);
+    assert.deepEqual(fit.map((f) => f.met), ["no", "unknown", "unknown", "unknown"]);
+    assert.doesNotMatch(fit[0].evidence, /123/);
+    assert.equal(fit[2].evidence, "");
+    assert.deepEqual(readFit({}, []), []);
+  });
+
+  it("the schema asks for the fit only when something is required", () => {
+    const plain = scoringSchema(COMPS) as any;
+    assert.equal("fit" in plain.properties, false);
+    const full = scoringSchema(COMPS, REQS) as any;
+    assert.deepEqual(full.required, ["scores", "summary", "flags", "fit"]);
+    assert.equal(full.properties.fit.items.additionalProperties, false);
+  });
+
+  it("saves the fit before completing", async () => {
+    const db = fakeDb(ctx({ status: "scoring", transcript: turns(2), requirements: REQS }));
+    const r = await scoreSession(db, "s1", {
+      apiKey: "k", model,
+      call: replying({ scores: { customer_service: { score: 4, evidence: "a" }, cash_accuracy: { score: 3, evidence: "b" } }, summary: "ok", flags: [], fit: [{ n: 1, met: "yes", evidence: "ruscha gapiradi" }] }),
+    });
+    assert.equal(r, "scored");
+    const names = db.calls.map((c) => c.fn);
+    assert.ok(names.indexOf("screening_save_fit") < names.indexOf("screening_complete"));
+    assert.equal((db.calls.find((c) => c.fn === "screening_save_fit")!.args.p_fit as any)[1].met, "yes");
+  });
+});
+
 // A fake database: screening_agent_context returns the session; the write
 // functions append to its transcript or change its status, as 0121/0123 do.
 function fakeDb(session: AgentContext, opts: { fullAt?: number } = {}) {
@@ -185,6 +242,7 @@ function fakeDb(session: AgentContext, opts: { fullAt?: number } = {}) {
         session.status = "scoring";
         return Promise.resolve({ data: true, error: null });
       }
+      if (fn === "screening_save_fit") return Promise.resolve({ data: null, error: null });
       if (fn === "screening_complete") {
         session.status = "completed";
         return Promise.resolve({ data: { overall: 80 }, error: null });

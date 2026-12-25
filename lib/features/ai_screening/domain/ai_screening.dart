@@ -269,13 +269,17 @@ List<ScreeningTrack> readTracks(Object? data) {
   return out;
 }
 
-/// The track a vacancy's category suggests, else the first one.
+/// The track a vacancy's category suggests, else the general one (0155), else
+/// the first.
 String suggestedTrack(List<ScreeningTrack> tracks, String? categorySlug) {
   if (tracks.isEmpty) return '';
   if (categorySlug != null) {
     for (final t in tracks) {
       if (t.categorySlugs.contains(categorySlug)) return t.code;
     }
+  }
+  for (final t in tracks) {
+    if (t.code == 'general') return t.code;
   }
   return tracks.first.code;
 }

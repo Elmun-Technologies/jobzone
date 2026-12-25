@@ -2145,14 +2145,14 @@
     }
   },
   "aiScreening": {
-    "privacyNotice": "Yolla test javoblari, suhbat matni va ballarni saqlaydi. Anthropic (Claude) savol berish va javoblarni baholash uchun lavozim nomi va suhbat matniga ishlov beradi. Maʼlumotlar chet elda qayta ishlanishi mumkin.",
+    "privacyNotice": "Yolla test javoblari, suhbat matni va ballarni saqlaydi. Anthropic (Claude) savol berish va javoblarni baholash uchun lavozim nomi, vakansiya talablari va suhbat matniga ishlov beradi. Maʼlumotlar chet elda qayta ishlanishi mumkin.",
     "privacyDecision": "Ish beruvchi suhbat matni va bahoni koʻra oladi. Ishga olish qarorini ish beruvchi qabul qiladi.",
     "privacyConsent": "Suhbat matnini AI baholashi uchun Anthropic kompaniyasiga yuborishga roziman.",
     "privacyReminder": "Kontaktlar, manzil yoki hujjat raqamlarini yozmang.",
     "title": "Saralash bosqichi",
     "introLead": "Ish beruvchi bu vakansiyaga nomzodlarni qisqa saralash orqali tanlaydi. U ikki qadamdan iborat.",
     "stepTestTitle": "Test",
-    "stepTestBody": "{count} ta savol, {minutes} daqiqa. Boshlaganingizdan keyin vaqt toʻxtamaydi.",
+    "stepTestBody": "{count} ta savol, {minutes} daqiqa: ish va oddiy mantiq haqida. Boshlaganingizdan keyin vaqt toʻxtamaydi.",
     "stepInterviewTitle": "Yozma suhbat",
     "stepInterviewBody": "Sunʼiy intellekt yordamchisi 10 tagacha savol beradi. Oʻz tajribangizdan aniq misollar bilan javob bering.",
     "fairTitle": "Boshlashdan oldin",
@@ -2248,9 +2248,9 @@
       "expired": "Muddatida oʻtmadi"
     },
     "recommendation": {
-      "strong": "Kuchli",
-      "consider": "Koʻrib chiqing",
-      "weak": "Zaif"
+      "strong": "Mos",
+      "consider": "Qisman mos",
+      "weak": "Mos emas"
     },
     "shortlisted": "Qisqa roʻyxatda",
     "flag": {
@@ -2288,6 +2288,31 @@
     "correctAnswer": "toʻgʻri javob",
     "candidateAnswer": "nomzod tanlagan",
     "noAnswer": "Javob berilmagan",
-    "transcriptTitle": "Suhbat matni"
+    "transcriptTitle": "Suhbat matni",
+    "verdict": {
+      "strong": "Nomzod bu vakansiyaga mos.",
+      "consider": "Nomzod bu vakansiyaga qisman mos.",
+      "weak": "Nomzod bu vakansiyaga hozircha mos emas."
+    },
+    "verdictMissing": "Bajarilmagan talablar: {count} ta.",
+    "part": {
+      "hard": "Kasbiy koʻnikmalar (hard skills)",
+      "soft": "Shaxsiy koʻnikmalar (soft skills)",
+      "reasoning": "Mantiqiy fikrlash"
+    },
+    "fitTitle": "Vakansiya talablari boʻyicha",
+    "fit": {
+      "skill": "Koʻnikma: {value}",
+      "license": "Haydovchilik toifasi: {value}",
+      "night_shift": "Tungi smenada ishlash",
+      "schedule": "Ish jadvali: {value}"
+    },
+    "fitMet": {
+      "yes": "mos",
+      "partly": "qisman mos",
+      "no": "mos emas",
+      "unknown": "suhbatda aniqlanmadi"
+    },
+    "reasoningNote": "Oxirgi savollar mantiqiy fikrlash va oddiy hisobni tekshiradi. Bu rasmiy IQ testi emas, shuning uchun natijani boshqa baholar bilan birga koʻring."
   }
 }
