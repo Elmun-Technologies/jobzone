@@ -199,7 +199,7 @@ purchase.
 | `EMAIL_FROM` | the same three | `Yolla <bildirishnoma@yollla.uz>` — the domain must be verified at the provider (SPF + DKIM + DMARC), see §4b |
 | `EMAIL_REPLY_TO` | the same three | *optional*, e.g. `yordam@yollla.uz` |
 | `EMAIL_API_BASE` | the same three | *optional* override for a Resend-compatible API (default `https://api.resend.com`) |
-| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume, job-import, screening-agent | Configure the model and key in admin → Integratsiyalar. Without a key job-import collects posts but leaves them unread. |
+| `ANTHROPIC_API_KEY` | generate-job-content, parse-resume, resume-agent, job-import, screening-agent | Configure the model and key in admin → Integratsiyalar. Without a key job-import collects posts but leaves them unread. |
 | `JOB_IMPORT_CONCURRENCY` | job-import | *optional*: posts read at once (default 8, max 16). A run has a 50-second processing budget. Check usage before increasing parallelism |
 
 **DB-side secrets.** Dokploy's migration job populates `private.app_secrets`
@@ -233,7 +233,7 @@ features. Deploy each function by name, for example as follows.
 set -e
 for fn in notify-dispatch push-dispatch send-notification saved-search-alerts \
   send-sms-hook telegram-webhook telegram-channel-post telegram-setup \
-  lifecycle-email generate-job-content parse-resume job-import \
+  lifecycle-email generate-job-content parse-resume resume-agent job-import \
   delete-account integrations screening-agent; do
   supabase functions deploy "$fn"
 done

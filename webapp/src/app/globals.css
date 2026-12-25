@@ -603,3 +603,23 @@ body {
     padding-bottom: calc(var(--tabbar) + 4.75rem);
   }
 }
+
+/* The résumé page prints its sheet alone (components/resume/resume-sheet). */
+@media print {
+  body:has([data-print-sheet]) :is(header, footer, nav, [data-no-print]) {
+    display: none !important;
+  }
+  body:has([data-print-sheet]),
+  html:has([data-print-sheet]) {
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  [data-print-sheet] {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+}

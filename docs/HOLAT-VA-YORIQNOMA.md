@@ -127,6 +127,7 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 | `generate-job-content` (draft) | mobil, ish beruvchi | Vakansiya matnini yozadi: tavsif, vazifalar, talablar, imtiyozlar (uz/ru/en) | `ANTHROPIC_API_KEY`. Yo'q bo'lsa shablon ishlaydi. |
 | `generate-job-content` (rank) | mobil, ish beruvchi | Nomzodlarni ko'nikma mosligi bo'yicha saralaydi (qoidaga asoslangan, AI emas) | hech narsa |
 | `parse-resume` | mobil, ishchi | PDF yoki rasmdagi rezyumeni o'qib, profilni avtomatik to'ldiradi | `ANTHROPIC_API_KEY`. Yo'q bo'lsa qo'lda kiritiladi. |
+| `resume-agent` | sayt, ishchi | Rezyumeni savol-javob bilan yoki yuklangan fayldan Yolla uslubida yozadi (0154) | `ANTHROPIC_API_KEY`. Yoʻq boʻlsa oddiy anketa ochiladi. |
 | Rezyume "O'zim haqimda" yordamchisi | web, rezyume ustasi | Bir necha eslatmadan qisqa tanishtiruv matnini yozadi | `GLM_API_KEY` (Z.ai). Yo'q bo'lsa shablon. |
 | Web "AI bilan to'ldirish" (vakansiya formasi) | web | Eslatmalardan vakansiya matni, maosh va ish turini taklif qiladi | `GLM_API_KEY` (Z.ai). Yo'q bo'lsa shablon. |
 | Moslik algoritmi (`recommended_jobs` / `recommended_candidates`) | ikkala ilova | Rezyume ↔ vakansiya ball tizimi | hech narsa (SQL) |

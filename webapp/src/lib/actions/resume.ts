@@ -172,8 +172,21 @@ export async function saveResume(
       return { error: true };
     }
 
+    if (Array.isArray(draft.skills)) {
+      const skills = draft.skills
+        .filter((s): s is string => typeof s === "string")
+        .map((s) => s.replace(/\s+/g, " ").trim().slice(0, 60))
+        .filter(Boolean)
+        .slice(0, 50);
+      // The résumé itself is saved: a failure here must not look like one of
+      // the whole (saving again would meet the "already exists" guard).
+      const saved = await supabase.rpc("save_my_skills", { p_names: skills });
+      if (saved.error) console.error("save_my_skills failed:", saved.error);
+    }
+
     for (const loc of routing.locales) {
       revalidatePath(`/${loc}/account`);
+      revalidatePath(`/${loc}/account/resume`);
       revalidatePath(`/${loc}/account/recommended`);
       revalidatePath(`/${loc}/resumes/new`);
     }

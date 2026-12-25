@@ -152,6 +152,14 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   function; client = `phone-otp-form.tsx` using `signInWithOtp`/`verifyOtp`).
   Telegram OTP works only after the go-live config (hook + secrets) — see
   `docs/go-live-checklist.md` §2–4.
+- **Résumé agent (0154):** `/resumes/new` starts with a choice
+  (`resume-studio.tsx`): answer the agent, upload an old résumé, or the form;
+  all three end in the form. The `resume-agent` edge function is stateless
+  (rules: `_shared/resume-agent.ts`): it never removes an entry, drops
+  figures the person never gave, and never receives name, phone or place.
+  `resume_agent_take()` counts 5 files and 60 steps a day per person;
+  `save_my_skills()` stores the skills. `/account/resume` is the finished
+  sheet (`resume-sheet.tsx`), printed as a PDF by the browser.
 - **Employer web:** onboarding (creating a company promotes `profiles.role` to
   employer), post vacancy (guest-first), my jobs, applicants, company edit,
   wallet (Hamyon) with a real top-up (Payme/Click/Rahmat → the gateway callback

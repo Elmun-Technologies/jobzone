@@ -27,6 +27,7 @@ import { districtsFor } from "@/lib/uz-districts";
 import { isCompleteUzPhone } from "@/lib/uz-phone";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
+import { SkillsInput } from "./skills-input";
 import {
   Certificates,
   EducationHistory,
@@ -260,7 +261,7 @@ export function ResumeWizard({
           setError(true);
         } else {
           router.push(
-            safeNext(nextParam, `/${locale}/account/recommended?saved=1`),
+            safeNext(nextParam, `/${locale}/account/resume?saved=1`),
           );
         }
       } catch {
@@ -609,6 +610,11 @@ export function ResumeWizard({
             <WorkHistory
               entries={draft.experiences}
               onChange={(value) => set("experiences", value)}
+            />
+
+            <SkillsInput
+              value={draft.skills ?? []}
+              onChange={(value) => set("skills", value)}
             />
           </div>
         )}

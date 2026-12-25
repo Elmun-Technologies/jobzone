@@ -120,6 +120,11 @@ export function reviveDraft(d: Record<string, unknown>): ResumeDraft {
     educations,
     experiences,
     certificates,
+    skills: Array.isArray(d.skills)
+      ? d.skills
+          .filter((s): s is string => typeof s === "string")
+          .slice(0, 50)
+      : undefined,
     resumeExists: d.resumeExists === true,
   };
 }

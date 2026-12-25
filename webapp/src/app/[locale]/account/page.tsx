@@ -340,17 +340,27 @@ export default async function AccountPage({
                 {trc("ready", { pct: readiness.pct })}
               </p>
             </div>
-            <Link
-              href="/resumes/new"
-              className={cn(
-                buttonVariants({
-                  variant: readiness.pct >= 100 ? "outline" : "ink",
-                  size: "sm",
-                }),
-              )}
-            >
-              {readiness.pct >= 100 ? trc("edit") : trc("build")}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              {readiness.done > 0 ? (
+                <Link
+                  href="/account/resume"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {trc("view")}
+                </Link>
+              ) : null}
+              <Link
+                href="/resumes/new"
+                className={cn(
+                  buttonVariants({
+                    variant: readiness.pct >= 100 ? "outline" : "ink",
+                    size: "sm",
+                  }),
+                )}
+              >
+                {readiness.pct >= 100 ? trc("edit") : trc("build")}
+              </Link>
+            </div>
           </div>
           <div
             className="bg-muted mt-3 h-2 overflow-hidden rounded-full"

@@ -53,6 +53,9 @@ export interface ResumeDraft {
   experiences: ExperienceEntry[];
   educations: EducationEntry[];
   certificates: CertificateEntry[];
+  /** Undefined = not known (they could not be read): saving leaves the stored
+   * ones alone. */
+  skills?: string[];
   resumeExists?: boolean;
 }
 
