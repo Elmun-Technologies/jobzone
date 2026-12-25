@@ -165,7 +165,7 @@ class _CompanyTab extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                job.companyName,
+                employerLabel(context, job),
                 style: context.text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),

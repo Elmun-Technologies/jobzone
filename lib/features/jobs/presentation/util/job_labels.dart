@@ -42,6 +42,10 @@ String? salaryPeriodLabel(BuildContext c, String? wire) => switch (wire) {
   _ => null,
 };
 
+/// The employer as people should read it: a channel's name is not one.
+String employerLabel(BuildContext c, Job job) =>
+    job.hasUnnamedEmployer ? c.l10n.employerUnnamed : job.companyName;
+
 /// Compact surfaces still need the unit. A missing period stays unlabelled.
 String jobSalaryLabel(BuildContext c, Job job, {bool pin = false}) {
   final amount =

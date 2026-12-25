@@ -8,6 +8,7 @@ import { CommuteBadge } from "@/components/commute/commute-badge";
 import { Link } from "@/i18n/navigation";
 import type { Job } from "@/lib/data/types";
 import { schedulePatternLabel } from "@/lib/format";
+import { employerInitial, isUnnamedEmployer } from "@/lib/pay-estimate";
 import { cn } from "@/lib/utils";
 
 import { mapJobHref, useMapSalary } from "./map-pay";
@@ -85,7 +86,7 @@ export function MapListRow({
           aria-hidden
           className="bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl text-base font-bold"
         >
-          {job.companyName.charAt(0).toUpperCase()}
+          {employerInitial(job)}
         </div>
       )}
       <div className="min-w-0 flex-1">
@@ -93,7 +94,9 @@ export function MapListRow({
           {job.title}
         </p>
         <p className="text-muted-foreground flex min-w-0 items-center gap-1 text-[13px] leading-5">
-          <span className="truncate">{job.companyName}</span>
+          <span className="truncate">
+            {isUnnamedEmployer(job) ? t("employerUnnamed") : job.companyName}
+          </span>
           {job.companyVerified ? (
             <BadgeCheck className="text-foreground size-3.5 shrink-0" />
           ) : null}

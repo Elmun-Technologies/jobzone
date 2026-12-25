@@ -7,6 +7,7 @@ import { QuickApplyButton } from "@/components/jobs/quick-apply-button";
 import { categoryNameLabel } from "@/lib/category-label";
 import type { Job } from "@/lib/data/types";
 import { formatDistanceMeters, schedulePatternLabel } from "@/lib/format";
+import { employerInitial, isUnnamedEmployer } from "@/lib/pay-estimate";
 
 import { mapJobHref, useMapSalary } from "./map-pay";
 import { mapTier } from "./tier";
@@ -48,6 +49,7 @@ export function JobPinCard({
   const locale = useLocale();
   const mapSalary = useMapSalary();
   const t = useTranslations("apply");
+  const tj = useTranslations("jobs");
   const salary = mapSalary(job);
   const tier = mapTier(job.boostKind);
   const excerpt = plainExcerpt(job.description);
@@ -84,7 +86,7 @@ export function JobPinCard({
           />
         ) : (
           <div className="bg-ink text-ink-foreground dark:bg-foreground dark:text-background flex size-10 shrink-0 items-center justify-center rounded-lg font-bold">
-            {job.companyName.charAt(0).toUpperCase()}
+            {employerInitial(job)}
           </div>
         )}
         <div className="min-w-0 flex-1">
@@ -95,7 +97,7 @@ export function JobPinCard({
             {job.title}
           </a>
           <div className="text-muted-foreground truncate text-sm">
-            {job.companyName}
+            {isUnnamedEmployer(job) ? tj("employerUnnamed") : job.companyName}
             {rating && rating.count > 0 ? (
               <span className="text-foreground font-semibold">
                 {" "}

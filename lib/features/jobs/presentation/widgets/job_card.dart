@@ -17,6 +17,7 @@ import '../../application/dismissed_controller.dart';
 import '../../domain/job.dart';
 import '../util/job_labels.dart';
 import 'job_bookmark_button.dart';
+import 'pay_estimate_line.dart';
 import 'quick_apply_button.dart';
 
 /// Job summary card used across Home, See-all, Bookmarks and Search: logo,
@@ -108,6 +109,7 @@ class JobCard extends ConsumerWidget {
     // keeps vacancies that have left the market. Saying so is the whole point
     // of keeping them: a card that just vanished told the seeker nothing.
     final closed = job.isClosed;
+    final employer = employerLabel(context, job);
     return JzPressable(
       child: Container(
         width: width,
@@ -157,7 +159,9 @@ class JobCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       JobCompanyLogo(
-                        name: job.companyName,
+                        name: job.hasUnnamedEmployer
+                            ? job.title
+                            : job.companyName,
                         url: job.companyLogoUrl,
                         size: 48,
                       ),
@@ -187,8 +191,8 @@ class JobCard extends ConsumerWidget {
                                     Flexible(
                                       child: Text(
                                         closed
-                                            ? '${job.companyName} · ${l.positionClosed}'
-                                            : job.companyName,
+                                            ? '$employer · ${l.positionClosed}'
+                                            : employer,
                                         style: context.text.bodySmall?.copyWith(
                                           color: colors.textSecondary,
                                         ),
@@ -246,6 +250,7 @@ class JobCard extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   // The pay first: the number a seeker decides on.
                   _Salary(job: job),
+                  PayEstimateLine(job: job),
                   if (meta.isNotEmpty || hasDistance) ...[
                     const SizedBox(height: AppSpacing.xs),
                     // Distance from home leads the meta line: for a commute-

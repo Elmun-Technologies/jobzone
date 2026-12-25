@@ -35,6 +35,7 @@ void main() {
     'promotionProductsProvider',
     'subscriptionPlansProvider', // the public price list
     'telegramChannelsProvider', // the public channel list
+    'payEstimateProvider', // the market's usual pay, the same for everyone
     'telegramBotUsernameProvider', // the platform bot's public username
     'searchControllerProvider', // the query being typed
     // Device-local search history in SharedPreferences, like a browser's.
