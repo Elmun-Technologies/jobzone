@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../design_system/design_system.dart';
 import '../../../../localization/l10n_extension.dart';
+import '../../../employer/presentation/onboarding/company_claim_offer.dart';
 import '../../../subscriptions/presentation/early_access_notice.dart';
 import '../../domain/job.dart';
 import '../../domain/job_source.dart';
@@ -124,6 +125,8 @@ class JobAboutTab extends StatelessWidget {
             ],
           ),
         ),
+        if (!preview && job.isImported)
+          CompanyClaimOffer(companyId: job.companyId, onVacancy: true),
       ],
     );
   }

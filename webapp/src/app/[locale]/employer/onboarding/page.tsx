@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompanyOnboarding } from "@/components/employer/company-onboarding";
+import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { Link } from "@/i18n/navigation";
 import {
   findClaimCompanies,
   validId,
@@ -13,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyCompany } from "@/lib/data/employer";
 import { getCurrentUser } from "@/lib/auth/user";
 import { safeNext } from "@/lib/auth/safe-next";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +55,28 @@ export default async function EmployerOnboardingPage({
   }
 
   const company = await getMyCompany();
-  if (company) redirect(safeNext(next, `/${locale}/employer`));
+  if (company) {
+    // Somebody who came to take a profile over must be told why they cannot,
+    // not dropped on their own dashboard.
+    if (!claimId) redirect(safeNext(next, `/${locale}/employer`));
+    const tc = await getTranslations("companyClaim");
+    return (
+      <Container className="max-w-xl py-12">
+        <h1 className="text-foreground text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em] text-balance">
+          {tc("haveCompany", { company: company.name })}
+        </h1>
+        <p className="text-muted-foreground mt-3 text-pretty">
+          {tc("haveCompanyHint")}
+        </p>
+        <Link
+          href="/employer"
+          className={cn(buttonVariants({ variant: "ink", size: "md" }), "mt-6")}
+        >
+          {tc("toCabinet")}
+        </Link>
+      </Container>
+    );
+  }
 
   const supabase = await createClient();
   const [history, candidates, t] = await Promise.all([

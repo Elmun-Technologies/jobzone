@@ -24,6 +24,8 @@ export async function EmployerLanding() {
   const locale = await getLocale();
   const t = await getTranslations("employerLanding");
   const tfaq = await getTranslations("employerFaq");
+  const tc = await getTranslations("companyClaim");
+  const te = await getTranslations("employer");
 
   const [stats, channels] = await Promise.all([
     getMarketplaceStats(),
@@ -111,6 +113,41 @@ export async function EmployerLanding() {
             ))}
           </dl>
         ) : null}
+      </Container>
+
+      {/* Many employers are here already, from their own public adverts. */}
+      <Container className="pb-12">
+        <div className="bg-card border-border grid items-center gap-5 rounded-2xl border p-6 lg:grid-cols-2 lg:p-8">
+          <div>
+            <h2 className="text-foreground text-2xl font-light tracking-[-0.03em] text-balance">
+              {tc("findTitle")}
+            </h2>
+            <p className="text-muted-foreground mt-2 text-sm text-pretty">
+              {tc("findHint")}
+            </p>
+          </div>
+          <form
+            action={`/${locale}/companies`}
+            role="search"
+            className="flex flex-wrap gap-2 sm:flex-nowrap"
+          >
+            <input
+              type="search"
+              name="q"
+              required
+              minLength={2}
+              aria-label={te("companyName")}
+              placeholder={te("companyName")}
+              className="border-border bg-background text-foreground focus-visible:ring-ring min-h-11 min-w-0 flex-1 rounded-full border px-5 text-base outline-none focus-visible:ring-2"
+            />
+            <button
+              type="submit"
+              className={cn(buttonVariants({ variant: "ink", size: "md" }))}
+            >
+              {tc("find")}
+            </button>
+          </form>
+        </div>
       </Container>
 
       <Container className="pb-4">

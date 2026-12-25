@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: m.refresh }),
   redirect: m.redirect,
 }));
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("next-intl/server", () => ({
@@ -250,4 +251,14 @@ it("does not elevate an applicant after a uniqueness collision", async () => {
   m.rpc.mockResolvedValueOnce({ data: [] });
   expect(await createCompany({}, createForm())).toEqual({ error: "duplicate" });
   expect(query.update).not.toHaveBeenCalled();
+});
+
+it("tells an owner of another company why, instead of opening their dashboard", async () => {
+  m.getCurrentUser.mockResolvedValue({ id: "owner" });
+  m.getMyCompany.mockResolvedValue({ name: "Boshqa" });
+  mount(await page({ claim: company.id }));
+  expect(screen.getByRole("heading")).toHaveTextContent("haveCompany");
+  expect(screen.getByText("toCabinet")).toHaveAttribute("href", "/employer");
+  // Without a claim the page has nothing to say to them.
+  await expect(page({})).rejects.toThrow("/uz/employer");
 });
