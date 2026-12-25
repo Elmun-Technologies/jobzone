@@ -71,6 +71,7 @@ export const adminStrings = {
       system: "Tizim",
     },
     dashboard: "Dashboard",
+    analytics: "Statistika",
     users: "Foydalanuvchilar",
     companies: "Kompaniyalar",
     companyClaims: "Kompaniya egaligi",

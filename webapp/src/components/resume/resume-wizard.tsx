@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { districtsFor } from "@/lib/uz-districts";
 import { isCompleteUzPhone } from "@/lib/uz-phone";
 import { UZ_REGIONS } from "@/lib/uz-regions";
+import { visitEvent } from "@/lib/visits/client";
 
 import {
   Certificates,
@@ -259,6 +260,7 @@ export function ResumeWizard({
         } else if (res.error || !res.ok) {
           setError(true);
         } else {
+          visitEvent("resume_saved");
           router.push(
             safeNext(nextParam, `/${locale}/account/recommended?saved=1`),
           );

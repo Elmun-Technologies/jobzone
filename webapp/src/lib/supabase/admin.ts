@@ -10,6 +10,8 @@ import {
  * across owners, which RLS forbids for the anon client). Cookie-free and
  * session-less — it must only ever be used server-side, after `requireAdmin()`
  * has vouched for the caller; never import it outside `src/lib/admin/**`.
+ * The one exception is `app/api/visit`, which may only call the visit
+ * counter's two write RPCs (0153).
  * Admin mutations do NOT use it: they go through `is_admin()`-gated definer
  * RPCs on the normal anon client so the DB re-checks the actor.
  *

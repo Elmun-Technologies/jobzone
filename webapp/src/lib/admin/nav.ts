@@ -23,6 +23,12 @@ export const adminNav: AdminNavGroup[] = [
     label: n.groups.overview,
     items: [
       { key: "dashboard", label: n.dashboard, href: "/admin", enabled: true },
+      {
+        key: "analytics",
+        label: n.analytics,
+        href: "/admin/analytics",
+        enabled: true,
+      },
     ],
   },
   {
