@@ -53,6 +53,7 @@ jobs:
           supabase/functions/telegram-webhook/index.ts
           supabase/functions/telegram-channel-post/index.ts
           supabase/functions/telegram-setup/index.ts
+          supabase/functions/daily-report/index.ts
           supabase/functions/generate-job-content/index.ts
           supabase/functions/parse-resume/index.ts
           supabase/functions/_shared/job-import.ts

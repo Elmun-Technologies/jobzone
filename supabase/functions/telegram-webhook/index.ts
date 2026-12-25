@@ -13,6 +13,8 @@
 //   message "/ulash", contact links the chat to the Yolla account whose
 //                             confirmed phone the user shares (own contact
 //                             only);
+//   message "/hisobot"        an admin's linked chat: yesterday's report, or
+//                             today's so far with "bugun" (0159);
 //   callback_query            a draft card's buttons: publish, cancel;
 //   my_chat_member (channel)  the bot was made an admin of a channel, lost a
 //                             right or was removed: `telegram_channel_seen()`
@@ -65,6 +67,7 @@ import {
   TEXT,
   type Vacancy,
 } from "../_shared/employer-bot.ts";
+import { onReportCommand } from "../_shared/daily-report-send.ts";
 
 function client(): SupabaseClient {
   return createClient(
@@ -391,6 +394,7 @@ async function onMessage(msg: any): Promise<void> {
   if (cmd) {
     if (cmd.command === "start") await onStart(token, chatId, cmd.arg, lang, msg?.chat?.username);
     else if (cmd.command === "ulash" || cmd.command === "link") await askForContact(token, chatId, lang);
+    else if (cmd.command === "hisobot" && (await onReportCommand(client(), token, chatId, cmd.arg))) return;
     else await say(token, chatId, TEXT[lang].help);
     return;
   }

@@ -1,7 +1,33 @@
 import "server-only";
 
 import type { SiteBanner } from "@/lib/data/settings";
+import { isAdminUser } from "@/lib/auth/admin-role";
+import { getCurrentUser } from "@/lib/auth/user";
+import { createClient } from "@/lib/supabase/server";
 import { adminReadClient } from "./shared";
+
+/** The morning report to the admins' Telegram (0159). */
+export interface DailyReportState {
+  enabled: boolean;
+  /** This admin's own Telegram is linked, so the report reaches them. */
+  linked: boolean;
+  /** How many admins get it. */
+  admins: number;
+  last_sent: string | null;
+}
+
+/** null: the database does not know the report yet, or could not be read. */
+export async function getDailyReportState(): Promise<DailyReportState | null> {
+  if (!isAdminUser(await getCurrentUser())) return null;
+  try {
+    const db = await createClient();
+    const { data, error } = await db.rpc("admin_daily_report_state");
+    if (error) console.error("admin_daily_report_state failed", error.message);
+    return error ? null : (data as DailyReportState | null);
+  } catch {
+    return null;
+  }
+}
 
 /** The banner setting for the admin form — unlike the public reader this
  *  returns the raw stored value even when disabled/empty so the form is

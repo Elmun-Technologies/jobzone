@@ -234,7 +234,7 @@ set -e
 for fn in notify-dispatch push-dispatch send-notification saved-search-alerts \
   send-sms-hook telegram-webhook telegram-channel-post telegram-setup \
   lifecycle-email generate-job-content parse-resume resume-agent job-import \
-  delete-account integrations screening-agent; do
+  delete-account integrations screening-agent daily-report; do
   supabase functions deploy "$fn"
 done
 )

@@ -536,6 +536,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   from the title by the dictionary in `_trade_stems()` (uz/ru/en, first line
   wins, stems of ≤ 3 letters are whole words); what matches nothing is counted
   as `~Category` and listed, so the rows always add up to every open vacancy.
+  **0159 morning report:** cron `yolla-daily-report` (08:30 Tashkent, again
+  an hour later) → `kick_daily_report()` → `daily-report` edge fn → every
+  admin with a linked Telegram (`daily_report_chats()`), once per chat and day
+  (`daily_report_log`). Numbers: `daily_report(day)`; words, pure and tested:
+  `_shared/daily-report.ts`. `/hisobot [bugun]` in the bot sends it on demand,
+  in an admin's chat only. Switch: admin Sozlamalar
+  (`platform_settings['daily_report']`).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

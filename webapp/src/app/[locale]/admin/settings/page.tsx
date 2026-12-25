@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 
 import { ActionNote } from "@/components/admin/action-note";
 import { ReadKeyMissing } from "@/components/admin/read-key-missing";
-import { getAdminSiteBanner } from "@/lib/admin/data/settings";
+import {
+  getAdminSiteBanner,
+  getDailyReportState,
+} from "@/lib/admin/data/settings";
 import { adminStrings } from "@/lib/admin/strings";
 import { pickParam } from "@/lib/admin/search-params";
-import { setSiteBanner } from "@/lib/actions/admin/settings";
+import { setDailyReport, setSiteBanner } from "@/lib/actions/admin/settings";
+import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: adminStrings.nav.settings };
 
@@ -31,7 +37,10 @@ export default async function AdminSettingsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const banner = await getAdminSiteBanner();
+  const [banner, report] = await Promise.all([
+    getAdminSiteBanner(),
+    getDailyReportState(),
+  ]);
   if (!banner) return <ReadKeyMissing />;
 
   const notice = pickParam(sp.notice);
@@ -87,6 +96,53 @@ export default async function AdminSettingsPage({
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="border-border bg-card mt-5 rounded-xl border p-5">
+        <h2 className="text-foreground text-lg font-bold">{s.reportTitle}</h2>
+        <p className="text-muted-foreground mt-1 mb-4 text-sm">{s.reportHint}</p>
+        {report ? (
+          <>
+            <p className="text-foreground text-sm font-medium">
+              {report.enabled ? s.reportOn : s.reportOff}
+              <span className="text-muted-foreground font-normal">
+                {" · "}
+                {report.admins} ta admin oladi
+                {report.last_sent
+                  ? ` · oxirgisi ${formatDate(report.last_sent)}`
+                  : ""}
+              </span>
+            </p>
+            <p className="text-muted-foreground mt-2 text-sm">
+              {report.linked ? s.reportLinked : s.reportNotLinked}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {report.linked ? null : (
+                <Link
+                  href="/account/settings#telegram"
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  {s.reportLink}
+                </Link>
+              )}
+              <form action={setDailyReport}>
+                <input type="hidden" name="locale" value={locale} />
+                <input
+                  type="hidden"
+                  name="enabled"
+                  value={report.enabled ? "0" : "1"}
+                />
+                <button
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {report.enabled ? s.reportTurnOff : s.reportTurnOn}
+                </button>
+              </form>
+            </div>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-sm">{s.reportMissing}</p>
+        )}
       </div>
     </div>
   );
