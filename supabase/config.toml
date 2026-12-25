@@ -133,6 +133,11 @@ verify_jwt = false
 [functions.job-import]
 verify_jwt = false
 
+# Morning report to the admins' Telegram (0159): called by a cron with no user
+# JWT; gated by the fail-closed EDGE_SHARED_SECRET.
+[functions.daily-report]
+verify_jwt = false
+
 # AI screening agent (0123): the cron's scoring call carries x-edge-secret and
 # no JWT; an interview turn carries the candidate's JWT, which the function
 # verifies itself (auth.getUser) before touching that candidate's session.

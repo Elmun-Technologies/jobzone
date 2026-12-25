@@ -585,6 +585,21 @@ export const adminStrings = {
     toneWarning: "Ogohlantirish (sariq)",
     save: "Saqlash",
     saved: "Saqlandi",
+    reportTitle: "Kunlik hisobot (Telegram)",
+    reportHint:
+      "Har kuni soat 8:30 da kechagi kun hisoboti Yolla botidan keladi: tashriflar, " +
+      "yangi odamlar, arizalar, pul va bugun eʼtibor kerak boʻlgan ishlar. " +
+      "Dushanba kuni hafta yakuni ham qoʻshiladi. Telegrami ulangan har bir admin oladi.",
+    reportOn: "Hisobot yoqilgan",
+    reportOff: "Hisobot oʻchirilgan",
+    reportTurnOn: "Yoqish",
+    reportTurnOff: "Oʻchirish",
+    reportLinked:
+      "Telegramingiz ulangan. Botga /hisobot deb yozsangiz, hisobot darhol keladi; /hisobot bugun — bugungi kun.",
+    reportNotLinked: "Sizning Telegramingiz ulanmagan, hisobot kelmaydi.",
+    reportLink: "Telegramni ulash",
+    reportMissing:
+      "Baza hali yangilanmagan: Dokployʼda yolla → supabase uchun Deploy bosing.",
   },
   broadcast: {
     title: "Xabar sarlavhasi",
