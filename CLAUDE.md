@@ -494,6 +494,17 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   read `telegram_gateway_token` / `resend_api_key` via `integrationKey()`
   (`emailConfigured()` is async now). Only the Claude key and the bot token
   have a live check.
+  **0153 admin statistics:** `/admin/analytics` (traffic, vacancies, seekers,
+  employers, one vacancy, one person). The website counts its own visits
+  (`lib/visits/*`, `components/analytics/visit-counter.tsx` → `POST
+  /api/visit` → `log_site_visit` / `log_site_event`, service role only):
+  source (`lib/visits/source.ts` tells ChatGPT, Google, Telegram… apart),
+  campaign, kind of page, and what happened, never who. It is optional
+  analytics: **nothing is sent or stored before consent**; the arrival waits
+  in memory. Readers are the `admin_traffic` / `admin_job_interest` /
+  `admin_job_insight` / `admin_seekers` / `admin_employers` / `admin_person`
+  RPCs (is_admin; opening a person is audited). Visits are kept 400 days.
+  Vacancy views come from `job_view_days` (web and app).
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

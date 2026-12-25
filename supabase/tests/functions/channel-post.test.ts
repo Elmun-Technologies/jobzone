@@ -86,7 +86,7 @@ describe("single vacancy post", () => {
     const p = jobPost(job(), "uz", WEB);
     assert.match(p.text, /<b>Omborchi<\/b>/);
     assert.match(p.text, /📍 Samarqand, Urgut/);
-    assert.equal(p.button.url, "https://yolla.example/uz/jobs/11111111-1111-4111-8111-111111111111");
+    assert.equal(p.button.url, "https://yolla.example/uz/jobs/11111111-1111-4111-8111-111111111111?utm_source=telegram&utm_medium=channel");
     assert.equal(p.button.text, "📲 Ariza qoldirish");
   });
 
@@ -118,7 +118,7 @@ describe("main channel digest", () => {
     assert.match(d.text, /42 ta yangi vakansiya/);
     assert.equal((d.text.match(/<a href=/g) ?? []).length, DIGEST_MAX_ITEMS);
     assert.match(d.text, /yana 27 ta vakansiya/);
-    assert.equal(d.button.url, "https://yolla.example/uz/jobs");
+    assert.equal(d.button.url, "https://yolla.example/uz/jobs?utm_source=telegram&utm_medium=channel");
   });
 
   it("Russian digest", () => {

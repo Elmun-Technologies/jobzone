@@ -9,6 +9,7 @@ import { readConsent, subscribeConsent } from "@/lib/consent";
 import { LOCALE_CHOICE_COOKIE, shouldAskLanguage } from "@/lib/locale-choice";
 
 import { AnalyticsScripts } from "../analytics/analytics-scripts";
+import { VisitCounter } from "../analytics/visit-counter";
 
 interface FirstVisit {
   askLanguage: boolean;
@@ -70,6 +71,7 @@ export function FirstVisitShell({ locale }: { locale: string }) {
 
   return (
     <>
+      <VisitCounter />
       {visit.askLanguage ? <LanguageSheet /> : null}
       <ConsentBanner deferred={visit.askLanguage} hidden={consent !== null} />
       {consent === "granted" ? (

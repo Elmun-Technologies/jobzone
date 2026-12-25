@@ -22,6 +22,7 @@ import {
   Star,
   Users,
   Wallet,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
   dashboard: BarChart3,
+  analytics: TrendingUp,
   users: Users,
   companies: Building2,
   companyClaims: KeyRound,

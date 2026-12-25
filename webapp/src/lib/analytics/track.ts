@@ -1,3 +1,5 @@
+import { visitFromTrack } from "@/lib/visits/client";
+
 import { currentPage } from "./privacy";
 
 const publicEvents = [
@@ -35,6 +37,8 @@ export function onPublicEvent(send: Listener) {
 /** Project rather than redact. Never pass job/company IDs, city, salary,
  * wallet details, free text or arbitrary strings through to a vendor. */
 export function track(name: EventName, props: EventProps = {}): void {
+  // Our own anonymous counter first (same origin); vendors only below.
+  visitFromTrack(name, props);
   if (!currentPage() || !publicEvents.some((event) => event === name)) return;
   const safe: EventProps = {};
   if (name === "roi_impression" || name === "roi_open") {

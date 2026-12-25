@@ -115,8 +115,12 @@ function channelSalary(job: PostJob, lang: ChannelLang): string | null {
   return salaryLabel(job.salary_min, job.salary_max, job.currency, lang, period);
 }
 
+// The Telegram app opens a link without saying where it stood, so the admin
+// panel could not tell these visits from direct ones (0153).
+const FROM_CHANNEL = "?utm_source=telegram&utm_medium=channel";
+
 function jobUrl(webappUrl: string, lang: ChannelLang, id: string): string {
-  return `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs/${id}`;
+  return `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs/${id}${FROM_CHANNEL}`;
 }
 
 function clip(raw: string, max: number): string {
@@ -213,6 +217,6 @@ export function digestPost(
   }
   return {
     text,
-    button: { text: c.all, url: `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs` },
+    button: { text: c.all, url: `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs${FROM_CHANNEL}` },
   };
 }
