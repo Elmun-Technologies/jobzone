@@ -18,6 +18,8 @@ import {
   screeningLangFor,
   screeningNeedsCandidate,
   secondsLeft,
+  reasoningResult,
+  skillScores,
   suggestedTrack,
   testAnswers,
 } from "@/lib/ai-screening";
@@ -144,6 +146,7 @@ describe("AI screening: the employer", () => {
       key: "selling",
       name: { uz: "Sotish", ru: "Продажи" },
       weight: 2,
+      kind: null,
     });
   });
 
@@ -152,6 +155,8 @@ describe("AI screening: the employer", () => {
     expect(suggestedTrack(tracks, "drivers")).toBe("retail_sales");
     expect(suggestedTrack(tracks, null)).toBe("retail_sales");
     expect(suggestedTrack([], "retail")).toBe("");
+    const general = readTracks([{ code: "call_center" }, { code: "general" }]);
+    expect(suggestedTrack(general, "drivers")).toBe("general");
   });
 
   it("adds the month's rest and the packs into what is left", () => {
@@ -288,5 +293,50 @@ describe("AI screening: the admin's packs", () => {
     ]);
     expect(text).toBe("10=50000, 50=200000");
     expect(parsePacks(text)).toEqual({ "10": 50000, "50": 200000 });
+  });
+});
+
+describe("AI screening: the verdict's parts (0155)", () => {
+  const comp = (key: string, kind: "hard" | "soft" | null, weight = 1) => ({
+    key,
+    kind,
+    weight,
+    name: {},
+  });
+
+  it("averages hard and soft skills apart, by weight", () => {
+    const comps = [comp("a", "hard", 3), comp("b", "hard"), comp("c", "soft"), comp("d", null)];
+    const score = (key: string, n: number) => ({ key, score: n, evidence: "" });
+    expect(
+      skillScores([score("a", 5), score("b", 1), score("c", 3), score("d", 1)], comps),
+    ).toEqual({ hard: 75, soft: 50 });
+    // Older sessions have no kinds, and an unfinished one no scores.
+    expect(skillScores([score("d", 5)], comps)).toEqual({ hard: null, soft: null });
+  });
+
+  it("reads the fit and the reasoning answers, dropping what it does not know", () => {
+    const d = readDetail({
+      status: "completed",
+      track: "general",
+      fit: [
+        { type: "license", value: "B", met: "no", evidence: "yoʻq" },
+        { type: "skill", value: "1C", met: "surely" },
+        { type: "age", value: "20" },
+        null,
+      ],
+      test: [
+        { competency: "reasoning", correct: 1, answer: 1 },
+        { competency: "reasoning", correct: 1, answer: -1 },
+        { competency: "selling", correct: 0, answer: 0 },
+      ],
+    })!;
+    expect(d.trackCode).toBe("general");
+    expect(d.fit.map((f) => [f.type, f.met])).toEqual([
+      ["license", "no"],
+      ["skill", "unknown"],
+    ]);
+    expect(reasoningResult(d.test)).toEqual({ right: 1, total: 2 });
+    expect(reasoningResult([])).toBeNull();
+    expect(readDetail({ status: "completed" })!.fit).toEqual([]);
   });
 });

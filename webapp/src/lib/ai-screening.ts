@@ -178,6 +178,8 @@ export interface Competency {
   /** {uz, ru, en}: the track's own wording. */
   name: Record<string, string>;
   weight: number;
+  /** hard = the trade itself, soft = how the person works; null = not said. */
+  kind: "hard" | "soft" | null;
 }
 
 export interface ScreeningTrack {
@@ -208,6 +210,10 @@ export function localName(
   return name[locale] || name.uz || name.en || fallback;
 }
 
+function readKind(v: unknown): Competency["kind"] {
+  return v === "hard" || v === "soft" ? v : null;
+}
+
 /** `screening_tracks_public()`. */
 export function readTracks(data: unknown): ScreeningTrack[] {
   return (Array.isArray(data) ? data : [])
@@ -224,6 +230,7 @@ export function readTracks(data: unknown): ScreeningTrack[] {
               key: str(x.key),
               name: names(x.name),
               weight: numOrNull(x.weight) ?? 1,
+              kind: readKind(x.kind),
             };
           },
         ),
@@ -234,7 +241,8 @@ export function readTracks(data: unknown): ScreeningTrack[] {
     .filter((t) => t.code);
 }
 
-/** The track a vacancy's category suggests, else the first one. */
+/** The track a vacancy's category suggests, else the general one (0155), else
+ * the first. */
 export function suggestedTrack(
   tracks: readonly ScreeningTrack[],
   categorySlug: string | null,
@@ -242,7 +250,9 @@ export function suggestedTrack(
   const hit = categorySlug
     ? tracks.find((t) => t.categorySlugs.includes(categorySlug))
     : undefined;
-  return (hit ?? tracks[0])?.code ?? "";
+  return (
+    (hit ?? tracks.find((t) => t.code === "general") ?? tracks[0])?.code ?? ""
+  );
 }
 
 export interface ScreeningPack {
@@ -338,6 +348,7 @@ export interface ScreeningResult {
   overall: number | null;
   recommendation: Recommendation | null;
   summary: string;
+  scores: CompetencyScore[];
   flags: string[];
   rank: number | null;
   shortlisted: boolean;
@@ -357,6 +368,7 @@ export function readResults(data: unknown): ScreeningResult[] {
       overall: numOrNull(r.overall),
       recommendation: readRecommendation(r.recommendation),
       summary: str(r.summary),
+      scores: readScores(r.scores),
       flags: strings(r.flags),
       rank: numOrNull(r.rank),
       shortlisted: r.shortlisted === true,
@@ -389,7 +401,71 @@ export interface TestAnswer {
   answer: number | null;
 }
 
+export const FIT_TYPES = [
+  "skill",
+  "license",
+  "language",
+  "night_shift",
+  "schedule",
+] as const;
+export const FIT_ANSWERS = ["yes", "partly", "no", "unknown"] as const;
+
+/** One thing the vacancy requires and whether the candidate meets it. */
+export interface FitItem {
+  type: (typeof FIT_TYPES)[number];
+  value: string;
+  met: (typeof FIT_ANSWERS)[number];
+  evidence: string;
+}
+
+function readFit(v: unknown): FitItem[] {
+  return (Array.isArray(v) ? v : []).flatMap((x) => {
+    const r = (x ?? {}) as Record<string, unknown>;
+    const type = FIT_TYPES.find((t) => t === r.type);
+    const met = FIT_ANSWERS.find((m) => m === r.met) ?? "unknown";
+    return type
+      ? [{ type, value: str(r.value), met, evidence: str(r.evidence) }]
+      : [];
+  });
+}
+
+/** The hard and soft halves of the interview, each 0–100 like the interview
+ * score itself (weighted 1–5); null where nothing of the kind was scored. */
+export function skillScores(
+  scores: readonly CompetencyScore[],
+  competencies: readonly Competency[],
+): { hard: number | null; soft: number | null } {
+  const half = (kind: "hard" | "soft") => {
+    let sum = 0;
+    let weights = 0;
+    for (const c of competencies) {
+      const s = c.kind === kind && scores.find((x) => x.key === c.key);
+      if (!s) continue;
+      sum += c.weight * s.score;
+      weights += c.weight;
+    }
+    return weights > 0 ? Math.round((100 * (sum / weights - 1)) / 4) : null;
+  };
+  return { hard: half("hard"), soft: half("soft") };
+}
+
+/** The test's reasoning questions (0155); null when it had none. */
+export function reasoningResult(
+  test: readonly TestAnswer[],
+): { right: number; total: number } | null {
+  const items = test.filter((q) => q.competency === "reasoning");
+  return items.length > 0
+    ? {
+        right: items.filter((q) => q.answer !== null && q.answer === q.correct)
+          .length,
+        total: items.length,
+      }
+    : null;
+}
+
 export interface ScreeningDetail {
+  trackCode: string;
+  fit: FitItem[];
   status: ScreeningStatus;
   lang: ScreeningLang;
   test: TestAnswer[];
@@ -411,6 +487,8 @@ export function readDetail(data: unknown): ScreeningDetail | null {
   return {
     status: readScreeningStatus(r.status),
     lang: r.lang === "ru" ? "ru" : "uz",
+    trackCode: str(r.track),
+    fit: readFit(r.fit),
     test: (Array.isArray(r.test) ? r.test : []).map((i) => {
       const q = i as Record<string, unknown>;
       return {

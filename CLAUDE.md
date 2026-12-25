@@ -465,6 +465,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   page (only while the service is on). `ai_screening` is on the plan cards of
   both clients (`FEATURE_ORDER` ⇄ `kPlanFeatureOrder`). The test's countdown
   reads `screeningNowProvider`, so a widget test can move time.
+  **0155 interview verdict:** every test ends with reasoning questions of
+  medium difficulty (shared bank, inactive track `reasoning`,
+  `screening_tracks.reasoning_size`; never call it an IQ test), a competency
+  has a `kind` (hard / soft), the track `general` serves any trade, and the
+  vacancy's structured requirements (`_job_requirements`: never age or sex)
+  go to the agent, whose answer per requirement is saved by
+  `screening_save_fit`; an unmet one caps the recommendation at `consider`
+  (trigger). Silence is `unknown`, never `no`. Web scorecard shows all of it;
+  the app shows the same numbers and labels without the fit list yet.
   **0126 import quality:** only work in Uzbekistan is imported (the model's
   `country`; `abroad` → post `rejected`), a fraud signal rejects the advert
   instead of holding a draft, a courier role needs an employer on

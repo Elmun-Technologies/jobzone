@@ -15,6 +15,7 @@ import {
   interviewSchema,
   interviewSystem,
   pendingQuestion,
+  readFit,
   readInterviewReply,
   readVerdict,
   screeningLang,
@@ -48,6 +49,7 @@ export async function loadContext(supa: RpcClient, sessionId: string): Promise<A
   ctx.transcript = Array.isArray(ctx.transcript) ? ctx.transcript : [];
   ctx.track.competencies = Array.isArray(ctx.track?.competencies) ? ctx.track.competencies : [];
   ctx.track.guide = Array.isArray(ctx.track?.guide) ? ctx.track.guide : [];
+  ctx.requirements = Array.isArray(ctx.requirements) ? ctx.requirements : [];
   return ctx;
 }
 
@@ -145,11 +147,19 @@ export async function scoreSession(
       model: deps.model,
       system: scoringSystem(ctx),
       content: scoringPrompt(ctx),
-      schema: scoringSchema(ctx.track.competencies),
+      schema: scoringSchema(ctx.track.competencies, ctx.requirements),
       effort: "medium",
       maxTokens: 8000,
     }, { timeoutMs: 45_000 });
     const verdict = readVerdict(raw, ctx.track.competencies);
+    if (ctx.requirements?.length) {
+      // First: completing reads it for the recommendation.
+      const saved = await supa.rpc("screening_save_fit", {
+        p_session: sessionId,
+        p_fit: readFit(raw, ctx.requirements),
+      });
+      if (saved.error) throw new Error(saved.error.message);
+    }
     const { error } = await supa.rpc("screening_complete", {
       p_session: sessionId,
       p_scores: verdict.scores,

@@ -1,11 +1,17 @@
-import { Check, X } from "lucide-react";
+import { Check, CircleHelp, Minus, X } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { RecommendationBadge } from "@/components/ai-screening/recommendation-badge";
 import { Container } from "@/components/ui/container";
-import { knownFlags, localName } from "@/lib/ai-screening";
+import {
+  knownFlags,
+  localName,
+  reasoningResult,
+  skillScores,
+  type FitItem,
+} from "@/lib/ai-screening";
 import { requireEmployer } from "@/lib/auth/require-employer";
 import {
   getJobScreeningConfig,
@@ -31,6 +37,14 @@ export async function generateMetadata({
 }
 
 const card = "border-border bg-card rounded-2xl border p-5";
+
+const FIT_ICON = { yes: Check, partly: Minus, no: X, unknown: CircleHelp };
+const FIT_TONE = {
+  yes: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  partly: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  no: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+  unknown: "bg-muted text-muted-foreground",
+};
 
 export default async function ScreeningScorecardPage({
   params,
@@ -59,7 +73,10 @@ export default async function ScreeningScorecardPage({
   if (!detail) notFound();
 
   const t = await getTranslations("aiScreening");
-  const track = tracks.find((x) => x.code === config?.trackCode);
+  const tr = await getTranslations("resume");
+  // The track this candidate was measured on; the vacancy's may have changed.
+  const code = detail.trackCode || config?.trackCode;
+  const track = tracks.find((x) => x.code === code);
   const competencyName = (key: string) =>
     localName(
       track?.competencies.find((c) => c.key === key)?.name ?? {},
@@ -75,6 +92,45 @@ export default async function ScreeningScorecardPage({
   const name = row.fullName || t("candidate");
   const flags = knownFlags(detail.flags);
   const done = detail.status === "completed";
+  const halves = skillScores(detail.scores, track?.competencies ?? []);
+  const reasoning =
+    detail.testScore === null ? null : reasoningResult(detail.test);
+  const parts = [
+    { key: "hard", value: halves.hard, of: 100 },
+    { key: "soft", value: halves.soft, of: 100 },
+    {
+      key: "reasoning",
+      value: reasoning?.right ?? null,
+      of: reasoning?.total ?? 0,
+    },
+  ].filter((p) => p.value !== null);
+  const groups = (["hard", "soft", null] as const)
+    .map((kind) => ({
+      kind,
+      rows: scores.filter(
+        (s) =>
+          (track?.competencies.find((c) => c.key === s.key)?.kind ?? null) ===
+          kind,
+      ),
+    }))
+    .filter((g) => g.rows.length > 0);
+  const missing = detail.fit.filter((f) => f.met === "no").length;
+  const fitLabel = (f: FitItem) => {
+    if (f.type === "night_shift") return t("fit.night_shift");
+    if (f.type === "language") {
+      const [lang, level] = f.value.split(" ");
+      const known = ["uz", "ru", "en", "tr", "tg"].includes(lang ?? "");
+      return [
+        known ? tr(`lang.${lang}`) : lang,
+        ["a1_a2", "b1_b2", "c1_c2", "native"].includes(level ?? "")
+          ? tr(`level.${level}`).toLowerCase()
+          : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+    }
+    return t(`fit.${f.type}`, { value: f.value.replace("_", "/") });
+  };
 
   return (
     <Container className="max-w-3xl py-10">
@@ -129,8 +185,34 @@ export default async function ScreeningScorecardPage({
                 </dd>
               </div>
             </dl>
+            {parts.length > 0 ? (
+              <dl className="border-border mt-4 grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
+                {parts.map((p) => (
+                  <div key={p.key}>
+                    <dt className="text-muted-foreground">
+                      {t(`part.${p.key}`)}
+                    </dt>
+                    <dd className="text-foreground text-lg tabular-nums">
+                      {p.value}
+                      <span className="text-muted-foreground text-sm">
+                        {" "}
+                        / {p.of}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {detail.recommendation ? (
+              <p className="text-foreground mt-5 font-medium text-pretty">
+                {t(`verdict.${detail.recommendation}`)}
+                {missing > 0
+                  ? ` ${t("verdictMissing", { count: missing })}`
+                  : ""}
+              </p>
+            ) : null}
             {detail.summary ? (
-              <p className="text-foreground mt-4 text-sm text-pretty">
+              <p className="text-foreground mt-2 text-sm text-pretty">
                 {detail.summary}
               </p>
             ) : null}
@@ -157,13 +239,52 @@ export default async function ScreeningScorecardPage({
         </Link>
       </section>
 
-      {scores.length > 0 ? (
+      {done && detail.fit.length > 0 ? (
         <section className="mt-8">
           <h2 className="text-foreground mb-3 text-lg font-semibold">
-            {t("competenciesTitle")}
+            {t("fitTitle")}
+          </h2>
+          <ul className={cn(card, "divide-border divide-y py-1")}>
+            {detail.fit.map((f, i) => {
+              const Icon = FIT_ICON[f.met];
+              return (
+                <li key={i} className="flex gap-3 py-3">
+                  <span
+                    className={cn(
+                      "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",
+                      FIT_TONE[f.met],
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground text-sm font-medium break-words">
+                      {fitLabel(f)}
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        · {t(`fitMet.${f.met}`)}
+                      </span>
+                    </p>
+                    {f.evidence ? (
+                      <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
+                        {f.evidence}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {groups.map((group) => (
+        <section key={group.kind ?? "other"} className="mt-8">
+          <h2 className="text-foreground mb-3 text-lg font-semibold">
+            {group.kind ? t(`part.${group.kind}`) : t("competenciesTitle")}
           </h2>
           <ul className="space-y-3">
-            {scores.map((s) => (
+            {group.rows.map((s) => (
               <li key={s.key} className={card}>
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-foreground font-medium">
@@ -197,13 +318,18 @@ export default async function ScreeningScorecardPage({
             ))}
           </ul>
         </section>
-      ) : null}
+      ))}
 
       {detail.test.length > 0 && detail.testScore !== null ? (
         <section className="mt-8">
           <h2 className="text-foreground mb-3 text-lg font-semibold">
             {t("testTitle")}
           </h2>
+          {reasoning ? (
+            <p className="text-muted-foreground mb-3 text-sm text-pretty">
+              {t("reasoningNote")}
+            </p>
+          ) : null}
           <ol className="space-y-3">
             {detail.test.map((q, i) => {
               const right = q.answer !== null && q.answer === q.correct;
@@ -270,7 +396,7 @@ export default async function ScreeningScorecardPage({
                 <p className="text-muted-foreground text-xs font-semibold">
                   {m.role === "candidate" ? name : t("agentName")}
                 </p>
-                <p className="text-foreground text-sm whitespace-pre-wrap text-pretty">
+                <p className="text-foreground text-sm text-pretty whitespace-pre-wrap">
                   {m.text}
                 </p>
               </div>

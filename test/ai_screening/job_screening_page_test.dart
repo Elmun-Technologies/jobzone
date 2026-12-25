@@ -94,11 +94,11 @@ void main() {
     await reach(tester, find.text('Rank 1'));
     expect(find.text('Dilnoza Abdurahmonova-Yoʻldosheva'), findsOneWidget);
     expect(find.text('89'), findsOneWidget);
-    expect(find.text('Strong'), findsOneWidget);
+    expect(find.text('Fits'), findsOneWidget);
     expect(find.text('Shortlisted'), findsOneWidget);
 
     await reach(tester, find.text('Jasur Karimov'));
-    expect(find.text('Worth a look'), findsOneWidget);
+    expect(find.text('Partly fits'), findsOneWidget);
     // The test alone: why, in the database's own flag.
     expect(find.text('No interview'), findsOneWidget);
     expect(find.text('Very short answers'), findsOneWidget);
@@ -173,7 +173,7 @@ void main() {
 
     expect(find.text('Dilnoza'), findsOneWidget);
     expect(find.text('71'), findsOneWidget);
-    expect(find.text('Worth a look'), findsOneWidget);
+    expect(find.text('Partly fits'), findsOneWidget);
     expect(
       find.text('Answers were very short, without examples.'),
       findsOneWidget,

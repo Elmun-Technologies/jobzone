@@ -2063,14 +2063,14 @@
     }
   },
   "aiScreening": {
-    "privacyNotice": "Yolla stores your test answers, interview transcript and scores. Anthropic (Claude) processes the job title and interview text to ask questions and assess answers. Processing may take place abroad.",
+    "privacyNotice": "Yolla stores your test answers, interview transcript and scores. Anthropic (Claude) processes the job title, the vacancy’s requirements and interview text to ask questions and assess answers. Processing may take place abroad.",
     "privacyDecision": "The employer can read the interview and assessment and makes the hiring decision.",
     "privacyConsent": "I agree to share the interview text with Anthropic for AI assessment.",
     "privacyReminder": "Do not include contact details, addresses or ID numbers.",
     "title": "Screening step",
     "introLead": "The employer selects candidates for this vacancy through a short screening. It has two steps.",
     "stepTestTitle": "Test",
-    "stepTestBody": "{count, plural, one {# question} other {# questions}}, {minutes} min. The clock does not stop once you start.",
+    "stepTestBody": "{count, plural, one {# question} other {# questions}}, {minutes} min: about the job and simple logic. The clock does not stop once you start.",
     "stepInterviewTitle": "Written interview",
     "stepInterviewBody": "An AI assistant asks up to 10 questions. Answer with concrete examples from your own experience.",
     "fairTitle": "Before you start",
@@ -2166,9 +2166,9 @@
       "expired": "Did not finish in time"
     },
     "recommendation": {
-      "strong": "Strong",
-      "consider": "Worth a look",
-      "weak": "Weak"
+      "strong": "Fits",
+      "consider": "Partly fits",
+      "weak": "Does not fit"
     },
     "shortlisted": "Shortlisted",
     "flag": {
@@ -2206,6 +2206,31 @@
     "correctAnswer": "correct answer",
     "candidateAnswer": "candidate's choice",
     "noAnswer": "Not answered",
-    "transcriptTitle": "Interview transcript"
+    "transcriptTitle": "Interview transcript",
+    "verdict": {
+      "strong": "The candidate fits this vacancy.",
+      "consider": "The candidate partly fits this vacancy.",
+      "weak": "The candidate does not fit this vacancy for now."
+    },
+    "verdictMissing": "Requirements not met: {count}.",
+    "part": {
+      "hard": "Hard skills",
+      "soft": "Soft skills",
+      "reasoning": "Reasoning"
+    },
+    "fitTitle": "Against the vacancy’s requirements",
+    "fit": {
+      "skill": "Skill: {value}",
+      "license": "Driving category: {value}",
+      "night_shift": "Night shifts",
+      "schedule": "Schedule: {value}"
+    },
+    "fitMet": {
+      "yes": "meets it",
+      "partly": "partly",
+      "no": "does not meet it",
+      "unknown": "not established in the interview"
+    },
+    "reasoningNote": "The last questions check reasoning and simple sums. This is not an official IQ test, so read the result together with the other scores."
   }
 }

@@ -36,7 +36,7 @@ begin
   perform tests.fails($q$select 1 from public.screening_tracks$q$, 'permission denied');
   perform tests.fails($q$select 1 from public.job_screening$q$, 'permission denied');
   perform tests.fails($q$select 1 from public.screening_usage_log$q$, 'permission denied');
-  assert (select count(*) from public.screening_tracks_public()) = 2, 'two tracks';
+  assert (select count(*) from public.screening_tracks_public()) = 3, 'three tracks';
   assert not exists (
     select 1 from public.screening_tracks_public() t, jsonb_array_elements(t.competencies) c
      where c ? 'rubric'), 'the rubric leaked';
@@ -84,7 +84,7 @@ begin
   perform tests.login(a1);
   r := public.screening_start(app1, 'ru');
   assert r ->> 'status' = 'testing' and r ->> 'lang' = 'ru', format('testing %s', r);
-  assert jsonb_array_length(r -> 'test' -> 'items') = 8, 'eight items';
+  assert jsonb_array_length(r -> 'test' -> 'items') = 13, 'eight of the trade and five of reasoning (0155)';
   assert not ((r -> 'test' -> 'items' -> 0) ? 'correct') and not ((r -> 'test' -> 'items' -> 0) ? 'id'),
     'an item carries its answer or id';
   assert (r -> 'test' -> 'items' -> 0 ->> 'prompt') ~ '[а-яА-Я]', 'not the Russian bank';
@@ -138,7 +138,7 @@ begin
   assert row.application_id = app1 and row.full_name = 'Dilnoza' and row.overall = 83
      and row.rank = 1 and row.shortlisted, format('results %s', row_to_json(row));
   r := public.screening_detail(app1);
-  assert jsonb_array_length(r -> 'test') = 8 and (r -> 'test' -> 0) ? 'correct'
+  assert jsonb_array_length(r -> 'test') = 13 and (r -> 'test' -> 0) ? 'correct'
      and jsonb_array_length(r -> 'transcript') = 2, 'detail';
   perform tests.login(boss2);
   perform tests.fails(format($q$select * from public.job_screening_results(%L)$q$, job), 'not authorized');
