@@ -64,3 +64,27 @@ Deno.test("no international SMS, no missing template and no malformed code", asy
     if (calls !== 0) throw Error("unexpected paid request");
   }
 });
+
+for (
+  const [status, useSms] of [[400, true], [408, false], [502, false]] as const
+) {
+  Deno.test(`Telegram send HTTP ${status} respects delivery uncertainty`, async () => {
+    const attempts: string[] = [];
+    const result = await deliver(phone, "012345", "telegram", conf, (url) => {
+      const endpoint = new URL(String(url));
+      attempts.push(endpoint.hostname);
+      if (endpoint.pathname === "/checkSendAbility") {
+        return Promise.resolve(Response.json(ok));
+      }
+      if (endpoint.hostname === "notify.eskiz.uz") {
+        return Promise.resolve(Response.json(sms));
+      }
+      return Promise.resolve(Response.json({ ok: false }, { status }));
+    });
+    if (
+      result !== (useSms ? "sms" : null) || attempts.length !== (useSms ? 3 : 2)
+    ) {
+      throw new Error("unexpected fallback");
+    }
+  });
+}

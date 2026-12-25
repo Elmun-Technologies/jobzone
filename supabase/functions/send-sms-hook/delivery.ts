@@ -37,7 +37,14 @@ export async function deliver(
             : {}),
         },
       });
-      return res.ok ? await res.json() : null;
+      if (res.ok) return await res.json();
+      // Telegram can return a structured rejection with an HTTP 4xx.
+      // Only an explicit rejection permits another paid delivery.
+      if (
+        typeof body === "string" && res.status >= 400 && res.status < 500 &&
+        res.status !== 408 && (await res.json())?.ok === false
+      ) return { ok: false };
+      return null;
     } catch {
       return null;
     }

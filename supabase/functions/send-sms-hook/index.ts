@@ -5,8 +5,8 @@ import { integrationKey, serviceRpc } from "../_shared/integrations.ts";
 import { verifyStandardWebhook } from "../_shared/standard-webhooks.ts";
 
 interface HookPayload {
-  user?: { id?: string; phone?: string };
-  sms?: { otp?: string };
+  user?: { id?: string; phone?: string; new_phone?: string };
+  sms?: { otp?: string; phone?: string };
 }
 
 /** Verifies the Standard-Webhooks HMAC signature Supabase attaches to the call. */
@@ -47,7 +47,11 @@ Deno.serve(async (req) => {
     return hookError(400, "invalid payload");
   }
 
-  const phone = payload.user?.phone;
+  // GoTrue sets sms.phone to the actual challenge destination. user.phone
+  // may be absent or still point to the old number during phone_change.
+  // Legacy payloads cannot disambiguate a pending change from sign-in.
+  const phone = payload.sms?.phone ??
+    (payload.user?.new_phone ? undefined : payload.user?.phone);
   const otp = payload.sms?.otp;
   if (!phone || !otp) {
     return hookError(400, "missing phone or otp in payload");

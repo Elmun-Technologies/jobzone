@@ -23,7 +23,7 @@ const local = {
   ESKIZ_TOKEN: "fake",
   ESKIZ_OTP_TEMPLATE: "Test {code}",
 };
-let hook, code, accepted;
+let hook, code, accepted, recipient;
 globalThis.Deno = {
   env: { get: (k) => local[k] },
   serve: (fn) => {
@@ -47,11 +47,13 @@ globalThis.fetch = async (url, opts) => {
       return Response.json({ ok: false });
     if (u.pathname === "/sendVerificationMessage") {
       code = data.code;
+      recipient = data.phone_number;
       accepted = "telegram";
     }
     return Response.json({ ok: true, result: { request_id: "stub" } });
   }
   if (u.hostname === "notify.eskiz.uz") {
+    recipient = "+" + opts.body.get("mobile_phone");
     code = opts.body.get("message").split(" ")[1];
     accepted = "sms";
     return Response.json({ id: "stub", status: "waiting" });
@@ -79,10 +81,13 @@ const server = createServer(async (req, res) => {
 });
 server.listen(9998, "127.0.0.1");
 await once(server, "listening");
-async function post(path, data) {
+async function request(path, data, accessToken, method = "POST") {
   const res = await realFetch("http://127.0.0.1:9999/" + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
+    },
     body: JSON.stringify(data),
   });
   const out = await res.json();
@@ -100,16 +105,62 @@ try {
   ]) {
     code = undefined;
     accepted = undefined;
-    await post("otp", { phone, channel: "sms", create_user: true });
+    await request("otp", { phone, channel: "sms", create_user: true });
     assert.equal(accepted, expected);
+    assert.ok(recipient === phone);
     assert.ok(typeof code === "string" && code.length === 6);
-    const session = await post("verify", { phone, type: "sms", token: code });
+    const session = await request("verify", {
+      phone,
+      type: "sms",
+      token: code,
+    });
     assert.ok(session.access_token && session.user.phone_confirmed_at);
     console.log(
       "✓ GoTrue signed HTTP hook and confirmed phone session via simulated " +
         expected,
     );
   }
+  const account = await request("signup", {
+    email: "change-phone@example.com",
+    password: crypto.randomUUID(),
+  });
+  assert.ok(account.access_token);
+  const credentials = {
+    email: "replace-phone@example.com",
+    password: crypto.randomUUID(),
+  };
+  await request(
+    "admin/users",
+    {
+      ...credentials,
+      phone: "+998900000004",
+      phone_confirm: true,
+      email_confirm: true,
+    },
+    local.SUPABASE_SERVICE_ROLE_KEY,
+  );
+  const existing = await request("token?grant_type=password", credentials);
+  assert.ok(existing.user.phone?.endsWith("004"));
+  for (const [source, phone] of [
+    [account, "+998900000003"],
+    [existing, "+998900000005"],
+  ]) {
+    code = recipient = undefined;
+    await request("user", { phone }, source.access_token, "PUT");
+    assert.ok(recipient === phone && code, "Code must go to the new number");
+    const changed = await request("verify", {
+      phone,
+      type: "phone_change",
+      token: code,
+    });
+    assert.ok(
+      changed.user.id === source.user.id && changed.user.phone_confirmed_at,
+    );
+    assert.ok(changed.user.phone.replace(/^\+/, "") === phone.slice(1));
+  }
+  console.log(
+    "✓ Phone change verifies the new number and preserves the original account",
+  );
 } finally {
   server.close();
 }
