@@ -11,7 +11,8 @@ import {
 /**
  * The website's own visit counter. It answers "where do people come from and
  * what do they do here", never "who is this": the server gets a random id, the
- * referring host, the campaign tags and the kind of page.
+ * referring host, the campaign tags and the kind of page. An account made
+ * during the visit keeps the name of the source ("telegram"), not the visit.
  *
  * It is optional analytics, so nothing leaves the page and nothing is stored
  * before the visitor agrees. Until then the arrival waits in memory (the

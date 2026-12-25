@@ -1,17 +1,27 @@
 import type { NextRequest } from "next/server";
 
+import { getCurrentUser } from "@/lib/auth/user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   classifySource,
   cleanTag,
   deviceOf,
   EVENT_KINDS,
+  type EventKind,
   isRobot,
   isUuid,
   LANDING_LABEL,
 } from "@/lib/visits/source";
 
 export const dynamic = "force-dynamic";
+
+const ACCOUNT_EVENTS = new Set<EventKind>([
+  "signup",
+  "resume_saved",
+  "application",
+  "bookmark",
+  "vacancy_posted",
+]);
 
 const done = () => new Response(null, { status: 204 });
 
@@ -109,6 +119,18 @@ export async function POST(request: NextRequest) {
       p_job: isUuid(body.j) ? body.j : null,
     });
     if (error) console.error("log_site_event failed", error.message);
+
+    // Only a signed-in person does these. The database keeps the source of a
+    // fresh account (the first one, never the visit itself), so the money
+    // report can say where paying customers come from.
+    if (ACCOUNT_EVENTS.has(kind)) {
+      const user = await getCurrentUser();
+      if (user)
+        await db.rpc("log_account_source", {
+          p_visit: body.v,
+          p_profile: user.id,
+        });
+    }
   } catch {
     // A malformed body or an unreachable database: nothing to count.
   }

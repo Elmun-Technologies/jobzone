@@ -12,7 +12,8 @@ import {
 import { Pagination } from "@/components/admin/pagination";
 import { Link } from "@/i18n/navigation";
 import { getSeekers, INSIGHT_PAGE } from "@/lib/admin/data/insights";
-import { periodOf, signInLabel, type Seekers } from "@/lib/admin/insights";
+import { signInLabel, type Seekers } from "@/lib/admin/insights";
+import { periodOf } from "@/lib/admin/period";
 import { pickParam } from "@/lib/admin/search-params";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { formatDate, groupNumber } from "@/lib/format";
@@ -32,9 +33,9 @@ export default async function AdminSeekersPage({
   const { locale } = await params;
   await requireAdmin(locale);
   const sp = await searchParams;
-  const days = periodOf(pickParam(sp.days));
+  const period = periodOf(sp);
   const page = Math.max(1, Number(pickParam(sp.page)) || 1);
-  const data = await getSeekers(days, page);
+  const data = await getSeekers(period, page);
   if (!data) return <InsightsError />;
   const f = data.funnel;
 
@@ -85,7 +86,8 @@ export default async function AdminSeekersPage({
         tab="seekers"
         title="Ish izlovchilar"
         hint="Shu davrda roʻyxatdan oʻtganlar va ular qayergacha yetib borgani."
-        days={days}
+        period={period}
+        exportAs="seekers"
         pathname={PATH}
       />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -151,7 +153,7 @@ export default async function AdminSeekersPage({
           pathname={PATH}
           page={page}
           hasNext={page * INSIGHT_PAGE < data.total}
-          query={days === 30 ? {} : { days: String(days) }}
+          query={period.query}
         />
       </Panel>
     </div>

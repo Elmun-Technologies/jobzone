@@ -1,42 +1,53 @@
 import { buttonVariants } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { Link } from "@/i18n/navigation";
-import { PERIODS, periodLabel, share } from "@/lib/admin/insights";
+import type { ExportReport } from "@/lib/admin/export";
+import { change, share } from "@/lib/admin/insights";
+import {
+  type Period,
+  presetLabel,
+  PRESETS,
+  tashkentToday,
+} from "@/lib/admin/period";
 import { adminStrings } from "@/lib/admin/strings";
 import { groupNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const ROOT = "/admin/analytics";
 const TABS = [
-  { key: "traffic", label: "Trafik", href: "/admin/analytics" },
-  { key: "jobs", label: "Ishlar", href: "/admin/analytics/jobs" },
-  {
-    key: "seekers",
-    label: "Ish izlovchilar",
-    href: "/admin/analytics/seekers",
-  },
-  {
-    key: "employers",
-    label: "Ish beruvchilar",
-    href: "/admin/analytics/employers",
-  },
+  { key: "overview", label: "Umumiy", href: ROOT },
+  { key: "calendar", label: "Kalendar", href: `${ROOT}/calendar` },
+  { key: "money", label: "Pul", href: `${ROOT}/money` },
+  { key: "market", label: "Bozor", href: `${ROOT}/market` },
+  { key: "traffic", label: "Trafik", href: `${ROOT}/traffic` },
+  { key: "jobs", label: "Ishlar", href: `${ROOT}/jobs` },
+  { key: "seekers", label: "Ish izlovchilar", href: `${ROOT}/seekers` },
+  { key: "employers", label: "Ish beruvchilar", href: `${ROOT}/employers` },
 ] as const;
+export type InsightTab = (typeof TABS)[number]["key"];
 
-/** Heading, section tabs and the period switch of every statistics page. */
+/** Heading and section tabs of every statistics page, then its dates: presets
+ * or any two days from the calendar. The date form is a plain GET, so it works
+ * before the page's script does. */
 export function InsightsHeader({
   tab,
   title,
   hint,
-  days,
+  period,
   pathname,
   query = {},
+  exportAs,
 }: {
-  tab: (typeof TABS)[number]["key"];
+  tab: InsightTab;
   title: string;
   hint?: React.ReactNode;
-  days: number;
+  /** Left out by the calendar, which moves by month. */
+  period?: Period;
   /** The page itself, for the period links. */
   pathname: string;
   query?: Record<string, string>;
+  /** The report this page hands out as a file. */
+  exportAs?: ExportReport;
 }) {
   return (
     <header className="space-y-4">
@@ -45,7 +56,7 @@ export function InsightsHeader({
           {TABS.map((t) => (
             <li key={t.key}>
               <Link
-                href={{ pathname: t.href, query: days === 30 ? {} : { days } }}
+                href={{ pathname: t.href, query: period?.query ?? {} }}
                 aria-current={t.key === tab ? "page" : undefined}
                 className={cn(
                   buttonVariants({
@@ -60,38 +71,84 @@ export function InsightsHeader({
           ))}
         </ul>
       </nav>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-foreground text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.1] font-light tracking-[-0.04em] text-balance">
-            {title}
-          </h1>
-          {hint ? (
-            <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-              {hint}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex gap-1.5" role="group" aria-label="Davr">
-          {PERIODS.map((p) => (
-            <Link
-              key={p}
-              href={{
-                pathname,
-                query: { ...query, ...(p === 30 ? {} : { days: String(p) }) },
-              }}
-              aria-current={p === days ? "true" : undefined}
+      <div className="min-w-0">
+        <h1 className="text-foreground text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.1] font-light tracking-[-0.04em] text-balance">
+          {title}
+        </h1>
+        {hint ? (
+          <p className="text-muted-foreground mt-1 max-w-2xl text-sm">{hint}</p>
+        ) : null}
+      </div>
+      {period ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label="Davr"
+          >
+            {PRESETS.map((p) => (
+              <Link
+                key={p}
+                href={{
+                  pathname,
+                  query: { ...query, ...(p === "month" ? {} : { p }) },
+                }}
+                aria-current={p === period.preset ? "true" : undefined}
+                className={cn(
+                  buttonVariants({
+                    variant: p === period.preset ? "primary" : "outline",
+                    size: "sm",
+                  }),
+                )}
+              >
+                {presetLabel[p]}
+              </Link>
+            ))}
+          </div>
+          {/* Keyed: the fields follow the period when a preset is chosen. */}
+          <form
+            key={`${period.from}-${period.to}`}
+            method="get"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {Object.entries(query).map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+            {(["from", "to"] as const).map((name) => (
+              <input
+                key={name}
+                type="date"
+                name={name}
+                aria-label={name === "from" ? "Qaysi kundan" : "Qaysi kungacha"}
+                defaultValue={period[name]}
+                min="2024-01-01"
+                max={tashkentToday()}
+                required
+                className="border-border bg-card text-foreground h-9 rounded-full border px-3 text-sm tabular-nums dark:[color-scheme:dark]"
+              />
+            ))}
+            <button
               className={cn(
                 buttonVariants({
-                  variant: p === days ? "primary" : "outline",
+                  variant: period.preset ? "outline" : "primary",
                   size: "sm",
                 }),
               )}
             >
-              {periodLabel(p)}
-            </Link>
-          ))}
+              Koʻrsatish
+            </button>
+          </form>
+          {exportAs ? (
+            <a
+              href={`/api/admin/export?${new URLSearchParams({ ...query, report: exportAs, from: period.from, to: period.to })}`}
+              download
+              className="text-foreground text-sm underline underline-offset-4"
+            >
+              Excel uchun yuklab olish
+            </a>
+          ) : null}
         </div>
-      </div>
+      ) : null}
     </header>
   );
 }
@@ -192,5 +249,19 @@ export function InsightsError() {
 export const num = (n: number) => (
   <span className="font-mono text-xs whitespace-nowrap tabular-nums">
     {groupNumber(n)}
+  </span>
+);
+
+/** "Oldingi davrga nisbatan +12%", or nothing to compare with. */
+export const against = (now: number, before: number) => {
+  const c = change(now, before);
+  return c ? `Oldingi davrga nisbatan ${c}` : undefined;
+};
+
+/** An amount in soʻm, kept on one line. */
+export const Sum = ({ n }: { n: number }) => (
+  <span className="font-mono text-xs whitespace-nowrap tabular-nums">
+    {n < 0 ? "−" : ""}
+    {groupNumber(Math.abs(n))} soʻm
   </span>
 );
