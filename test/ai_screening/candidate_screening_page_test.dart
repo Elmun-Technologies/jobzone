@@ -44,7 +44,7 @@ void main() {
     // What the candidate agrees to is said before the button.
     expect(find.text('Перед началом'), findsOneWidget);
     expect(
-      find.textContaining('8 вопросов, 12 мин.'),
+      find.textContaining('8 вопросов, 12 мин:'),
       findsOneWidget,
       reason: 'the test is described with its size and time',
     );
