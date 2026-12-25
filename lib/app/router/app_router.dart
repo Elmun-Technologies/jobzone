@@ -85,6 +85,7 @@ import '../../features/profile/presentation/edit/experience_page.dart';
 import '../../features/profile/presentation/edit/projects_page.dart';
 import '../../features/profile/presentation/edit/resume_page.dart';
 import '../../features/profile/presentation/edit/skills_edit_page.dart';
+import '../../features/profile/presentation/resume_agent_page.dart';
 import '../../features/profile/presentation/resume_home_page.dart';
 import '../../features/profile/presentation/edit/volunteer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
@@ -579,6 +580,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.resumeHome,
         builder: (c, s) => const ResumeHomePage(),
+      ),
+      GoRoute(
+        path: Routes.resumeAgent,
+        builder: (c, s) => const ResumeAgentPage(),
       ),
 
       // Account subtree

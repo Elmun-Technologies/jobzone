@@ -81,6 +81,7 @@ abstract final class Routes {
   static const profileSkills = '/profile/skills';
   static const profileResume = '/profile/resume';
   static const resumeHome = '/profile/resume-home';
+  static const resumeAgent = '/profile/resume-agent';
 
   // Account subtree
   static const accountPersonalInfo = '/account/personal-info';

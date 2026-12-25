@@ -49,6 +49,7 @@ const _routes = <String>[
   Routes.notifications,
   Routes.yourProfile,
   Routes.resumeHome,
+  Routes.resumeAgent,
   Routes.accountApplications,
   Routes.accountArchived,
   Routes.accountSeekingStatus,

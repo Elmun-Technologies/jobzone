@@ -7,6 +7,7 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../application/cv_providers.dart';
 import '../domain/cv_models.dart';
+import 'widgets/resume_agent_card.dart';
 
 /// Resume landing: the seeker's uploaded resumes, or an empty-state prompt to
 /// add one. Upload/manage itself lives in [ResumePage] (Routes.profileResume).
@@ -44,6 +45,15 @@ class ResumeHomePage extends ConsumerWidget {
                         bottom: AppSpacing.xl,
                       ),
                       children: [
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            0,
+                            AppSpacing.lg,
+                            AppSpacing.lg,
+                          ),
+                          child: ResumeAgentCard(),
+                        ),
                         if (loading)
                           const TileListSkeleton()
                         else if (resumes.isEmpty)

@@ -125,7 +125,8 @@ class ProfileRepository {
     return UserProfile(
       fullName: p['full_name'] as String?,
       headline: p['headline'] as String?,
-      bio: p['bio'] as String?,
+      // A résumé written on the web keeps its "About me" in `summary`.
+      bio: (p['bio'] ?? p['summary']) as String?,
       avatarUrl: p['avatar_url'] as String?,
       city: p['city'] as String?,
       country: p['country'] as String?,

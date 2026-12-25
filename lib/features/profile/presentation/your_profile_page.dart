@@ -13,6 +13,7 @@ import '../domain/cv_models.dart';
 import '../domain/profile_completion.dart';
 import '../domain/user_profile.dart';
 import 'widgets/phone_verify_sheet.dart';
+import 'widgets/resume_agent_card.dart';
 import 'widgets/worker_card.dart';
 
 class YourProfilePage extends ConsumerWidget {
@@ -152,6 +153,8 @@ class _ProfileCards extends ConsumerWidget {
             hasSkills: skills.isNotEmpty,
           ),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        const ResumeAgentCard(),
         const SizedBox(height: AppSpacing.lg),
 
         _SectionCard(
