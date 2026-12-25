@@ -1,43 +1,28 @@
 import type { Metadata } from "next";
 
-import { TrendLineChart } from "@/components/admin/charts";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import {
-  Funnel,
+  against,
   InsightsError,
   InsightsHeader,
   num,
   Panel,
   ShareBars,
 } from "@/components/admin/insights";
-import { StatCard } from "@/components/ui/stat-card";
-import { Link } from "@/i18n/navigation";
-import { getTraffic } from "@/lib/admin/data/insights";
-import {
-  change,
-  deviceLabel,
-  localeLabel,
-  periodOf,
-  share,
-  type TrafficSource,
-} from "@/lib/admin/insights";
-import { pickParam } from "@/lib/admin/search-params";
+import { getOverview } from "@/lib/admin/data/insights";
+import { share, type Growth, type Overview } from "@/lib/admin/insights";
+import { periodOf, periodText } from "@/lib/admin/period";
 import { adminStrings } from "@/lib/admin/strings";
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { formatDate, groupNumber } from "@/lib/format";
-import {
-  GROUP_LABEL,
-  LANDING_LABEL,
-  sourceLabel,
-  type SourceGroup,
-} from "@/lib/visits/source";
+import { categoryLabel } from "@/lib/category-label";
+import { groupNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: adminStrings.nav.analytics };
 export const dynamic = "force-dynamic";
 
 const PATH = "/admin/analytics";
 
-export default async function AdminTrafficPage({
+export default async function AdminOverviewPage({
   params,
   searchParams,
 }: {
@@ -46,281 +31,145 @@ export default async function AdminTrafficPage({
 }) {
   const { locale } = await params;
   await requireAdmin(locale);
-  const sp = await searchParams;
-  const days = periodOf(pickParam(sp.days));
-  const raw = pickParam(sp.source);
-  const source = raw && /^[a-z0-9_]{2,40}$/.test(raw) ? raw : null;
+  const period = periodOf(await searchParams);
+  const o = await getOverview(period);
+  if (!o) return <InsightsError />;
 
-  const data = await getTraffic(days, source);
-  if (!data) return <InsightsError />;
-  const { totals: t } = data;
-  const keep: Record<string, string> =
-    days === 30 ? {} : { days: String(days) };
-
-  const groups = new Map<string, number>();
-  for (const s of data.sources)
-    groups.set(s.group, (groups.get(s.group) ?? 0) + s.visits);
-
-  const columns: Column<TrafficSource>[] = [
+  const rows: { key: string; label: string; g: Growth; note: string }[] = [
     {
-      key: "source",
-      header: "Manba",
-      render: (s) => (
-        <div>
-          <Link
-            href={{ pathname: PATH, query: { ...keep, source: s.source } }}
-            className="text-foreground font-medium underline decoration-[var(--border)] underline-offset-4 hover:decoration-current"
-          >
-            {sourceLabel(s.source)}
-          </Link>
-          <p className="text-muted-foreground text-xs">
-            {GROUP_LABEL[s.group as SourceGroup] ?? s.group}
-          </p>
-        </div>
-      ),
+      key: "jobs",
+      label: "Vakansiyalar",
+      g: o.jobs,
+      note: `ochiq; ish beruvchilarning oʻzi joylagani ${groupNumber(o.jobs_own)}, qolgani import. Shu kungacha jami ${groupNumber(o.jobs_total)}`,
     },
     {
-      key: "visits",
-      header: "Tashrif",
-      className: "whitespace-nowrap",
+      key: "companies",
+      label: "Kompaniyalar",
+      g: o.companies,
+      note: `egasi roʻyxatdan oʻtgani ${groupNumber(o.companies_owned)}, qolgani eʼlonlardan ochilgan`,
+    },
+    {
+      key: "seekers",
+      label: "Ish izlovchilar",
+      g: o.seekers,
+      note: "roʻyxatdan oʻtgan",
+    },
+    {
+      key: "resumes",
+      label: "Rezyumelar",
+      g: o.resumes,
+      note: `kamida yarmi toʻldirilgan; toʻliq tayyori ${groupNumber(o.resumes_ready)}`,
+    },
+    {
+      key: "employers",
+      label: "Ish beruvchilar",
+      g: o.employers,
+      note: "hisob ochgan",
+    },
+    {
+      key: "applications",
+      label: "Arizalar",
+      g: o.applications,
+      note: `sayt va ilova orqali; tanlangan davrda ishga olingan ${groupNumber(o.hired)}`,
+    },
+  ];
+  const sectorColumns: Column<Overview["sectors"][number]>[] = [
+    {
+      key: "name",
+      header: "Soha",
+      render: (s) => categoryLabel("uz", { name: s.name }),
+    },
+    {
+      key: "companies",
+      header: "Kompaniya",
       render: (s) => (
         <>
-          {num(s.visits)}
-          <p className="text-muted-foreground text-xs">
-            {share(s.visits, t.visits)}
-            {change(s.visits, s.prev_visits)
-              ? ` · ${change(s.visits, s.prev_visits)}`
-              : ""}
-          </p>
+          {num(s.companies)}
+          <span className="text-muted-foreground text-xs">
+            {" "}
+            · {share(s.companies, o.companies[0])}
+          </span>
         </>
       ),
     },
-    ...(
-      [
-        ["opened", "Ish ochgan"],
-        ["contacted", "Aloqa bosgan"],
-        ["applied", "Ariza bergan"],
-        ["signed_up", "Roʻyxatdan oʻtgan"],
-        ["posted", "Eʼlon bergan"],
-      ] as const
-    ).map(([key, header]) => ({
-      key,
-      header,
-      render: (s: TrafficSource) => (
-        <>
-          {num(s[key])}
-          <p className="text-muted-foreground text-xs">
-            {share(s[key], s.visits)}
-          </p>
-        </>
-      ),
-    })),
+    { key: "jobs", header: "Ochiq vakansiya", render: (s) => num(s.jobs) },
   ];
 
   return (
     <div className="space-y-6">
       <InsightsHeader
-        tab="traffic"
-        title={
-          source ? `Manba: ${sourceLabel(source)}` : "Odamlar qayerdan keladi"
-        }
-        hint={
-          source ? (
-            <Link
-              href={{ pathname: PATH, query: keep }}
-              className="underline underline-offset-4"
-            >
-              Barcha manbalar
-            </Link>
-          ) : (
-            <>
-              Faqat sayt tashriflari va faqat tahlilga rozilik berganlar:
-              haqiqiy son bundan koʻproq, nisbatlar esa toʻgʻri yoʻnalish
-              beradi.{" "}
-              {data.since
-                ? `Hisob ${formatDate(data.since)} dan yuritiladi.`
-                : "Hisob birinchi tashrifdan boshlanadi."}
-            </>
-          )
-        }
-        days={days}
+        tab="overview"
+        title="Yollada nima bor"
+        hint={`Katta son bugungi holat, yonidagi oʻsish ${periodText(period)} uchun.`}
+        period={period}
         pathname={PATH}
-        query={source ? { source } : {}}
       />
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <StatCard
-          label="Tashriflar"
-          value={t.visits}
-          hint={
-            change(t.visits, t.prev_visits)
-              ? `Oldingi davrga nisbatan ${change(t.visits, t.prev_visits)}`
-              : undefined
-          }
+      <Panel title="Hammasi bitta joyda">
+        <DataTable
+          rows={rows}
+          rowKey={(r) => r.key}
+          columns={[
+            {
+              key: "label",
+              header: "Nima",
+              className: "min-w-32",
+              render: (r) => (
+                <div>
+                  <p className="text-foreground font-medium">{r.label}</p>
+                  <p className="text-muted-foreground text-xs">{r.note}</p>
+                </div>
+              ),
+            },
+            {
+              key: "now",
+              header: "Hozir",
+              render: (r) => (
+                <span className="text-foreground text-xl font-light whitespace-nowrap tabular-nums">
+                  {groupNumber(r.g[0])}
+                </span>
+              ),
+            },
+            {
+              key: "added",
+              header: "Davrda qoʻshildi",
+              render: (r) => (
+                <>
+                  <span className="font-mono text-sm tabular-nums">
+                    +{groupNumber(r.g[1])}
+                  </span>
+                  <p className="text-muted-foreground text-xs">
+                    {against(r.g[1], r.g[2]) ??
+                      `oldingi davrda ${groupNumber(r.g[2])}`}
+                  </p>
+                </>
+              ),
+            },
+          ]}
         />
-        <StatCard
-          label="Ish eʼlonini ochgan"
-          value={t.opened}
-          hint={share(t.opened, t.visits)}
-        />
-        <StatCard
-          label="Telefon yoki Telegramni bosgan"
-          value={t.contacted}
-          hint={share(t.contacted, t.visits)}
-        />
-        <StatCard
-          label="Ariza bergan"
-          value={t.applied}
-          hint={share(t.applied, t.visits)}
-        />
-        <StatCard
-          label="Bitta sahifadan qaytgan"
-          value={t.one_page}
-          hint={share(t.one_page, t.visits)}
-        />
-      </div>
-
-      {!source ? (
-        <>
-          <Panel
-            title="Manbalar"
-            hint="Foizlar shu manbadan kelgan tashriflarga nisbatan. Manba nomini bossangiz, faqat u boʻyicha hisobot ochiladi."
-          >
-            <DataTable
-              columns={columns}
-              rows={data.sources}
-              rowKey={(s) => s.source}
-              emptyTitle="Bu davrda tashrif yozilmagan"
-            />
-          </Panel>
-        </>
-      ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {days > 1 ? (
-          <Panel title="Kunlar boʻyicha tashriflar">
-            <TrendLineChart data={data.daily} />
-          </Panel>
-        ) : null}
-        <Panel title="Tashrifdan natijagacha">
-          <Funnel
-            steps={[
-              { label: "Saytga kirgan", value: t.visits },
-              { label: "Ish eʼlonini ochgan", value: t.opened },
-              { label: "Telefon yoki Telegramni bosgan", value: t.contacted },
-              { label: "Ariza bergan", value: t.applied },
-              { label: "Roʻyxatdan oʻtgan", value: t.signed_up },
-              { label: "Rezyume saqlagan", value: t.resume },
-              { label: "Vakansiya joylagan", value: t.posted },
-            ]}
-          />
-        </Panel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        {!source ? (
-          <Panel title="Manba turlari">
-            <ShareBars
-              items={[...groups]
-                .sort((a, b) => b[1] - a[1])
-                .map(([g, n]) => ({
-                  label: GROUP_LABEL[g as SourceGroup] ?? g,
-                  value: n,
-                }))}
-            />
-          </Panel>
-        ) : null}
-        <Panel title="Birinchi ochilgan sahifa">
-          <ShareBars
-            items={data.landings.map((l) => ({
-              label: LANDING_LABEL[l.label] ?? l.label,
-              value: l.n,
-            }))}
-          />
-        </Panel>
-        <Panel title="Havola turgan saytlar">
-          <ShareBars
-            items={data.hosts.map((h) => ({ label: h.label, value: h.n }))}
-            whole={t.visits}
+      </Panel>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Panel
+          title="Kompaniyalar qaysi sohada"
+          hint={`Kompaniya eng koʻp qaysi ishga odam izlasa, shu sohada hisoblanadi. Vakansiyasi yoʻq kompaniyalar: ${groupNumber(o.unsorted)}.`}
+        >
+          <DataTable
+            columns={sectorColumns}
+            rows={o.sectors}
+            rowKey={(s) => s.name}
           />
         </Panel>
         <Panel
-          title="Reklama va kanal belgilari"
-          hint="Havolaga qoʻshilgan utm_campaign va utm_medium"
+          title="Vakansiyalar qayerdan kelgan"
+          hint="Shu davrda qoʻshilganlari; yonida hozir ochiq turgani."
         >
           <ShareBars
-            items={data.campaigns.map((c) => ({ label: c.label, value: c.n }))}
-            whole={t.visits}
-          />
-        </Panel>
-        <Panel title="Qurilma">
-          <ShareBars
-            items={data.devices.map((d) => ({
-              label: deviceLabel(d.label),
-              value: d.n,
+            items={o.feeds.map((f) => ({
+              label: f.label || "Ish beruvchining oʻzi",
+              value: f.n,
+              note: `${groupNumber(f.open)} ochiq`,
             }))}
           />
         </Panel>
-        <Panel title="Sayt tili">
-          <ShareBars
-            items={data.locales.map((l) => ({
-              label: localeLabel(l.label),
-              value: l.n,
-            }))}
-          />
-        </Panel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Eng koʻp ochilgan ishlar">
-          <ShareBars
-            whole={t.visits}
-            items={data.jobs.map((j) => ({
-              label: j.company ? `${j.title} · ${j.company}` : j.title,
-              value: j.n,
-              href: { pathname: `${PATH}/jobs/${j.id}`, query: keep },
-            }))}
-          />
-        </Panel>
-        <Panel title="Kunning qaysi soatida" hint="Toshkent vaqti">
-          <Hours values={data.hours} />
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
-function Hours({ values }: { values: number[] }) {
-  const max = Math.max(1, ...values);
-  return (
-    <div>
-      <ul className="flex h-36 items-end gap-0.5">
-        {values.map((n, h) => (
-          <li
-            key={h}
-            title={`${String(h).padStart(2, "0")}:00 — ${groupNumber(n)}`}
-            className="flex h-full flex-1 items-end"
-          >
-            <span className="sr-only">
-              {h}:00 — {n}
-            </span>
-            <span
-              aria-hidden
-              className="block w-full rounded-t-[3px] bg-[var(--chart-series)]"
-              style={{ height: n ? `${Math.max(3, (n / max) * 100)}%` : 0 }}
-            />
-          </li>
-        ))}
-      </ul>
-      <div
-        aria-hidden
-        className="text-muted-foreground border-border mt-1 flex justify-between border-t pt-1 font-mono text-[11px]"
-      >
-        <span>00</span>
-        <span>06</span>
-        <span>12</span>
-        <span>18</span>
-        <span>23</span>
       </div>
     </div>
   );

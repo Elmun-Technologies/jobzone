@@ -11,12 +11,8 @@ import {
 import { StatCard } from "@/components/ui/stat-card";
 import { Link } from "@/i18n/navigation";
 import { getJobInsight } from "@/lib/admin/data/insights";
-import {
-  applicationLabel,
-  jobMissingLabel,
-  periodOf,
-} from "@/lib/admin/insights";
-import { pickParam } from "@/lib/admin/search-params";
+import { applicationLabel, jobMissingLabel } from "@/lib/admin/insights";
+import { periodOf } from "@/lib/admin/period";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { categoryLabel } from "@/lib/category-label";
 import { formatDate } from "@/lib/format";
@@ -34,8 +30,8 @@ export default async function AdminJobInsightPage({
 }) {
   const { locale, id } = await params;
   await requireAdmin(locale);
-  const days = periodOf(pickParam((await searchParams).days));
-  const job = await getJobInsight(id, days);
+  const period = periodOf(await searchParams);
+  const job = await getJobInsight(id, period);
   if (!job) notFound();
 
   const views = job.daily.reduce((sum, p) => sum + p.n, 0);
@@ -67,7 +63,7 @@ export default async function AdminJobInsightPage({
             </Link>
           </>
         }
-        days={days}
+        period={period}
         pathname={`/admin/analytics/jobs/${job.id}`}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -81,7 +77,7 @@ export default async function AdminJobInsightPage({
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        {days > 1 ? (
+        {period.days > 1 ? (
           <Panel title="Kunlar boʻyicha koʻrishlar" hint="Sayt va ilova">
             <TrendLineChart data={job.daily} />
           </Panel>
@@ -106,7 +102,7 @@ export default async function AdminJobInsightPage({
               label: sourceLabel(s.label),
               value: s.n,
               href: {
-                pathname: "/admin/analytics",
+                pathname: "/admin/analytics/traffic",
                 query: { source: s.label },
               },
             }))}

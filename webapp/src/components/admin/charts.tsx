@@ -13,6 +13,7 @@ import {
 } from "recharts";
 
 import type { SeriesPoint } from "@/lib/admin/types";
+import { shortNumber } from "@/lib/admin/insights";
 import { groupNumber } from "@/lib/format";
 
 // Single-series charts throughout: the title names the series, so no legend
@@ -34,7 +35,7 @@ const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 11 } as const;
 /** "300 000" with a no-break space: recharts wraps tick text at spaces, so the
  *  grouped number broke into "300" over "000" and ran into the next tick. */
 function axisNumber(v: number): string {
-  return groupNumber(v).replace(/ /g, "\u00a0");
+  return shortNumber(v).replace(/ /g, "\u00a0");
 }
 
 function chartTooltip(unit?: string) {
@@ -122,7 +123,7 @@ export function TrendBarChart({
           tickLine={false}
           axisLine={false}
           width={60}
-          tickFormatter={(v: number) => (v >= 1_000_000 ? `${v / 1_000_000}M` : axisNumber(v))}
+          tickFormatter={axisNumber}
           allowDecimals={false}
         />
         {chartTooltip(unit)}

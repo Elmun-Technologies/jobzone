@@ -522,6 +522,20 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `admin_job_insight` / `admin_seekers` / `admin_employers` / `admin_person`
   RPCs (is_admin; opening a person is audited). Visits are kept 400 days.
   Vacancy views come from `job_view_days` (web and app).
+  **0157 calendar and money:** every statistics RPC takes two Tashkent dates
+  (`p_from`, `p_to`); web `lib/admin/period.ts` reads `?p=week` or
+  `?from=&to=` for all `/admin/analytics` pages. `admin_overview`,
+  `admin_calendar(month)`, `admin_money`. Money is counted once: cash is a
+  performed gateway payment (or a top-up entered by hand), a purchase from the
+  Hamyon is "used", never new money (`_money_lines()` is the one definition;
+  a new kind of order must be added there). `account_sources` keeps the
+  traffic source a new account came from (consented visits only, the source's
+  name, never the visit). `/api/admin/export` hands a report out as CSV,
+  audited by `admin_log_export`.
+  **0158 market:** `admin_market(from, to, region, trade)`; a trade is read
+  from the title by the dictionary in `_trade_stems()` (uz/ru/en, first line
+  wins, stems of ≤ 3 letters are whole words); what matches nothing is counted
+  as `~Category` and listed, so the rows always add up to every open vacancy.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

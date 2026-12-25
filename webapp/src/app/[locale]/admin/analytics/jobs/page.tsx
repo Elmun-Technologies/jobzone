@@ -14,12 +14,12 @@ import { Link } from "@/i18n/navigation";
 import { getJobInterest, INSIGHT_PAGE } from "@/lib/admin/data/insights";
 import {
   JOB_SORTS,
-  periodOf,
   share,
   type JobInterestGroup,
   type JobInterestRow,
   type JobSort,
 } from "@/lib/admin/insights";
+import { periodOf } from "@/lib/admin/period";
 import { pickParam } from "@/lib/admin/search-params";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { categoryLabel } from "@/lib/category-label";
@@ -56,16 +56,15 @@ export default async function AdminJobInterestPage({
   const { locale } = await params;
   await requireAdmin(locale);
   const sp = await searchParams;
-  const days = periodOf(pickParam(sp.days));
+  const period = periodOf(sp);
   const sort = JOB_SORTS.find((s) => s === pickParam(sp.sort)) ?? "views";
   const category = pickParam(sp.category) ?? null;
   const page = Math.max(1, Number(pickParam(sp.page)) || 1);
 
-  const data = await getJobInterest(days, sort, category, page);
+  const data = await getJobInterest(period, sort, category, page);
   if (!data) return <InsightsError />;
   const s = data.summary;
-  const keep: Record<string, string> =
-    days === 30 ? {} : { days: String(days) };
+  const keep = period.query;
   const filter: Record<string, string> = category ? { category } : {};
   const trade = data.categories.find((c) => c.id === category);
   const tradeName = (c: JobInterestGroup) =>
@@ -147,7 +146,8 @@ export default async function AdminJobInterestPage({
         tab="jobs"
         title="Qaysi ishlar qiziqtiradi, qaysilari chetda"
         hint="Koʻrishlar sayt va ilovadan birga sanaladi, aloqa bosishlar faqat saytdan."
-        days={days}
+        period={period}
+        exportAs="jobs"
         pathname={PATH}
         query={{ ...filter, ...(sort === "views" ? {} : { sort }) }}
       />

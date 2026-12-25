@@ -77,7 +77,7 @@ const privacyUz: LegalDocument = {
       title: "7. Cookie va diagnostika",
       paragraphs: [
         "Kirish, til va sozlamalar uchun zarur cookie fayllari ishlatiladi. Saytdagi ixtiyoriy tahlil va brauzer xato hisobotlari rozilikdan keyin yoqiladi. Tanlov 365 kungacha saqlanadi. «Cookie sozlamalari» orqali uni o‘zgartiring.",
-        "Saytga qayerdan kelinayotganini bilish uchun roziligingiz bilan tashrifni o‘zimiz anonim sanaymiz: havola berilgan sayt nomi, reklama belgisi, sahifa turi, qurilma turi va tashrif davomidagi amallar (e’lonni ochish, qo‘ng‘iroq tugmasini bosish, ariza yuborish). Ism, hisob, IP-manzil va qidiruv matni bu hisobga yozilmaydi. Rozilik bermasangiz yoki brauzeringiz kuzatmaslikni so‘rasa, hech narsa yuborilmaydi.",
+        "Saytga qayerdan kelinayotganini bilish uchun roziligingiz bilan tashrifni o‘zimiz anonim sanaymiz: havola berilgan sayt nomi, reklama belgisi, sahifa turi, qurilma turi va tashrif davomidagi amallar (e’lonni ochish, qo‘ng‘iroq tugmasini bosish, ariza yuborish). Ism, hisob, IP-manzil va qidiruv matni bu hisobga yozilmaydi. Shu tashrifda ro‘yxatdan o‘tsangiz, hisobingizda faqat qaysi manbadan kelganingiz (masalan, Telegram yoki Google) saqlanadi. Rozilik bermasangiz yoki brauzeringiz kuzatmaslikni so‘rasa, hech narsa yuborilmaydi.",
         "Sozlamaga qarab Vercel, Google Analytics, Yandex Metrica va PostHog ochiq sahifalardagi faollik yoki tezlikni o‘lchashi mumkin. Sentry brauzerda rozilik bilan, server va mobil ilovada esa sozlangan bo‘lsa, cheklangan texnik xato ma’lumotlarini olishi mumkin.",
       ],
     },
@@ -170,7 +170,7 @@ const privacyRu: LegalDocument = {
       title: "7. Cookies и диагностика",
       paragraphs: [
         "Необходимые cookies обеспечивают вход и сохранение языка и настроек. Необязательная аналитика сайта и отчёты об ошибках браузера включаются после согласия. Выбор хранится до 365 дней. Измените его в настройках cookies.",
-        "Чтобы понимать, откуда приходят на сайт, мы с вашего согласия сами анонимно считаем посещения: название сайта-источника, рекламная метка, тип страницы, тип устройства и действия за визит (открытие вакансии, нажатие на телефон, отклик). Имя, аккаунт, IP-адрес и текст поиска в этот учёт не попадают. Без согласия или если браузер просит не отслеживать, ничего не отправляется.",
+        "Чтобы понимать, откуда приходят на сайт, мы с вашего согласия сами анонимно считаем посещения: название сайта-источника, рекламная метка, тип страницы, тип устройства и действия за визит (открытие вакансии, нажатие на телефон, отклик). Имя, аккаунт, IP-адрес и текст поиска в этот учёт не попадают. Если вы регистрируетесь во время визита, в аккаунте сохраняется только источник, откуда вы пришли (например, Telegram или Google). Без согласия или если браузер просит не отслеживать, ничего не отправляется.",
         "В зависимости от конфигурации Vercel, Google Analytics, Яндекс Метрика и PostHog могут измерять активность или скорость открытых страниц. Sentry может получать ограниченную диагностику в браузере с согласия, а на сервере и в приложении — если включён.",
       ],
     },
@@ -263,7 +263,7 @@ const privacyEn: LegalDocument = {
       title: "7. Cookies and diagnostics",
       paragraphs: [
         "Essential cookies support login, language and preferences. Optional website analytics and browser error reporting are opt-in. Your preference lasts up to 365 days. Change it in Cookie settings.",
-        "To learn where people come from, we count visits ourselves, anonymously and with your permission: the referring site’s name, a campaign tag, the kind of page, the kind of device and what happened during the visit (a vacancy opened, a phone tapped, an application sent). Names, accounts, IP addresses and search text are not recorded there. Without your permission, or if your browser asks not to be tracked, nothing is sent.",
+        "To learn where people come from, we count visits ourselves, anonymously and with your permission: the referring site’s name, a campaign tag, the kind of page, the kind of device and what happened during the visit (a vacancy opened, a phone tapped, an application sent). Names, accounts, IP addresses and search text are not recorded there. If you sign up during the visit, your account keeps only the source you came from (for example, Telegram or Google). Without your permission, or if your browser asks not to be tracked, nothing is sent.",
         "When configured, Vercel, Google Analytics, Yandex Metrica and PostHog may measure public page activity or speed. Sentry may receive limited technical error details in the browser with permission and on the server and mobile app when configured.",
       ],
     },

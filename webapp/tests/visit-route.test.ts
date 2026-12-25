@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
 
+const me = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock("@/lib/auth/user", () => ({ getCurrentUser: async () => me.user }));
+
 import { POST } from "@/app/api/visit/route";
 
 const V = "11111111-1111-4111-8111-111111111111";
@@ -29,7 +32,10 @@ function send(
   );
 }
 
-beforeEach(() => rpc.mockClear());
+beforeEach(() => {
+  rpc.mockClear();
+  me.user = null;
+});
 
 describe("POST /api/visit", () => {
   it("classifies on the server and passes only checked values on", async () => {
@@ -87,5 +93,21 @@ describe("POST /api/visit", () => {
     expect(rpc).not.toHaveBeenCalled();
     for (let i = 0; i < 120; i++) await send(event, {}, "10.9.9.9");
     expect(rpc).toHaveBeenCalledTimes(90);
+  });
+
+  it("remembers the source of an account only for a signed-in step", async () => {
+    const source = () =>
+      rpc.mock.calls.filter(
+        (c) => (c as unknown[])[0] === "log_account_source",
+      ) as unknown[][];
+    await send({ v: V, k: "signup" });
+    expect(source()).toHaveLength(0);
+    me.user = { id: "u1" };
+    await send({ v: V, k: "page" });
+    expect(source()).toHaveLength(0);
+    await send({ v: V, k: "signup" });
+    expect(source()).toEqual([
+      ["log_account_source", { p_visit: V, p_profile: "u1" }],
+    ]);
   });
 });
