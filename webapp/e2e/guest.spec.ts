@@ -61,6 +61,8 @@ test("phone-sized résumé wizard validates required fields and retains data", a
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/en/resumes/new");
+  // The form is one of three ways to start, and the one open to guests.
+  await page.getByRole("button", { name: /^Fill it in myself/ }).click();
   const next = page.getByRole("button", { name: "Next", exact: true });
   await expect(next).toBeDisabled();
   const name = page.getByLabel("Full name", { exact: true });
