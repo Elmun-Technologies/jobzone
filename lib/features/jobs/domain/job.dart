@@ -204,6 +204,11 @@ class Job {
   /// Imported from a public source rather than posted by an employer here.
   bool get isImported => sourceUrl != null && sourceUrl!.isNotEmpty;
 
+  /// An imported advert that did not name its employer is filed under the
+  /// channel it came from; the channel is not the employer.
+  bool get hasUnnamedEmployer =>
+      (sourceName ?? '').isNotEmpty && companyName == sourceName;
+
   /// True while a paid promotion is active.
   bool get isBoosted =>
       boostedUntil != null && boostedUntil!.isAfter(DateTime.now());

@@ -938,6 +938,31 @@
   "mapLoadMore": "Load more jobs on map",
   "mapRetryMore": "Retry loading more jobs",
   "mapSalaryNegotiable": "Negotiable",
+  "employerUnnamed": "Employer not named",
+  "payUsually": "Usually {range} on the market",
+  "@payUsually": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "payEstimateLocal": "An estimate, not the employer's promise: based on the pay {n} employers in this region offer for such work.",
+  "@payEstimateLocal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "payEstimateCountry": "An estimate, not the employer's promise: based on the pay {n} employers in Uzbekistan offer for such work.",
+  "@payEstimateCountry": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "openFullMap": "Open map",
   "profileNudge": "Complete your profile so employers notice you.",
   "previewJob": "Preview",

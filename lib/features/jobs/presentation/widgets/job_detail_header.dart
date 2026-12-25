@@ -17,6 +17,7 @@ import '../category_photo.dart';
 import '../util/job_labels.dart';
 import 'job_bookmark_button.dart';
 import 'job_card.dart' show JobCompanyLogo;
+import 'pay_estimate_line.dart';
 
 class JobDetailHeader extends ConsumerWidget {
   const JobDetailHeader({super.key, required this.job, required this.preview});
@@ -104,7 +105,7 @@ class JobDetailHeader extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               JobCompanyLogo(
-                name: job.companyName,
+                name: job.hasUnnamedEmployer ? job.title : job.companyName,
                 url: job.companyLogoUrl,
                 size: 56,
               ),
@@ -124,7 +125,7 @@ class JobDetailHeader extends ConsumerWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            job.companyName,
+                            employerLabel(context, job),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.text.bodyMedium?.copyWith(
@@ -240,12 +241,18 @@ class _HeaderSalary extends StatelessWidget {
     final colors = context.colors;
     final salary = job.salaryText;
     if (salary == null || salary.isEmpty) {
-      return Text(
-        jobSalaryLabel(context, job),
-        style: context.text.titleMedium?.copyWith(
-          color: colors.textSecondary,
-          fontWeight: FontWeight.w700,
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            jobSalaryLabel(context, job),
+            style: context.text.titleMedium?.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          PayEstimateLine(job: job, explain: true),
+        ],
       );
     }
     final period = salaryPeriodLabel(context, job.salaryPeriod);

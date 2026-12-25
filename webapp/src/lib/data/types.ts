@@ -1,3 +1,5 @@
+import type { PayEstimate } from "@/lib/pay-estimate";
+
 // Domain types for the public web surface, mapped from the Supabase `job_feed`
 // view and `companies` / `job_categories` / `company_reviews` tables. Snake_case
 // DB rows are converted to these camelCase shapes by the mappers in this folder.
@@ -91,6 +93,8 @@ export interface Job {
   /** Premium vacancy in its subscribers-only window (0109): when it opens to
    * everyone. Null when there is no window (or subscriptions are off). */
   earlyAccessUntil: string | null;
+  /** The market's usual pay, only for a vacancy that states none (0160). */
+  payEstimate?: PayEstimate | null;
 }
 
 export interface Company {

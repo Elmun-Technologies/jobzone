@@ -122,7 +122,7 @@ class _Preview extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      job.companyName,
+                      employerLabel(context, job),
                       style: context.text.bodySmall?.copyWith(
                         color: colors.textSecondary,
                       ),

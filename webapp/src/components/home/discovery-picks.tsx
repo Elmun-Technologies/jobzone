@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
 import { keepFiguresTogether, locationText, salaryText } from "@/lib/format";
+import { employerInitial, isUnnamedEmployer } from "@/lib/pay-estimate";
 import { cn } from "@/lib/utils";
 import { useDiscovery } from "./discovery";
 
@@ -166,14 +167,19 @@ export function HeroPicks() {
                 className="group bg-card/85 hover:bg-card flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 p-3 backdrop-blur-xl transition-colors"
               >
                 <span className="bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
-                  {job.companyName.charAt(0).toUpperCase()}
+                  {employerInitial(job)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="text-foreground block truncate text-[15px] font-semibold">
                     {job.title}
                   </span>
                   <span className="text-muted-foreground block truncate text-xs">
-                    {[job.companyName, locationText(job)]
+                    {[
+                      isUnnamedEmployer(job)
+                        ? tj("employerUnnamed")
+                        : job.companyName,
+                      locationText(job),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

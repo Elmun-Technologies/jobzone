@@ -62,6 +62,7 @@ const client = createClient("http://127.0.0.1:54321", "test", {
         [
           {
             id: "close",
+            salary_min: 3_000_000,
             region: area.region,
             district: area.district,
             city: "Toshkent",
@@ -70,6 +71,7 @@ const client = createClient("http://127.0.0.1:54321", "test", {
           },
           {
             id: "national",
+            salary_min: 3_000_000,
             region: "Buxoro",
             city: "Buxoro",
             lat: 39.76,

@@ -100,7 +100,7 @@ class MapJobCard extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              job.companyName,
+                              employerLabel(context, job),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.text.bodySmall?.copyWith(

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { routing } from "@/i18n/routing";
 import { regionOfJob } from "@/lib/landing-places";
 import type { Company, CompanyWithJobs, Job } from "@/lib/data/types";
+import { isUnnamedEmployer } from "@/lib/pay-estimate";
 import { richTextToHtml } from "@/lib/rich-text-html";
 import { withoutApostrophes } from "@/lib/search-term";
 
@@ -237,7 +238,8 @@ export function jobPostingJsonLd(
     identifier: { "@type": "PropertyValue", name: "Yolla", value: job.id },
     hiringOrganization: {
       "@type": "Organization",
-      name: job.companyName,
+      // Google's own word for an employer the advert does not name.
+      name: isUnnamedEmployer(job) ? "confidential" : job.companyName,
       logo: job.companyLogoUrl ?? undefined,
     },
     jobLocation: {

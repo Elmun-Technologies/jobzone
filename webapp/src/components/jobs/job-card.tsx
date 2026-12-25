@@ -13,6 +13,11 @@ import {
   postedInfo,
   salaryText,
 } from "@/lib/format";
+import {
+  employerInitial,
+  isUnnamedEmployer,
+  payEstimateText,
+} from "@/lib/pay-estimate";
 import { useNow } from "@/lib/use-now";
 
 import { JobCardActions } from "./job-card-actions";
@@ -50,6 +55,9 @@ export function JobCard({
   const perKey = `per.${job.salaryPeriod}`;
   const salary = salaryText(job, t.has(perKey) ? t(perKey) : null, locale);
   const loc = locationText(job);
+  const employer = isUnnamedEmployer(job)
+    ? t("employerUnnamed")
+    : job.companyName;
   // Listing-tier visuals from boostKind (legacy boosts map to the nearest tier).
   const glow =
     job.boostKind === "brand" ||
@@ -145,7 +153,7 @@ export function JobCard({
             aria-hidden
             className="bg-muted text-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-bold sm:size-13"
           >
-            {job.companyName.charAt(0).toUpperCase()}
+            {employerInitial(job)}
           </div>
         )}
 
@@ -167,9 +175,7 @@ export function JobCard({
           </h3>
           <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm">
             <span className="truncate">
-              {closed
-                ? `${job.companyName} · ${t("positionClosed")}`
-                : job.companyName}
+              {closed ? `${employer} · ${t("positionClosed")}` : employer}
             </span>
             {job.companyVerified ? (
               <BadgeCheck className="text-foreground size-4 shrink-0" />
@@ -196,6 +202,14 @@ export function JobCard({
             }`}
           >
             {salary ? keepFiguresTogether(salary) : t("negotiable")}
+            {!salary && job.payEstimate ? (
+              <span className="font-normal">
+                {" · "}
+                {t("payUsually", {
+                  range: payEstimateText(job.payEstimate, locale),
+                })}
+              </span>
+            ) : null}
           </p>
 
           {/* Where, how far from home, and the facts a blue-collar seeker

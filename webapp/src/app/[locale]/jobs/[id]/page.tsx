@@ -17,6 +17,11 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { ApplyCta } from "@/components/jobs/apply-cta";
 import { EarlyAccessNotice } from "@/components/jobs/early-access-notice";
+import {
+  employerInitial,
+  isUnnamedEmployer,
+  payEstimateText,
+} from "@/lib/pay-estimate";
 import { telegramContactHref } from "@/lib/telegram-link";
 import { cn } from "@/lib/utils";
 import { BookmarkButton } from "@/components/jobs/bookmark-button";
@@ -98,7 +103,7 @@ export async function generateMetadata({
     metaDescription(job.description) ??
     [
       job.title,
-      job.companyName,
+      isUnnamedEmployer(job) ? null : job.companyName,
       loc,
       salary,
       schedulePatternLabel(job.schedulePattern),
@@ -232,6 +237,23 @@ export default async function JobDetailsPage({
   const hasAction = !imported || Boolean(telegram) || Boolean(phone);
   // Said only when there is nobody to write to or call.
   const contactNote = hasAction ? null : t("noContact");
+
+  const employer = isUnnamedEmployer(job)
+    ? t("employerUnnamed")
+    : job.companyName;
+  const estimate = salary ? null : job.payEstimate;
+  const payNote = estimate ? (
+    <div className="mt-2 text-sm leading-relaxed">
+      <p className="text-foreground font-semibold">
+        {t("payUsually", { range: payEstimateText(estimate, locale) })}
+      </p>
+      <p className="text-muted-foreground text-xs">
+        {t(estimate.local ? "payEstimateLocal" : "payEstimateCountry", {
+          n: estimate.employers,
+        })}
+      </p>
+    </div>
+  ) : null;
 
   const renderAction = (className: string) => {
     if (!imported) {
@@ -373,7 +395,7 @@ export default async function JobDetailsPage({
                   />
                 ) : (
                   <span className="text-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-black/40 text-lg font-semibold backdrop-blur">
-                    {job.companyName.charAt(0).toUpperCase()}
+                    {employerInitial(job)}
                   </span>
                 )}
                 <div className="min-w-0">
@@ -381,7 +403,7 @@ export default async function JobDetailsPage({
                     href={`/companies/${job.companyId}`}
                     className="text-foreground hover:text-primary-ink inline-flex max-w-full items-center gap-1.5 font-semibold"
                   >
-                    <span className="truncate">{job.companyName}</span>
+                    <span className="truncate">{employer}</span>
                     {job.companyVerified ? (
                       <BadgeCheck className="text-primary-ink size-4 shrink-0" />
                     ) : null}
@@ -436,6 +458,7 @@ export default async function JobDetailsPage({
                 >
                   {salary ? keepFiguresTogether(salary) : t("negotiable")}
                 </p>
+                {payNote}
               </div>
             </div>
 
@@ -445,6 +468,7 @@ export default async function JobDetailsPage({
               <p className="text-foreground mt-1 text-[clamp(1.75rem,2.6vw,2.5rem)] leading-tight font-light tracking-[-0.04em] [overflow-wrap:anywhere] tabular-nums">
                 {salary ? keepFiguresTogether(salary) : t("negotiable")}
               </p>
+              {payNote}
               {renderAction("mt-5 mb-2 h-12 w-full text-base")}
               {contactNote ? (
                 <p className="text-muted-foreground mt-3 mb-2 text-xs leading-relaxed">
@@ -607,12 +631,12 @@ export default async function JobDetailsPage({
                   />
                 ) : (
                   <span className="bg-muted text-foreground flex size-14 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold">
-                    {job.companyName.charAt(0).toUpperCase()}
+                    {employerInitial(job)}
                   </span>
                 )}
                 <div className="min-w-0">
                   <p className="text-foreground flex items-center gap-1 text-xl leading-tight font-light tracking-[-0.03em]">
-                    <span className="truncate">{job.companyName}</span>
+                    <span className="truncate">{employer}</span>
                     {job.companyVerified ? (
                       <BadgeCheck className="text-primary-ink size-4 shrink-0" />
                     ) : null}

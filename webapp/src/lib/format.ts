@@ -23,7 +23,7 @@ export function mlnLabel(locale?: string): string {
 }
 
 /** One decimal for small millions, with the locale's decimal mark. */
-function compactMillions(n: number, locale?: string): string {
+export function compactMillions(n: number, locale?: string): string {
   const mln = n / 1_000_000;
   const v = (mln < 10 ? Math.round(mln * 10) / 10 : Math.round(mln)).toString();
   return locale === "en" ? v : v.replace(".", ",");

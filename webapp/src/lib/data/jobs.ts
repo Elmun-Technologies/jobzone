@@ -14,6 +14,7 @@ import {
   jobSearchPattern,
   jobSearchWords,
 } from "@/lib/search-term";
+import { toPayEstimate } from "@/lib/pay-estimate";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 
 import { JOB_CARD_COLUMNS } from "./job-card-columns";
@@ -24,6 +25,41 @@ import { hasSupabase } from "./supabase-env";
 import type { Job, JobQuery } from "./types";
 
 const COLUMNS = "*";
+
+/** Adds the market's usual pay to the vacancies that state none. Best effort:
+ * without the answer the list simply says "negotiable", as before. */
+async function withPayEstimates(
+  db: Pick<ReturnType<typeof createPublicClient>, "rpc">,
+  jobs: Job[],
+): Promise<Job[]> {
+  const ids = jobs
+    .filter(
+      (j) =>
+        j.salaryMin == null &&
+        j.salaryMax == null &&
+        j.status === "open" &&
+        (!j.salaryPeriod || j.salaryPeriod === "month"),
+    )
+    .map((j) => j.id)
+    .slice(0, 60);
+  if (!ids.length) return jobs;
+  try {
+    const { data, error } = await db.rpc("job_pay_estimates", { p_ids: ids });
+    if (error || !Array.isArray(data)) return jobs;
+    const found = new Map(
+      (data as Record<string, unknown>[]).map((r) => [
+        String(r.job_id),
+        toPayEstimate(r),
+      ]),
+    );
+    return jobs.map((j) =>
+      found.has(j.id) ? { ...j, payEstimate: found.get(j.id) } : j,
+    );
+  } catch {
+    return jobs;
+  }
+}
+
 /** Rows a radius / nearest read takes before the exact cut. */
 const DISTANCE_POOL = 200;
 const DAY_MS = 86_400_000;
@@ -203,6 +239,7 @@ async function readJobPage(
   // Commute results instead use the exact distance pass over one pool.
   const countOptions = exact && !box ? { count: "exact" as const } : undefined;
   async function result(
+    supabase: Awaited<ReturnType<typeof createClient>>,
     rows: Record<string, unknown>[] | null,
     count: number | null,
   ) {
@@ -212,7 +249,7 @@ async function readJobPage(
       exact && count == null && jobs.length === limit
         ? await getJobCount(query)
         : (count ?? jobs.length);
-    return { jobs, count: total };
+    return { jobs: await withPayEstimates(supabase, jobs), count: total };
   }
 
   try {
@@ -234,7 +271,7 @@ async function readJobPage(
         offset,
         offset + limit - 1,
       );
-      if (!error && Array.isArray(data)) return result(data, count);
+      if (!error && Array.isArray(data)) return result(supabase, data, count);
       if (error && !missingLocalRpc(error)) throw error;
     }
 
@@ -253,7 +290,10 @@ async function readJobPage(
       if (error) throw error;
       const nearby = applyCommute((data ?? []).map(toJob), query);
       return {
-        jobs: nearby.slice(offset, offset + limit),
+        jobs: await withPayEstimates(
+          supabase,
+          nearby.slice(offset, offset + limit),
+        ),
         count: nearby.length,
       };
     }
@@ -262,7 +302,7 @@ async function readJobPage(
 
     const { data, error, count } = await req;
     if (error) throw error;
-    return result(data, count);
+    return result(supabase, data, count);
   } catch (e) {
     console.error("getOpenJobs failed", e);
     return empty;
@@ -494,10 +534,11 @@ const _getPublicJobs = unstable_cache(
     const { data, error } = await req;
     if (error) throw error;
     // Only the landing map uses a short preview. Full text stays on detail.
-    return (data ?? []).map((row) => {
+    const jobs = (data ?? []).map((row) => {
       const job = toJob(row);
       return { ...job, description: job.description?.slice(0, 480) ?? null };
     });
+    return withPayEstimates(supabase, jobs);
   },
   ["public-job-cards"],
   { tags: ["jobs"], revalidate: PUBLIC_FEED_REVALIDATE },
@@ -603,7 +644,7 @@ const _getPublicJobById = unstable_cache(
       .eq("status", "open")
       .maybeSingle();
     if (error) throw error;
-    return data ? toJob(data) : null;
+    return data ? (await withPayEstimates(supabase, [toJob(data)]))[0] : null;
   },
   ["public-job"],
   { tags: ["jobs"], revalidate: PUBLIC_FEED_REVALIDATE },
