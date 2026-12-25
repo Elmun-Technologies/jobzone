@@ -53,7 +53,7 @@ const privacyUz: LegalDocument = {
       title: "4. Tavsiyalar va sun’iy intellekt",
       paragraphs: [
         "Ishlar hudud, qiziqish, e’lon sanasi va reklama ustuvorligi bo‘yicha saralanishi mumkin. Nomzodlar tavsiyasida kasb, tajriba, ko‘nikma va hudud hisobga olinadi. Ball ishga qabul qilish qarori emas. Natijani inson tekshirishini so‘rashingiz mumkin.",
-        "AI funksiyasini tanlasangiz, rezyume PDF fayli yoki suhbat javoblari Anthropic xizmatiga, matn yaratish uchun qaydlaringiz Z.ai xizmatiga yuborilishi mumkin. Suhbat yozuvi va bahosi ariza bilan saqlanishi mumkin. Rezyumeni qo‘lda to‘ldirish mumkin. Keraksiz tibbiy, pasport yoki bank ma’lumotlarini kiritmang. Ilovada ishga moslikni baholash yoki vakansiya matnini tuzish uchun lavozim, ko‘nikmalar va e’lon mazmuni Anthropic’ga yuborilishi mumkin.",
+        "AI funksiyasini tanlasangiz, rezyume fayli (PDF yoki surat) yoki suhbat javoblari Anthropic xizmatiga, matn yaratish uchun qaydlaringiz Z.ai xizmatiga yuborilishi mumkin. Suhbat yozuvi va bahosi ariza bilan saqlanishi mumkin. Rezyumeni qo‘lda to‘ldirish mumkin. Keraksiz tibbiy, pasport yoki bank ma’lumotlarini kiritmang. Ilovada ishga moslikni baholash yoki vakansiya matnini tuzish uchun lavozim, ko‘nikmalar va e’lon mazmuni Anthropic’ga yuborilishi mumkin.",
       ],
     },
     {
@@ -146,7 +146,7 @@ const privacyRu: LegalDocument = {
       title: "4. Рекомендации и искусственный интеллект",
       paragraphs: [
         "Сортировка вакансий может учитывать регион, интересы, дату и платное продвижение. Рекомендации кандидатов учитывают профессию, опыт, навыки и регион. Балл не определяет решение о найме. Вы можете запросить проверку человеком.",
-        "При выборе функций ИИ файл резюме в PDF или ответы интервью могут передаваться Anthropic, а заметки для генерации текста — Z.ai. Текст интервью и оценка могут храниться вместе с откликом. Резюме можно заполнить вручную. Не добавляйте лишние медицинские, паспортные или банковские сведения. Для оценки соответствия вакансии или составления её текста приложение может передать Anthropic должность, навыки и содержание вакансии.",
+        "При выборе функций ИИ файл резюме (PDF или фото) или ответы интервью могут передаваться Anthropic, а заметки для генерации текста — Z.ai. Текст интервью и оценка могут храниться вместе с откликом. Резюме можно заполнить вручную. Не добавляйте лишние медицинские, паспортные или банковские сведения. Для оценки соответствия вакансии или составления её текста приложение может передать Anthropic должность, навыки и содержание вакансии.",
       ],
     },
     {
@@ -239,7 +239,7 @@ const privacyEn: LegalDocument = {
       title: "4. Recommendations and AI",
       paragraphs: [
         "Job ordering can reflect area, interests, recency and paid promotion. Candidate recommendations use role, experience, skills and area. A score does not decide who is hired. You may request human review.",
-        "If you choose AI features, a résumé PDF or interview answers may go to Anthropic and writing notes to Z.ai. Interview transcripts and scores may be stored with applications. You can complete your résumé manually. Avoid unnecessary medical, identity document or banking details. For job matching or drafting a vacancy, the app may send your role, skills and job description to Anthropic.",
+        "If you choose AI features, a résumé file (PDF or photo) or interview answers may go to Anthropic and writing notes to Z.ai. Interview transcripts and scores may be stored with applications. You can complete your résumé manually. Avoid unnecessary medical, identity document or banking details. For job matching or drafting a vacancy, the app may send your role, skills and job description to Anthropic.",
       ],
     },
     {

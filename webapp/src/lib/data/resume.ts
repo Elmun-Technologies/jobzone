@@ -45,6 +45,25 @@ function monthOf(v: unknown): number | null {
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+async function readSkills(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<string[] | undefined> {
+  try {
+    const { data, error } = await supabase
+      .from("profile_skills")
+      .select("skills(name)")
+      .eq("profile_id", userId);
+    if (error || !Array.isArray(data)) return undefined;
+    return data
+      .map((row) => str((row as { skills?: { name?: unknown } }).skills?.name))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return undefined;
+  }
+}
+
 /** Pre-fills the wizard from the signed-in user's existing profile. */
 export async function getMyResume(): Promise<ResumeDraft> {
   if (!hasSupabase()) return EMPTY_RESUME;
@@ -88,6 +107,9 @@ export async function getMyResume(): Promise<ResumeDraft> {
         .eq("profile_id", user.id)
         .order("issued_date", { ascending: false, nullsFirst: false }),
     ]);
+    // Read apart: without them the résumé still opens, and an unknown list is
+    // never saved over the stored one.
+    const skills = await readSkills(supabase, user.id);
 
     if (profileRes.error) {
       throw new Error("Profile query failed", { cause: profileRes.error });
@@ -192,6 +214,7 @@ export async function getMyResume(): Promise<ResumeDraft> {
       experiences,
       educations,
       certificates,
+      skills,
       resumeExists,
     };
   } catch (e) {

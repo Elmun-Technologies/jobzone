@@ -121,7 +121,7 @@ echo "Edge functions (called with no secret and no user: 401 = deployed and lock
 # refuse the bare anon key the same way.
 for fn in notify-dispatch push-dispatch send-notification saved-search-alerts \
   lifecycle-email telegram-channel-post telegram-webhook \
-  delete-account parse-resume generate-job-content; do
+  delete-account parse-resume resume-agent generate-job-content; do
   code=$(status -X POST -H 'Content-Type: application/json' -d '{}' \
     "$URL/functions/v1/$fn")
   case "$code" in
