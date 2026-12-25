@@ -575,7 +575,17 @@
     "failed": "We couldn’t complete this action. Try again.",
     "signedOut": "Your session expired. Sign in again.",
     "required": "A profile already exists. Request access to manage it.",
-    "duplicate": "This name is taken. Check the company name."
+    "duplicate": "This name is taken. Check the company name.",
+    "offerHint": "Run the company’s profile yourself and post vacancies. Free; an administrator checks the request.",
+    "questionJob": "Is this your vacancy?",
+    "offerHintJob": "The advert names no company. Open your company’s profile and post vacancies under your own name. Free.",
+    "openProfile": "Open a company profile",
+    "haveCompany": "Your account already has “{company}”",
+    "haveCompanyHint": "One account runs one company. If this profile is yours too, sign in with another account or write to support@yollla.uz.",
+    "toCabinet": "Go to the dashboard",
+    "findTitle": "Your company may already be on Yolla",
+    "findHint": "Many companies have a profile made from their public adverts. Find yours and ask to run it.",
+    "find": "Find"
   },
   "employer": {
     "hunt": {

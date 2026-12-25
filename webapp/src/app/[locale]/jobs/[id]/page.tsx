@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageEvent } from "@/components/analytics/page-event";
+import { ClaimOffer } from "@/components/companies/claim-offer";
 import { PremiumEmployerBadge } from "@/components/companies/premium-employer-badge";
 import { JobViewBeacon } from "@/components/jobs/job-view-beacon";
 import { isPremiumEmployer } from "@/lib/data/employer-plan";
@@ -25,7 +26,7 @@ import { ShareCreative } from "@/components/jobs/share-creative";
 import { ReportButton } from "@/components/reports/report-button";
 import { tradePhoto } from "@/lib/categories-meta";
 import { categoryNameLabel } from "@/lib/category-label";
-import { getCompanyById } from "@/lib/data/companies";
+import { getCompanyById, isCompanyClaimable } from "@/lib/data/companies";
 import { getPublicJobById } from "@/lib/data/jobs";
 import {
   formatDate,
@@ -213,9 +214,10 @@ export default async function JobDetailsPage({
   // Whether *you* already applied, saved it, or are an employer is asked in
   // the browser (ApplyCta / BookmarkButton / EmployerOnly) — that is what
   // keeps the site's largest indexable surface prerenderable.
-  const [company, premiumEmployer] = await Promise.all([
+  const [company, premiumEmployer, claimable] = await Promise.all([
     getCompanyById(job.companyId),
     isPremiumEmployer(job.companyId),
+    job.sourceUrl ? isCompanyClaimable(job.companyId) : false,
   ]);
   // A job needs the full apply form only when it has a required screening
   // question (the sidebar CTA one-taps otherwise). Guest-first throughout:
@@ -663,6 +665,14 @@ export default async function JobDetailsPage({
                 ) : null}
               </div>
             </div>
+
+            {/* Nobody here runs an imported employer yet: its owner may. */}
+            {imported ? (
+              <ClaimOffer
+                companyId={claimable ? job.companyId : null}
+                compact
+              />
+            ) : null}
 
             {/* Ready-made Instagram Story/Post images + link: an employer
                 tool, so a company can advertise a vacancy without paying a

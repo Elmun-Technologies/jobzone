@@ -15,7 +15,16 @@ vi.mock("next-intl/server", () => ({
     createTranslator({ locale: "uz", messages: uz, namespace }),
 }));
 vi.mock("@/lib/data/jobs", () => ({ getPublicJobById: vi.fn() }));
-vi.mock("@/lib/data/companies", () => ({ getCompanyById: async () => null }));
+const claimable = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/lib/data/companies", () => ({
+  getCompanyById: async () => null,
+  isCompanyClaimable: claimable,
+}));
+vi.mock("@/components/companies/claim-offer", () => ({
+  ClaimOffer: ({ companyId }: { companyId: string | null }) => (
+    <p data-testid="claim">{companyId ?? "none"}</p>
+  ),
+}));
 vi.mock("@/lib/data/employer-plan", () => ({
   isPremiumEmployer: async () => false,
 }));
@@ -55,6 +64,21 @@ async function vacancy(fields: Partial<Job>) {
 }
 
 describe("public vacancy actions", () => {
+  it("offers the profile to its owner on imported vacancies only", async () => {
+    claimable.mockResolvedValueOnce(true);
+    let page = await vacancy(imported);
+    expect(page.querySelector('[data-testid="claim"]')).toHaveTextContent("c1");
+    cleanup();
+    // The advert names no employer: there is no profile to take.
+    page = await vacancy(imported);
+    expect(page.querySelector('[data-testid="claim"]')).toHaveTextContent(
+      "none",
+    );
+    cleanup();
+    page = await vacancy({ ...imported, sourceUrl: null });
+    expect(page.querySelector('[data-testid="claim"]')).toBeNull();
+  });
+
   it("links only to direct employer contacts on desktop and mobile", async () => {
     const page = await vacancy({
       ...imported,

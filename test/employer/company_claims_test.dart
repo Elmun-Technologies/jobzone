@@ -9,6 +9,7 @@ import 'package:jobzone/design_system/design_system.dart';
 import 'package:jobzone/features/companies/domain/company.dart';
 import 'package:jobzone/features/employer/data/company_admin_repository.dart';
 import 'package:jobzone/features/employer/data/company_claims.dart';
+import 'package:jobzone/features/employer/presentation/onboarding/company_claim_offer.dart';
 import 'package:jobzone/features/employer/presentation/onboarding/create_company_page.dart';
 import 'package:jobzone/localization/generated/app_localizations.dart';
 
@@ -146,6 +147,60 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
+  for (final (claimable, onVacancy, question, path) in [
+    (true, true, 'Is this your company?', Routes.companyClaim('c1')),
+    (true, false, 'Is this your company?', Routes.companyClaim('c1')),
+    (false, true, 'Is this your vacancy?', Routes.employerOnboard),
+    (false, false, null, null),
+  ]) {
+    testWidgets('owner offer: claimable $claimable, vacancy $onVacancy', (
+      tester,
+    ) async {
+      String? opened;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => Scaffold(
+              body: CompanyClaimOffer(companyId: 'c1', onVacancy: onVacancy),
+            ),
+          ),
+          GoRoute(
+            path: Routes.employerOnboard,
+            builder: (_, s) {
+              opened = s.uri.toString();
+              return const SizedBox();
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            canClaimCompanyProvider('c1').overrideWith((_) async => claimable),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light(),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (question == null) {
+        expect(find.byType(OutlinedButton), findsNothing);
+        return;
+      }
+      expect(find.text(question), findsOneWidget);
+      await tester.tap(find.byType(OutlinedButton));
+      await tester.pumpAndSettle();
+      expect(opened, path);
+    });
+  }
+
   testWidgets('exact match prevents duplicate creation before debounce', (
     tester,
   ) async {

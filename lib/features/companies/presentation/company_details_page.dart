@@ -7,6 +7,7 @@ import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../employer/data/company_claims.dart';
+import '../../employer/presentation/onboarding/company_claim_offer.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
@@ -58,10 +59,14 @@ class _CompanyDetail extends ConsumerWidget {
         children: [
           CompanyHeader(company: company),
           if (claimable)
-            TextButton.icon(
-              icon: const Icon(Icons.business_outlined),
-              onPressed: () => context.push(Routes.companyClaim(company.id)),
-              label: Text(l.claimQuestion),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: CompanyClaimOffer(companyId: company.id),
             ),
           TabBar(
             isScrollable: true,

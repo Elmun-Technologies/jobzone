@@ -7,6 +7,7 @@ import '../../../design_system/design_system.dart';
 import '../../../localization/l10n_extension.dart';
 import '../../applications/application/applications_controller.dart';
 import '../../employer/data/employer_plan_repository.dart';
+import '../../employer/presentation/onboarding/company_claim_offer.dart';
 import '../../reviews/presentation/widgets/company_reviews_view.dart';
 import '../application/jobs_providers.dart';
 import '../domain/job.dart';
@@ -191,6 +192,10 @@ class _CompanyTab extends StatelessWidget {
           icon: const Icon(Icons.business_rounded),
           label: Text(l.viewCompany),
         ),
+        if (job.isImported) ...[
+          const SizedBox(height: AppSpacing.lg),
+          CompanyClaimOffer(companyId: job.companyId, onVacancy: true),
+        ],
       ],
     );
   }

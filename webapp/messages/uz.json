@@ -575,7 +575,17 @@
     "failed": "Amalni bajarib bo‘lmadi. Qayta urinib ko‘ring.",
     "signedOut": "Sessiya tugadi. Qayta kiring.",
     "required": "Bu kompaniyaning profili mavjud. Uni boshqarish uchun so‘rov yuboring.",
-    "duplicate": "Bu nom band. Kompaniya nomini tekshiring."
+    "duplicate": "Bu nom band. Kompaniya nomini tekshiring.",
+    "offerHint": "Kompaniya profilini oʻzingiz boshqaring va vakansiya joylang. Bepul, soʻrovni administrator tekshiradi.",
+    "questionJob": "Bu eʼlon siznikimi?",
+    "offerHintJob": "Eʼlonda kompaniya nomi koʻrsatilmagan. Kompaniyangiz profilini oching va vakansiyalaringizni oʻz nomingizdan joylang. Bepul.",
+    "openProfile": "Kompaniya profilini ochish",
+    "haveCompany": "Hisobingizda “{company}” bor",
+    "haveCompanyHint": "Bitta hisob bitta kompaniyani boshqaradi. Bu profil ham sizniki boʻlsa, boshqa hisob bilan kiring yoki support@yollla.uz ga yozing.",
+    "toCabinet": "Kabinetga oʻtish",
+    "findTitle": "Kompaniyangiz Yolla'da allaqachon boʻlishi mumkin",
+    "findHint": "Ochiq eʼlonlar asosida koʻp kompaniyalar profili tayyor. Oʻzingiznikini toping va boshqarish huquqini soʻrang.",
+    "find": "Topish"
   },
   "employer": {
     "hunt": {
