@@ -254,7 +254,7 @@ export function isClaudeUse(v: unknown): v is ClaudeUse {
 /** What the functions use when nothing is chosen. */
 export const DEFAULT_CLAUDE_MODEL: Record<ClaudeUse, ClaudeModelId> = {
   agents: "claude-opus-5-6",
-  import: "claude-haiku-5-5",
+  import: "claude-opus-5-6",
 };
 
 export function isClaudeModel(v: unknown): v is ClaudeModelId {

@@ -88,8 +88,8 @@ value up within a minute (0111). The env vars of the same name
 (`ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`) still work as a fallback; a key
 saved in the panel wins over them. The same page picks two Claude models
 (0161): one for the agents (Opus 5.6 by default) and one for the vacancy
-import (Haiku 5.5 by default), which makes most of the calls and so decides
-the bill. Anthropic keeps requests to Opus 5.6 for 30 days; an account under
+import (Opus 5.6 by default too), which makes most of the calls and so decides
+the bill: turn that one down to Sonnet 5.6 or Haiku 5.5 to spend less. Anthropic keeps requests to Opus 5.6 for 30 days; an account under
 zero data retention cannot use it.
 
 Everything else is set in the compose Environment in Dokploy, then **Deploy**.

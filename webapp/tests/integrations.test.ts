@@ -192,7 +192,7 @@ describe("the Claude model choice", () => {
     ]);
     expect(DEFAULT_CLAUDE_MODEL).toEqual({
       agents: "claude-opus-5-6",
-      import: "claude-haiku-5-5",
+      import: "claude-opus-5-6",
     });
     expect(isClaudeModel("claude-haiku-5-5")).toBe(true);
     expect(isClaudeModel("claude-opus-5")).toBe(false);

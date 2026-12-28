@@ -31,7 +31,7 @@ export type ClaudeModel = (typeof CLAUDE_MODELS)[number];
 /** The agents' default, and what an unknown setting reads as. */
 export const CLAUDE_MODEL: ClaudeModel = "claude-opus-5-6";
 /** The vacancy import's default: over a thousand calls a day (0161). */
-export const CLAUDE_IMPORT_MODEL: ClaudeModel = "claude-haiku-5-5";
+export const CLAUDE_IMPORT_MODEL: ClaudeModel = "claude-opus-5-6";
 
 export function isClaudeModel(v: unknown): v is ClaudeModel {
   return typeof v === "string" && (CLAUDE_MODELS as readonly string[]).includes(v);

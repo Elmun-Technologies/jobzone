@@ -116,7 +116,7 @@ begin
   -- choice among the known ones (0161).
   perform tests.login(plain);
   assert public.claude_model() = 'claude-opus-5-6', 'default model';
-  assert public.claude_model('import') = 'claude-haiku-5-5', 'default import model';
+  assert public.claude_model('import') = 'claude-opus-5-6', 'default import model';
   perform tests.fails($q$select public.admin_set_claude_model('claude-haiku-5-5')$q$, 'admin only');
   perform tests.anon();
   perform tests.fails($q$select public.claude_model()$q$, 'permission denied');
@@ -128,7 +128,7 @@ begin
   perform public.admin_set_claude_model('claude-sonnet-5-5');
   perform set_config('role', 'service_role', true);
   assert public.claude_model() = 'claude-sonnet-5-5', 'the chosen model is not in use';
-  assert public.claude_model('import') = 'claude-haiku-5-5', 'the agents'' choice moved the import';
+  assert public.claude_model('import') = 'claude-opus-5-6', 'the agents'' choice moved the import';
   perform tests.superuser();
   assert (select count(*) from public.admin_audit_log where action = 'integration.model') = 1,
     'a model change is audited once, a repeat not at all';

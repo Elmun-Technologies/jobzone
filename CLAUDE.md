@@ -543,8 +543,9 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   (`platform_settings['daily_report']`).
   **0161 Claude 5.6 and channel delivery:** the model is chosen twice in
   *Integratsiyalar*: `claude_model('agents')` (interview, résumé, employer
-  bot, job text; Opus 5.6 default) and `claude_model('import')` (Haiku 5.5
-  default; it reads over a thousand posts a day and decides the bill).
+  bot, job text; Opus 5.6 default) and `claude_model('import')` (Opus 5.6
+  default too; it reads over a thousand posts a day and decides the bill, so
+  turn that one down first to spend less).
   `claudeModel({ use: "import" })` in the edge functions. An API refusal of
   the account (no credit, limit, model not allowed) stops the import run and
   leaves the posts unread (`modelFailure`), never `failed`; the import page

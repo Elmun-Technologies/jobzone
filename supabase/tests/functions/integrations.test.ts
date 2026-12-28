@@ -310,7 +310,7 @@ describe("the Claude model in use", () => {
     assert.deepEqual(uses, ["agents", "import"]);
     forgetIntegrationKeys();
     const down = (async () => new Response("no", { status: 503 })) as unknown as typeof fetch;
-    assert.equal(await claudeModel({ use: "import", fetchFn: down }), "claude-haiku-5-5");
+    assert.equal(await claudeModel({ use: "import", fetchFn: down }), "claude-opus-5-6");
   });
 
   it("is Opus when nothing known is set or the database cannot be asked", async () => {

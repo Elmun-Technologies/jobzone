@@ -3,9 +3,9 @@
 --
 -- 1. Claude Opus 5.6 and Sonnet 5.6 in the admin's model list, and two choices
 --    instead of one: the agents (interview, résumé, employer bot, job text)
---    and the vacancy import. The import makes over a thousand calls a day, the
---    agents a few dozen, so the best model for the agents must not set the
---    price of the import.
+--    and the vacancy import. Both start on Opus 5.6; the import makes over a
+--    thousand calls a day, the agents a few dozen, so its model can be turned
+--    down on its own when the bill matters more.
 -- 2. The import posts that an account without credit turned into "failed" go
 --    back in the queue.
 -- 3. Every open vacancy reaches every Telegram channel it belongs to. Until
@@ -26,12 +26,8 @@ returns text[] language sql immutable as $$
 $$;
 
 -- Stored as platform_settings['claude_model'] (agents) and
--- ['claude_import_model'] (import). The model in use until now was chosen for
--- its price on the import, so it stays there; the agents start on Opus 5.6.
-insert into public.platform_settings (key, value, updated_at, updated_by)
-select 'claude_import_model', value, updated_at, updated_by
-  from public.platform_settings where key = 'claude_model'
-on conflict (key) do nothing;
+-- ['claude_import_model'] (import). The choice made before (Haiku 5.5) is
+-- dropped on purpose: everything moves to Opus 5.6.
 delete from public.platform_settings where key = 'claude_model';
 
 -- One function with a default, so a caller that names no use (an edge worker
@@ -44,7 +40,7 @@ returns text language sql stable security definer set search_path = public as $$
        from public.platform_settings s
       where s.key = case p_use when 'import' then 'claude_import_model' else 'claude_model' end
         and (s.value ->> 'model') = any (public.claude_model_names())),
-    case p_use when 'import' then 'claude-haiku-5-5' else 'claude-opus-5-6' end
+    'claude-opus-5-6'
   )
 $$;
 revoke all on function public.claude_model(text) from public, anon;
