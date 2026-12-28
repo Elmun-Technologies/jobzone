@@ -234,7 +234,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   off. Channels post in uz or ru (`_shared/channel-post-text.ts`), and the
   main channel gets an hourly digest (cron `yolla-telegram-digest` →
   `telegram-channel-post {"mode":"digest"}`) instead of one post per
-  vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
+  vacancy. Every post has a picture above the text (the vacancy's own share
+  card, `/jobs/<id>/share/og`; the digest gets the site's logo card) and link
+  buttons: apply, post a vacancy, the channel list, the site. Links always go
+  to `yollla.uz` (`channelSiteUrl()` ignores a `WEBAPP_URL` that is the
+  server's own address); a category's `banner_url` is no longer used in posts.
+  The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
   **0109 subscriptions:** monthly plans for both sides
