@@ -146,6 +146,7 @@ export const adminStrings = {
     region: "Viloyat",
     allRegions: "Barcha viloyatlar",
     allCategories: "Barcha sohalar",
+    daily: "Kunlik ishlar (kuniga yoki smenasiga haq)",
     chatId: "Kanal (@username yoki chat_id)",
     title: "Nomi (ixtiyoriy)",
     active: "Faol",
@@ -159,7 +160,7 @@ export const adminStrings = {
       "biriktiring — yangi vakansiya ochilganda avtomatik shu kanalga post qilinadi. " +
       "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal boʻladi. " +
       "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
-      "asosiy kanal. Har bir ochiq vakansiya oʻziga mos hamma kanalga chiqadi, asosiy kanalga " +
+      "asosiy kanal. «Kunlik ishlar» — haqi kuniga yoki smenasiga toʻlanadigan ishlar kanali. Har bir ochiq vakansiya oʻziga mos hamma kanalga chiqadi, asosiy kanalga " +
       "esa barchasi. Yangi vakansiya bir-ikki daqiqada joylanadi. Kanal keyin qoʻshilsa, avvalgi " +
       "ochiq vakansiyalar ham navbat bilan, ovozsiz chiqadi (Telegram cheklovi: daqiqasiga " +
       "15 tagacha).",

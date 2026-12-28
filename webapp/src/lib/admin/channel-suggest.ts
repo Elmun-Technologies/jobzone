@@ -4,12 +4,17 @@ import { UZ_REGIONS } from "@/lib/uz-regions";
  * A first guess at where a channel that registered itself (0108) belongs,
  * read from its title and @username: the region it names and the language
  * it is written in. The admin form opens with these picked; the admin still
- * decides and saves. No guess for the trade: a channel's name rarely says it.
+ * decides and saves. No guess for the trade: a channel's name rarely says it,
+ * except that it is for daily work (0164).
  */
+
+/** Stands for daily work where the form picks a trade; never a category id. */
+export const DAILY_CHANNEL = "daily";
 
 export interface ChannelSuggestion {
   region: string | null;
   lang: "uz" | "ru";
+  daily: boolean;
 }
 
 // Each region by the names a channel may use for it: Uzbek, Russian, English
@@ -127,5 +132,7 @@ export function suggestChannelPlacement(input: {
   const uzCyr = /[ўқғҳ]/i.test(title);
   const lang = cyr > lat && !uzCyr ? "ru" : "uz";
 
-  return { region, lang };
+  const daily = /kunlik|кунлик|ежедневн|подработ|daily/.test(text);
+
+  return { region, lang, daily };
 }

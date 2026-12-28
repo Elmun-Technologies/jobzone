@@ -1229,6 +1229,8 @@
   "tgChOpenBot": "Open the bot",
   "tgChMain": "Main channel",
   "tgChMainHint": "Every vacancy, every trade and region",
+  "tgChDaily": "Daily work",
+  "tgChDailyHint": "Vacancies paid by the day or the shift, from every trade.",
   "tgChTrades": "Trade channels",
   "tgChTradesHint": "Each channel carries only its trade’s vacancies.",
   "tgChRegions": "Region channels",

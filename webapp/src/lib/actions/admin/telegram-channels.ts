@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { DAILY_CHANNEL } from "@/lib/admin/channel-suggest";
 import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import { hasSupabase } from "@/lib/data/supabase-env";
 import { normalizeAppLocale } from "@/lib/safe-origin";
@@ -42,7 +43,9 @@ async function runAdminRpc(
 export async function upsertTelegramChannel(formData: FormData): Promise<void> {
   const backTo = backPath(formData);
   const id = field(formData, "id");
-  const categoryId = field(formData, "categoryId");
+  const picked = field(formData, "categoryId");
+  const daily = picked === DAILY_CHANNEL;
+  const categoryId = daily ? "" : picked;
   const chatId = field(formData, "chatId");
   // An empty category is "every trade": the main or a region channel (0101).
   if (
@@ -64,6 +67,8 @@ export async function upsertTelegramChannel(formData: FormData): Promise<void> {
       p_title: field(formData, "title").slice(0, 160) || null,
       p_is_active: field(formData, "isActive") !== "0",
       p_lang: field(formData, "lang") === "ru" ? "ru" : "uz",
+      // Named only when it is one: the database may not know it yet.
+      ...(daily ? { p_daily: true } : {}),
     },
     backTo,
   );

@@ -5,7 +5,10 @@ import { ActionNote } from "@/components/admin/action-note";
 import { ModerationForm } from "@/components/admin/moderation-form";
 import { ReadKeyMissing } from "@/components/admin/read-key-missing";
 import { EmptyState } from "@/components/ui/states";
-import { suggestChannelPlacement } from "@/lib/admin/channel-suggest";
+import {
+  DAILY_CHANNEL,
+  suggestChannelPlacement,
+} from "@/lib/admin/channel-suggest";
 import { getAdminCategories } from "@/lib/admin/data/categories";
 import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
 import {
@@ -112,6 +115,7 @@ function CategorySelect({
       className={inputClass}
     >
       <option value="">{s.allCategories}</option>
+      <option value={DAILY_CHANNEL}>{s.daily}</option>
       {categories.map((c) => (
         <option key={c.id} value={c.id}>
           {categoryLabel("uz", { name: c.name })}
@@ -264,7 +268,10 @@ function PendingChannel({
           <input type="hidden" name="title" value={channel.title ?? ""} />
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.category}</span>
-            <CategorySelect categories={categories} defaultValue="" />
+            <CategorySelect
+              categories={categories}
+              defaultValue={guess.daily ? DAILY_CHANNEL : ""}
+            />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">{s.region}</span>
@@ -417,9 +424,11 @@ export default async function AdminTelegramChannelsPage({
                 >
                   <td className="px-4 py-3">
                     <p className="text-foreground font-medium">
-                      {c.categoryName
-                        ? categoryLabel("uz", { name: c.categoryName })
-                        : s.allCategories}
+                      {c.daily
+                        ? s.daily
+                        : c.categoryName
+                          ? categoryLabel("uz", { name: c.categoryName })
+                          : s.allCategories}
                     </p>
                     {c.title ? (
                       <p className="text-muted-foreground text-xs">{c.title}</p>

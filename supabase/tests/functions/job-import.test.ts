@@ -5,6 +5,9 @@ import { describe, it } from "node:test";
 import {
   EXTRACTION_SYSTEM,
   extractionSchema,
+  IMPORT_SYSTEM,
+  importContent,
+  importSchema,
   inlineHtmlToText,
   isRecent,
   modelFailure,
@@ -357,5 +360,25 @@ describe("a so'm figure too small to be a month's wage", () => {
     const roles = [v(), v({ title: "Menejer", salary_min: 6000000, salary_period: "month" })];
     assert.deepEqual(
       settlePay("Ofitsiant 180 ming. Menejer oyiga 6 mln", roles).map((r) => r.salary_period), ["day", "month"]);
+  });
+});
+
+describe("the last day of dated work (0164)", () => {
+  it("is asked for by the import and not by the employer bot", () => {
+    const item = (schema: any) => schema.properties.vacancies.items;
+    assert.ok(item(importSchema([])).required.includes("last_day"));
+    assert.ok(item(importSchema([])).properties.last_day);
+    assert.ok(!("last_day" in item(extractionSchema([])).properties));
+    assert.match(IMPORT_SYSTEM, /last_day: YYYY-MM-DD/);
+    assert.doesNotMatch(EXTRACTION_SYSTEM, /last_day/);
+  });
+
+  it("is counted from the day of posting in Tashkent", () => {
+    // 21:30 UTC is already the next day there.
+    assert.equal(importContent("Ertaga 2 ta ishchi kerak", "2026-12-23T21:30:00+00:00"),
+      "Posted on 2026-12-24, Thursday.\n\nErtaga 2 ta ishchi kerak");
+    for (const none of [null, undefined, "?"]) {
+      assert.match(importContent("x", none, Date.UTC(2026, 11, 28, 10)), /^Posted on 2026-12-28, Monday\./);
+    }
   });
 });

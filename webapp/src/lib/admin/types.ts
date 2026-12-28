@@ -133,6 +133,8 @@ export interface AdminTelegramChannelRow {
   botStatus: string | null;
   botStatusAt: string | null;
   lang: "uz" | "ru";
+  /** Carries the work paid by the day or the shift, of every trade (0164). */
+  daily: boolean;
 }
 
 /** What was posted to a live channel and what is still owed to it (0161). */

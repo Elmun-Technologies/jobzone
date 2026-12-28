@@ -4,8 +4,9 @@ import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 
 /// Which slice of the feed a channel carries (migration 0101): every vacancy,
-/// one trade, one region, or one trade in one region (the 0058 pair).
-enum TelegramChannelKind { main, trade, region, pair }
+/// one trade, one region, or one trade in one region (the 0058 pair); or the
+/// work paid by the day or the shift, of every trade (0164).
+enum TelegramChannelKind { main, trade, region, pair, daily }
 
 /// One active channel of the Yolla Telegram network, as the admin CMS
 /// mapped it. The same rows drive the web `/telegram` page.
@@ -30,7 +31,7 @@ class TelegramChannel {
   /// is never shown.
   final String? handle;
 
-  /// Empty for the main and region channels, which carry every trade.
+  /// Empty for the main, region and daily channels, which carry every trade.
   final String categoryName;
 
   /// Canonical viloyat, or null for the main and trade-wide channels.
@@ -59,7 +60,9 @@ class TelegramChannel {
     final hasCategory = row['category_id'] != null;
     final region = (row['region'] as String?)?.trim();
     final hasRegion = region != null && region.isNotEmpty;
-    final kind = hasCategory
+    final kind = row['daily'] == true
+        ? TelegramChannelKind.daily
+        : hasCategory
         ? (hasRegion ? TelegramChannelKind.pair : TelegramChannelKind.trade)
         : (hasRegion ? TelegramChannelKind.region : TelegramChannelKind.main);
     return TelegramChannel(
@@ -86,10 +89,8 @@ class TelegramChannelsRepository {
     final rows = await _ref
         .read(supabaseClientProvider)
         .from('telegram_channels')
-        .select(
-          'id, category_id, region, chat_id, title, username, '
-          'job_categories(name)',
-        )
+        // Every column: a server without 0164 has no `daily` to ask for.
+        .select('*, job_categories(name)')
         .eq('is_active', true);
     return [
       for (final r in (rows as List).cast<Map<String, dynamic>>())

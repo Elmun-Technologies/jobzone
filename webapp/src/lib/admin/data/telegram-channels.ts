@@ -20,9 +20,8 @@ export async function getAdminTelegramChannels(): Promise<
   try {
     const { data, error } = await client
       .from("telegram_channels")
-      .select(
-        "id, category_id, region, chat_id, title, is_active, created_at, pending, username, bot_status, bot_status_at, lang, job_categories(name)",
-      )
+      // Every column: the site is deployed before the database gets `daily`.
+      .select("*, job_categories(name)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return (data ?? []).map((row) => {
@@ -42,6 +41,7 @@ export async function getAdminTelegramChannels(): Promise<
         botStatus: r.bot_status ? String(r.bot_status) : null,
         botStatusAt: r.bot_status_at ? String(r.bot_status_at) : null,
         lang: r.lang === "ru" ? "ru" : "uz",
+        daily: Boolean(r.daily),
       };
     });
   } catch (e) {
