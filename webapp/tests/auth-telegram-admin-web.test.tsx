@@ -362,10 +362,17 @@ describe("0096 — Edge Function auth, Telegram HTML, Storage cleanup & Meilisea
       ),
       "utf8",
     );
-    expect(tgChannel).toContain('parse_mode: "HTML"');
-    expect(tgChannel).toContain('from "../_shared/channel-post-text.ts"');
+    const tgDelivery = readFileSync(
+      new URL(
+        "../../supabase/functions/_shared/channel-delivery.ts",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(tgDelivery).toContain('parse_mode: "HTML"');
+    expect(tgDelivery).toContain('from "./channel-post-text.ts"');
     expect(tgChannel).toContain("company?.blocked_at");
-    // The post text (0108: uz/ru, digest) escapes everything it interpolates.
+    // The post text (0108: uz/ru) escapes everything it interpolates.
     const tgText = readFileSync(
       new URL(
         "../../supabase/functions/_shared/channel-post-text.ts",

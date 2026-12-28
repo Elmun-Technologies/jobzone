@@ -8,10 +8,14 @@ import { EmptyState } from "@/components/ui/states";
 import { suggestChannelPlacement } from "@/lib/admin/channel-suggest";
 import { getAdminCategories } from "@/lib/admin/data/categories";
 import { getTelegramBotStatus } from "@/lib/admin/data/telegram-bot";
-import { getAdminTelegramChannels } from "@/lib/admin/data/telegram-channels";
+import {
+  getAdminTelegramChannels,
+  getChannelDelivery,
+} from "@/lib/admin/data/telegram-channels";
 import { adminStrings } from "@/lib/admin/strings";
 import { pickParam } from "@/lib/admin/search-params";
 import type {
+  AdminChannelDelivery,
   AdminTelegramBotStatus,
   AdminTelegramChannelRow,
 } from "@/lib/admin/types";
@@ -24,6 +28,7 @@ import {
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
+import { groupNumber } from "@/lib/format";
 import { UZ_REGIONS } from "@/lib/uz-regions";
 
 export const metadata: Metadata = { title: adminStrings.nav.telegramChannels };
@@ -63,6 +68,34 @@ function formatDate(iso: string): string {
         timeStyle: "short",
         timeZone: "Asia/Tashkent",
       });
+}
+
+/** How much of what belongs in the channel is there. */
+function Delivery({ d }: { d: AdminChannelDelivery | undefined }) {
+  if (!d) return <span className="text-muted-foreground">—</span>;
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="text-foreground">
+        {s.sent(groupNumber(d.sent), groupNumber(d.sentToday))}
+      </p>
+      <p className="text-muted-foreground">
+        {d.queued > 0 ? s.queued(groupNumber(d.queued)) : s.allSent}
+      </p>
+      {d.failed > 0 ? (
+        <p className="text-destructive">{s.failed(groupNumber(d.failed))}</p>
+      ) : null}
+      {d.lastSentAt ? (
+        <p className="text-muted-foreground">
+          {s.lastSent}: {formatDate(d.lastSentAt)}
+        </p>
+      ) : null}
+      {d.error ? (
+        <p className="text-destructive max-w-60 break-words">
+          {s.deliveryError}: {d.error}. {s.deliveryErrorHint}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function CategorySelect({
@@ -269,10 +302,11 @@ export default async function AdminTelegramChannelsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [channels, categories, bot] = await Promise.all([
+  const [channels, categories, bot, delivery] = await Promise.all([
     getAdminTelegramChannels(),
     getAdminCategories(),
     getTelegramBotStatus(),
+    getChannelDelivery(),
   ]);
   if (channels === null || categories === null) return <ReadKeyMissing />;
 
@@ -364,13 +398,14 @@ export default async function AdminTelegramChannelsPage({
               <th className={thClass}>{s.region}</th>
               <th className={thClass}>{s.chatId}</th>
               <th className={thClass}>{s.lang}</th>
+              <th className={thClass}>{s.delivery}</th>
               <th className={thClass}>{s.actions}</th>
             </tr>
           </thead>
           <tbody>
             {live.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8">
+                <td colSpan={6} className="px-4 py-8">
                   <EmptyState title={adminStrings.empty} />
                 </td>
               </tr>
@@ -399,6 +434,13 @@ export default async function AdminTelegramChannelsPage({
                   <td className="px-4 py-3 break-all">{channelHandle(c)}</td>
                   <td className="px-4 py-3">
                     {c.lang === "ru" ? s.langRu : s.langUz}
+                  </td>
+                  <td className="px-4 py-3">
+                    {c.isActive ? (
+                      <Delivery d={delivery.get(c.chatId)} />
+                    ) : (
+                      s.inactive
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <ModerationForm

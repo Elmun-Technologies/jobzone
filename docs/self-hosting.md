@@ -33,8 +33,9 @@ mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
    and `telegram_gateway_token` when set);
 5. schedules the pg_cron job `yolla-alerts` every 15 min:
    `publish_due_jobs()`, then `saved-search-alerts` (go-live §5); migration
-   0108 adds `yolla-telegram-digest` at minute 5 of every hour (the main
-   channel's digest, which also keeps the bot's webhook connected) and 0110
+   0161 adds `yolla-channel-posts` every minute (vacancies owed to the
+   Telegram channels) and `yolla-telegram-webhook` hourly (keeps the bot's
+   webhook connected; both replace 0108's `yolla-telegram-digest`) and 0110
    adds `yolla-job-import` every 2 minutes (the vacancy import, below);
 6. copies `supabase/functions/*` next to the runtime's `main` router.
 
@@ -85,8 +86,11 @@ Integratsiyalar** takes the Claude API key and the Telegram bot token, tests
 each against its service before saving it, and every function picks the new
 value up within a minute (0111). The env vars of the same name
 (`ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`) still work as a fallback; a key
-saved in the panel wins over them. The same page picks the Claude model the
-AI features use (Opus 5.5 by default; Sonnet 5.5 or Haiku 5.5 cost less).
+saved in the panel wins over them. The same page picks two Claude models
+(0161): one for the agents (Opus 5.6 by default) and one for the vacancy
+import (Opus 5.6 by default too), which makes most of the calls and so decides
+the bill: turn that one down to Sonnet 5.6 or Haiku 5.5 to spend less. Anthropic keeps requests to Opus 5.6 for 30 days; an account under
+zero data retention cannot use it.
 
 Everything else is set in the compose Environment in Dokploy, then **Deploy**.
 

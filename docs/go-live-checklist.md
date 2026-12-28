@@ -156,7 +156,7 @@ retrying. The self-hosted script records each version after its SQL commits.
 | `0098_auth_sync_phone_spoof_and_email_hardening` | adds `normalize_phone_digits()` and updates `guard_profile_verification()` so changing `profiles.phone` to a different unverified number clears `phone_verified_at` (while preserving formatting edits), adds `sync_auth_user_changes()` (`on_auth_user_updated_sync` on `auth.users`) so Telegram/SMS OTP `phone_confirmed_at` updates and confirmed `email_change` updates atomically sync into `public.profiles` (+ backfills existing confirmed-phone accounts), and hardens `mark_alert_notifications_emailed`, `dispatch_lifecycle_email`, and `admin_broadcast` |
 | `0099_feed_aggregates` | `feed_category_counts()`, `feed_marketplace_stats()`, `feed_city_counts()` — the live counts on both home pages, counted in Postgres instead of past PostgREST's 1000-row cap |
 | `0100_free_listings` | posting is free: `guard_job_publish()` / `publish_due_jobs()` apply the paid-listing rule only while `platform_settings['listing_payment'].required` is true (default false); adds `listing_payment_required()`, which both clients call |
-| `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. `telegram-channel-post` uses trade and region for individual vacancies and the main channel for hourly digests since 0108 |
+| `0101_telegram_channel_network` | `telegram_channels.category_id` becomes optional so the CMS can map the **main** channel (no category, no region) and **region** channels (region only); one of each slot (partial unique indexes); `admin_upsert_telegram_channel` accepts a null category. Since 0161 every open vacancy is posted to each channel it belongs to, the main one included |
 | `0102_application_owner_notify_and_lock` | the employer gets a `new_applicant` notification (Telegram / push / email, under the same `push_application` / `email_application` switches) the moment someone applies; the unused "applications update by job owner" policy is dropped, so an employer can no longer rewrite an application's applicant, job, cover letter or answers, and `guard_application_identity` keeps those fields fixed for the API roles |
 | `0103_company_media_policy` | the `company-media` storage write policy compared the company id with the folder of the company's *name* (a bare `name` bound to `companies.name`), so no owner could ever upload a logo or gallery photo; the column is now qualified |
 | `0104_skills_catalog_rpc` | saving a skill someone else had already named failed (the client's upsert needs an UPDATE policy the shared catalog never had); skills now go through `ensure_skills()`, which reuses a name whatever its case, and direct inserts into the catalog are closed. Case-only duplicates already in the catalog are merged |
@@ -344,7 +344,8 @@ select jobname, schedule, active from cron.job
 | Job | Schedule in the cron timezone |
 |---|---|
 | `yolla-alerts` | Every 15 minutes, publish due drafts then run alerts |
-| `yolla-telegram-digest` | Minute 5 of each hour (0108) |
+| `yolla-channel-posts` | Every minute (0161) |
+| `yolla-telegram-webhook` | Minute 5 of each hour (0161) |
 | `yolla-job-import` | Every 2 minutes (0110) |
 | `yolla-job-import-prune` | Daily at 21:40 (0110) |
 | `yolla-screening-expire` | Every 10 minutes (0121) |

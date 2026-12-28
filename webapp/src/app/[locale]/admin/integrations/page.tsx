@@ -19,7 +19,9 @@ import {
 import {
   asCheckCode,
   CLAUDE_MODELS,
+  CLAUDE_USES,
   type ClaudeModelId,
+  type ClaudeUse,
   costPer1000Posts,
   INTEGRATION_GROUPS,
   integrationState,
@@ -109,23 +111,28 @@ function ModelNotice({
 }
 
 function ModelCard({
+  use,
   current,
   locale,
   notice,
 }: {
+  use: ClaudeUse;
   current: ClaudeModelId;
   locale: string;
   notice: React.ReactNode;
 }) {
   return (
     <section className="border-border bg-card rounded-xl border p-5">
-      <h3 className="text-foreground text-lg font-bold">{s.model.title}</h3>
-      <p className="text-muted-foreground mt-2 text-sm">{s.model.hint}</p>
+      <h3 className="text-foreground text-lg font-bold">
+        {s.model.title[use]}
+      </h3>
+      <p className="text-muted-foreground mt-2 text-sm">{s.model.hint[use]}</p>
       {notice}
       <form action={saveClaudeModel} className="mt-4 flex flex-col gap-3">
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="use" value={use} />
         <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">{s.model.title}</legend>
+          <legend className="sr-only">{s.model.title[use]}</legend>
           {CLAUDE_MODELS.map((m) => (
             <label
               key={m.id}
@@ -149,14 +156,20 @@ function ModelCard({
                   {s.model.what[m.id]}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
-                  {s.model.price(String(m.input), String(m.output))} ·{" "}
-                  {s.model.perPosts(String(costPer1000Posts(m.id)))}
+                  {s.model.price(String(m.input), String(m.output))}
+                  {use === "import"
+                    ? ` · ${s.model.perPosts(String(costPer1000Posts(m.id)))}`
+                    : null}
                 </span>
               </span>
             </label>
           ))}
         </fieldset>
-        <p className="text-muted-foreground text-xs">{s.model.estimateNote}</p>
+        {use === "import" ? (
+          <p className="text-muted-foreground text-xs">
+            {s.model.estimateNote}
+          </p>
+        ) : null}
         <div>
           <button
             type="submit"
@@ -316,10 +329,12 @@ export default async function AdminIntegrationsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [rows, currentModel] = await Promise.all([
+  const [rows, agentsModel, importModel] = await Promise.all([
     getAdminIntegrations(),
-    getClaudeModel(),
+    getClaudeModel("agents"),
+    getClaudeModel("import"),
   ]);
+  const currentModel = { agents: agentsModel, import: importModel };
   if (!rows) {
     return (
       <EmptyState
@@ -381,22 +396,29 @@ export default async function AdminIntegrationsPage({
                       ) : null
                     }
                   />,
-                  row.name === "anthropic_api_key" ? (
-                    <ModelCard
-                      key="claude-model"
-                      current={currentModel}
-                      locale={locale}
-                      notice={
-                        <ModelNotice
-                          notice={notice}
-                          model={
-                            isClaudeModel(noticeModel) ? noticeModel : null
+                  row.name === "anthropic_api_key"
+                    ? CLAUDE_USES.map((use) => (
+                        <ModelCard
+                          key={`claude-model-${use}`}
+                          use={use}
+                          current={currentModel[use]}
+                          locale={locale}
+                          notice={
+                            pickParam(sp.use) === use ? (
+                              <ModelNotice
+                                notice={notice}
+                                model={
+                                  isClaudeModel(noticeModel)
+                                    ? noticeModel
+                                    : null
+                                }
+                                check={check}
+                              />
+                            ) : null
                           }
-                          check={check}
                         />
-                      }
-                    />
-                  ) : null,
+                      ))
+                    : null,
                 ])}
               </div>
             </section>

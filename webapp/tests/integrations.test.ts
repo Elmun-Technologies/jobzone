@@ -182,21 +182,26 @@ describe("the integration catalog (0127)", () => {
 });
 
 describe("the Claude model choice", () => {
-  it("offers the three models the database accepts, Opus first and by default", () => {
+  it("offers the models the database accepts, the newest Opus first and by default", () => {
     expect(CLAUDE_MODELS.map((m) => m.id)).toEqual([
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
       "claude-opus-5-5",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
     ]);
-    expect(DEFAULT_CLAUDE_MODEL).toBe("claude-opus-5-5");
+    expect(DEFAULT_CLAUDE_MODEL).toEqual({
+      agents: "claude-opus-5-6",
+      import: "claude-opus-5-6",
+    });
     expect(isClaudeModel("claude-haiku-5-5")).toBe(true);
     expect(isClaudeModel("claude-opus-5")).toBe(false);
     expect(isClaudeModel(undefined)).toBe(false);
   });
 
   it("puts a comparable price on 1 000 posts", () => {
-    expect(costPer1000Posts("claude-opus-5-5")).toBe(20);
-    expect(costPer1000Posts("claude-sonnet-5-5")).toBe(10);
+    expect(costPer1000Posts("claude-opus-5-6")).toBe(20);
+    expect(costPer1000Posts("claude-sonnet-5-6")).toBe(10);
     expect(costPer1000Posts("claude-haiku-5-5")).toBe(0.5);
   });
 });

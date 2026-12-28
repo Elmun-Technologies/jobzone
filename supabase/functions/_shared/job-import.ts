@@ -179,8 +179,10 @@ export function splitForReading(text: string, maxChars = 1200): string[] {
 
 /**
  * What a failed model call means for the post it was reading:
- *   "stop"   the API is refusing us (bad key, rate limit, overload): the post
- *            goes back unread and this run reads no more;
+ *   "stop"   the API is refusing us (bad key, no credit, a model the account
+ *            may not use, rate limit, overload): the post goes back unread and
+ *            this run reads no more. It costs the post nothing: counting it
+ *            as a failed try threw away every post an empty account met;
  *   "retry"  this call failed (timeout, network, a cut-off reply): the post is
  *            tried again on a later run, three times at most.
  */
@@ -189,7 +191,9 @@ export function modelFailure(error: unknown): "stop" | "retry" {
   const status = /^anthropic (\d{3})/.exec(msg);
   if (!status) return "retry";
   const code = Number(status[1]);
-  return code === 401 || code === 403 || code === 429 || code >= 500 ? "stop" : "retry";
+  if ([401, 402, 403, 404, 429].includes(code) || code >= 500) return "stop";
+  // A 400 is mostly about this post; these are about the account.
+  return code === 400 && /credit balance|billing|usage limit|data retention/i.test(msg) ? "stop" : "retry";
 }
 
 function tag(block: string, name: string): string | null {

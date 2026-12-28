@@ -135,6 +135,16 @@ export interface AdminTelegramChannelRow {
   lang: "uz" | "ru";
 }
 
+/** What was posted to a live channel and what is still owed to it (0161). */
+export interface AdminChannelDelivery {
+  sent: number;
+  sentToday: number;
+  queued: number;
+  failed: number;
+  lastSentAt: string | null;
+  error: string | null;
+}
+
 /** What `telegram-setup` reports about the bot (0108). */
 export interface AdminTelegramBotStatus {
   /** false: TELEGRAM_BOT_TOKEN is not set on the server. */

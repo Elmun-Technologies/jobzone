@@ -208,7 +208,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   The tier/wallet/gateway code is kept, dormant, behind that switch.
   **0101 Telegram network:** a `telegram_channels` row with no category and
   no region is the main channel, region-only is a region channel; a vacancy
-  is posted to main + trade + region (`_shared/channel-routing.ts`). The
+  is posted to main + trade + region (`_channel_queue()`, 0161). The
   public list is the web `/telegram` page.
   **0102** notifies a job's owner on every new application (`new_applicant`,
   rendered per locale by `_shared/notification-text.ts`, web
@@ -232,13 +232,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   called by `telegram-webhook` on `my_chat_member`); the admin picks
   trade/region/language and approves; removing the bot switches the channel
   off. Channels post in uz or ru (`_shared/channel-post-text.ts`), and the
-  main channel gets an hourly digest (cron `yolla-telegram-digest` →
-  `telegram-channel-post {"mode":"digest"}`) instead of one post per
+  main channel got an hourly digest (until 0161) instead of one post per
   vacancy. Every post has a picture above the text (the vacancy's own share
-  card, `/jobs/<id>/share/og`; the digest gets the site's logo card) and link
-  buttons: apply, post a vacancy, the channel list, the site. Links always go
-  to `yollla.uz` (`channelSiteUrl()` ignores a `WEBAPP_URL` that is the
-  server's own address); a category's `banner_url` is no longer used in posts.
+  card, `/jobs/<id>/share/og`) and link buttons: apply, post a vacancy, the
+  channel list, the site. Links always go to `yollla.uz` (`channelSiteUrl()`
+  ignores a `WEBAPP_URL` that is the server's own address); a category's
+  `banner_url` is not used in posts.
   The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
@@ -289,8 +288,7 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   function (admin JWT) reports where each key comes from and tests it
   live (`_shared/integration-check.ts`). A new key is tested before it is
   saved; only a key the service rejects outright is refused. The same page
-  picks the Claude model every AI feature uses (Opus 5.5 default, Sonnet 5.5,
-  Haiku 5.5: `platform_settings['claude_model']`, `claude_model()` /
+  picks the Claude models (two choices since 0161: `platform_settings['claude_model']`, `claude_model()` /
   `admin_set_claude_model()`, read by `claudeModel()` in
   `_shared/integrations.ts`; a model the key may not use is refused; Haiku
   gets no server-side fallbacks). To add a key (since 0127): one line in
@@ -557,6 +555,25 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `_shared/daily-report.ts`. `/hisobot [bugun]` in the bot sends it on demand,
   in an admin's chat only. Switch: admin Sozlamalar
   (`platform_settings['daily_report']`).
+  **0161 Claude 5.6 and channel delivery:** the model is chosen twice in
+  *Integratsiyalar*: `claude_model('agents')` (interview, résumé, employer
+  bot, job text; Opus 5.6 default) and `claude_model('import')` (Opus 5.6
+  default too; it reads over a thousand posts a day and decides the bill, so
+  turn that one down first to spend less).
+  `claudeModel({ use: "import" })` in the edge functions. An API refusal of
+  the account (no credit, limit, model not allowed) stops the import run and
+  leaves the posts unread (`modelFailure`), never `failed`; the import page
+  says why. **Every open vacancy goes to every channel it belongs to**, the
+  main one included: what is owed is derived, not queued
+  (`_channel_queue(chat)` = matching open vacancies minus
+  `telegram_channel_posts`), so a channel added later gets the earlier ones
+  too. Cron `yolla-channel-posts` (every minute) → `kick_channel_posts()` →
+  `telegram-channel-post {"mode":"post"}` → `claim_channel_posts()` (15 per
+  chat, 45 of the backlog over all chats, since the site draws a card per
+  vacancy; `photo_id` reuses a drawn one; `telegram_chat_state.post_after` is
+  the lease and the 429 pause) → `_shared/channel-delivery.ts`. Numbers and errors per channel:
+  `admin_channel_delivery()` on the Telegram channels page. "Fill with AI" on
+  the web is Claude for a signed-in employer; a guest never spends the key.
 - **Numbering a new migration:** take the next free version — never reuse one.
   The version is the PK of `supabase_migrations.schema_migrations`, so a
   duplicate makes `db push` **silently skip** the second file; this has bitten

@@ -159,8 +159,19 @@ export const adminStrings = {
       "biriktiring — yangi vakansiya ochilganda avtomatik shu kanalga post qilinadi. " +
       "Viloyat tanlanmasa, bu kategoriyaning barcha viloyatlari uchun zaxira kanal boʻladi. " +
       "«Barcha sohalar» + viloyat — viloyat kanali; «Barcha sohalar» + «Barcha viloyatlar» — " +
-      "asosiy kanal. Vakansiya soha va viloyat kanaliga darhol chiqadi, asosiy kanalga esa " +
-      "har soatda bitta jamlanma post boʻlib chiqadi.",
+      "asosiy kanal. Har bir ochiq vakansiya oʻziga mos hamma kanalga chiqadi, asosiy kanalga " +
+      "esa barchasi. Yangi vakansiya bir-ikki daqiqada joylanadi. Kanal keyin qoʻshilsa, avvalgi " +
+      "ochiq vakansiyalar ham navbat bilan, ovozsiz chiqadi (Telegram cheklovi: daqiqasiga " +
+      "15 tagacha).",
+    delivery: "Postlar",
+    sent: (n: string, today: string) => `${n} ta joylangan, bugun ${today}`,
+    queued: (n: string) => `Navbatda ${n} ta`,
+    allSent: "Hammasi joylangan",
+    failed: (n: string) => `${n} tasini Telegram qabul qilmadi`,
+    lastSent: "Oxirgi post",
+    deliveryError: "Telegram xatosi",
+    deliveryErrorHint:
+      "Har 10 daqiqada qayta urinib koʻriladi, vakansiyalar navbatda turadi.",
     lang: "Til",
     langUz: "Oʻzbekcha",
     langRu: "Ruscha",
@@ -214,6 +225,17 @@ export const adminStrings = {
       "Claude API kaliti kiritilmagan: postlar yigʻilyapti, lekin oʻqilmayapti («Navbatda» soni " +
       "oʻsib boradi). Kalitni «Integratsiyalar» boʻlimiga qoʻying — import oʻsha zahoti boshlanadi.",
     keyMissingLink: "Integratsiyalarni ochish",
+    refused: {
+      no_credit:
+        "Import toʻxtab turibdi: Claude hisobida mablagʻ tugagan yoki xarajat limitiga yetilgan. " +
+        "Hisobni toʻldirsangiz, navbatdagi postlar oʻzi oʻqiladi, hech biri yoʻqolmaydi.",
+      invalid_key:
+        "Import toʻxtab turibdi: Claude kaliti qabul qilinmayapti. Yangi kalitni «Integratsiyalar» boʻlimiga qoʻying.",
+      no_access:
+        "Import toʻxtab turibdi: hisobingizga tanlangan Claude modelidan foydalanish ruxsat etilmagan. " +
+        "«Integratsiyalar» boʻlimida boshqa modelni tanlang.",
+      busy: "Claude hozir vaqtincha javob bermayapti (limit yoki yuklama). Import oʻzi davom etadi.",
+    },
     legal:
       "Faqat eʼlonlarini olishga ruxsat bor manbalarni qoʻshing: bu sizning yuridik qaroringiz. " +
       "Saytlarda robots.txt hurmat qilinadi, har vakansiyada manba koʻrsatiladi.",
@@ -359,9 +381,9 @@ export const adminStrings = {
       glm_api_key: {
         title: "GLM API (Z.ai)",
         what:
-          "Saytdagi «AI bilan toʻldirish» tugmalari shu kalit bilan ishlaydi: vakansiya " +
-          "matnini yozib beradi va rezyumedagi «Oʻzim haqimda» qismiga andoza tayyorlaydi. " +
-          "Kalitsiz oddiy shablon chiqadi.",
+          "Ixtiyoriy zaxira. Rezyumedagi «Oʻzim haqimda» yordamchisi va kirmagan mehmon uchun " +
+          "«AI bilan toʻldirish» shu kalit bilan ishlaydi; kalitsiz oddiy shablon chiqadi. " +
+          "Kirgan ish beruvchining vakansiya matnini Claude yozadi.",
         where:
           "Kalitni z.ai (yoki open.bigmodel.cn) → API Keys boʻlimida yarating va shu yerga " +
           "qoʻying.",
@@ -544,16 +566,28 @@ export const adminStrings = {
         "boʻlishi mumkin).",
     },
     model: {
-      title: "Claude modeli",
-      hint:
-        "Eʼlon importi, vakansiya matnini yozish va rezyumeni oʻqish shu model bilan ishlaydi. " +
-        "Tanlangani bir daqiqa ichida hamma joyda qoʻllanadi, deploy kerak emas.",
+      title: {
+        agents: "Claude modeli: agentlar",
+        import: "Claude modeli: eʼlon importi",
+      },
+      hint: {
+        agents:
+          "AI suhbat va baholash, rezyume agenti, Telegramdagi ish beruvchi boti va vakansiya " +
+          "matnini yozish shu model bilan ishlaydi. Kuniga nisbatan kam soʻrov boʻladi, shuning " +
+          "uchun kuchli model arziydi. Tanlangani bir daqiqa ichida qoʻllanadi.",
+        import:
+          "Manbalardan yigʻilgan har bir postni shu model oʻqiydi. Kuniga mingdan ortiq post " +
+          "boʻlgani uchun Claude hisobidagi xarajatni asosan shu tanlov belgilaydi.",
+      },
       current: "Hozir",
       what: {
-        "claude-opus-5-5":
-          "Eng aniq: tartibsiz, aralash tilli eʼlonlarni ham yaxshi oʻqiydi. Eng qimmati.",
-        "claude-sonnet-5-5":
-          "Oʻrtacha: narxi Opus’nikidan taxminan ikki baravar past.",
+        "claude-opus-5-6":
+          "Eng kuchlisi: murakkab suhbat, baholash va aralash tilli matnlar uchun. Anthropic " +
+          "bu model soʻrovlarini 30 kun saqlaydi.",
+        "claude-sonnet-5-6":
+          "Kuchli va tez; narxi Opus’nikidan ikki baravar past.",
+        "claude-opus-5-5": "Oldingi avlod Opus, narxi bir xil.",
+        "claude-sonnet-5-5": "Oldingi avlod Sonnet, narxi bir xil.",
         "claude-haiku-5-5":
           "Eng arzon va tez. Murakkab eʼlonlarda koʻproq xato qilishi mumkin — " +
           "almashtirgach, bir kun import natijalarini koʻzdan kechiring.",

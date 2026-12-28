@@ -10,6 +10,7 @@ import {
   asCheckCode,
   type CheckCode,
   type ClaudeModelId,
+  type ClaudeUse,
   DEFAULT_CLAUDE_MODEL,
   INTEGRATION_CATALOG,
   type IntegrationEntry,
@@ -168,18 +169,19 @@ export async function getAdminIntegrations(): Promise<
   }
 }
 
-/** The Claude model every AI feature uses (claude_model()); the default when it cannot be read. */
-export async function getClaudeModel(): Promise<ClaudeModelId> {
-  if (!hasSupabase()) return DEFAULT_CLAUDE_MODEL;
+/** The Claude model chosen for [use] (claude_model()); the default when it cannot be read. */
+export async function getClaudeModel(use: ClaudeUse): Promise<ClaudeModelId> {
+  const fallback = DEFAULT_CLAUDE_MODEL[use];
+  if (!hasSupabase()) return fallback;
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("claude_model");
+    const { data, error } = await supabase.rpc("claude_model", { p_use: use });
     if (error) {
       console.error("claude_model failed", error.message);
-      return DEFAULT_CLAUDE_MODEL;
+      return fallback;
     }
-    return isClaudeModel(data) ? data : DEFAULT_CLAUDE_MODEL;
+    return isClaudeModel(data) ? data : fallback;
   } catch {
-    return DEFAULT_CLAUDE_MODEL;
+    return fallback;
   }
 }

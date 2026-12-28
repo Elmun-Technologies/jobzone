@@ -10,7 +10,7 @@
 // replaced key is in use everywhere within a minute and a busy function does
 // not ask the database on every request.
 
-import { CLAUDE_MODEL, type ClaudeModel, isClaudeModel } from "./claude.ts";
+import { CLAUDE_IMPORT_MODEL, CLAUDE_MODEL, type ClaudeModel, isClaudeModel } from "./claude.ts";
 
 // The keys the edge functions read (a subset of `integration_catalog()`,
 // migration 0127; the web app reads the rest itself).
@@ -51,7 +51,7 @@ const remembered = new Map<IntegrationKey, { key: ResolvedKey; until: number }>(
 /** Drops what is remembered, so the next read asks the database again. */
 export function forgetIntegrationKeys(): void {
   remembered.clear();
-  rememberedModel = null;
+  rememberedModel.clear();
 }
 
 function fromEnv(name: IntegrationKey): string | null {
@@ -123,22 +123,30 @@ export async function integrationKey(name: IntegrationKey): Promise<string | nul
   return (await resolveIntegrationKey(name)).value;
 }
 
-let rememberedModel: { model: ClaudeModel; until: number } | null = null;
+/** What a model is chosen for (0161): the agents, or the vacancy import. */
+export type ClaudeUse = "agents" | "import";
+const rememberedModel = new Map<ClaudeUse, { model: ClaudeModel; until: number }>();
 
 /**
- * The Claude model chosen in the panel (`claude_model()`), remembered for a
- * minute like the keys. The default when nothing (or nothing known) is set,
- * or when the database cannot be asked.
+ * The Claude model chosen in the panel for [use] (`claude_model(p_use)`),
+ * remembered for a minute like the keys. The default when nothing (or nothing
+ * known) is set, or when the database cannot be asked.
  */
 export async function claudeModel(
-  { fetchFn = fetch, now = Date.now }: { fetchFn?: typeof fetch; now?: () => number } = {},
+  { use = "agents", fetchFn = fetch, now = Date.now }: {
+    use?: ClaudeUse;
+    fetchFn?: typeof fetch;
+    now?: () => number;
+  } = {},
 ): Promise<ClaudeModel> {
-  if (rememberedModel && rememberedModel.until > now()) return rememberedModel.model;
-  const value = await serviceRpc("claude_model", {}, fetchFn);
-  const model = isClaudeModel(value) ? value : CLAUDE_MODEL;
-  rememberedModel = {
+  const hit = rememberedModel.get(use);
+  if (hit && hit.until > now()) return hit.model;
+  const value = await serviceRpc("claude_model", { p_use: use }, fetchFn);
+  const fallback = use === "import" ? CLAUDE_IMPORT_MODEL : CLAUDE_MODEL;
+  const model = isClaudeModel(value) ? value : fallback;
+  rememberedModel.set(use, {
     model,
     until: now() + (value === undefined ? REMEMBER_FAILURE_MS : REMEMBER_MS),
-  };
+  });
   return model;
 }

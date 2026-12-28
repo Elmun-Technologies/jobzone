@@ -6,8 +6,8 @@
 // outputs (`output_config.format`), with the effort level set per call. That
 // level is the main control for latency and cost.
 //
-// The model is chosen in the admin panel (Integratsiyalar, 0111): Opus by
-// default, Sonnet or Haiku to spend less. Callers pass the one in use
+// The model is chosen in the admin panel (Integratsiyalar, 0111), once for the
+// agents and once for the vacancy import (0161). Callers pass the one in use
 // (`claudeModel()` in integrations.ts).
 //
 // Server-side fallbacks are on for Opus and Sonnet (Haiku has none). If the
@@ -20,10 +20,18 @@
 // Plain fetch rather than the SDK, like the rest of these Deno functions.
 
 /** The models the admin panel offers, best first. Mirrors claude_model_names(). */
-export const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const;
+export const CLAUDE_MODELS = [
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+] as const;
 export type ClaudeModel = (typeof CLAUDE_MODELS)[number];
-/** The default, and what an unknown setting reads as. */
-export const CLAUDE_MODEL: ClaudeModel = "claude-opus-5-5";
+/** The agents' default, and what an unknown setting reads as. */
+export const CLAUDE_MODEL: ClaudeModel = "claude-opus-5-6";
+/** The vacancy import's default: over a thousand calls a day (0161). */
+export const CLAUDE_IMPORT_MODEL: ClaudeModel = "claude-opus-5-6";
 
 export function isClaudeModel(v: unknown): v is ClaudeModel {
   return typeof v === "string" && (CLAUDE_MODELS as readonly string[]).includes(v);
@@ -49,6 +57,12 @@ export interface ClaudeJsonOptions {
   maxTokens?: number;
   /** The model in use; the default when left out. */
   model?: ClaudeModel;
+  /**
+   * Keep the instructions in the API's prompt cache (5 minutes): for a caller
+   * that sends the same `system` over and over, like the import. A prompt
+   * below the model's minimum length is simply not cached.
+   */
+  cacheSystem?: boolean;
 }
 
 /** The Messages API request body for [opts]. */
@@ -57,7 +71,9 @@ export function claudeJsonBody(opts: ClaudeJsonOptions): Record<string, unknown>
   return {
     model,
     max_tokens: opts.maxTokens ?? 16000,
-    system: opts.system,
+    system: opts.cacheSystem
+      ? [{ type: "text", text: opts.system, cache_control: { type: "ephemeral" } }]
+      : opts.system,
     output_config: {
       effort: opts.effort,
       format: { type: "json_schema", schema: opts.schema },
@@ -67,9 +83,12 @@ export function claudeJsonBody(opts: ClaudeJsonOptions): Record<string, unknown>
   };
 }
 
+/** `schema_enforcement_failed`: the 5.6 models can end a reply that does not fit the schema. */
+export type ClaudeReplyProblem = "refusal" | "max_tokens" | "schema_enforcement_failed" | "no_json";
+
 export class ClaudeReplyError extends Error {
-  readonly reason: "refusal" | "max_tokens" | "no_json";
-  constructor(reason: "refusal" | "max_tokens" | "no_json") {
+  readonly reason: ClaudeReplyProblem;
+  constructor(reason: ClaudeReplyProblem) {
     super(`claude: ${reason}`);
     this.reason = reason;
   }
@@ -83,6 +102,9 @@ export function readClaudeJson(data: unknown): Record<string, unknown> {
   const msg = (data ?? {}) as Record<string, unknown>;
   if (msg.stop_reason === "refusal") throw new ClaudeReplyError("refusal");
   if (msg.stop_reason === "max_tokens") throw new ClaudeReplyError("max_tokens");
+  if (msg.stop_reason === "schema_enforcement_failed") {
+    throw new ClaudeReplyError("schema_enforcement_failed");
+  }
   const blocks = Array.isArray(msg.content)
     ? (msg.content as Record<string, unknown>[])
     : [];

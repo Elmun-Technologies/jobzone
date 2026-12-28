@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { channelsForJob } from "../../functions/_shared/channel-routing.ts";
 import {
   esc,
   notificationEmail,
@@ -159,45 +158,5 @@ describe("notification email", () => {
       { site: "https://www.yollla.uz" },
     );
     assert.ok(!mail.html.includes("javascript:"));
-  });
-});
-
-describe("Telegram channel routing", () => {
-  const rows = [
-    { chat_id: "@main", category_id: null, region: null },
-    { chat_id: "@ombor", category_id: "cat-ombor", region: null },
-    { chat_id: "@ombor_sam", category_id: "cat-ombor", region: "Samarqand" },
-    { chat_id: "@samarqand", category_id: null, region: "Samarqand" },
-    { chat_id: "@toshkent", category_id: null, region: "Toshkent" },
-  ];
-  const ids = (job: { category_id: string | null; region: string | null }) =>
-    channelsForJob(rows, job).map((c) => c.chat_id);
-
-  it("main + exact trade/region pair + region", () => {
-    assert.deepEqual(ids({ category_id: "cat-ombor", region: "Samarqand" }), [
-      "@main",
-      "@ombor_sam",
-      "@samarqand",
-    ]);
-  });
-
-  it("trade-wide channel when no pair exists for the region", () => {
-    assert.deepEqual(ids({ category_id: "cat-ombor", region: "Toshkent" }), [
-      "@main",
-      "@ombor",
-      "@toshkent",
-    ]);
-  });
-
-  it("only the main channel for a vacancy with neither", () => {
-    assert.deepEqual(ids({ category_id: null, region: null }), ["@main"]);
-  });
-
-  it("posts to a chat once even when it matches twice", () => {
-    const dup = [...rows, { chat_id: "@main", category_id: null, region: "Samarqand" }];
-    const out = channelsForJob(dup, { category_id: null, region: "Samarqand" }).map(
-      (c) => c.chat_id,
-    );
-    assert.deepEqual(out, ["@main", "@samarqand"]);
   });
 });

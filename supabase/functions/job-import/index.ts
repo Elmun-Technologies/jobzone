@@ -124,8 +124,9 @@ async function extract(
   timeoutMs: number,
 ): Promise<{ is_vacancy: boolean; vacancies: Record<string, unknown>[] }> {
   const out = await callClaudeJson(apiKey, {
-    model: await claudeModel(),
+    model: await claudeModel({ use: "import" }),
     system: EXTRACTION_SYSTEM,
+    cacheSystem: true,
     content: text,
     schema: extractionSchema(slugs),
     effort: "low",
@@ -302,13 +303,14 @@ async function readPost(
   const release = (patch: Record<string, unknown> = {}) =>
     supa.from("imported_posts").update({ claimed_at: null, ...patch }).eq("id", post.post_id);
 
-  // The same text, already read from this or another source.
+  // The same text, already read from this or another source. A post that
+  // failed was never read, so its twin still gets a try.
   const { count: seen } = await supa
     .from("imported_posts")
     .select("id", { count: "exact", head: true })
     .eq("text_hash", post.text_hash)
     .neq("id", post.post_id)
-    .neq("status", "new");
+    .not("status", "in", "(new,failed)");
   if ((seen ?? 0) > 0) {
     await mark("duplicate");
     return true;

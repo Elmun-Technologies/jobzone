@@ -6,7 +6,7 @@
 // holds the token controls the bot anyway; the derived value does not reveal
 // the token, and without the token it cannot be computed.
 //
-// ensureTelegramWebhook() is called by the hourly digest and by the admin
+// ensureTelegramWebhook() is called by the hourly cron and by the admin
 // panel's Telegram page: it sets the webhook when it is missing, points
 // elsewhere, lacks an update type we need, or Telegram reports that our
 // endpoint refuses it (a changed secret).
@@ -69,12 +69,21 @@ export function webhookNeedsSetting(
   return recent && /\b(401|403|503)\b/.test(info.last_error_message ?? "");
 }
 
+export interface TgReply<T = unknown> {
+  ok: boolean;
+  result?: T;
+  description?: string;
+  error_code?: number;
+  /** Set on a 429: how long to stay quiet. */
+  parameters?: { retry_after?: number };
+}
+
 export async function tgCall<T = unknown>(
   token: string,
   method: string,
   body?: Record<string, unknown>,
   fetchFn: typeof fetch = fetch,
-): Promise<{ ok: boolean; result?: T; description?: string; error_code?: number }> {
+): Promise<TgReply<T>> {
   try {
     const res = await fetchFn(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
