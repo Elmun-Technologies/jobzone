@@ -14,6 +14,7 @@ import {
   readImportedVacancies,
   resolveSalaryPeriod,
   robotsAllows,
+  settlePay,
   splitForReading,
   telegramChannelTitle,
   telegramPostNumbers,
@@ -305,5 +306,56 @@ describe("daily rates on imported vacancies", () => {
     assert.deepEqual(readImportedVacancies(source, { is_vacancy: true, vacancies: [pay, {}] }).vacancies, [pay]);
     const one = { ...pay, description: "Kuniga 150 ming" };
     assert.deepEqual(readImportedVacancies("Kassir: 150 ming", { is_vacancy: true, vacancies: [one] }).vacancies, [one]);
+  });
+});
+
+describe("a so'm figure too small to be a month's wage", () => {
+  const v = (over: Record<string, unknown> = {}) => ({
+    title: "Ofitsiant", description: "Ish vaqti 10:00-22:00. Maosh har 5 kunda beriladi.", requirements: null,
+    salary_min: 180000, salary_max: null, salary_period: null, currency: "UZS", ...over,
+  });
+  const pay = (over: Record<string, unknown>, text = "") => {
+    const [r] = settlePay(text, [v(over)]);
+    return [r.salary_min, r.salary_max, r.salary_period];
+  };
+
+  it("is a day's pay", () => {
+    assert.deepEqual(pay({}), [180000, null, "day"]);
+    assert.deepEqual(pay({ salary_period: "month", salary_max: 250000 }), [180000, 250000, "day"]);
+    assert.deepEqual(pay({ description: "Oylik 150 000 so'mdan boshlab" }), [180000, null, "day"]);
+    assert.deepEqual(pay({}, "Maosh oyiga 2 marta beriladi"), [180000, null, "day"]);
+    assert.deepEqual(pay({ title: "Yevro povar", salary_min: 300000 }), [300000, null, "day"]);
+  });
+
+  it("is in thousands when the advert says 120-180", () => {
+    assert.deepEqual(pay({ salary_min: 120, salary_max: 180 }), [120000, 180000, "day"]);
+    assert.deepEqual(pay({ salary_min: 190, salary_max: 210, salary_period: "shift" }), [190000, 210000, "shift"]);
+  });
+
+  it("is an unknown pay when it cannot be a day's", () => {
+    const gone = (over: Record<string, unknown>, text = "") =>
+      assert.deepEqual(pay(over, text).slice(0, 2), [null, null], JSON.stringify(over) + text);
+    gone({ salary_min: 3600, salary_max: 8000 });
+    gone({ salary_min: 600000 });
+    gone({ salary_min: 150, salary_max: 9000, salary_period: "day" });
+    gone({ title: "Rus tili ustozi", description: "Har bir o\u2018quvchiga 300 ming" });
+    gone({ title: "SMM-menejer", description: "Masofaviy" });
+    gone({ salary_min: null, salary_max: 300, description: "Salary: up to 300 EUR" });
+    gone({}, "Oyiga 180 000 so'm");
+  });
+
+  it("leaves stated units, real monthly wages and dollars alone", () => {
+    for (const over of [
+      { salary_period: "task" }, { salary_period: "hour", salary_min: 20000 }, { salary_period: "week" },
+      { salary_period: "day" }, { salary_period: "month", salary_min: 1000000 },
+      { salary_period: "month", salary_min: null, salary_max: 5000000 },
+      { currency: "USD", salary_min: 300 }, { salary_min: null },
+    ]) assert.deepEqual(settlePay("", [v(over)]), [v(over)]);
+  });
+
+  it("reads each role of one advert on its own", () => {
+    const roles = [v(), v({ title: "Menejer", salary_min: 6000000, salary_period: "month" })];
+    assert.deepEqual(
+      settlePay("Ofitsiant 180 ming. Menejer oyiga 6 mln", roles).map((r) => r.salary_period), ["day", "month"]);
   });
 });

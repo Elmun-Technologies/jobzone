@@ -402,6 +402,48 @@ export function readImportedVacancies(text: string, out: Record<string, unknown>
   return { is_vacancy: isVacancy, vacancies };
 }
 
+// Pay that belongs to a pupil, a shoot, a trainee, remote work or another
+// currency: a small figure in such an advert is not a day's wage.
+const NOT_A_DAY =
+  /o'?quvchi|o'qituvchi|ustozi|ўқувчи|ўқитувчи|ученик|учител[ья](?!\p{L})|преподавател|репетитор|съ[её]мк|stajyor|стаж[её]р|onlayn|online|онлайн|masofaviy|remote|удал[её]нн|rossiya|росси|\$|usd|доллар|dollar|(?<!\p{L})(?:eur|евро(?!\p{L})|yevro(?!\p{L}| *(?:povar|oshpaz)))|рубл|rubl|(?<!\p{L})salary(?!\p{L})/u;
+// "oyiga 300 000", not "oyiga 2 marta beriladi".
+const A_MONTH =
+  /(?<!\p{L})(?:oyiga|bir oyga|ойига|бир ойга|в месяц|за месяц|ежемесячно|monthly|per month)(?!\p{L}| *\d* *(?:marta|марта|раз))/u;
+
+/**
+ * The owner's rule for a so'm figure too small to be a monthly wage (0163):
+ * 80 000–500 000 with no unit is a day's pay, "120–180" is in thousands, and
+ * anything else below a possible wage is an unknown pay. Its figures are taken
+ * out, so import_vacancy() refuses the advert (no_pay) instead of listing
+ * "3 600 so'm" as a salary. The same rule as private.settle_import_pay().
+ */
+export function settlePay(text: string, vacancies: Record<string, unknown>[]): Record<string, unknown>[] {
+  const plain = (...parts: unknown[]) => parts.filter(Boolean).join(" ").toLowerCase().replace(/[ʻʼ‘’`]/g, "'");
+  return vacancies.map((v) => {
+    const period = v.salary_period || "month";
+    const pay = (x: unknown) => (typeof x === "number" && x > 0 ? x : null);
+    const [min, max] = [pay(v.salary_min), pay(v.salary_max)];
+    const raw = Math.max(min ?? 0, max ?? 0);
+    const daily = period === "day" || period === "shift";
+    if (!raw || (v.currency && v.currency !== "UZS")) return v;
+    if (daily ? raw >= 30_000 : period !== "month" || raw >= 1_000_000) return v;
+
+    const scale = raw >= 80 && raw <= 500 ? 1000 : 1;
+    const own = plain(v.title, v.description, v.requirements);
+    // An advert with several roles may state a month for another one.
+    const monthly = !daily && A_MONTH.test(vacancies.length === 1 ? plain(own, text) : own);
+    if (raw * scale >= 80_000 && raw * scale <= 500_000 && !monthly && !NOT_A_DAY.test(own)) {
+      return {
+        ...v,
+        salary_min: min && min * scale,
+        salary_max: max && max * scale,
+        salary_period: daily ? period : "day",
+      };
+    }
+    return { ...v, salary_min: null, salary_max: null };
+  });
+}
+
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
 /** The structured-output schema for one post (or one listing page). */
@@ -460,9 +502,9 @@ For each vacancy:
 - company_name: the employer's name only if the advert states it; never the channel's name. Otherwise null.
 - region: one of the listed regions when the place is clear (Tashkent city is "Toshkent shahri"), else null. city/district: as written, else null.
 - category: the closest listed category slug, or null.
-- salary_min / salary_max: full amounts as numbers ("5 mln" is 5000000, "3-4 млн" is 3000000 and 4000000, "$500" is 500 with currency USD). null when the advert gives no figure; never guess.
-- currency: UZS for so'm/сум, USD for dollars.
-- salary_period is the unit of the quoted amount for this role. Use day for "kuniga 150 ming", "kunlik ish haqi 200 000 soʻm", "кунига 180 минг", "150 000 сум в день", "$20/day" or "daily rate $20". Use shift for "за смену". A monthly rate paid daily ("oyiga 5 mln, toʻlov har kuni", "5 млн в месяц, выплаты ежедневно") remains month. Ignore work schedules, dates and payout frequency. Never infer the unit from the size of a number. Use null when no amount or no unit is stated.
+- salary_min / salary_max: full amounts as numbers ("5 mln" is 5000000, "3-4 млн" is 3000000 and 4000000, "$500" is 500 with currency USD). null when the advert gives no figure; never guess. "120-180" for a cook or a worker is short for thousands: 120000 and 180000.
+- currency: UZS for so'm/сум, USD for dollars. Pay in another currency (euro, rouble) cannot be listed: give null for both amounts.
+- salary_period is the unit of the quoted amount for this role. Use day for "kuniga 150 ming", "kunlik ish haqi 200 000 soʻm", "кунига 180 минг", "150 000 сум в день", "$20/day" or "daily rate $20". Use shift for "за смену". A monthly rate paid daily ("oyiga 5 mln, toʻlov har kuni", "5 млн в месяц, выплаты ежедневно") remains month. Ignore work schedules, dates and payout frequency. Use task for pay per pupil, per piece, per shoot or per visit. Use null when no amount or no unit is stated.
 - description: the advert's own content rewritten as a clean description in the advert's language: duties, schedule, conditions, address. Leave out phone numbers, links, hashtags, emoji runs and the channel's own promotion. Do not add anything the advert does not say.
 - requirements: the stated requirements, one per line, or null.
 - contact_phone: the employer's phone as +998XXXXXXXXX when given, else null. contact_telegram: the employer's or HR's @username when given (never the channel's), else null.
