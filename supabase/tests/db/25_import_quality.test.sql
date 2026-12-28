@@ -45,7 +45,7 @@ begin
   insert into public.imported_posts (source_id, external_id, text_hash, raw_text)
     values (src, '4', md5('q4'), 'Uzum Tezkor kuryer') returning id into p;
   j1 := public.import_vacancy(p, jsonb_build_object('title', 'Velo kuryer', 'company_name', 'Uzum Tezkor',
-    'contact_phone', '+998901230003', 'city', 'Chilonzor'));
+    'contact_phone', '+998901230003', 'city', 'Chilonzor', 'salary_min', 4000000));
   assert j1 is not null, 'known courier employer refused';
 
   -- The named town gives the region and a point near its centre.
@@ -57,7 +57,7 @@ begin
   insert into public.imported_posts (source_id, external_id, text_hash, raw_text)
     values (src, '5', md5('q5'), 'Oshpaz kerak') returning id into p;
   j2 := public.import_vacancy(p, jsonb_build_object('title', 'Oshpaz', 'region', 'Samarqand', 'city', 'Toshkent',
-    'contact_phone', '+998901230004'));
+    'contact_phone', '+998901230004', 'salary_min', 4000000));
   assert (select region = 'Samarqand' and lat is null from public.jobs where id = j2), 'mismatched point set';
 
   -- A contact-less repost under another channel's name is the same vacancy.

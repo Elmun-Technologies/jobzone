@@ -234,7 +234,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   off. Channels post in uz or ru (`_shared/channel-post-text.ts`), and the
   main channel gets an hourly digest (cron `yolla-telegram-digest` →
   `telegram-channel-post {"mode":"digest"}`) instead of one post per
-  vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
+  vacancy. Every post has a picture above the text (the vacancy's own share
+  card, `/jobs/<id>/share/og`; the digest gets the site's logo card) and link
+  buttons: apply, post a vacancy, the channel list, the site. Links always go
+  to `yollla.uz` (`channelSiteUrl()` ignores a `WEBAPP_URL` that is the
+  server's own address); a category's `banner_url` is no longer used in posts.
+  The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
   **0109 subscriptions:** monthly plans for both sides
@@ -489,6 +494,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   region and pay (14 days) is a duplicate, and the town the advert names
   (`uz_places`, `uz_place_key()` / `uz_place_lookup()`) gives the region and
   a jittered point (`lat/lng`), so imported vacancies show on the map.
+  **0162 no pay, no listing:** "no pay" is `salary_min` and `salary_max` both
+  empty or 0. The migration closed every open vacancy like that
+  (`private.close_no_pay_jobs()`, no notice to applicants; the ids are in
+  `private.no_pay_closed`, the undo is in the migration's header: reopening
+  without its trigger switch would post them all to Telegram). The import
+  rejects such an advert (post `rejected`, reason `no_pay`), an imported
+  draft without pay cannot be published, and neither a closed nor a draft
+  no-pay copy blocks a later repost that states the pay. An employer's own
+  posting is not guarded.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;

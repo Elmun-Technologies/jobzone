@@ -26,6 +26,7 @@ import { requireEdgeSecret } from "../_shared/auth.ts";
 import { channelsForJob, isMainChannel } from "../_shared/channel-routing.ts";
 import {
   type ChannelPost,
+  channelSiteUrl,
   DIGEST_MAX_ITEMS,
   digestPost,
   jobPost,
@@ -48,29 +49,32 @@ interface ChannelRecord {
   last_digest_at?: string | null;
 }
 
-async function send(
-  botToken: string,
-  chatId: string,
-  post: ChannelPost,
-  photo: string | null,
-): Promise<boolean> {
-  const reply_markup = { inline_keyboard: [[{ text: post.button.text, url: post.button.url }]] };
-  if (photo && post.text.length <= TELEGRAM_CAPTION_LIMIT) {
+async function send(botToken: string, chatId: string, post: ChannelPost): Promise<boolean> {
+  const common = {
+    chat_id: chatId,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: post.keyboard },
+  };
+  if (post.text.length <= TELEGRAM_CAPTION_LIMIT) {
     const res = await tgCall(botToken, "sendPhoto", {
-      chat_id: chatId,
-      photo,
+      ...common,
+      photo: post.photo,
       caption: post.text,
-      parse_mode: "HTML",
-      reply_markup,
     });
     if (res.ok) return true;
+    console.error("sendPhoto refused, posting without the file", res.description);
   }
+  // Too long for a caption (the digest), or the picture was refused: the same
+  // picture as a preview above the text, which Telegram drops if it cannot
+  // load it.
   const res = await tgCall(botToken, "sendMessage", {
-    chat_id: chatId,
+    ...common,
     text: post.text,
-    parse_mode: "HTML",
-    link_preview_options: { is_disabled: true },
-    reply_markup,
+    link_preview_options: {
+      url: post.photo,
+      prefer_large_media: true,
+      show_above_text: true,
+    },
   });
   return res.ok;
 }
@@ -102,22 +106,13 @@ async function postJob(supa: SupabaseClient, jobId: string, webappUrl: string) {
   const botToken = await telegramBotToken();
   if (!botToken) return { ok: true, skipped: "no bot token", indexnow };
 
-  const [{ data: category }, { data: channels }] = await Promise.all([
-    job.category_id
-      ? supa
-          .from("job_categories")
-          .select("banner_url")
-          .eq("id", job.category_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    // Every live row: the network is a few dozen channels, and the main and
-    // region channels carry no category (0101).
-    supa
-      .from("telegram_channels")
-      .select("id, chat_id, category_id, region, lang")
-      .eq("is_active", true)
-      .eq("pending", false),
-  ]);
+  // Every live row: the network is a few dozen channels, and the main and
+  // region channels carry no category (0101).
+  const { data: channels } = await supa
+    .from("telegram_channels")
+    .select("id, chat_id, category_id, region, lang")
+    .eq("is_active", true)
+    .eq("pending", false);
 
   // The main channel takes this vacancy in its hourly digest.
   const target = channelsForJob((channels ?? []) as ChannelRecord[], job).filter(
@@ -128,11 +123,10 @@ async function postJob(supa: SupabaseClient, jobId: string, webappUrl: string) {
   }
 
   const item: PostJob = { ...job, company_name: company?.name ?? null };
-  const photo = (category?.banner_url as string | null | undefined) ?? null;
   let sent = 0;
   for (const channel of target) {
     const post = jobPost(item, normalizeChannelLang(channel.lang), webappUrl);
-    if (await send(botToken, channel.chat_id, post, photo)) sent++;
+    if (await send(botToken, channel.chat_id, post)) sent++;
   }
   return { ok: true, sent, matched: target.length, indexnow };
 }
@@ -203,7 +197,7 @@ async function postDigest(supa: SupabaseClient, webappUrl: string) {
       results.push({ chat: ch.chat_id, posted: 0 });
       continue;
     }
-    if (await send(botToken, ch.chat_id, post, null)) {
+    if (await send(botToken, ch.chat_id, post)) {
       results.push({ chat: ch.chat_id, posted: total });
     } else {
       // Give the window back, so the next run tries these vacancies again.
@@ -238,7 +232,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-  const webappUrl = (Deno.env.get("WEBAPP_URL") ?? "https://www.yollla.uz").replace(/\/+$/, "");
+  const webappUrl = channelSiteUrl(Deno.env.get("WEBAPP_URL"));
 
   if (payload?.mode === "digest") {
     return json(await postDigest(supa, webappUrl));

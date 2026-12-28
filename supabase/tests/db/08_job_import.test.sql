@@ -105,7 +105,7 @@ begin
 
   -- The same vacancy again (other post, spacing/case of the employer) is the same job.
   job2 := public.import_vacancy(post2, jsonb_build_object(
-    'title', 'Kassir', 'company_name', 'korzinka', 'contact_phone', '998901112233'));
+    'title', 'Kassir', 'company_name', 'korzinka', 'contact_phone', '998901112233', 'salary_min', 4000000));
   assert job2 = job1, 'duplicate imported twice';
   assert (select status from public.imported_posts where id = post2) = 'duplicate', 'duplicate not marked';
 
@@ -115,14 +115,14 @@ begin
   values (src_def, '7', 'https://t.me/uz_ish_bozori/7', md5('e'), 'KASSIR kerak!!! tel 90 111-22-33')
   returning id into post4;
   job4 := public.import_vacancy(post4, jsonb_build_object(
-    'title', 'kassir', 'contact_phone', '+998901112233'));
+    'title', 'kassir', 'contact_phone', '+998901112233', 'salary_min', 4000000));
   assert job4 = job1, 'repost in another channel imported twice';
   -- The same phone hiring for another role is another vacancy.
   insert into public.imported_posts (source_id, external_id, external_url, text_hash, raw_text)
   values (src_def, '8', 'https://t.me/uz_ish_bozori/8', md5('f'), 'Farrosh kerak tel 90 111-22-33')
   returning id into post4;
   job4 := public.import_vacancy(post4, jsonb_build_object(
-    'title', 'Farrosh', 'contact_phone', '+998901112233'));
+    'title', 'Farrosh', 'contact_phone', '+998901112233', 'salary_min', 3000000));
   assert job4 <> job1, 'two roles of one employer merged';
   assert (select status from public.jobs where id = job4) = 'open', 'default source did not publish';
 
@@ -131,7 +131,7 @@ begin
   values (src_def, '9', 'https://t.me/uz_ish_bozori/9', md5('g'), 'Operator kerak')
   returning id into post4;
   job4 := public.import_vacancy(post4, jsonb_build_object(
-    'title', 'Operator', 'contact_telegram', '@easy_job',
+    'title', 'Operator', 'contact_telegram', '@easy_job', 'salary_min', 4000000,
     'description', 'Ishga joylash uchun oldindan toʻlov 200 000 soʻm'));
   assert job4 is null, 'scam signal was imported';
   assert not exists (select 1 from public.jobs where title = 'Operator' and source_contact = '@easy_job'),
@@ -144,18 +144,18 @@ begin
   insert into public.imported_posts (source_id, external_id, external_url, text_hash, raw_text)
   values (src_web, 'h1', 'https://jobs.example.uz/vacancies', md5('h'), 'Sotuvchi ... Sotuvchi ...')
   returning id into post4;
-  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/5'));
+  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/5', 'salary_min', 3000000));
   assert (select source_url from public.jobs where id = job4) = 'https://jobs.example.uz/v/5', 'vacancy page not linked';
-  assert public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/6')) <> job4,
+  assert public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/6', 'salary_min', 3000000)) <> job4,
     'two vacancies of a listing merged';
-  assert public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/5')) = job4,
+  assert public.import_vacancy(post4, jsonb_build_object('title', 'Sotuvchi', 'url', 'https://jobs.example.uz/v/5', 'salary_min', 3000000)) = job4,
     'a listing vacancy imported twice';
   assert (select cardinality(job_ids) from public.imported_posts where id = post4) = 2, 'post lost its vacancies';
   -- A post's own link is not replaced by one the text names (channels, feeds).
   insert into public.imported_posts (source_id, external_id, external_url, text_hash, raw_text)
   values (src_def, '10', 'https://t.me/uz_ish_bozori/10', md5('i'), 'Oshpaz kerak')
   returning id into post4;
-  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Oshpaz', 'url', 'https://evil.example/x'));
+  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Oshpaz', 'url', 'https://evil.example/x', 'salary_min', 3000000));
   assert (select source_url from public.jobs where id = job4) = 'https://t.me/uz_ish_bozori/10', 'post link replaced';
   -- An untitled source is named by its channel or its site, never by a URL.
   assert (select source_name from public.jobs where id = job4) = 'uz_ish_bozori', 'channel not named';
@@ -165,13 +165,13 @@ begin
   insert into public.imported_posts (source_id, external_id, external_url, text_hash, raw_text)
   values (src_web, 'h9', 'https://www.ishlar.example.uz/list?page=1', md5('l'), 'Qorovul kerak')
   returning id into post4;
-  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Qorovul'));
+  job4 := public.import_vacancy(post4, jsonb_build_object('title', 'Qorovul', 'salary_min', 3000000));
   assert (select j.source_name = 'ishlar.example.uz' and c.name = 'ishlar.example.uz'
             from public.jobs j join public.companies c on c.id = j.company_id where j.id = job4),
     'site not named by its host';
 
   -- No employer name: the source is the company. Auto-publish opens it.
-  job3 := public.import_vacancy(post3, jsonb_build_object('title', 'Haydovchi', 'region', 'Atlantis'));
+  job3 := public.import_vacancy(post3, jsonb_build_object('title', 'Haydovchi', 'region', 'Atlantis', 'salary_min', 3000000));
   assert (select status from public.jobs where id = job3) = 'open', 'auto_publish did not open';
   assert (select region from public.jobs where id = job3) = 'Samarqand', 'default region not used';
   assert (select c.name from public.jobs j join public.companies c on c.id = j.company_id
@@ -237,7 +237,7 @@ begin
 
   insert into public.imported_posts (source_id, external_id, text_hash, raw_text)
   values (src, '103', md5('d'), 'Farrosh') returning id into post;
-  job2 := public.import_vacancy(post, '{"title":"Farrosh"}'::jsonb);
+  job2 := public.import_vacancy(post, '{"title":"Farrosh","salary_min":3000000}'::jsonb);
   perform tests.login(admin_uid, admin => true);
   perform public.admin_reject_imported_job(job2);
   perform tests.superuser();
