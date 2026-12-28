@@ -30,7 +30,7 @@ export function anthropicResult(status: number, body: unknown): CheckResult {
   const err = ((body ?? {}) as { error?: { type?: string; message?: string } }).error ?? {};
   const message = String(err.message ?? "").slice(0, 200);
   if (status === 401) return { code: "invalid_key" };
-  if (/credit balance|billing/i.test(message)) return { code: "no_credit", detail: message };
+  if (/credit balance|billing|usage limit/i.test(message)) return { code: "no_credit", detail: message };
   if (status === 403 || status === 404) return { code: "no_access", detail: message };
   if (status === 429) return { code: "rate_limited" };
   if (status >= 500) return { code: "unreachable", detail: `HTTP ${status}` };

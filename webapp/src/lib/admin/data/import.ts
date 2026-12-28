@@ -6,6 +6,7 @@ import type {
   AdminImportStats,
   AdminImportedJobRow,
 } from "../types";
+import { importRefusal, type ImportRefusal } from "../import-refusal";
 import { adminReadClient } from "./shared";
 
 /** Every import source (0110); the catalogue (0112) alone is a few hundred. */
@@ -156,4 +157,26 @@ export async function getAdminImportFailures(
     console.error("getAdminImportFailures failed", e);
     return [];
   }
+}
+
+/**
+ * Why nothing is being read right now, or null. A post the API refused goes
+ * back in the queue with the refusal as its note; once reading works again the
+ * post is read and the note goes with it.
+ */
+export async function getAdminImportRefusal(): Promise<ImportRefusal | null> {
+  const client = await adminReadClient();
+  if (!client) return null;
+  const { data, error } = await client
+    .from("imported_posts")
+    .select("reason")
+    .eq("status", "new")
+    .like("reason", "anthropic %")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) {
+    console.error("getAdminImportRefusal failed", error.message);
+    return null;
+  }
+  return importRefusal(data?.[0]?.reason as string | undefined);
 }

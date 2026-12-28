@@ -9,6 +9,7 @@ import { getAdminCategories } from "@/lib/admin/data/categories";
 import {
   getAdminImportFailures,
   getAdminImportQueue,
+  getAdminImportRefusal,
   getAdminImportSources,
   getAdminImportStats,
 } from "@/lib/admin/data/import";
@@ -81,7 +82,7 @@ export default async function AdminImportPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [sources, categories, queue, stats, failures, integrations] =
+  const [sources, categories, queue, stats, failures, integrations, refusal] =
     await Promise.all([
       getAdminImportSources(),
       getAdminCategories(),
@@ -89,6 +90,7 @@ export default async function AdminImportPage({
       getAdminImportStats(),
       getAdminImportFailures(),
       getAdminIntegrations(),
+      getAdminImportRefusal(),
     ]);
   if (sources === null || categories === null || queue === null) {
     return <ReadKeyMissing />;
@@ -135,6 +137,10 @@ export default async function AdminImportPage({
           >
             {s.keyMissingLink}
           </Link>
+        </div>
+      ) : refusal ? (
+        <div className="border-destructive/40 bg-destructive/5 mb-5 max-w-3xl rounded-xl border p-4 text-sm">
+          <p className="text-foreground">{s.refused[refusal]}</p>
         </div>
       ) : null}
       <div className="mb-5">

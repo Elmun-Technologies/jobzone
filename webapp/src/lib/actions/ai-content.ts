@@ -1,19 +1,24 @@
 "use server";
 
-// AI draft for the post-a-job wizard. Uses the GLM (Z.ai) key from the admin
-// panel's Integratsiyalar page (GLM_API_KEY as a fallback) over its
-// OpenAI-compatible chat endpoint; with no key (or on any error) it falls
-// back to a localized template so "Fill with AI" never breaks the flow.
+// AI draft for the post-a-job wizard. For a signed-in employer Claude writes it
+// (the generate-job-content edge function, on the agents' model of the admin
+// panel; it limits each person's calls). A guest cannot spend the paid key:
+// for them, and when Claude did not answer, the GLM (Z.ai) key from the same
+// page (GLM_API_KEY as a fallback) is used over its OpenAI-compatible chat
+// endpoint; with no key (or on any error) it falls back to a localized
+// template so "Fill with AI" never breaks the flow.
 //
-// Defaults to a FREE model (glm-4.5-flash) so a free-tier / coding-plan key
+// GLM defaults to a FREE model (glm-4.5-flash) so a free-tier / coding-plan key
 // works out of the box — a paid-only model would 400 on those keys and quietly
 // drop everyone to the shallow template. Override with GLM_MODEL if desired.
 
+import { hasSupabase } from "@/lib/data/supabase-env";
 import { serverIntegrationSecret } from "@/lib/server-integrations";
+import { createClient } from "@/lib/supabase/server";
 
 export interface JobDraftContent {
   ok: boolean;
-  source: "glm" | "template";
+  source: "claude" | "glm" | "template";
   /** True when a key WAS configured but every GLM attempt failed — the client
    * shows a "used template, check the key/URL" note (vs. the silent no-key
    * path, where this stays false). */
@@ -116,6 +121,43 @@ function parseJson(text: string): Record<string, unknown> {
   }
 }
 
+/** Claude's draft for a signed-in employer; null for a guest or on any failure. */
+async function claudeDraft(facts: {
+  title: string;
+  category: string | null;
+  notes: string | null;
+  locale: string;
+}): Promise<JobDraftContent | null> {
+  if (!hasSupabase()) return null;
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return null;
+    const { data, error } = await supabase.functions.invoke<
+      Record<string, unknown>
+    >("generate-job-content", {
+      body: { action: "draft", ...facts },
+      timeout: 60_000,
+    });
+    // Without a key the function answers with its own English template; ours
+    // is in the employer's language.
+    if (error || data?.source !== "claude") return null;
+    const text = (k: string) =>
+      typeof data[k] === "string" ? (data[k] as string).trim() : "";
+    if (!text("description")) return null;
+    return {
+      ok: true,
+      source: "claude",
+      description: text("description"),
+      responsibilities: text("responsibilities"),
+      requirements: text("requirements"),
+      benefits: text("benefits"),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function generateJobContent(input: {
   title: string;
   category?: string | null;
@@ -129,12 +171,14 @@ export async function generateJobContent(input: {
   const category = input.category?.slice(0, 80) ?? null;
   const notes = input.notes?.slice(0, 800) ?? null;
   const { locale } = input;
-  const key = await serverIntegrationSecret("glm_api_key");
   const tmpl = templateDraft(locale);
+  if (!title.trim()) return { ok: true, source: "template", ...tmpl };
 
-  if (!title.trim() || !key) {
-    return { ok: true, source: "template", ...tmpl };
-  }
+  const written = await claudeDraft({ title, category, notes, locale });
+  if (written) return written;
+
+  const key = await serverIntegrationSecret("glm_api_key");
+  if (!key) return { ok: true, source: "template", ...tmpl };
 
   // Try the configured base (if any) first, then both known defaults — de-duped.
   const configured = process.env.GLM_BASE_URL?.replace(/\/$/, "");

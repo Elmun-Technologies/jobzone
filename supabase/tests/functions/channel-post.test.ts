@@ -2,17 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  DIGEST_MAX_ITEMS,
-  TELEGRAM_TEXT_LIMIT,
-  digestPost,
   jobPost,
   normalizeChannelLang,
   regionLabel,
-  ruPlural,
   salaryLabel,
   type PostJob,
 } from "../../functions/_shared/channel-post-text.ts";
-import { channelsForJob, isMainChannel } from "../../functions/_shared/channel-routing.ts";
 import { webhookNeedsSetting } from "../../functions/_shared/telegram-bot.ts";
 
 const WEB = "https://yolla.example/";
@@ -53,7 +48,7 @@ describe("channel post language", () => {
     assert.equal(salaryLabel(null, null, "UZS", "uz"), null);
   });
 
-  it("labels non-monthly rates in single posts and digests in each channel language", () => {
+  it("labels non-monthly rates in each channel language", () => {
     for (const [period, uz, ru] of [
       ["day", "kuniga", "в день"], ["hour", "soatiga", "в час"], ["shift", "smenasiga", "за смену"],
       ["week", "haftasiga", "в неделю"], ["task", "ish uchun", "за работу"], ["year", "yiliga", "в год"],
@@ -61,7 +56,6 @@ describe("channel post language", () => {
       const item = job({ salary_period: period, salary_min: 150_000, salary_max: 150_000 });
       for (const [lang, expected] of [["uz", "150 000 soʻm " + uz], ["ru", "150 000 сум " + ru]] as const) {
         assert.ok(jobPost(item, lang, WEB).text.includes(expected));
-        assert.ok(digestPost([item], lang, WEB)!.text.includes(expected));
       }
     }
     for (const salary_period of ["month", null, "constructor", "<html>"]) {
@@ -69,15 +63,6 @@ describe("channel post language", () => {
     }
     const noPay = job({ salary_period: "day", salary_min: null, salary_max: null });
     assert.doesNotMatch(jobPost(noPay, "uz", WEB).text, /kuniga|💰/);
-    assert.doesNotMatch(digestPost([noPay], "ru", WEB)!.text, /в день/);
-  });
-
-  it("Russian plurals", () => {
-    assert.equal(ruPlural(1, "a", "b", "c"), "a");
-    assert.equal(ruPlural(3, "a", "b", "c"), "b");
-    assert.equal(ruPlural(11, "a", "b", "c"), "c");
-    assert.equal(ruPlural(22, "a", "b", "c"), "b");
-    assert.equal(ruPlural(25, "a", "b", "c"), "c");
   });
 });
 
@@ -102,53 +87,6 @@ describe("single vacancy post", () => {
     const p = jobPost(job({ title: "<b>x</b> & y", company_name: "A<script>" }), "uz", WEB);
     assert.ok(!p.text.includes("<script>"));
     assert.match(p.text, /&lt;b&gt;x&lt;\/b&gt; &amp; y/);
-  });
-});
-
-describe("main channel digest", () => {
-  it("nothing to post without vacancies", () => {
-    assert.equal(digestPost([], "uz", WEB), null);
-  });
-
-  it("lists linked titles and counts the rest", () => {
-    const many = Array.from({ length: 20 }, (_, i) =>
-      job({ id: `11111111-1111-4111-8111-${String(i).padStart(12, "0")}`, title: `Ish ${i}` }),
-    );
-    const d = digestPost(many, "uz", WEB, 42)!;
-    assert.match(d.text, /42 ta yangi vakansiya/);
-    assert.equal((d.text.match(/<a href=/g) ?? []).length, DIGEST_MAX_ITEMS);
-    assert.match(d.text, /yana 27 ta vakansiya/);
-    assert.equal(d.button.url, "https://yolla.example/uz/jobs?utm_source=telegram&utm_medium=channel");
-  });
-
-  it("Russian digest", () => {
-    const d = digestPost([job(), job({ id: "x2" })], "ru", WEB)!;
-    assert.match(d.text, /2 новые вакансии/);
-    assert.match(d.text, /Самарканд · 3 000 000 – 5 000 000 сум/);
-    assert.equal(d.button.text, "🔎 Все вакансии");
-    assert.ok(!d.text.includes("ещё"));
-  });
-
-  it("stays under Telegram's limit with long titles", () => {
-    const long = Array.from({ length: 15 }, (_, i) =>
-      job({ id: `id-${i}`, title: "Х".repeat(400) }),
-    );
-    const d = digestPost(long, "ru", WEB)!;
-    assert.ok(d.text.length <= TELEGRAM_TEXT_LIMIT);
-  });
-});
-
-describe("channel routing since the digest", () => {
-  it("the main channel is told apart and keeps its language", () => {
-    const rows = [
-      { chat_id: "@main", category_id: null, region: null, lang: "uz" },
-      { chat_id: "@sam_ru", category_id: null, region: "Samarqand", lang: "ru" },
-    ];
-    const target = channelsForJob(rows, { category_id: null, region: "Samarqand" });
-    assert.deepEqual(
-      target.filter((c) => !isMainChannel(c)).map((c) => [c.chat_id, c.lang]),
-      [["@sam_ru", "ru"]],
-    );
   });
 });
 

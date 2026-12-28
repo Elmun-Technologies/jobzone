@@ -249,7 +249,7 @@ describe("checking a key", () => {
     assert.equal(calls[0].url, "https://api.anthropic.com/v1/messages");
     assert.equal(calls[0].headers["x-api-key"], "sk-ant-test");
     const body = calls[0].body as Record<string, unknown>;
-    assert.equal(body.model, "claude-opus-5-5");
+    assert.equal(body.model, "claude-opus-5-6");
     assert.equal(body.max_tokens, 64);
     assert.ok(!JSON.stringify(body).includes("sk-ant-test"));
 
@@ -296,14 +296,31 @@ describe("the Claude model in use", () => {
     assert.equal(urls.length, 2, "a minute later the database is asked again");
   });
 
+  it("asks for the import's model apart from the agents'", async () => {
+    process.env.SUPABASE_URL = "http://db.local";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
+    const uses: string[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      const use = JSON.parse(String(init.body)).p_use as string;
+      uses.push(use);
+      return new Response(JSON.stringify(use === "import" ? "claude-sonnet-5-6" : "claude-opus-5-6"));
+    }) as unknown as typeof fetch;
+    assert.equal(await claudeModel({ fetchFn }), "claude-opus-5-6");
+    assert.equal(await claudeModel({ use: "import", fetchFn }), "claude-sonnet-5-6");
+    assert.deepEqual(uses, ["agents", "import"]);
+    forgetIntegrationKeys();
+    const down = (async () => new Response("no", { status: 503 })) as unknown as typeof fetch;
+    assert.equal(await claudeModel({ use: "import", fetchFn: down }), "claude-haiku-5-5");
+  });
+
   it("is Opus when nothing known is set or the database cannot be asked", async () => {
     process.env.SUPABASE_URL = "http://db.local";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
     const odd = (async () => new Response(JSON.stringify("gpt-5"), { status: 200 })) as unknown as typeof fetch;
-    assert.equal(await claudeModel({ fetchFn: odd }), "claude-opus-5-5");
+    assert.equal(await claudeModel({ fetchFn: odd }), "claude-opus-5-6");
     forgetIntegrationKeys();
     const down = (async () => new Response("no", { status: 503 })) as unknown as typeof fetch;
-    assert.equal(await claudeModel({ fetchFn: down }), "claude-opus-5-5");
+    assert.equal(await claudeModel({ fetchFn: down }), "claude-opus-5-6");
   });
 
   it("the key check runs on the model it is asked about", async () => {
@@ -315,7 +332,7 @@ describe("the Claude model in use", () => {
     assert.equal((await checkAnthropicKey("sk-ant-x", fetchFn, "claude-sonnet-5-5")).code, "ok");
     assert.equal(model, "claude-sonnet-5-5");
     await checkAnthropicKey("sk-ant-x", fetchFn);
-    assert.equal(model, "claude-opus-5-5");
+    assert.equal(model, "claude-opus-5-6");
   });
 });
 

@@ -56,16 +56,34 @@ describe("the chosen model", () => {
   };
 
   it("offers Opus, Sonnet and Haiku, Opus by default", () => {
-    assert.deepEqual([...CLAUDE_MODELS], ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
+    assert.deepEqual([...CLAUDE_MODELS], [
+      "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+    ]);
     assert.ok(isClaudeModel("claude-sonnet-5-5"));
     assert.ok(!isClaudeModel("claude-opus-5"), "a prefix of a known id is not a model");
     assert.ok(!isClaudeModel(null));
   });
 
-  it("Sonnet keeps the server-side fallbacks", () => {
-    const b = claudeJsonBody({ ...opts, model: "claude-sonnet-5-5" });
-    assert.equal(b.model, "claude-sonnet-5-5");
-    assert.equal(b.fallbacks, "default");
+  it("Opus and Sonnet keep the server-side fallbacks", () => {
+    for (const model of CLAUDE_MODELS.filter((m) => !m.includes("haiku"))) {
+      const b = claudeJsonBody({ ...opts, model });
+      assert.equal(b.model, model);
+      assert.equal(b.fallbacks, "default");
+    }
+  });
+
+  it("caches the instructions only when asked to", () => {
+    assert.equal(claudeJsonBody(opts).system, "s");
+    assert.deepEqual(claudeJsonBody({ ...opts, cacheSystem: true }).system, [
+      { type: "text", text: "s", cache_control: { type: "ephemeral" } },
+    ]);
+  });
+
+  it("a reply that broke the schema is an error, not half an answer", () => {
+    assert.throws(
+      () => readClaudeJson({ stop_reason: "schema_enforcement_failed", content: [{ type: "text", text: "{}" }] }),
+      /schema_enforcement_failed/,
+    );
   });
 
   it("Haiku sends no fallbacks and no fallback beta header (it has none)", async () => {
@@ -92,7 +110,7 @@ describe("claude request body", () => {
 
   it("uses the current model, structured output, effort and default fallbacks", () => {
     assert.equal(body.model, CLAUDE_MODEL);
-    assert.equal(CLAUDE_MODEL, "claude-opus-5-5");
+    assert.equal(CLAUDE_MODEL, "claude-opus-5-6");
     assert.deepEqual(body.output_config, {
       effort: "low",
       format: {
@@ -263,7 +281,7 @@ describe("AI edge functions on the current model", () => {
     assert.equal(out.benefits, "B");
     assert.equal(sent.length, 1);
     const b = sent[0].body;
-    assert.equal(b.model, "claude-opus-5-5");
+    assert.equal(b.model, "claude-opus-5-6");
     assert.ok(!("tool_choice" in b) && !("tools" in b));
     const oc = b.output_config as { effort: string; format: { schema: unknown } };
     assert.equal(oc.effort, "low");
@@ -349,7 +367,7 @@ describe("AI edge functions on the current model", () => {
     const out = await res.json();
     assert.deepEqual(out, { available: true, profile });
     const b = sent[0].body;
-    assert.equal(b.model, "claude-opus-5-5");
+    assert.equal(b.model, "claude-opus-5-6");
     const oc = b.output_config as { effort: string; format: { schema: unknown } };
     assert.equal(oc.effort, "medium");
     assertStrict(oc.format.schema);

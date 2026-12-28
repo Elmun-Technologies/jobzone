@@ -4,10 +4,7 @@
 // a language (`telegram_channels.lang`, 0108): uz or ru. Its posts and the
 // links in them follow it: a Russian channel links to /ru/jobs/<id>.
 //
-// Two shapes:
-//   jobPost()    — one vacancy, for trade and region channels;
-//   digestPost() — the vacancies opened since the last digest, for the main
-//                  channel (one post an hour instead of one per vacancy).
+// Every channel, the main one included, gets one post per vacancy (0161).
 
 export type ChannelLang = "uz" | "ru";
 
@@ -34,11 +31,8 @@ export interface ChannelPost {
   button: { text: string; url: string };
 }
 
-/** Telegram's limit for a message text; a photo caption is 1024. */
-export const TELEGRAM_TEXT_LIMIT = 4096;
+/** Telegram's limit for a photo caption (a message text may have 4096). */
 export const TELEGRAM_CAPTION_LIMIT = 1024;
-/** Vacancies listed in one digest; the rest are counted. */
-export const DIGEST_MAX_ITEMS = 15;
 
 // The 14 regions, stored by their Uzbek name (UZ_REGIONS on the web). The
 // Russian names match webapp/src/lib/place-label.ts.
@@ -132,28 +126,12 @@ const COPY = {
   uz: {
     apply: "📲 Ariza qoldirish",
     applyHint: "👉 Ariza qoldirish uchun tugmani bosing:",
-    digestTitle: (n: number) => `🆕 <b>${n} ta yangi vakansiya</b>`,
-    more: (n: number) => `…va yana ${n} ta vakansiya saytda`,
-    all: "🔎 Barcha vakansiyalar",
   },
   ru: {
     apply: "📲 Откликнуться",
     applyHint: "👉 Чтобы откликнуться, нажмите кнопку:",
-    digestTitle: (n: number) =>
-      `🆕 <b>${n} ${ruPlural(n, "новая вакансия", "новые вакансии", "новых вакансий")}</b>`,
-    more: (n: number) =>
-      `…и ещё ${n} ${ruPlural(n, "вакансия", "вакансии", "вакансий")} на сайте`,
-    all: "🔎 Все вакансии",
   },
 } as const;
-
-export function ruPlural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-}
 
 /** One vacancy: title, company, place, pay, and an apply button. */
 export function jobPost(job: PostJob, lang: ChannelLang, webappUrl: string): ChannelPost {
@@ -174,49 +152,5 @@ export function jobPost(job: PostJob, lang: ChannelLang, webappUrl: string): Cha
   return {
     text: lines.join("\n"),
     button: { text: c.apply, url: jobUrl(webappUrl, lang, job.id) },
-  };
-}
-
-/**
- * The main channel's digest: up to DIGEST_MAX_ITEMS linked titles with place
- * and pay, the rest counted. `total` is how many vacancies the window held
- * (it may exceed jobs.length when the caller fetched only the first page).
- * Null when there is nothing to post.
- */
-export function digestPost(
-  jobs: readonly PostJob[],
-  lang: ChannelLang,
-  webappUrl: string,
-  total: number = jobs.length,
-): ChannelPost | null {
-  if (jobs.length === 0 || total <= 0) return null;
-  const c = COPY[lang];
-  const count = Math.max(total, jobs.length);
-  const items = jobs.slice(0, DIGEST_MAX_ITEMS).map((job) => {
-    const facts = [
-      regionLabel(job.region, lang),
-      channelSalary(job, lang) ?? "",
-    ].filter(Boolean);
-    const title = escapeHtml(clip(String(job.title ?? ""), 70));
-    const tail = facts.length ? ` — ${escapeHtml(facts.join(" · "))}` : "";
-    return `• <a href="${escapeHtml(jobUrl(webappUrl, lang, job.id))}">${title}</a>${tail}`;
-  });
-
-  // Fit Telegram's limit by dropping items from the end, never mid-tag.
-  const build = (shown: string[]) => {
-    const rest = count - shown.length;
-    return [c.digestTitle(count), "", ...shown, ...(rest > 0 ? ["", c.more(rest)] : [])].join(
-      "\n",
-    );
-  };
-  let shown = items;
-  let text = build(shown);
-  while (text.length > TELEGRAM_TEXT_LIMIT && shown.length > 1) {
-    shown = shown.slice(0, -1);
-    text = build(shown);
-  }
-  return {
-    text,
-    button: { text: c.all, url: `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs${FROM_CHANNEL}` },
   };
 }

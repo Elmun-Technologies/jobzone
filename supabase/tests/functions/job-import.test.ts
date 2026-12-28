@@ -145,6 +145,17 @@ describe("a failed model call", () => {
     }
   });
 
+  it("an account that cannot pay stops the run; no post is used up", () => {
+    for (const message of [
+      "Your credit balance is too low to access the Anthropic API.",
+      "You have reached your specified API usage limits.",
+      "This model requires 30-day data retention.",
+    ]) {
+      assert.equal(modelFailure(new Error(`anthropic 400: {"error":{"message":"${message}"}}`)), "stop");
+    }
+    assert.equal(modelFailure(new Error("anthropic 404: model not found")), "stop");
+  });
+
   it("retries the post when only this call failed", () => {
     assert.equal(modelFailure(new Error("anthropic 400: bad request")), "retry");
     assert.equal(modelFailure(new Error("claude: max_tokens")), "retry");

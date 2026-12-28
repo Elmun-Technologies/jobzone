@@ -1,6 +1,8 @@
 import "server-only";
 
-import type { AdminTelegramChannelRow } from "../types";
+import { createClient } from "@/lib/supabase/server";
+
+import type { AdminChannelDelivery, AdminTelegramChannelRow } from "../types";
 import { adminReadClient } from "./shared";
 
 /**
@@ -46,4 +48,28 @@ export async function getAdminTelegramChannels(): Promise<
     console.error("getAdminTelegramChannels failed", e);
     return [];
   }
+}
+
+/** Delivery numbers of the live channels, by chat id; empty when unreadable. */
+export async function getChannelDelivery(): Promise<
+  Map<string, AdminChannelDelivery>
+> {
+  const out = new Map<string, AdminChannelDelivery>();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_channel_delivery");
+  if (error) {
+    console.error("admin_channel_delivery failed", error.message);
+    return out;
+  }
+  for (const r of (data ?? []) as Record<string, unknown>[]) {
+    out.set(String(r.chat_id), {
+      sent: Number(r.sent ?? 0),
+      sentToday: Number(r.sent_today ?? 0),
+      queued: Number(r.queued ?? 0),
+      failed: Number(r.failed ?? 0),
+      lastSentAt: r.last_sent_at ? String(r.last_sent_at) : null,
+      error: r.error ? String(r.error) : null,
+    });
+  }
+  return out;
 }
