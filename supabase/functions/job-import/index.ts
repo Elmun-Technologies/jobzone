@@ -41,6 +41,7 @@ import {
   parseTelegramPage,
   readImportedVacancies,
   robotsAllows,
+  settlePay,
   splitForReading,
   telegramChannelTitle,
   telegramPostNumbers,
@@ -132,7 +133,8 @@ async function extract(
     effort: "low",
     maxTokens: 8000,
   }, { timeoutMs });
-  return readImportedVacancies(text, out);
+  const read = readImportedVacancies(text, out);
+  return { ...read, vacancies: settlePay(text, read.vacancies) };
 }
 
 /** Stores [posts] for [source]; returns how many were new. */

@@ -501,6 +501,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   draft without pay cannot be published, and neither a closed nor a draft
   no-pay copy blocks a later repost that states the pay. An employer's own
   posting is not guarded.
+  **0163 a day's pay:** a so'm figure too small for a month (80 000–500 000,
+  no unit) in an imported advert is a day's pay; "120–180" is in thousands;
+  what is still too small, or belongs to a pupil, a trainee, remote work or
+  another currency, is an unknown pay and is not listed. The rule is
+  `settlePay()` in `_shared/job-import.ts` (it overrules the model) and, for
+  the rows already listed, `private.settle_import_pay()`: keep the two in step.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;

@@ -25,6 +25,10 @@ Saqlangan qidiruv xabarlari foydalanuvchi tanlagan bo‘limga tegishli. Oldingi 
 3. Xato aniq bo‘lsa, shu e’lonning haq birligini tuzating. Shubhali holatda ish beruvchidan muddat va stavkani so‘rang. Hisobot barcha xatolarni topa olmaydi. Hech qaysi summa avtomatik ravishda 30 ga ko‘paytirilmaydi.
 4. Ro‘yxat, xarita, tavsiya va saqlangan qidiruvda natijani tekshiring. Indekslangan manba matni bo‘lmagan e’lonlarni alohida ko‘rib chiqing.
 
+## Birligi yozilmagan haq · 0163
+
+Import qilingan e’londa «180 000 so‘m» deyilib, birligi yozilmasa, bu kunlik haq hisoblanadi: 80 000–500 000 so‘m oylik maosh bo‘lishi mumkin emas. «120–180» ming so‘mni bildiradi. Bir o‘quvchi, syomka, stajirovka, masofaviy ish yoki boshqa valyutadagi summa bu qoidaga kirmaydi. Bunday va boshqa tushunarsiz summalar maoshi ko‘rsatilmagan e’lon kabi qabul qilinmaydi. Qoida faqat importga tegishli, ish beruvchining o‘zi joylagan e’lon o‘zgarmaydi.
+
 ## Chiqarish tartibi
 
 Avval [0134 migratsiyasi](../supabase/migrations/0134_daily_pay_discovery.sql), keyin import va Telegram funksiyalari, veb hamda mobil ilova chiqariladi. Migratsiya eski e’lonlar davrini o‘zgartirmaydi. Mobil ilovaning avvalgi versiyalari bo‘limlarni aralashtirib ko‘rsatishi mumkin.
