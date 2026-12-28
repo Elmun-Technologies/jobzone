@@ -19,5 +19,5 @@ begin
     returning id into post;
   perform public.import_vacancy(post, jsonb_build_object(
     'company_name', 'Sahro Logistics', 'title', 'Haydovchi',
-    'city', 'Toshkent', 'category', 'driver'));
+    'city', 'Toshkent', 'category', 'driver', 'salary_min', 4000000));
 end $$;

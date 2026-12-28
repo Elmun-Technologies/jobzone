@@ -4,7 +4,9 @@
 // a language (`telegram_channels.lang`, 0108): uz or ru. Its posts and the
 // links in them follow it: a Russian channel links to /ru/jobs/<id>.
 //
-// Every channel, the main one included, gets one post per vacancy (0161).
+// One post per vacancy in every channel, the main one included (0161): its
+// card with the Yolla logo, its facts, and under the main button the links to
+// post a vacancy, the list of channels and the site.
 
 export type ChannelLang = "uz" | "ru";
 
@@ -25,13 +27,36 @@ export interface PostJob {
   company_name?: string | null;
 }
 
+export interface PostButton {
+  text: string;
+  url: string;
+  /** Telegram's button colour: green / blue. Left out: the app's own. */
+  style?: "success" | "primary";
+}
+
 export interface ChannelPost {
   /** HTML (Telegram parse_mode "HTML"). */
   text: string;
-  button: { text: string; url: string };
+  /** The picture above the text. */
+  photo: string;
+  /** Rows of link buttons, the main one first. */
+  keyboard: PostButton[][];
 }
 
-/** Telegram's limit for a photo caption (a message text may have 4096). */
+/** The public address. People only ever see this one. */
+export const CHANNEL_SITE = "https://www.yollla.uz";
+
+/**
+ * The site a channel post links to: WEBAPP_URL, unless it is unset or still
+ * the server's own address, which is not the brand's.
+ */
+export function channelSiteUrl(raw: string | null | undefined): string {
+  const url = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!url || /^https?:\/\/([^/]+\.)?oymoysklad\.com(?=[:/]|$)/i.test(url)) return CHANNEL_SITE;
+  return url;
+}
+
+/** Telegram's limit for a photo caption (a message text may be 4096). */
 export const TELEGRAM_CAPTION_LIMIT = 1024;
 
 // The 14 regions, stored by their Uzbek name (UZ_REGIONS on the web). The
@@ -113,8 +138,28 @@ function channelSalary(job: PostJob, lang: ChannelLang): string | null {
 // panel could not tell these visits from direct ones (0153).
 const FROM_CHANNEL = "?utm_source=telegram&utm_medium=channel";
 
+function siteLink(webappUrl: string, lang: ChannelLang, path: string): string {
+  return `${webappUrl.replace(/\/+$/, "")}/${lang}${path}${FROM_CHANNEL}`;
+}
+
 function jobUrl(webappUrl: string, lang: ChannelLang, id: string): string {
-  return `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs/${id}${FROM_CHANNEL}`;
+  return siteLink(webappUrl, lang, `/jobs/${id}`);
+}
+
+/** "yollla.uz": the address as people say it. */
+function siteName(webappUrl: string): string {
+  return webappUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+}
+
+function moreButtons(webappUrl: string, lang: ChannelLang): PostButton[][] {
+  const c = COPY[lang];
+  return [
+    [{ text: c.postJob, url: siteLink(webappUrl, lang, "/employer/jobs/new"), style: "primary" }],
+    [
+      { text: c.channels, url: siteLink(webappUrl, lang, "/telegram") },
+      { text: `💼 ${siteName(webappUrl)}`, url: siteLink(webappUrl, lang, "") },
+    ],
+  ];
 }
 
 function clip(raw: string, max: number): string {
@@ -125,15 +170,25 @@ function clip(raw: string, max: number): string {
 const COPY = {
   uz: {
     apply: "📲 Ariza qoldirish",
-    applyHint: "👉 Ariza qoldirish uchun tugmani bosing:",
+    postJob: "📢 Eʼlon joylash",
+    channels: "🗂 Kanallar toʻplami",
+    company: "Kompaniya",
+    place: "Hudud",
+    pay: "Maosh",
+    details: "Batafsil",
   },
   ru: {
     apply: "📲 Откликнуться",
-    applyHint: "👉 Чтобы откликнуться, нажмите кнопку:",
+    postJob: "📢 Разместить вакансию",
+    channels: "🗂 Подборка каналов",
+    company: "Компания",
+    place: "Регион",
+    pay: "Зарплата",
+    details: "Подробнее",
   },
 } as const;
 
-/** One vacancy: title, company, place, pay, and an apply button. */
+/** One vacancy: its card, title, company, place, pay and the buttons. */
 export function jobPost(job: PostJob, lang: ChannelLang, webappUrl: string): ChannelPost {
   const c = COPY[lang];
   const place = [regionLabel(job.region, lang), job.district ?? job.city ?? ""]
@@ -141,16 +196,18 @@ export function jobPost(job: PostJob, lang: ChannelLang, webappUrl: string): Cha
     .filter(Boolean)
     .join(", ");
   const salary = channelSalary(job, lang);
-  const lines = [
-    `🆕 <b>${escapeHtml(clip(String(job.title ?? ""), 200))}</b>`,
-    job.company_name ? `🏢 ${escapeHtml(clip(job.company_name, 120))}` : null,
-    place ? `📍 ${escapeHtml(place)}` : null,
-    salary ? `💰 ${escapeHtml(salary)}` : null,
-    "",
-    c.applyHint,
+  const url = jobUrl(webappUrl, lang, job.id);
+  const blocks = [
+    `<b>${escapeHtml(clip(String(job.title ?? ""), 200))}</b>`,
+    job.company_name ? `🏢 ${c.company}: ${escapeHtml(clip(job.company_name, 120))}` : null,
+    place ? `📍 ${c.place}: ${escapeHtml(clip(place, 120))}` : null,
+    salary ? `💰 ${c.pay}: ${escapeHtml(salary)}` : null,
+    `🔗 ${c.details}: <a href="${escapeHtml(url)}">${escapeHtml(siteName(webappUrl))}</a>`,
   ].filter((l): l is string => l !== null);
   return {
-    text: lines.join("\n"),
-    button: { text: c.apply, url: jobUrl(webappUrl, lang, job.id) },
+    text: blocks.join("\n\n"),
+    // The vacancy's own share card (logo, title, city, pay), drawn by the site.
+    photo: `${webappUrl.replace(/\/+$/, "")}/${lang}/jobs/${job.id}/share/og`,
+    keyboard: [[{ text: c.apply, url, style: "success" }], ...moreButtons(webappUrl, lang)],
   };
 }

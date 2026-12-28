@@ -233,7 +233,12 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   trade/region/language and approves; removing the bot switches the channel
   off. Channels post in uz or ru (`_shared/channel-post-text.ts`), and the
   main channel got an hourly digest (until 0161) instead of one post per
-  vacancy. The webhook is connected automatically (`_shared/telegram-bot.ts`;
+  vacancy. Every post has a picture above the text (the vacancy's own share
+  card, `/jobs/<id>/share/og`) and link buttons: apply, post a vacancy, the
+  channel list, the site. Links always go to `yollla.uz` (`channelSiteUrl()`
+  ignores a `WEBAPP_URL` that is the server's own address); a category's
+  `banner_url` is not used in posts.
+  The webhook is connected automatically (`_shared/telegram-bot.ts`;
   secret derived from the token unless `TELEGRAM_WEBHOOK_SECRET` is set);
   admin status: `telegram-setup` fn.
   **0109 subscriptions:** monthly plans for both sides
@@ -487,6 +492,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   region and pay (14 days) is a duplicate, and the town the advert names
   (`uz_places`, `uz_place_key()` / `uz_place_lookup()`) gives the region and
   a jittered point (`lat/lng`), so imported vacancies show on the map.
+  **0162 no pay, no listing:** "no pay" is `salary_min` and `salary_max` both
+  empty or 0. The migration closed every open vacancy like that
+  (`private.close_no_pay_jobs()`, no notice to applicants; the ids are in
+  `private.no_pay_closed`, the undo is in the migration's header: reopening
+  without its trigger switch would post them all to Telegram). The import
+  rejects such an advert (post `rejected`, reason `no_pay`), an imported
+  draft without pay cannot be published, and neither a closed nor a draft
+  no-pay copy blocks a later repost that states the pay. An employer's own
+  posting is not guarded.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
@@ -555,8 +569,9 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   `telegram_channel_posts`), so a channel added later gets the earlier ones
   too. Cron `yolla-channel-posts` (every minute) → `kick_channel_posts()` →
   `telegram-channel-post {"mode":"post"}` → `claim_channel_posts()` (15 per
-  chat, `telegram_chat_state.post_after` is the lease and the 429 pause) →
-  `_shared/channel-delivery.ts`. Numbers and errors per channel:
+  chat, 45 of the backlog over all chats, since the site draws a card per
+  vacancy; `photo_id` reuses a drawn one; `telegram_chat_state.post_after` is
+  the lease and the 429 pause) → `_shared/channel-delivery.ts`. Numbers and errors per channel:
   `admin_channel_delivery()` on the Telegram channels page. "Fill with AI" on
   the web is Claude for a signed-in employer; a guest never spends the key.
 - **Numbering a new migration:** take the next free version — never reuse one.

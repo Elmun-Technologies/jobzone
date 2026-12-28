@@ -28,6 +28,7 @@ import {
   deliverChannelPosts,
   type DeliveryStore,
 } from "../_shared/channel-delivery.ts";
+import { channelSiteUrl } from "../_shared/channel-post-text.ts";
 import { indexNowPayload, submitIndexNow } from "../_shared/indexnow.ts";
 import { ensureTelegramWebhook, telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
 
@@ -60,8 +61,13 @@ function deliveryStore(supa: SupabaseClient): DeliveryStore {
     if (error) throw new Error(error.message);
   };
   return {
-    sent: (c, j, messageId) =>
-      post(c, j, { sent_at: new Date().toISOString(), message_id: messageId, error: null }),
+    sent: (c, j, messageId, photoId) =>
+      post(c, j, {
+        sent_at: new Date().toISOString(),
+        message_id: messageId,
+        photo_id: photoId,
+        error: null,
+      }),
     // claimed_at stays: the next try is five minutes away.
     failed: (c, j, error) => post(c, j, { error }),
     release: (c, j, attempts) => post(c, j, { claimed_at: null, attempts }),
@@ -105,7 +111,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-  const webappUrl = (Deno.env.get("WEBAPP_URL") ?? "https://www.yollla.uz").replace(/\/+$/, "");
+  const webappUrl = channelSiteUrl(Deno.env.get("WEBAPP_URL"));
 
   if (payload?.mode === "post") return json(await postToChannels(supa, webappUrl, startedAt));
   if (payload?.mode === "webhook") {

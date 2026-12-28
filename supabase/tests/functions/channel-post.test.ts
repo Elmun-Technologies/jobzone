@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  TELEGRAM_CAPTION_LIMIT,
+  channelSiteUrl,
   jobPost,
   normalizeChannelLang,
   regionLabel,
@@ -70,17 +72,45 @@ describe("single vacancy post", () => {
   it("Uzbek post links to the Uzbek page", () => {
     const p = jobPost(job(), "uz", WEB);
     assert.match(p.text, /<b>Omborchi<\/b>/);
-    assert.match(p.text, /📍 Samarqand, Urgut/);
-    assert.equal(p.button.url, "https://yolla.example/uz/jobs/11111111-1111-4111-8111-111111111111?utm_source=telegram&utm_medium=channel");
-    assert.equal(p.button.text, "📲 Ariza qoldirish");
+    assert.match(p.text, /🏢 Kompaniya: Baraka Savdo/);
+    assert.match(p.text, /📍 Hudud: Samarqand, Urgut/);
+    assert.match(p.text, /💰 Maosh: 3 000 000 – 5 000 000 soʻm/);
+    assert.equal(p.keyboard[0][0].url, "https://yolla.example/uz/jobs/11111111-1111-4111-8111-111111111111?utm_source=telegram&utm_medium=channel");
+    assert.equal(p.keyboard[0][0].text, "📲 Ariza qoldirish");
+  });
+
+  it("carries the vacancy's own card and the links under the main button", () => {
+    const p = jobPost(job(), "uz", "https://www.yollla.uz");
+    assert.equal(p.photo, "https://www.yollla.uz/uz/jobs/11111111-1111-4111-8111-111111111111/share/og");
+    const utm = "?utm_source=telegram&utm_medium=channel";
+    assert.deepEqual(p.keyboard.slice(1).flat().map((b) => [b.text, b.url]), [
+      ["📢 Eʼlon joylash", `https://www.yollla.uz/uz/employer/jobs/new${utm}`],
+      ["🗂 Kanallar toʻplami", `https://www.yollla.uz/uz/telegram${utm}`],
+      ["💼 yollla.uz", `https://www.yollla.uz/uz${utm}`],
+    ]);
+    assert.match(p.text, />yollla\.uz<\/a>$/);
+  });
+
+  it("fits a photo caption however long the vacancy's words are", () => {
+    const x = "Х".repeat(500);
+    const p = jobPost(job({ title: x, company_name: x, district: x }), "ru", WEB);
+    assert.ok(p.text.length <= TELEGRAM_CAPTION_LIMIT, String(p.text.length));
+  });
+
+  it("never links to the server's own address", () => {
+    for (const raw of [undefined, null, "", " ", "https://yolla.oymoysklad.com", "https://yolla.oymoysklad.com/"]) {
+      assert.equal(channelSiteUrl(raw), "https://www.yollla.uz");
+    }
+    assert.equal(channelSiteUrl("https://yollla.uz/"), "https://yollla.uz");
+    assert.equal(channelSiteUrl("https://notoymoysklad.com"), "https://notoymoysklad.com");
   });
 
   it("Russian post speaks Russian and links to the Russian page", () => {
     const p = jobPost(job(), "ru", WEB);
-    assert.match(p.text, /📍 Самарканд, Urgut/);
+    assert.match(p.text, /📍 Регион: Самарканд, Urgut/);
     assert.match(p.text, /сум/);
-    assert.match(p.button.url, /\/ru\/jobs\//);
-    assert.equal(p.button.text, "📲 Откликнуться");
+    assert.match(p.keyboard[0][0].url, /\/ru\/jobs\//);
+    assert.equal(p.keyboard[0][0].text, "📲 Откликнуться");
   });
 
   it("escapes HTML a vacancy title or company could carry", () => {

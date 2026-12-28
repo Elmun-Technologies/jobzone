@@ -10,7 +10,7 @@ begin
   returning id into post;
   return public.import_vacancy(post, jsonb_build_object(
     'title', 'Operator ' || seq, 'company_name', employer, 'city', 'Toshkent',
-    'contact_phone', '+99890111220' || seq));
+    'contact_phone', '+99890111220' || seq, 'salary_min', 4000000));
 end $$;
 
 do $$

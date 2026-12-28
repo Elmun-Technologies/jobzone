@@ -17,11 +17,12 @@ export interface ClaimedChannelPost {
   attempts: number;
   /** What was wrong with the chat before this run. */
   chat_error: string | null;
-  job: PostJob & { photo?: string | null };
+  /** photo_id: the card as Telegram already has it, from another channel. */
+  job: PostJob & { photo_id?: string | null };
 }
 
 export interface DeliveryStore {
-  sent(chatId: string, jobId: string, messageId: number | null): Promise<void>;
+  sent(chatId: string, jobId: string, messageId: number | null, photoId: string | null): Promise<void>;
   failed(chatId: string, jobId: string, error: string): Promise<void>;
   /** Not tried, or refused for a reason that is not the post's: back in the queue. */
   release(chatId: string, jobId: string, attempts: number): Promise<void>;
@@ -66,30 +67,37 @@ export function isSilent(p: { is_main: boolean; fresh: boolean }, nowMs: number)
   return p.is_main || !p.fresh || hour >= 22 || hour < 8;
 }
 
-type Call = (method: string, body: Record<string, unknown>) => Promise<TgReply<{ message_id?: number }>>;
+export interface SentMessage {
+  message_id?: number;
+  /** The picture in every size, the largest last. */
+  photo?: { file_id: string }[];
+}
+type Call = (method: string, body: Record<string, unknown>) => Promise<TgReply<SentMessage>>;
 
 async function sendPost(
   call: Call,
   chatId: string,
   post: ChannelPost,
-  photo: string | null,
+  photo: string,
   silent: boolean,
-): Promise<TgReply<{ message_id?: number }>> {
+): Promise<TgReply<SentMessage>> {
   const common = {
     chat_id: chatId,
     parse_mode: "HTML",
     disable_notification: silent,
-    reply_markup: { inline_keyboard: [[{ text: post.button.text, url: post.button.url }]] },
+    reply_markup: { inline_keyboard: post.keyboard },
   };
-  if (photo && post.text.length <= TELEGRAM_CAPTION_LIMIT) {
+  if (post.text.length <= TELEGRAM_CAPTION_LIMIT) {
     const res = await call("sendPhoto", { ...common, photo, caption: post.text });
     // Only a problem with the picture itself is worth a second message.
     if (res.ok || sendProblem(res).kind !== "post") return res;
   }
+  // The same picture as a preview above the text; Telegram drops it if it
+  // cannot load it.
   return await call("sendMessage", {
     ...common,
     text: post.text,
-    link_preview_options: { is_disabled: true },
+    link_preview_options: { url: post.photo, prefer_large_media: true, show_above_text: true },
   });
 }
 
@@ -114,9 +122,9 @@ async function deliverChat(
       return { sent };
     }
     const post = jobPost(p.job, normalizeChannelLang(p.lang), o.webappUrl);
-    const res = await sendPost(call, chat, post, p.is_main ? null : p.job.photo ?? null, isSilent(p, o.now()));
+    const res = await sendPost(call, chat, post, p.job.photo_id || post.photo, isSilent(p, o.now()));
     if (res.ok) {
-      await store.sent(chat, p.job.id, res.result?.message_id ?? null);
+      await store.sent(chat, p.job.id, res.result?.message_id ?? null, res.result?.photo?.at(-1)?.file_id ?? null);
       sent++;
       if (sick) {
         await store.healthy(chat);

@@ -5,6 +5,7 @@ import {
   type ClaimedChannelPost,
   deliverChannelPosts,
   type DeliveryStore,
+  type SentMessage,
   isSilent,
   POST_SPACING_MS,
   sendProblem,
@@ -27,12 +28,12 @@ const claimed = (chat: string, id: string, over: Partial<ClaimedChannelPost> = {
 });
 
 /** A fake Telegram, store and clock; [answer] decides each call. */
-function stand(answer: (method: string, body: Record<string, unknown>, n: number) => TgReply<{ message_id?: number }>) {
+function stand(answer: (method: string, body: Record<string, unknown>, n: number) => TgReply<SentMessage>) {
   const log: string[] = [];
   const calls: { method: string; body: Record<string, unknown>; at: number }[] = [];
   let t = NOON;
   const store: DeliveryStore = {
-    sent: async (c, j, m) => void log.push(`sent ${c} ${j} ${m}`),
+    sent: async (c, j, m, ph) => void log.push(`sent ${c} ${j} ${m}${ph ? ` ${ph}` : ""}`),
     failed: async (c, j, e) => void log.push(`failed ${c} ${j} ${e}`),
     release: async (c, j, a) => void log.push(`release ${c} ${j} ${a}`),
     pause: async (c, s, e) => void log.push(`pause ${c} ${s} ${e}`),
@@ -54,7 +55,7 @@ function stand(answer: (method: string, body: Record<string, unknown>, n: number
   };
 }
 
-const ok = (id = 7): TgReply<{ message_id?: number }> => ({ ok: true, result: { message_id: id } });
+const ok = (id = 7): TgReply<SentMessage> => ({ ok: true, result: { message_id: id } });
 
 describe("channel delivery", () => {
   it("posts each vacancy, spaced, and writes down the message", async () => {
@@ -63,7 +64,7 @@ describe("channel delivery", () => {
     assert.deepEqual(out, { "@a": { sent: 2 } });
     assert.deepEqual(s.log, ["sent @a 1 1", "sent @a 2 2"]);
     assert.equal(s.calls[1].at - s.calls[0].at, POST_SPACING_MS);
-    assert.match(String(s.calls[0].body.text), /Ish 1/);
+    assert.match(String(s.calls[0].body.caption), /Ish 1/);
     assert.equal(s.calls[0].body.disable_notification, false);
   });
 
@@ -85,21 +86,35 @@ describe("channel delivery", () => {
   });
 
   it("one post Telegram cannot take does not hold up the others", async () => {
-    const s = stand((_m, _b, n) => n === 1 ? { ok: false, error_code: 400, description: "Bad Request: can't parse" } : ok());
+    const s = stand((_m, _b, n) => n <= 2 ? { ok: false, error_code: 400, description: "Bad Request: can't parse" } : ok());
     await s.run([claimed("@a", "1"), claimed("@a", "2")]);
     assert.deepEqual(s.log, ["failed @a 1 Bad Request: can't parse", "sent @a 2 7"]);
   });
 
-  it("a broken category picture falls back to text; the main channel is text only", async () => {
-    const photo = "https://x/y.jpg";
-    const s = stand((m) => m === "sendPhoto" ? { ok: false, error_code: 400, description: "wrong file identifier" } : ok());
-    const withPhoto = claimed("@a", "1");
-    withPhoto.job.photo = photo;
-    const main = claimed("@main", "1", { is_main: true });
-    main.job.photo = photo;
-    await s.run([withPhoto]);
-    await s.run([main]);
-    assert.deepEqual(s.calls.map((c) => c.method), ["sendPhoto", "sendMessage", "sendMessage"]);
+  it("sends the vacancy's card in every channel, the main one too, with the buttons", async () => {
+    const s = stand(() => ({ ok: true, result: { message_id: 7, photo: [{ file_id: "small" }, { file_id: "big" }] } }));
+    await s.run([claimed("@main", "1", { is_main: true })]);
+    assert.equal(s.calls[0].method, "sendPhoto");
+    assert.equal(s.calls[0].body.photo, "https://yolla.example/uz/jobs/1/share/og");
+    const { inline_keyboard } = s.calls[0].body.reply_markup as { inline_keyboard: { url: string }[][] };
+    assert.equal(inline_keyboard.length, 3);
+    assert.deepEqual(s.log, ["sent @main 1 7 big"]);
+  });
+
+  it("a card another channel already got is not drawn again", async () => {
+    const s = stand(() => ok());
+    const p = claimed("@a", "1");
+    p.job.photo_id = "big";
+    await s.run([p]);
+    assert.equal(s.calls[0].body.photo, "big");
+  });
+
+  it("a card Telegram cannot load falls back to a text with the preview", async () => {
+    const s = stand((m) => m === "sendPhoto" ? { ok: false, error_code: 400, description: "failed to get HTTP URL content" } : ok());
+    await s.run([claimed("@a", "1")]);
+    assert.deepEqual(s.calls.map((c) => c.method), ["sendPhoto", "sendMessage"]);
+    assert.match(JSON.stringify(s.calls[1].body.link_preview_options), /share\/og/);
+    assert.deepEqual(s.log, ["sent @a 1 7"]);
   });
 
   it("stops in time and returns what it did not reach", async () => {

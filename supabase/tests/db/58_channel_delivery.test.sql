@@ -103,7 +103,23 @@ begin
   assert (select array_agg(c.job->>'title' || ' ' || c.fresh) from public.claim_channel_posts() c)
        = array['A Andijon true', 'B Samarqand false', 'A Samarqand false', 'Hech qayer false'], 'order';
 
+  -- The backlog has one limit over all chats, the main channel served first;
+  -- a new vacancy does not wait for it. A card already sent is handed on.
+  perform tests.superuser();
+  update public.telegram_channel_posts set sent_at = now(), lang = 'uz', photo_id = 'card-a'
+   where chat_id = '@a' and job_id = a_sam;
+  delete from public.telegram_channel_posts where chat_id in ('@main', '@a_and', '@sam');
+  update public.telegram_chat_state set post_after = now() - interval '1 minute';
+  perform set_config('role', 'service_role', true);
+  select string_agg(chat_id || ' ' || (job->>'title') || coalesce(' ' || (job->>'photo_id'), ''), '; ' order by chat_id, job->>'title')
+    into got from public.claim_channel_posts(p_backlog => 2);
+  assert got = '@a_and A Andijon; @main A Andijon; @main A Samarqand card-a; @main B Samarqand',
+    format('backlog limit: %s', got);
+  assert (select post_after < now() from public.telegram_chat_state where chat_id = '@sam'),
+    'a chat that got nothing was held';
+
   -- What the admin sees.
+  perform tests.superuser();
   update public.telegram_channel_posts set sent_at = now() where chat_id = '@main' and job_id = a_and;
   update public.telegram_channel_posts set claimed_at = null where chat_id = '@main' and job_id <> a_and;
   update public.telegram_chat_state set error = 'Forbidden', error_at = now() where chat_id = '@sam';

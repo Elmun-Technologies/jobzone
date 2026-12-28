@@ -97,6 +97,8 @@ create table public.telegram_channel_posts (
   attempts    int not null default 0,
   sent_at     timestamptz,
   message_id  bigint,
+  lang        text,   -- of the post and of the words on its card
+  photo_id    text,   -- the card's Telegram id, for the other channels
   error       text,
   primary key (chat_id, job_id)
 );
@@ -170,10 +172,15 @@ select l.chat_id, q.job_id, q.opened_at, 1, q.opened_at
  where not l.is_main
    and q.opened_at > (select max(c.created_at) from public.telegram_channels c where c.chat_id = l.chat_id);
 
--- Hands one run the next posts of every chat that may be written to now, and
--- keeps the chat for that run (55 s). New vacancies come first; the backlog
--- goes oldest first, so a channel reads in the order the vacancies opened.
-create function public.claim_channel_posts(p_per_chat int default 15, p_chats int default 60)
+-- Hands one run the next posts of the chats that may be written to now, and
+-- keeps each of them for that run (55 s). New vacancies come first, for every
+-- chat; what is left of a chat's 15 goes to the backlog, oldest first, so a
+-- channel reads in the order the vacancies opened. The backlog also has a limit
+-- over all chats: the site draws a card for each vacancy as it is posted, and
+-- 35 channels at once would slow it down for its visitors. A card one channel
+-- already got is sent on by its Telegram id (photo_id) and not drawn again.
+create function public.claim_channel_posts(
+  p_per_chat int default 15, p_chats int default 60, p_backlog int default 45)
 returns table (
   chat_id text, lang text, is_main boolean, fresh boolean, attempts int, chat_error text, job jsonb
 )
@@ -181,6 +188,9 @@ language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
   v_chat record;
+  v_left int := greatest(0, coalesce(p_backlog, 45));
+  v_jobs uuid[];
+  v_old  int;
 begin
   insert into public.telegram_chat_state (chat_id)
   select l.chat_id from public._live_channel_chats() l
@@ -192,44 +202,55 @@ begin
       join public._live_channel_chats() l on l.chat_id = s.chat_id
      where s.post_after <= now()
        and exists (select 1 from public._channel_queue(s.chat_id))
-     order by s.post_after
+     -- The main channel owes the most, so it is served in every run.
+     order by l.is_main desc, s.post_after
      limit greatest(1, least(100, coalesce(p_chats, 60)))
        for update of s skip locked
   loop
+    select array_agg(x.job_id), count(*) filter (where not x.is_fresh) into v_jobs, v_old
+      from (select q.job_id, q.opened_at > now() - interval '1 hour' as is_fresh,
+                   row_number() over (partition by q.opened_at > now() - interval '1 hour'
+                                      order by q.opened_at, q.job_id) as n
+              from public._channel_queue(v_chat.chat_id) q
+             order by 2 desc, 3
+             limit greatest(1, least(18, coalesce(p_per_chat, 15)))) x
+     where x.is_fresh or x.n <= v_left;
+    -- Only backlog here and none left to give: this chat is first next time.
+    continue when v_jobs is null;
+    v_left := v_left - v_old;
+
     update public.telegram_chat_state s
        set post_after = now() + interval '55 seconds'
      where s.chat_id = v_chat.chat_id;
 
     return query
-    with picked as (
-      select q.job_id, q.opened_at, q.opened_at > now() - interval '1 hour' as is_fresh
-        from public._channel_queue(v_chat.chat_id) q
-       order by q.opened_at > now() - interval '1 hour' desc, q.opened_at, q.job_id
-       limit greatest(1, least(18, coalesce(p_per_chat, 15)))
-    ), taken as (
-      insert into public.telegram_channel_posts as t (chat_id, job_id, claimed_at, attempts)
-      select v_chat.chat_id, p.job_id, now(), 1 from picked p
+    with taken as (
+      insert into public.telegram_channel_posts as t (chat_id, job_id, lang, claimed_at, attempts)
+      select v_chat.chat_id, x, v_chat.lang, now(), 1 from unnest(v_jobs) x
       on conflict (chat_id, job_id) do update
-        set claimed_at = now(), attempts = t.attempts + 1
+        set claimed_at = now(), attempts = t.attempts + 1, lang = excluded.lang
       returning t.job_id, t.attempts
     )
-    select v_chat.chat_id, v_chat.lang, v_chat.is_main, p.is_fresh, t.attempts, v_chat.error,
+    select v_chat.chat_id, v_chat.lang, v_chat.is_main, o.at > now() - interval '1 hour',
+           t.attempts, v_chat.error,
            jsonb_build_object(
              'id', j.id, 'title', j.title, 'region', j.region, 'district', j.district,
              'city', j.city, 'salary_min', j.salary_min, 'salary_max', j.salary_max,
              'salary_period', j.salary_period, 'currency', j.currency,
-             'company_name', co.name, 'photo', cat.banner_url)
+             'company_name', co.name, 'photo_id', (
+               select e.photo_id from public.telegram_channel_posts e
+                where e.job_id = j.id and e.lang = v_chat.lang and e.photo_id is not null
+                order by e.sent_at desc limit 1))
       from taken t
-      join picked p on p.job_id = t.job_id
       join public.jobs j on j.id = t.job_id
       join public.companies co on co.id = j.company_id
-      left join public.job_categories cat on cat.id = j.category_id
-     order by p.is_fresh desc, p.opened_at, p.job_id;
+      cross join lateral (select coalesce(j.first_published_at, j.posted_at, j.created_at) as at) o
+     order by o.at > now() - interval '1 hour' desc, o.at, j.id;
   end loop;
 end;
 $$;
-revoke all on function public.claim_channel_posts(int, int) from public, anon, authenticated;
-grant execute on function public.claim_channel_posts(int, int) to service_role;
+revoke all on function public.claim_channel_posts(int, int, int) from public, anon, authenticated;
+grant execute on function public.claim_channel_posts(int, int, int) to service_role;
 
 -- Every minute; no call when nothing is owed to a chat that may be written to.
 create function public.kick_channel_posts() returns bigint
