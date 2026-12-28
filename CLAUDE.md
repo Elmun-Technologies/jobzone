@@ -507,6 +507,10 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   another currency, is an unknown pay and is not listed. The rule is
   `settlePay()` in `_shared/job-import.ts` (it overrules the model) and, for
   the rows already listed, `private.settle_import_pay()`: keep the two in step.
+  **0165 foreign pay:** pay quoted in euros, roubles, tenge or pounds is an
+  unknown pay whatever currency the model gave it ("1 300 yevro" was listed as
+  "$1 300"): `quotedInForeignMoney()` in `_shared/job-import.ts` ⇄
+  `private.close_foreign_pay()` for the rows already listed.
   **0164 daily work:** `telegram_channels.daily` is a channel of every trade's
   vacancies paid by the day or the shift (all Uzbekistan or one region; never
   the main channel, though it has no trade either). The import reads the last
