@@ -494,6 +494,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   region and pay (14 days) is a duplicate, and the town the advert names
   (`uz_places`, `uz_place_key()` / `uz_place_lookup()`) gives the region and
   a jittered point (`lat/lng`), so imported vacancies show on the map.
+  **0162 no pay, no listing:** "no pay" is `salary_min` and `salary_max` both
+  empty or 0. The migration closed every open vacancy like that
+  (`private.close_no_pay_jobs()`, no notice to applicants; the ids are in
+  `private.no_pay_closed`, the undo is in the migration's header: reopening
+  without its trigger switch would post them all to Telegram). The import
+  rejects such an advert (post `rejected`, reason `no_pay`), an imported
+  draft without pay cannot be published, and neither a closed nor a draft
+  no-pay copy blocks a later repost that states the pay. An employer's own
+  posting is not guarded.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
