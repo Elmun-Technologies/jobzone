@@ -159,6 +159,17 @@ language sql stable as $$
 $$;
 revoke all on function public._live_channel_chats() from public, anon, authenticated;
 
+-- The function before this one already posted each vacancy that opened after a
+-- trade or region channel was added; written down here, or they would all be
+-- posted there a second time. The main channel only had digests: it gets every
+-- vacancy, so one that failed to send back then is still in the network.
+insert into public.telegram_channel_posts (chat_id, job_id, claimed_at, attempts, sent_at)
+select l.chat_id, q.job_id, q.opened_at, 1, q.opened_at
+  from public._live_channel_chats() l
+  cross join lateral public._channel_queue(l.chat_id) q
+ where not l.is_main
+   and q.opened_at > (select max(c.created_at) from public.telegram_channels c where c.chat_id = l.chat_id);
+
 -- Hands one run the next posts of every chat that may be written to now, and
 -- keeps the chat for that run (55 s). New vacancies come first; the backlog
 -- goes oldest first, so a channel reads in the order the vacancies opened.
