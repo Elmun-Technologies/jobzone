@@ -66,6 +66,9 @@ class _ChannelsBody extends StatelessWidget {
             )
             .toList()
           ..sort((a, b) => a.categoryName.compareTo(b.categoryName));
+    final daily = channels
+        .where((c) => c.kind == TelegramChannelKind.daily)
+        .toList();
     final regions =
         channels.where((c) => c.kind == TelegramChannelKind.region).toList()
           ..sort((a, b) => (a.region ?? '').compareTo(b.region ?? ''));
@@ -85,6 +88,12 @@ class _ChannelsBody extends StatelessWidget {
         if (main != null) ...[
           _SectionTitle(title: l.tgChMain),
           _ChannelTile(channel: main, subtitle: l.tgChMainHint),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        if (daily.isNotEmpty) ...[
+          _SectionTitle(title: l.tgChDaily, hint: l.tgChDailyHint),
+          for (final c in daily)
+            _ChannelTile(channel: c, subtitle: c.region ?? ''),
           const SizedBox(height: AppSpacing.xl),
         ],
         if (trades.isNotEmpty) ...[
@@ -254,6 +263,7 @@ class _ChannelTile extends StatelessWidget {
                     switch (channel.kind) {
                       TelegramChannelKind.main => Icons.campaign_rounded,
                       TelegramChannelKind.region => Icons.place_outlined,
+                      TelegramChannelKind.daily => Icons.today_outlined,
                       _ => Icons.work_outline_rounded,
                     },
                     size: 20,

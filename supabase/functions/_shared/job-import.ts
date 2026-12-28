@@ -510,3 +510,29 @@ For each vacancy:
 - contact_phone: the employer's phone as +998XXXXXXXXX when given, else null. contact_telegram: the employer's or HR's @username when given (never the channel's), else null.
 - url: for a listing page, the link to this vacancy's own page from the text (shown in [brackets]); else null.
 - country: "UZ" when the work is in Uzbekistan, "abroad" when it is in another country (Russia, Kazakhstan, Korea, Europe, …), even if the advert is written in Uzbek; null when the advert does not say.`;
+
+/**
+ * The import's own addition to the schema and the rules (the employer bot
+ * shares the ones above): the day an advert for dated work is over (0164).
+ */
+export function importSchema(categorySlugs: string[]): Record<string, unknown> {
+  // deno-lint-ignore no-explicit-any
+  const schema = extractionSchema(categorySlugs) as any;
+  const item = schema.properties.vacancies.items;
+  item.required.push("last_day");
+  item.properties.last_day = nullable({ type: "string" });
+  return schema;
+}
+
+export const IMPORT_SYSTEM = `${EXTRACTION_SYSTEM}
+- last_day: YYYY-MM-DD, the last day of the work, only when the advert is for work on a stated day or up to a stated day: "ertaga 2 ta ishchi kerak" is the day after the posting date given above the advert, "Ish kuni: 24-dekabr" is that day, "27-dekabrdan 1-yanvargacha" is 1 January. null for lasting work, also when the advert gives a day to start, a day for the interview or a deadline for applying.
+
+Leave out a role whose places are already taken ("to'ldi", "joy qolmadi", "bo'sh joy: 0"); when nothing is left, is_vacancy is false.`;
+
+/** What the model is given: the advert under the day it was posted (Tashkent). */
+export function importContent(text: string, postedAt: string | null | undefined, now = Date.now()): string {
+  const t = Date.parse(postedAt ?? "");
+  const day = new Date((Number.isFinite(t) ? t : now) + 5 * 3_600_000);
+  const weekday = day.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  return `Posted on ${day.toISOString().slice(0, 10)}, ${weekday}.\n\n${text}`;
+}

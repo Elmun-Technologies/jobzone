@@ -16,6 +16,19 @@ void main() {
       expect(c.title, 'Yolla — ish');
     });
 
+    test('a daily-work channel is not taken for the main one (0164)', () {
+      TelegramChannel parse(String? region) => TelegramChannel.fromRow({
+        'id': 'a',
+        'category_id': null,
+        'region': region,
+        'chat_id': '@yolla_kunlik',
+        'title': 'Yolla — Kunlik ishlar',
+        'daily': true,
+      })!;
+      expect(parse(null).kind, TelegramChannelKind.daily);
+      expect(parse('Samarqand').kind, TelegramChannelKind.daily);
+    });
+
     test('category only is a trade channel, with the category name', () {
       final c = TelegramChannel.fromRow({
         'id': 'b',

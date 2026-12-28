@@ -68,10 +68,12 @@ export default async function TelegramChannelsPage({
     (c) => c.kind === "trade" || c.kind === "pair",
   );
   const regions = channels.filter((c) => c.kind === "region");
+  const daily = channels.filter((c) => c.kind === "daily");
 
   let n = 0;
   const next = () => `${String(++n).padStart(2, "0")}.`;
   const waysIndex = next();
+  const dailyIndex = daily.length > 0 ? next() : "";
   const tradesIndex = trades.length > 0 ? next() : "";
   const regionsIndex = regions.length > 0 ? next() : "";
   const flowIndex = next();
@@ -275,8 +277,25 @@ export default async function TelegramChannelsPage({
         </ul>
       </Panel>
 
-      {trades.length > 0 ? (
+      {daily.length > 0 ? (
         <Panel id="kanallar">
+          <SectionHeading
+            index={dailyIndex}
+            eyebrow={t("dailyEyebrow")}
+            title={t("dailyTitle")}
+            lead={t("dailyLead")}
+          />
+          <ChannelGrid
+            channels={daily}
+            join={t("join")}
+            fallback={t("allRegions")}
+            locale={locale}
+          />
+        </Panel>
+      ) : null}
+
+      {trades.length > 0 ? (
+        <Panel id={daily.length > 0 ? undefined : "kanallar"}>
           <SectionHeading
             index={tradesIndex}
             eyebrow={t("tradesEyebrow")}
@@ -293,7 +312,7 @@ export default async function TelegramChannelsPage({
       ) : null}
 
       {regions.length > 0 ? (
-        <Panel id={trades.length > 0 ? undefined : "kanallar"}>
+        <Panel id={daily.length + trades.length > 0 ? undefined : "kanallar"}>
           <SectionHeading
             index={regionsIndex}
             eyebrow={t("regionsEyebrow")}

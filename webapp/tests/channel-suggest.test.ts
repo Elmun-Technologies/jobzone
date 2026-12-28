@@ -88,4 +88,13 @@ describe("suggestChannelPlacement", () => {
       suggestChannelPlacement({ title: null, username: "ish_uz" }).lang,
     ).toBe("uz");
   });
+
+  it("takes a channel named for daily work as one", () => {
+    const guess = (title: string, username: string | null = null) =>
+      suggestChannelPlacement({ title, username }).daily;
+    expect(guess("Yolla — Kunlik ishlar")).toBe(true);
+    expect(guess("Yolla", "yolla_kunlik")).toBe(true);
+    expect(guess("Подработка Ташкент")).toBe(true);
+    expect(guess("Samarqand ish eʼlonlari")).toBe(false);
+  });
 });

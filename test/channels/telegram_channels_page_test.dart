@@ -26,6 +26,9 @@ void main() {
   testWidgets('groups real channels into main, trade and region', (
     tester,
   ) async {
+    // Tall enough for every section at once: the list builds what is in view.
+    tester.view.physicalSize = const Size(1200, 6000);
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       _app([
         TelegramChannel.fromRow({
@@ -46,16 +49,24 @@ void main() {
           'chat_id': '@yolla_samarqand',
           'title': 'Samarqand jobs',
         })!,
+        TelegramChannel.fromRow({
+          'id': '4',
+          'chat_id': '@yolla_kunlik',
+          'title': 'Yolla daily',
+          'daily': true,
+        })!,
       ]),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Join the main channel'), findsOneWidget);
     expect(find.text('Main channel'), findsOneWidget);
+    expect(find.text('Daily work'), findsOneWidget);
+    expect(find.text('Yolla daily'), findsOneWidget);
     expect(find.text('Trade channels'), findsOneWidget);
     expect(find.text('Warehouse jobs'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Samarqand jobs'), 200);
     expect(find.text('Region channels'), findsOneWidget);
+    expect(find.text('Samarqand jobs'), findsOneWidget);
   });
 
   testWidgets('with no channels it says so and offers no join button', (

@@ -507,6 +507,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   another currency, is an unknown pay and is not listed. The rule is
   `settlePay()` in `_shared/job-import.ts` (it overrules the model) and, for
   the rows already listed, `private.settle_import_pay()`: keep the two in step.
+  **0164 daily work:** `telegram_channels.daily` is a channel of every trade's
+  vacancies paid by the day or the shift (all Uzbekistan or one region; never
+  the main channel, though it has no trade either). The import reads the last
+  day of dated work (`last_day`: "ertaga", "Ish kuni: 24-dekabr"), and the
+  vacancy's `expires_at` is the end of that day in Tashkent; a day already
+  over, or places already taken, is not listed. The next day's advert with the
+  same phone and role is a new vacancy, not a repost.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;

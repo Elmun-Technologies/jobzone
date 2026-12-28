@@ -10,7 +10,7 @@ Xarita va ro‘yxat bir xil qoida bilan ochiladi. Oddiy vakansiyalar asosiy sahi
 | Oyiga 5,5 mln so‘m, pul har kuni beriladi | Vakansiyalar | Stavka oylik |
 | Smenaga 200 000 so‘m | Vakansiyalar | Smena uzunligi mustaqil ko‘rsatiladi |
 | Bir martalik topshiriq, narxi kelishiladi | Vakansiyalar | Kunlik stavka ko‘rsatilmagan |
-| 180 000 so‘m, davri noma’lum | Vakansiyalar | Miqdorning o‘zi davrni bildirmaydi |
+| Ish beruvchi yozgan 180 000 so‘m, davri noma’lum | Vakansiyalar | Miqdorning o‘zi davrni bildirmaydi (importda boshqacha, 0163) |
 
 Tizim bo‘limni `salary_period = 'day'` orqali tanlaydi. `payout_frequency` pul berish davriyligini bildiradi. Ikkalasi ham shartnoma muddatini belgilamaydi. Ish beruvchidan uzoq muddatli ish uchun ham kunlik haq taklifi kelishi mumkin.
 
@@ -28,6 +28,12 @@ Saqlangan qidiruv xabarlari foydalanuvchi tanlagan bo‘limga tegishli. Oldingi 
 ## Birligi yozilmagan haq · 0163
 
 Import qilingan e’londa «180 000 so‘m» deyilib, birligi yozilmasa, bu kunlik haq hisoblanadi: 80 000–500 000 so‘m oylik maosh bo‘lishi mumkin emas. «120–180» ming so‘mni bildiradi. Bir o‘quvchi, syomka, stajirovka, masofaviy ish yoki boshqa valyutadagi summa bu qoidaga kirmaydi. Bunday va boshqa tushunarsiz summalar maoshi ko‘rsatilmagan e’lon kabi qabul qilinmaydi. Qoida faqat importga tegishli, ish beruvchining o‘zi joylagan e’lon o‘zgarmaydi.
+
+## Telegram kanali va ish kuni · 0164
+
+«Kunlik ishlar» kanali haqi kuniga yoki smenasiga belgilangan barcha ochiq e’lonlarni oladi. Saytdagi bo‘lim esa faqat kunlik haqni ko‘rsatadi. Kanalni ulash: Telegramda kanal oching, botni admin qiling, so‘ng admin panel → Telegram kanallar sahifasida «Kunlik ishlar» ni tanlab tasdiqlang. Butun O‘zbekiston uchun bitta, xohlasangiz har viloyat uchun bittadan kanal ulash mumkin.
+
+Import e’londagi oxirgi ish kunini ham o‘qiydi («ertaga», «Ish kuni: 24-dekabr»). Shu kun tugagach, e’lon sayt, ilova va kanal navbatidan o‘zi chiqadi. Kuni o‘tgan yoki joylari to‘lgan e’lon qabul qilinmaydi. Kanalga chiqib bo‘lgan post o‘chirilmaydi.
 
 ## Chiqarish tartibi
 

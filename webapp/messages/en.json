@@ -1717,6 +1717,9 @@
         "cta": "Open the map"
       }
     },
+    "dailyEyebrow": "Daily work",
+    "dailyTitle": "Work paid by the day",
+    "dailyLead": "Vacancies paid by the day or the shift, from every trade.",
     "tradesEyebrow": "Trade channels",
     "tradesTitle": "A channel for your trade",
     "tradesLead": "Each channel carries only that trade's vacancies.",

@@ -21,9 +21,11 @@ const REVALIDATE = 3600;
 
 /**
  * Which slice of the feed a channel carries (0101): every vacancy, one trade,
- * one region, or one trade in one region (the 0058 pair).
+ * one region, or one trade in one region (the 0058 pair); or the work paid by
+ * the day or the shift, of every trade (0164).
  */
-export type TelegramChannelKind = "main" | "trade" | "region" | "pair";
+export type TelegramChannelKind =
+  "main" | "trade" | "region" | "pair" | "daily";
 
 export interface PublicTelegramChannel {
   id: string;
@@ -34,7 +36,7 @@ export interface PublicTelegramChannel {
   handle: string | null;
   /** t.me link, or null for a channel mapped by numeric chat id. */
   url: string | null;
-  /** Empty for the main and region channels, which carry every trade. */
+  /** Empty for the main, region and daily channels, which carry every trade. */
   categoryName: string;
   /** Canonical viloyat, or null for the main and trade-wide channels. */
   region: string | null;
@@ -45,9 +47,8 @@ const _getPublicTelegramChannels = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("telegram_channels")
-      .select(
-        "id, category_id, region, chat_id, title, username, job_categories(name)",
-      )
+      // Every column: the site is deployed before the database gets `daily`.
+      .select("*, job_categories(name)")
       .eq("is_active", true);
     if (error) throw error;
     return (data ?? [])
@@ -66,13 +67,15 @@ const _getPublicTelegramChannels = unstable_cache(
         const category = r.job_categories as { name?: string } | null;
         const hasCategory = Boolean(r.category_id);
         const region = r.region ? String(r.region) : null;
-        const kind: TelegramChannelKind = hasCategory
-          ? region
-            ? "pair"
-            : "trade"
-          : region
-            ? "region"
-            : "main";
+        const kind: TelegramChannelKind = r.daily
+          ? "daily"
+          : hasCategory
+            ? region
+              ? "pair"
+              : "trade"
+            : region
+              ? "region"
+              : "main";
         return {
           id: String(r.id),
           kind,

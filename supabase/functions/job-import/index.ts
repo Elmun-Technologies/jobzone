@@ -31,9 +31,10 @@ import { requireEdgeSecret } from "../_shared/auth.ts";
 import { callClaudeJson } from "../_shared/claude.ts";
 import { claudeModel, integrationKey } from "../_shared/integrations.ts";
 import {
-  EXTRACTION_SYSTEM,
-  extractionSchema,
   type FetchedPost,
+  IMPORT_SYSTEM,
+  importContent,
+  importSchema,
   isRecent,
   modelFailure,
   pageToText,
@@ -65,6 +66,7 @@ interface ClaimedPost {
   text_hash: string;
   raw_text: string;
   attempts: number;
+  posted_at?: string | null;
 }
 
 // The worker is killed at 60 s. Sources are started for the first 12 s, a
@@ -122,14 +124,15 @@ async function extract(
   apiKey: string,
   slugs: string[],
   text: string,
+  postedAt: string | null | undefined,
   timeoutMs: number,
 ): Promise<{ is_vacancy: boolean; vacancies: Record<string, unknown>[] }> {
   const out = await callClaudeJson(apiKey, {
     model: await claudeModel({ use: "import" }),
-    system: EXTRACTION_SYSTEM,
+    system: IMPORT_SYSTEM,
     cacheSystem: true,
-    content: text,
-    schema: extractionSchema(slugs),
+    content: importContent(text, postedAt),
+    schema: importSchema(slugs),
     effort: "low",
     maxTokens: 8000,
   }, { timeoutMs });
@@ -324,7 +327,7 @@ async function readPost(
 
   try {
     const timeoutMs = Math.min(MODEL_TIMEOUT_MS, RUN_UNTIL_MS - (Date.now() - startedAt));
-    const { is_vacancy, vacancies } = await extract(apiKey, slugs, post.raw_text, timeoutMs);
+    const { is_vacancy, vacancies } = await extract(apiKey, slugs, post.raw_text, post.posted_at, timeoutMs);
     if (!is_vacancy) {
       await mark("not_vacancy");
       return true;
