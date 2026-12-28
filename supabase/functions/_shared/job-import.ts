@@ -339,12 +339,26 @@ const OTHER_PERIOD = new RegExp(
 
 // Parse the amount next to the unit, including ranges with a shared scale
 // ("150–200 ming"). Never estimate the pay period from the size of a number.
-const MONEY = String.raw`(?:(usd|uzs|\$) *)?(\d{1,3}(?:[ .,]\d{3}){1,3}|\d{1,12}(?:[.,]\d{1,2})?)` +
-  String.raw`(?: *(ming|минг|тыс(?:яч)?\.?|mln|млн|million|миллион|k))?(?: *(so'?m|sum|с[уў]м|uzs|usd|\$))?`;
-const QUOTE = new RegExp(
-  String.raw`(?<![\p{L}\d.,/])${MONEY}(?: *(?:[-–—]|to|до|dan|дан) *${MONEY})?` +
-    String.raw`(?:dan|дан|gacha|гача)?(?![\p{L}\d]|[.,:/-]\d)`,
-  "gu",
+const LOCAL_BEFORE = String.raw`usd|uzs|\$`;
+const LOCAL_AFTER = String.raw`so'?m|sum|с[уў]м|uzs|usd|\$`;
+
+function quotePattern(before: string, after: string): RegExp {
+  const money = String.raw`(?:(${before}) *)?(\d{1,3}(?:[ .,]\d{3}){1,3}|\d{1,12}(?:[.,]\d{1,2})?)` +
+    String.raw`(?: *(ming|минг|тыс(?:яч)?\.?|mln|млн|million|миллион|k))?(?: *(${after}))?`;
+  return new RegExp(
+    String.raw`(?<![\p{L}\d.,/])${money}(?: *(?:[-–—]|to|до|dan|дан) *${money})?` +
+      String.raw`(?:dan|дан|gacha|гача)?(?![\p{L}\d]|[.,:/-]\d)`,
+    "gu",
+  );
+}
+const QUOTE = quotePattern(LOCAL_BEFORE, LOCAL_AFTER);
+
+// Euros, roubles, tenge and pounds: money a vacancy cannot be listed in.
+const FOREIGN = String.raw`[€₽₸£]|eur|euro|yevro|evro|евро`;
+const FOREIGN_UNIT = new RegExp(String.raw`^(?:${FOREIGN}|rub|руб|tenge|тенге)`, "u");
+const ANY_QUOTE = quotePattern(
+  `${LOCAL_BEFORE}|${FOREIGN}|rub|руб`,
+  String.raw`${LOCAL_AFTER}|(?:${FOREIGN})(?:dan|gacha|lik)?|rub(?!\p{L})|rubl\p{L}*|руб\p{L}*|tenge\p{L}*|тенге`,
 );
 
 function quotedAmount(digits: string, scale?: string): number {
@@ -388,6 +402,28 @@ export function resolveSalaryPeriod(text: string, vacancy: Record<string, unknow
   return found ? "day" : period;
 }
 
+/**
+ * True when the advert quotes the vacancy's own figure in a currency that is
+ * not listed: "1 300 yevro" must not become "$1 300" or "1 300 so'm". The same
+ * figure quoted in so'm or dollars settles it the other way.
+ */
+export function quotedInForeignMoney(text: string, vacancy: Record<string, unknown>): boolean {
+  const amounts = [vacancy.salary_min, vacancy.salary_max].filter((v) => typeof v === "number" && v > 0);
+  const source = text.toLowerCase().replace(/[ʻʼ‘’`]/g, "'").replace(/[^\S\n]+/g, " ");
+  let foreign = false;
+  for (const m of source.matchAll(ANY_QUOTE)) {
+    const [, unit1, first, scale1, unit2, unit3, last, scale2, unit4] = m;
+    const low = quotedAmount(first, scale1 ?? scale2);
+    const high = last ? quotedAmount(last, scale2 ?? scale1) : low;
+    // What follows the figure is its unit ("yevro povar 300 000 so'm").
+    const unit = unit4 ?? unit2 ?? unit3 ?? unit1;
+    if (!unit || !amounts.some((v) => v === low || v === high)) continue;
+    if (!FOREIGN_UNIT.test(unit)) return false;
+    foreign = true;
+  }
+  return foreign;
+}
+
 /** Keep the model's separate periods on listing pages and multi-role adverts. */
 export function readImportedVacancies(text: string, out: Record<string, unknown>) {
   const raw = Array.isArray(out.vacancies) ? out.vacancies : [];
@@ -416,6 +452,8 @@ const A_MONTH =
  * anything else below a possible wage is an unknown pay. Its figures are taken
  * out, so import_vacancy() refuses the advert (no_pay) instead of listing
  * "3 600 so'm" as a salary. The same rule as private.settle_import_pay().
+ * Pay quoted in euros or roubles goes the same way, whatever currency the
+ * model gave it (0165, private.close_foreign_pay()).
  */
 export function settlePay(text: string, vacancies: Record<string, unknown>[]): Record<string, unknown>[] {
   const plain = (...parts: unknown[]) => parts.filter(Boolean).join(" ").toLowerCase().replace(/[ʻʼ‘’`]/g, "'");
@@ -425,6 +463,9 @@ export function settlePay(text: string, vacancies: Record<string, unknown>[]): R
     const [min, max] = [pay(v.salary_min), pay(v.salary_max)];
     const raw = Math.max(min ?? 0, max ?? 0);
     const daily = period === "day" || period === "shift";
+    if (quotedInForeignMoney([v.title, v.description, v.requirements, text].filter(Boolean).join("\n"), v)) {
+      return { ...v, salary_min: null, salary_max: null };
+    }
     if (!raw || (v.currency && v.currency !== "UZS")) return v;
     if (daily ? raw >= 30_000 : period !== "month" || raw >= 1_000_000) return v;
 

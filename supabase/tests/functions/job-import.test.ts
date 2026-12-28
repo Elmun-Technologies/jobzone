@@ -335,6 +335,31 @@ describe("a so'm figure too small to be a month's wage", () => {
     assert.deepEqual(pay({ salary_min: 190, salary_max: 210, salary_period: "shift" }), [190000, 210000, "shift"]);
   });
 
+  it("is an unknown pay when the advert quotes it in euros or roubles", () => {
+    const usd = (min: number | null, max: number | null, text: string) =>
+      pay({ salary_min: min, salary_max: max, currency: "USD", salary_period: "month" }, text).slice(0, 2);
+    for (const [min, max, text] of [
+      [1300, 1300, "Oylik maosh 1 300 yevro (netto)"],
+      [1400, 1500, "Boshlang\u2018ich oylik maosh 1400\u20131500 yevro."],
+      [null, 3000, "Salary: up to \u20ac3,000 per month"],
+      [null, 2250, "Salary offered: up to 2,250 EUR."],
+      [200000, 280000, "Зарплата от 200 000 до 280 000 \u20bd за месяц"],
+      [90000, null, "90 тыс. рублей в месяц"],
+      [1500, 2000, "\u20ac1500 - \u20ac2000"],
+      [1500, null, "1500 yevrodan"],
+    ] as [number | null, number | null, string][]) assert.deepEqual(usd(min, max, text), [null, null], text);
+    for (const [min, max, text] of [
+      [1300, null, "Maosh $1300. Bonus 200 yevro"],
+      [1500, null, "1500$ (yoki 1500 euro)"],
+      [5000, null, "До $5000. Зарплата привязана к EUR"],
+      [800, 1200, "EURO PRINT 800-1200 $"],
+      [2200, null, "2200. US, Canada, UK and Europe preferred"],
+    ] as [number | null, number | null, string][]) assert.deepEqual(usd(min, max, text), [min, max], text);
+    assert.deepEqual(
+      pay({ title: "Yevro povar", salary_min: 5000000, salary_period: "month" }, "Yevro 5 000 000 so\u2018m"),
+      [5000000, null, "month"]);
+  });
+
   it("is an unknown pay when it cannot be a day's", () => {
     const gone = (over: Record<string, unknown>, text = "") =>
       assert.deepEqual(pay(over, text).slice(0, 2), [null, null], JSON.stringify(over) + text);
