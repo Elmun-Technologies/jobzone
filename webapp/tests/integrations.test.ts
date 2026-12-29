@@ -6,7 +6,6 @@ import {
   costPer1000Posts,
   DEFAULT_CLAUDE_MODEL,
   INTEGRATION_CATALOG,
-  INTEGRATION_GROUPS,
   INTEGRATION_NAMES,
   integrationState,
   isCheckable,
@@ -123,13 +122,10 @@ describe("the integration catalog (0127)", () => {
         .sort(),
     ).toEqual([...PUBLIC_INTEGRATION_NAMES].sort());
     for (const e of INTEGRATION_CATALOG) {
-      expect(INTEGRATION_GROUPS).toContain(e.group);
       expect(e.envName).toMatch(/^[A-Z_]+$/);
       // Every entry has its copy on the page.
       expect(adminStrings.integrations.items[e.name].title).toBeTruthy();
-    }
-    for (const g of INTEGRATION_GROUPS) {
-      expect(adminStrings.integrations.groups[g].title).toBeTruthy();
+      expect(adminStrings.integrations.items[e.name].short).toBeTruthy();
     }
   });
 

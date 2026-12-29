@@ -311,41 +311,23 @@ export const adminStrings = {
   },
   integrations: {
     hint:
-      "Tashqi xizmatlarning barcha kalitlari va identifikatorlari shu yerda kiritiladi — " +
-      "serverga kirish yoki qayta deploy qilish shart emas: saqlangan qiymat bir daqiqa " +
-      "ichida hamma joyda ishlay boshlaydi. Maxfiy kalitni hech kim qayta oʻqiy olmaydi: " +
-      "faqat oxirgi toʻrt belgisi koʻrinadi, uni almashtirish yoki olib tashlash mumkin. " +
-      "Ochiq qiymatlar (hisoblagich raqami, tasdiqlash kodi) baribir sayt kodida " +
-      "koʻrinadi, shuning uchun toʻliq koʻrsatiladi. Har bir oʻzgarish jurnalga yoziladi.",
-    groups: {
-      ai: {
-        title: "Sunʼiy intellekt",
-        hint: "Eʼlon importi, vakansiya va rezyume matnini yozib beruvchi AI.",
-      },
-      telegram: {
-        title: "Telegram",
-        hint: "Bot, kanallarga eʼlon chiqarish va telefon orqali kirish kodlari.",
-      },
-      messaging: {
-        title: "Email xatlar",
-        hint: "Bildirishnoma va xush kelibsiz xatlarini yuboruvchi xizmat.",
-      },
-      maps: {
-        title: "Xaritalar (Yandex)",
-        hint: "Saytdagi xaritalar va manzilni nuqtaga aylantirish.",
-      },
-      analytics: {
-        title: "Analitika",
-        hint:
-          "Tashriflar va reklama natijasini oʻlchaydi. Hisoblagichlar faqat cookie’ga " +
-          "rozilik bergan tashrifchilarda yuklanadi.",
-      },
-      seo: {
-        title: "Qidiruv tizimlari (saytni tasdiqlash)",
-        hint:
-          "Saytga egalikni Google, Yandex va Bing’ga tasdiqlaydi: kod sahifa boshiga " +
-          "<meta> teg boʻlib qoʻyiladi. Saqlagach, xizmat kabinetida «Tasdiqlash»ni bosing.",
-      },
+      "Kartani bosing: ulash, almashtirish va tekshirish shu yerda. Saqlangan qiymat bir " +
+      "daqiqa ichida ishlaydi, deploy kerak emas. Maxfiy kalitni hech kim qayta oʻqiy olmaydi.",
+    connected: "Ulangan",
+    notConnected: "Ulanmagan",
+    close: "Yopish",
+    allConnected: "Hammasi ulangan.",
+    sourcesUnknown:
+      "Server hozir javob bermadi: Dokploy sozlamasidagi kalitlar «Ulanmagan» boʻlib " +
+      "koʻrinishi mumkin. Bir daqiqadan keyin sahifani yangilang.",
+    keyEnds: (tail: string) => `Kalit …${tail}`,
+    fromServer: "Server sozlamasidan",
+    myTelegram: {
+      title: "Sizning Telegramingiz",
+      short: "Kunlik hisobot va nosozlik signali shu yerga keladi",
+      intro:
+        "Telegramingizni Yolla botiga ulang: har kuni 8:30 da hisobot, kanallar yoki eʼlon " +
+        "importi toʻxtab qolsa, ogohlantirish keladi.",
     },
     unavailable:
       "Integratsiyalar roʻyxatini oʻqib boʻlmadi: backend hali yangilanmagan boʻlishi mumkin " +
@@ -353,6 +335,7 @@ export const adminStrings = {
     items: {
       anthropic_api_key: {
         title: "Claude API (Anthropic)",
+        short: "Eʼlon importi, AI suhbat, rezyume va matn",
         what:
           "Eʼlon importi (kanal va saytlardan yigʻilgan postlarni vakansiyaga aylantiradi), " +
           "vakansiya matnini yozib beruvchi AI va rezyumeni fayldan oʻqish shu kalit bilan " +
@@ -368,6 +351,7 @@ export const adminStrings = {
       },
       telegram_bot_token: {
         title: "Telegram bot",
+        short: "Kanallarga eʼlon va bildirishnomalar",
         what:
           "Vakansiyalarni Telegram kanallaringizga chiqaradi, foydalanuvchilarga bildirishnoma " +
           "yuboradi va bot admin qilingan kanallarni oʻzi roʻyxatga oladi.",
@@ -381,6 +365,7 @@ export const adminStrings = {
       },
       glm_api_key: {
         title: "GLM API (Z.ai)",
+        short: "Ixtiyoriy zaxira AI",
         what:
           "Ixtiyoriy zaxira. Rezyumedagi «Oʻzim haqimda» yordamchisi va kirmagan mehmon uchun " +
           "«AI bilan toʻldirish» shu kalit bilan ishlaydi; kalitsiz oddiy shablon chiqadi. " +
@@ -394,7 +379,8 @@ export const adminStrings = {
           "Bu API kalitiga oʻxshamaydi: kalit bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
       },
       telegram_gateway_token: {
-        title: "Telegram Gateway (kirish kodlari)",
+        title: "Telegram Gateway",
+        short: "Telefon bilan kirish kodlari",
         what:
           "Telefon raqami bilan kirishda tasdiqlash kodi SMS oʻrniga Telegram orqali " +
           "yuboriladi. Tokensiz kod yetkazilmaydi va telefon bilan kirib boʻlmaydi.",
@@ -408,6 +394,7 @@ export const adminStrings = {
       },
       resend_api_key: {
         title: "Resend (email)",
+        short: "Email xatlar",
         what:
           "Bildirishnoma, xush kelibsiz va saqlangan qidiruv xatlari shu kalit bilan " +
           "yuboriladi. Kalitsiz xat yuborilmaydi — jurnalda «oʻtkazib yuborildi» deb qoladi.",
@@ -420,7 +407,8 @@ export const adminStrings = {
           "Bu Resend kalitiga oʻxshamaydi: u bitta uzun kod boʻladi, ichida boʻsh joy boʻlmaydi.",
       },
       yandex_maps_key: {
-        title: "Yandex Xaritalar (JavaScript API)",
+        title: "Yandex Xaritalar",
+        short: "Saytdagi xaritalar",
         what:
           "Saytdagi xaritalar (bosh sahifa, xarita sahifasi, manzil tanlash) shu kalit " +
           "bilan Yandex’da chiziladi. Kalitsiz OpenStreetMap xaritasi koʻrsatiladi.",
@@ -435,6 +423,7 @@ export const adminStrings = {
       },
       yandex_geocoder_key: {
         title: "Yandex Geokoder",
+        short: "Manzilni xaritadan topish",
         what:
           "Vakansiya joylashtirishda manzil va xaritadagi nuqta bir-birini toʻldiradi: " +
           "yozilgan manzil xaritada topiladi, bosilgan nuqtaning manzili yoziladi. Kalit " +
@@ -449,6 +438,7 @@ export const adminStrings = {
       },
       yandex_metrika_id: {
         title: "Yandex Metrika",
+        short: "Tashriflar statistikasi",
         what: "Faqat rozilik bergan foydalanuvchilarning ochiq sahifalardagi tashriflari hisoblanadi. Seans yozilmaydi.",
         where:
           "metrika.yandex.ru’da hisoblagich yarating va uning raqamini (masalan, " +
@@ -460,6 +450,7 @@ export const adminStrings = {
       },
       google_analytics_id: {
         title: "Google Analytics 4",
+        short: "Tashriflar statistikasi",
         what: "Ochiq sahifalardagi tashriflar va tanlangan harakatlar faqat rozilik bilan hisoblanadi.",
         where:
           "analytics.google.com → Administrator → Maʼlumotlar oqimlari (Data streams) → " +
@@ -471,6 +462,7 @@ export const adminStrings = {
       },
       meta_pixel_id: {
         title: "Meta Pixel (oʻchirilgan)",
+        short: "Sayt hozir ishlatmaydi",
         what: "Avvalgi sozlama saqlanadi. Sayt Meta Pixel’ni yuklamaydi.",
         where: "ID kiritish bu funksiyani yoqmaydi.",
         field: "Pixel ID",
@@ -479,6 +471,7 @@ export const adminStrings = {
       },
       google_site_verification: {
         title: "Google Search Console",
+        short: "Google qidiruvida saytni tasdiqlash",
         what:
           "Saytga egalikni Google’ga tasdiqlaydi: shundan keyin Search Console’da qidiruv " +
           "statistikasi va indekslash xatolari koʻrinadi.",
@@ -493,6 +486,7 @@ export const adminStrings = {
       },
       yandex_verification: {
         title: "Yandex Vebmaster",
+        short: "Yandex qidiruvida saytni tasdiqlash",
         what:
           "Saytga egalikni Yandex’ga tasdiqlaydi: Vebmaster’da qidiruv statistikasi va " +
           "indekslash holati koʻrinadi.",
@@ -506,6 +500,7 @@ export const adminStrings = {
       },
       bing_verification: {
         title: "Bing Webmaster Tools",
+        short: "Bing qidiruvida saytni tasdiqlash",
         what: "Saytga egalikni Bing’ga tasdiqlaydi (Bing qidiruvi va Copilot uchun).",
         where:
           "bing.com/webmasters → sayt qoʻshish → «HTML Meta Tag» usuli. msvalidate.01 " +
@@ -515,11 +510,6 @@ export const adminStrings = {
         formatHint:
           'Faqat content="…" ichidagi kodni kiriting — butun <meta> tegini emas.',
       },
-    },
-    state: {
-      panel: "Kiritilgan",
-      env: "Server sozlamasida",
-      none: "Kiritilmagan",
     },
     savedLine: (tail: string, by: string | null, at: string) =>
       `Oxiri …${tail}${by ? ` · ${by}` : ""} · ${at}`,

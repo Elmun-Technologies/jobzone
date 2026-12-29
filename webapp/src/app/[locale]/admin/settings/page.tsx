@@ -119,7 +119,7 @@ export default async function AdminSettingsPage({
             <div className="mt-4 flex flex-wrap gap-2">
               {report.linked ? null : (
                 <Link
-                  href="/account/settings#telegram"
+                  href="/admin/integrations?name=my_telegram"
                   className={buttonVariants({ size: "sm" })}
                 >
                   {s.reportLink}

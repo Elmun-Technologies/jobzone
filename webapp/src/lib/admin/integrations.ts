@@ -5,24 +5,11 @@ import { isPublicIntegrationName, PUBLIC_VALUE_RULES } from "@/lib/site-config";
 
 export type IntegrationKind = "secret" | "public";
 
-/** The page's sections, in order. */
-export const INTEGRATION_GROUPS = [
-  "ai",
-  "telegram",
-  "messaging",
-  "maps",
-  "analytics",
-  "seo",
-] as const;
-
-export type IntegrationGroup = (typeof INTEGRATION_GROUPS)[number];
-
 export interface IntegrationEntry {
   /** The name in integration_catalog() (0127). */
   name: string;
   /** A secret is never read back; a public value is shown in full. */
   kind: IntegrationKind;
-  group: IntegrationGroup;
   /** The env var that still applies when nothing is saved in the panel. */
   envName: string;
   /** Who reads it: the edge functions or the web app's own server. */
@@ -40,7 +27,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "anthropic_api_key",
     kind: "secret",
-    group: "ai",
     envName: "ANTHROPIC_API_KEY",
     readBy: "edge",
     checkable: true,
@@ -48,7 +34,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "glm_api_key",
     kind: "secret",
-    group: "ai",
     envName: "GLM_API_KEY",
     readBy: "web",
     checkable: false,
@@ -56,7 +41,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "telegram_bot_token",
     kind: "secret",
-    group: "telegram",
     envName: "TELEGRAM_BOT_TOKEN",
     readBy: "edge",
     checkable: true,
@@ -64,7 +48,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "telegram_gateway_token",
     kind: "secret",
-    group: "telegram",
     envName: "TELEGRAM_GATEWAY_TOKEN",
     readBy: "edge",
     checkable: false,
@@ -72,7 +55,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "resend_api_key",
     kind: "secret",
-    group: "messaging",
     envName: "RESEND_API_KEY",
     readBy: "edge",
     checkable: false,
@@ -80,7 +62,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "yandex_maps_key",
     kind: "public",
-    group: "maps",
     envName: "NEXT_PUBLIC_YANDEX_MAPS_API_KEY",
     readBy: "web",
     checkable: false,
@@ -88,7 +69,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "yandex_geocoder_key",
     kind: "secret",
-    group: "maps",
     envName: "YANDEX_GEOCODER_API_KEY",
     readBy: "web",
     checkable: false,
@@ -96,7 +76,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "yandex_metrika_id",
     kind: "public",
-    group: "analytics",
     envName: "NEXT_PUBLIC_YANDEX_METRICA_ID",
     readBy: "web",
     checkable: false,
@@ -104,7 +83,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "google_analytics_id",
     kind: "public",
-    group: "analytics",
     envName: "NEXT_PUBLIC_GA_MEASUREMENT_ID",
     readBy: "web",
     checkable: false,
@@ -112,7 +90,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "meta_pixel_id",
     kind: "public",
-    group: "analytics",
     envName: "NEXT_PUBLIC_META_PIXEL_ID",
     readBy: "web",
     checkable: false,
@@ -120,7 +97,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "google_site_verification",
     kind: "public",
-    group: "seo",
     envName: "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
     readBy: "web",
     checkable: false,
@@ -128,7 +104,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "yandex_verification",
     kind: "public",
-    group: "seo",
     envName: "NEXT_PUBLIC_YANDEX_VERIFICATION",
     readBy: "web",
     checkable: false,
@@ -136,7 +111,6 @@ export const INTEGRATION_CATALOG = [
   {
     name: "bing_verification",
     kind: "public",
-    group: "seo",
     envName: "NEXT_PUBLIC_BING_VERIFICATION",
     readBy: "web",
     checkable: false,
