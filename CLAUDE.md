@@ -533,6 +533,11 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   keeps it in `telegram_channels.invite_url`; the web `/telegram` page and the
   app open it when there is no handle. A revoked link is not noticed: clear the
   column and the next run makes a new one.
+  **0168 region from the place:** the web post form sends a city and no
+  region, so a trigger (`a_job_region_*`, `private.region_of_place()`: region
+  name, then `uz_places`, then the nearest town of the point) fills
+  `jobs.region` for every non-imported vacancy. Without a region a vacancy
+  never reaches its region's Telegram channel.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
