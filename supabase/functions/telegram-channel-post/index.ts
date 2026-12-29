@@ -8,7 +8,8 @@
 //                       rate limit or a restart held up is simply still owed,
 //                       and a new channel gets the vacancies already open.
 //   { mode: "webhook" } the hourly cron: makes sure Telegram still delivers
-//                       the bot's updates to telegram-webhook.
+//                       the bot's updates to telegram-webhook, and that every
+//                       private channel has an invite link to show (0167).
 //   { job_id }          the `trg_telegram_channel_dispatch` trigger (0058 /
 //                       0096), when a job becomes 'open': pings IndexNow
 //                       (Yandex, Bing…) with the job's page in every locale,
@@ -28,6 +29,7 @@ import {
   deliverChannelPosts,
   type DeliveryStore,
 } from "../_shared/channel-delivery.ts";
+import { type ChannelRow, createMissingInvites } from "../_shared/channel-invites.ts";
 import { channelSiteUrl } from "../_shared/channel-post-text.ts";
 import { indexNowPayload, submitIndexNow } from "../_shared/indexnow.ts";
 import { ensureTelegramWebhook, telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
@@ -97,6 +99,23 @@ async function postToChannels(supa: SupabaseClient, webappUrl: string, startedAt
   return { ok: true, channels };
 }
 
+async function linkPrivateChannels(supa: SupabaseClient) {
+  const token = await telegramBotToken();
+  if (!token) return { created: 0, errors: {} };
+  const { data, error } = await supa.from("telegram_channels")
+    .select("chat_id, username, invite_url").eq("is_active", true);
+  if (error) throw new Error(error.message);
+  return await createMissingInvites(
+    (data ?? []) as ChannelRow[],
+    (method, body) => tgCall(token, method, body),
+    async (chatId, url) => {
+      const { error: e } = await supa.from("telegram_channels")
+        .update({ invite_url: url }).eq("chat_id", chatId);
+      if (e) throw new Error(e.message);
+    },
+  );
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -118,8 +137,14 @@ Deno.serve(async (req) => {
     // The first hourly run after the token is set connects the bot, and a
     // changed URL or secret is put right within the hour.
     const w = await ensureTelegramWebhook().catch(() => null);
+    const invites = await linkPrivateChannels(supa)
+      .catch((e) => ({ created: 0, errors: { all: e instanceof Error ? e.message : String(e) } }));
+    for (const [chat, e] of Object.entries(invites.errors)) {
+      console.error("telegram-channel-post: no invite link", chat, e);
+    }
     return json({
       ok: true,
+      invites,
       webhook: w ? { configured: w.configured, changed: w.changed, error: w.error ?? null } : null,
     });
   }

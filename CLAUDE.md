@@ -526,6 +526,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   after two checks in a row, again every six hours, once when it is over, and
   never from 23:00 to 08:00. A new channel's backlog is not a fault. The bot
   reaches only an admin who linked their Telegram (admin Sozlamalar).
+  **0167 invite links:** Telegram lets one account own only a few public
+  channels, so most of the network has no @username. The hourly `webhook` run
+  of `telegram-channel-post` makes an invite link for each such channel
+  (`_shared/channel-invites.ts`; the bot needs the "invite users" right) and
+  keeps it in `telegram_channels.invite_url`; the web `/telegram` page and the
+  app open it when there is no handle. A revoked link is not noticed: clear the
+  column and the next run makes a new one.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
