@@ -548,6 +548,9 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   read `telegram_gateway_token` / `resend_api_key` via `integrationKey()`
   (`emailConfigured()` is async now). Only the Claude key and the bot token
   have a live check.
+  The page is a grid of cards, connected ones first; a card's settings open in
+  a dialog (`components/admin/integration-tile.tsx`), and `?name=<key>` opens
+  one directly (`my_telegram` is the admin's own Telegram link).
   **0153 admin statistics:** `/admin/analytics` (traffic, vacancies, seekers,
   employers, one vacancy, one person). The website counts its own visits
   (`lib/visits/*`, `components/analytics/visit-counter.tsx` → `POST

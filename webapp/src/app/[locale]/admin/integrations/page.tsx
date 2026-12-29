@@ -1,8 +1,22 @@
+import {
+  BadgeCheck,
+  BarChart3,
+  Bot,
+  KeyRound,
+  type LucideIcon,
+  Mail,
+  Map as MapIcon,
+  MapPin,
+  Send,
+  Sparkles,
+} from "lucide-react";
 import type { Metadata } from "next";
 
+import { TelegramLinkCard } from "@/components/account/telegram-link-card";
 import { ActionNote } from "@/components/admin/action-note";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { adminInputClass } from "@/components/admin/form-field";
+import { IntegrationTile } from "@/components/admin/integration-tile";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { EmptyState } from "@/components/ui/states";
 import {
@@ -23,15 +37,17 @@ import {
   type ClaudeModelId,
   type ClaudeUse,
   costPer1000Posts,
-  INTEGRATION_GROUPS,
+  type IntegrationName,
   integrationState,
   isClaudeModel,
+  isClaudeUse,
   isIntegrationName,
   safeBotUsername,
 } from "@/lib/admin/integrations";
 import { pickParam } from "@/lib/admin/search-params";
 import { adminStrings } from "@/lib/admin/strings";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { getTelegramLinkState } from "@/lib/data/telegram-link";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: adminStrings.nav.integrations };
@@ -43,10 +59,26 @@ export const dynamic = "force-dynamic";
 
 const s = adminStrings.integrations;
 
+const ICONS: Record<IntegrationName, LucideIcon> = {
+  anthropic_api_key: Sparkles,
+  glm_api_key: Sparkles,
+  telegram_bot_token: Bot,
+  telegram_gateway_token: KeyRound,
+  resend_api_key: Mail,
+  yandex_maps_key: MapIcon,
+  yandex_geocoder_key: MapPin,
+  yandex_metrika_id: BarChart3,
+  google_analytics_id: BarChart3,
+  meta_pixel_id: BarChart3,
+  google_site_verification: BadgeCheck,
+  yandex_verification: BadgeCheck,
+  bing_verification: BadgeCheck,
+};
+
 const buttonClass =
   "border-border text-foreground hover:bg-muted rounded-full border px-4 py-2 text-sm font-semibold";
 
-/** The line a finished action leaves above the key it was about. */
+/** The line a finished action leaves in the dialog of the key it was about. */
 function Notice({
   notice,
   check,
@@ -110,7 +142,8 @@ function ModelNotice({
   return <ActionNote error={`${saved} ${result}`} />;
 }
 
-function ModelCard({
+/** The model choice, under the key in the Claude dialog. */
+function ModelForm({
   use,
   current,
   locale,
@@ -122,10 +155,8 @@ function ModelCard({
   notice: React.ReactNode;
 }) {
   return (
-    <section className="border-border bg-card rounded-xl border p-5">
-      <h3 className="text-foreground text-lg font-bold">
-        {s.model.title[use]}
-      </h3>
+    <section className="border-border mt-5 border-t pt-5">
+      <h3 className="text-foreground font-bold">{s.model.title[use]}</h3>
       <p className="text-muted-foreground mt-2 text-sm">{s.model.hint[use]}</p>
       {notice}
       <form action={saveClaudeModel} className="mt-4 flex flex-col gap-3">
@@ -183,7 +214,8 @@ function ModelCard({
   );
 }
 
-function IntegrationCard({
+/** One key's dialog: what it does, where to get it, its form. */
+function KeySettings({
   row,
   locale,
   notice,
@@ -207,13 +239,7 @@ function IntegrationCard({
       : s.saveOnly;
 
   return (
-    <section className="border-border bg-card rounded-xl border p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-foreground text-lg font-bold">{copy.title}</h3>
-        <StatusBadge tone={state === "none" ? "warn" : "ok"}>
-          {s.state[state]}
-        </StatusBadge>
-      </div>
+    <>
       <p className="text-muted-foreground mt-2 text-sm">{copy.what}</p>
       <p className="text-muted-foreground mt-2 text-sm">{copy.where}</p>
 
@@ -314,8 +340,24 @@ function IntegrationCard({
           ) : null}
         </div>
       ) : null}
-    </section>
+    </>
   );
+}
+
+/** What a connected card says is set. */
+function tileDetail(
+  row: AdminIntegrationRow,
+  models: Record<ClaudeUse, ClaudeModelId>,
+): string | null {
+  const state = integrationState(row.isSet, row.source);
+  if (state === "none") return null;
+  if (row.name === "anthropic_api_key") {
+    return [...new Set(CLAUDE_USES.map((u) => modelName(models[u])))].join(
+      " · ",
+    );
+  }
+  if (state === "env") return s.fromServer;
+  return row.publicValue ?? (row.endsWith ? s.keyEnds(row.endsWith) : null);
 }
 
 export default async function AdminIntegrationsPage({
@@ -329,8 +371,9 @@ export default async function AdminIntegrationsPage({
   await requireAdmin(locale);
   const sp = await searchParams;
 
-  const [rows, agentsModel, importModel] = await Promise.all([
+  const [rows, telegram, agentsModel, importModel] = await Promise.all([
     getAdminIntegrations(),
+    getTelegramLinkState(),
     getClaudeModel("agents"),
     getClaudeModel("import"),
   ]);
@@ -350,81 +393,129 @@ export default async function AdminIntegrationsPage({
   const check = pickParam(sp.check);
   const bot = safeBotUsername(pickParam(sp.bot));
   const noticeModel = pickParam(sp.model);
+  const noticeUse = pickParam(sp.use);
+
+  const tiles = [
+    {
+      connected: telegram.linked,
+      node: (
+        <IntegrationTile
+          title={s.myTelegram.title}
+          short={s.myTelegram.short}
+          detail={telegram.username ? `@${telegram.username}` : null}
+          connected={telegram.linked}
+          icon={<Send />}
+          // The settings page's "link Telegram" button leads straight here.
+          startOpen={about === "my_telegram"}
+        >
+          <TelegramLinkCard
+            locale={locale}
+            state={telegram}
+            intro={s.myTelegram.intro}
+          />
+        </IntegrationTile>
+      ),
+      key: "my_telegram",
+    },
+    ...rows.map((row) => {
+      const copy = s.items[row.name];
+      const Icon = ICONS[row.name];
+      const connected = integrationState(row.isSet, row.source) !== "none";
+      const isClaude = row.name === "anthropic_api_key";
+      const isAbout = isIntegrationName(about) && about === row.name;
+      return {
+        key: row.name as string,
+        connected,
+        node: (
+          <IntegrationTile
+            title={copy.title}
+            short={copy.short}
+            detail={tileDetail(row, currentModel)}
+            connected={connected}
+            icon={<Icon />}
+            startOpen={isAbout || (isClaude && isClaudeUse(noticeUse))}
+          >
+            <KeySettings
+              row={row}
+              locale={locale}
+              notice={
+                isAbout ? (
+                  <Notice
+                    notice={notice}
+                    check={check}
+                    bot={bot}
+                    formatHint={copy.formatHint}
+                    isPublic={row.entry.kind === "public"}
+                  />
+                ) : null
+              }
+            />
+            {isClaude
+              ? CLAUDE_USES.map((use) => (
+                  <ModelForm
+                    key={use}
+                    use={use}
+                    current={currentModel[use]}
+                    locale={locale}
+                    notice={
+                      noticeUse === use ? (
+                        <ModelNotice
+                          notice={notice}
+                          model={
+                            isClaudeModel(noticeModel) ? noticeModel : null
+                          }
+                          check={check}
+                        />
+                      ) : null
+                    }
+                  />
+                ))
+              : null}
+          </IntegrationTile>
+        ),
+      };
+    }),
+  ];
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-foreground mb-5 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
+    <div className="max-w-6xl">
+      <h1 className="text-foreground mb-3 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.06] font-light tracking-[-0.045em]">
         {adminStrings.nav.integrations}
       </h1>
-      <p className="text-muted-foreground mb-5 text-sm">{s.hint}</p>
+      <p className="text-muted-foreground mb-6 max-w-3xl text-sm">{s.hint}</p>
       {notice === "err" ? (
         <div className="mb-5">
           <ActionNote error={adminStrings.actionFailed} />
         </div>
       ) : null}
+      {rows.some((r) => !r.isSet && r.source === undefined) ? (
+        <div className="mb-5">
+          <ActionNote error={s.sourcesUnknown} />
+        </div>
+      ) : null}
 
-      <div className="flex flex-col gap-8">
-        {INTEGRATION_GROUPS.map((group) => {
-          const groupRows = rows.filter((r) => r.entry.group === group);
-          if (groupRows.length === 0) return null;
-          return (
-            <section key={group} aria-labelledby={`group-${group}`}>
-              <h2
-                id={`group-${group}`}
-                className="text-foreground text-xl font-bold"
-              >
-                {s.groups[group].title}
-              </h2>
-              <p className="text-muted-foreground mt-1 mb-3 text-sm">
-                {s.groups[group].hint}
-              </p>
-              <div className="flex flex-col gap-4">
-                {groupRows.map((row) => [
-                  <IntegrationCard
-                    key={row.name}
-                    row={row}
-                    locale={locale}
-                    notice={
-                      isIntegrationName(about) && about === row.name ? (
-                        <Notice
-                          notice={notice}
-                          check={check}
-                          bot={bot}
-                          formatHint={s.items[row.name].formatHint}
-                          isPublic={row.entry.kind === "public"}
-                        />
-                      ) : null
-                    }
-                  />,
-                  row.name === "anthropic_api_key"
-                    ? CLAUDE_USES.map((use) => (
-                        <ModelCard
-                          key={`claude-model-${use}`}
-                          use={use}
-                          current={currentModel[use]}
-                          locale={locale}
-                          notice={
-                            pickParam(sp.use) === use ? (
-                              <ModelNotice
-                                notice={notice}
-                                model={
-                                  isClaudeModel(noticeModel)
-                                    ? noticeModel
-                                    : null
-                                }
-                                check={check}
-                              />
-                            ) : null
-                          }
-                        />
-                      ))
-                    : null,
-                ])}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      {[true, false].map((connected) => {
+        const group = tiles.filter((x) => x.connected === connected);
+        const label = connected ? s.connected : s.notConnected;
+        return (
+          <section key={label} aria-label={label} className="mb-8">
+            <h2 className="text-foreground mb-3 text-lg font-bold">
+              {label}{" "}
+              <span className="text-muted-foreground font-normal">
+                {group.length}
+              </span>
+            </h2>
+            {group.length === 0 && !connected ? (
+              <p className="text-muted-foreground text-sm">{s.allConnected}</p>
+            ) : null}
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {group.map((x) => (
+                <li key={x.key}>{x.node}</li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
