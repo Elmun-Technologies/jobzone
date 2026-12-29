@@ -175,6 +175,11 @@ describe("company indexability", () => {
     expect(companyIndexable(false, 2)).toBe(true);
   });
 
+  it("never indexes the card of an import channel", () => {
+    expect(companyIndexable(false, 14, true)).toBe(false);
+    expect(companyIndexable(true, 14, true)).toBe(false);
+  });
+
   it("turns the about text into a one-line description", () => {
     expect(metaDescription(null)).toBeNull();
     expect(metaDescription(" \n\t ")).toBeNull();

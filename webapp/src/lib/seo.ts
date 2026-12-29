@@ -28,9 +28,17 @@ export function landingRobots(count: number, min = 1): Metadata["robots"] {
  * says something about itself. A bare name with nothing open is thin
  * content; the sitemap leaves it out and the page renders noindex, follow
  * until either changes.
+ *
+ * A card named after the channel an advert was imported from is never
+ * indexed: the channel is not the employer, and its vacancies have their own
+ * pages. People still open it, and its links are followed.
  */
-export function companyIndexable(hasAbout: boolean, openJobs: number): boolean {
-  return hasAbout || openJobs > 0;
+export function companyIndexable(
+  hasAbout: boolean,
+  openJobs: number,
+  isImportSource = false,
+): boolean {
+  return !isImportSource && (hasAbout || openJobs > 0);
 }
 
 /** Free text as a meta description: one line, at most 155 characters

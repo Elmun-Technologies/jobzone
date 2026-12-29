@@ -290,15 +290,15 @@ describe("companies data readers & admin moderation cache invalidation", () => {
       data: [
         { id: VALID_COMPANY_ID, about: "Biz qurilish kompaniyasimiz" },
         { id: "c2", about: "   " },
-        { id: "c3", about: null },
+        { id: "c3", about: null, import_is_source: true },
       ],
       error: null,
     });
     mocks.publicFrom.mockReturnValueOnce(sitemapChain.builder);
     expect(await getSitemapCompanies()).toEqual([
-      { id: VALID_COMPANY_ID, hasAbout: true },
-      { id: "c2", hasAbout: false },
-      { id: "c3", hasAbout: false },
+      { id: VALID_COMPANY_ID, hasAbout: true, isImportSource: false },
+      { id: "c2", hasAbout: false, isImportSource: false },
+      { id: "c3", hasAbout: false, isImportSource: true },
     ]);
     expect(sitemapChain.calls).toContainEqual({
       method: "is",

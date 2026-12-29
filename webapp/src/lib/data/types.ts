@@ -108,6 +108,9 @@ export interface Company {
   website: string | null;
   headquarters: string | null;
   isVerified: boolean;
+  /** The card of an import channel, not of an employer (`import_is_source`,
+   * 0128). Set only where the whole row is read (`getCompanyById`). */
+  isImportSource?: boolean;
 }
 
 export interface CompanyWithJobs extends Company {

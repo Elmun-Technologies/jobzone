@@ -76,7 +76,11 @@ export async function generateMetadata({
   return {
     title: company.name,
     description,
-    robots: companyIndexable(about !== null, jobs.length)
+    robots: companyIndexable(
+      about !== null,
+      jobs.length,
+      company.isImportSource,
+    )
       ? undefined
       : { index: false, follow: true },
     alternates: localeAlternates(locale, `companies/${id}`),
