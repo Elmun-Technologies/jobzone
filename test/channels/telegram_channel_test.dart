@@ -29,6 +29,29 @@ void main() {
       expect(parse('Samarqand').kind, TelegramChannelKind.daily);
     });
 
+    test('a private channel opens by its invite link (0167)', () {
+      TelegramChannel parse(Map<String, dynamic> more) =>
+          TelegramChannel.fromRow({
+            'id': 'a',
+            'category_id': 'cat',
+            'chat_id': '-1001',
+            'title': 'Yolla — Sotuv',
+            ...more,
+          })!;
+      const link = 'https://t.me/+AbCdEfGh1234';
+      expect(parse({}).url, isNull);
+      expect(parse({'invite_url': link}).url, link);
+      expect(
+        parse({'invite_url': 'https://evil.uz/+AbCdEfGh1234'}).url,
+        isNull,
+      );
+      // A public handle wins.
+      expect(
+        parse({'invite_url': link, 'username': 'yolla_sotuv'}).url,
+        'https://t.me/yolla_sotuv',
+      );
+    });
+
     test('category only is a trade channel, with the category name', () {
       final c = TelegramChannel.fromRow({
         'id': 'b',

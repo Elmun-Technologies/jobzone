@@ -18,6 +18,7 @@ class TelegramChannel {
     required this.handle,
     required this.categoryName,
     required this.region,
+    this.inviteUrl,
   });
 
   final String id;
@@ -37,11 +38,18 @@ class TelegramChannel {
   /// Canonical viloyat, or null for the main and trade-wide channels.
   final String? region;
 
-  /// `t.me` link, or null for a channel mapped by numeric chat id.
+  /// The invite link the bot made for a channel without a handle (0167).
+  final String? inviteUrl;
+
+  /// `t.me` link: the public handle, else the invite link; null for a private
+  /// channel that has none yet.
   String? get url =>
-      handle == null ? null : 'https://t.me/${handle!.substring(1)}';
+      handle == null ? inviteUrl : 'https://t.me/${handle!.substring(1)}';
 
   static final _username = RegExp(r'^[A-Za-z0-9_]{4,64}$');
+  static final _invite = RegExp(
+    r'^https://t\.me/(\+|joinchat/)[A-Za-z0-9_-]{8,64}$',
+  );
 
   /// Parses a `telegram_channels` row joined with `job_categories(name)`.
   /// Returns null for a row with nothing to show (no title, no handle).
@@ -52,6 +60,7 @@ class TelegramChannel {
     final handle = chatId.startsWith('@') && chatId.length > 1
         ? chatId
         : (_username.hasMatch(username) ? '@$username' : null);
+    final invite = '${row['invite_url'] ?? ''}';
     final rawTitle = '${row['title'] ?? ''}'.trim();
     final title = rawTitle.isNotEmpty ? rawTitle : (handle ?? '');
     if (title.isEmpty) return null;
@@ -72,6 +81,7 @@ class TelegramChannel {
       handle: handle,
       categoryName: categoryName,
       region: hasRegion ? region : null,
+      inviteUrl: _invite.hasMatch(invite) ? invite : null,
     );
   }
 }
