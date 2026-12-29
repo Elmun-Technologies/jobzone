@@ -10,15 +10,15 @@ export interface Profession {
 }
 
 export const PROFESSIONS: Profession[] = [
-  // Retail & Sales
+  // Retail, Sales & Marketing
   { label: "Sotuvchi", slug: "retail" },
   { label: "Sotuvchi-konsultant", slug: "retail" },
   { label: "Kassir", slug: "retail" },
-  { label: "Sotuv menejeri", slug: "retail" },
+  { label: "Sotuv menejeri", slug: "sales" },
   { label: "Merchandayzer", slug: "retail" },
   { label: "Do'kon administratori", slug: "retail" },
-  { label: "Marketolog", slug: "retail" },
-  { label: "SMM menejer", slug: "retail" },
+  { label: "Marketolog", slug: "marketing" },
+  { label: "SMM menejer", slug: "marketing" },
   // Restaurants & Hospitality
   { label: "Ofitsiant", slug: "horeca" },
   { label: "Oshpaz", slug: "horeca" },
@@ -31,10 +31,10 @@ export const PROFESSIONS: Profession[] = [
   { label: "Xostes", slug: "horeca" },
   { label: "Idish yuvuvchi", slug: "horeca" },
   // Logistics & Delivery
-  { label: "Kuryer", slug: "logistics" },
-  { label: "Yetkazib beruvchi", slug: "logistics" },
-  { label: "Ekspeditor", slug: "logistics" },
-  { label: "Logist", slug: "logistics" },
+  { label: "Kuryer", slug: "logistics-delivery" },
+  { label: "Yetkazib beruvchi", slug: "logistics-delivery" },
+  { label: "Ekspeditor", slug: "logistics-delivery" },
+  { label: "Logist", slug: "logistics-delivery" },
   // Drivers
   { label: "Haydovchi", slug: "driver" },
   { label: "Taksi haydovchisi", slug: "driver" },

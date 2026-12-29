@@ -1,8 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import { suggestCategorySlug, suggestProfessions } from "@/lib/professions";
+import {
+  PROFESSIONS,
+  suggestCategorySlug,
+  suggestProfessions,
+} from "@/lib/professions";
+
+// job_categories.slug, as the live site lists them.
+const SLUGS = new Set(
+  (
+    "agriculture beauty cleaning construction data-ai design driver engineering " +
+    "finance foreign-jobs horeca hr logistics-delivery manufacturing marketing " +
+    "operations product retail sales security support warehouse"
+  ).split(" "),
+);
 
 describe("suggestCategorySlug", () => {
+  it("only names categories that exist", () => {
+    expect(PROFESSIONS.filter((p) => !SLUGS.has(p.slug))).toEqual([]);
+  });
+
+  it("sends a title to its own trade", () => {
+    expect(suggestCategorySlug("Marketolog")).toBe("marketing");
+    expect(suggestCategorySlug("Kuryer")).toBe("logistics-delivery");
+    expect(suggestCategorySlug("Sotuv menejeri")).toBe("sales");
+  });
+
   it("maps a known profession to its category slug", () => {
     expect(suggestCategorySlug("Sotuvchi")).toBe("retail");
     expect(suggestCategorySlug("Ofitsiant")).toBe("horeca");
