@@ -91,6 +91,19 @@ export function placeLabel(
   return { name: names.en, in: names.en };
 }
 
+/**
+ * `placeLabel` for a landing page's title and text. The capital is stored as
+ * "Toshkent shahri", but people say and search "Toshkentda ish".
+ */
+export function landingPlaceLabel(
+  locale: string,
+  stored: string,
+): { name: string; in: string } {
+  if (locale === "uz" && stored === "Toshkent shahri")
+    return { name: "Toshkent", in: "Toshkent" };
+  return placeLabel(locale, stored);
+}
+
 /** `placeLabel(...).name` for a place that may be missing. */
 export function placeNameLabel(
   locale: string,

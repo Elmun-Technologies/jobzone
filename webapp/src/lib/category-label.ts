@@ -171,3 +171,11 @@ export function categoryNameLabel(
 ): string | null {
   return name ? categoryLabel(locale, { name }) : null;
 }
+
+/** A trade's label inside an Uzbek sentence ("Toshkentda haydovchilar ishi"):
+ * the other languages' templates start with it or quote it. */
+export function inlineCategoryLabel(locale: string, label: string): string {
+  return locale === "uz"
+    ? label.charAt(0).toLowerCase() + label.slice(1)
+    : label;
+}

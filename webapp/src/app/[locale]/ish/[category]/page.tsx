@@ -12,10 +12,14 @@ import {
   getCategoryByHistoricalSlug,
   getCategoryBySlug,
 } from "@/lib/data/categories";
-import { placeLabel } from "@/lib/place-label";
-import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
+import { landingPlaceLabel } from "@/lib/place-label";
+import {
+  getCategoryPlaces,
+  getPublicJobCount,
+  getPublicJobs,
+} from "@/lib/data/jobs";
 import { Link } from "@/i18n/navigation";
-import { categoryLabel } from "@/lib/category-label";
+import { categoryLabel, inlineCategoryLabel } from "@/lib/category-label";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
 import { latestPostedAt, uzsSalaryRange } from "@/lib/geo-stats";
 import {
@@ -27,7 +31,6 @@ import {
   siteUrl,
   socialMetadata,
 } from "@/lib/seo";
-import { slugify } from "@/lib/slug";
 import { tradeGuide } from "@/lib/trade-guides";
 
 // This page reads only cached public data — `getPublicJobs`/`getPublicJobCount`
@@ -76,13 +79,17 @@ export async function generateMetadata({
   if (!cat) return { title: "404" };
   const label = categoryLabel(locale, cat);
   const t = await getTranslations({ locale, namespace: "landingPage" });
-  const title = t("metaTitleCategory", { category: label });
+  const count = await getPublicJobCount({ category: cat.name });
+  const title = t("metaTitleCategory", {
+    category: label,
+    count: groupNumber(count),
+    num: count,
+  });
   // The trade's own summary when it has one: 22 pages sharing one templated
   // description read as near-duplicates to a search engine.
   const description =
     tradeGuide(locale, cat.slug)?.summary ??
     t("metaDescriptionCategory", { category: label });
-  const count = await getPublicJobCount({ category: cat.name });
   return {
     title,
     description,
@@ -123,15 +130,12 @@ export default async function CategoryLandingPage({
   }));
   const faqHeading = tfaq("heading", { category: label });
 
-  const [jobs, count, cities] = await Promise.all([
+  const [jobs, count, places] = await Promise.all([
     getPublicJobs({ category: cat.name, limit: LANDING_LIMIT }),
     getPublicJobCount({ category: cat.name }),
-    // Every city already has at least one job on the platform (getCities()
-    // is derived from postings), so the internal-links row on this landing
-    // shows only cities that actually resolve to jobs somewhere on Yolla —
-    // filtering to "cities with this category" would require N extra head
-    // counts and doesn't move the SEO needle.
-    getCities(),
+    // Only the places where this trade has enough vacancies to be indexed:
+    // a link to an empty or noindex page wastes a crawl and a visit.
+    getCategoryPlaces(cat.name),
   ]);
 
   const base = siteUrl();
@@ -212,8 +216,8 @@ export default async function CategoryLandingPage({
                 {
                   label: t("factCities"),
                   value:
-                    cities.length > 0
-                      ? String(cities.length)
+                    places.length > 0
+                      ? String(places.length)
                       : t("factCitiesNa"),
                 },
               ]}
@@ -239,20 +243,20 @@ export default async function CategoryLandingPage({
 
         {/* Internal linking: every city gets a link to /ish/[category]/[city].
             This is the mesh Google crawls to discover the deep landing set. */}
-        {cities.length > 0 ? (
+        {places.length > 0 ? (
           <section className="mt-14">
             <h2 className="text-foreground text-xl font-bold">{t("byCity")}</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
-              {cities.map((c) => (
-                <li key={c}>
+              {places.map((p) => (
+                <li key={p.slug}>
                   <Link
-                    href={`/ish/${category}/${slugify(c)}`}
+                    href={`/ish/${category}/${p.slug}`}
                     className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                   >
                     {t("titleCategoryCity", {
-                      city: placeLabel(locale, c).name,
-                      cityIn: placeLabel(locale, c).in,
-                      category: label,
+                      city: landingPlaceLabel(locale, p.name).name,
+                      cityIn: landingPlaceLabel(locale, p.name).in,
+                      category: inlineCategoryLabel(locale, label),
                     })}
                   </Link>
                 </li>

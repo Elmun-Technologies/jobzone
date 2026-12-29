@@ -40,6 +40,17 @@ export async function proxy(request: NextRequest) {
   // production vercel.app request onto the canonical host before anything
   // else runs. Previews (VERCEL_ENV=preview) keep their vercel.app URLs.
   const host = request.headers.get("host") ?? "";
+  // The bare domain serves the same app: one address per page, so search
+  // engines do not split (or pick the wrong) copy and a session is not left
+  // on the other origin.
+  const canonicalHost = new URL(siteUrl()).host;
+  if (canonicalHost === `www.${host}`) {
+    const canonical = new URL(request.url);
+    canonical.protocol = "https:";
+    canonical.host = canonicalHost;
+    canonical.port = "";
+    return NextResponse.redirect(canonical, 308);
+  }
   if (process.env.VERCEL_ENV === "production" && host.endsWith(".vercel.app")) {
     const canonical = new URL(request.url);
     canonical.protocol = "https:";

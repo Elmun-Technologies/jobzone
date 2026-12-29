@@ -59,10 +59,15 @@ export async function generateMetadata({
     .join(" · ");
   const path = pick(sp.pay) === "daily" ? "jobs?pay=daily" : "jobs";
   const section = pick(sp.pay) === "daily" ? pay("daily") : t("title");
-  const title = filterBits ? `${filterBits} — ${section}` : section;
+  const plain = !filterBits && path === "jobs";
+  const title = plain
+    ? t("metaTitle")
+    : filterBits
+      ? `${filterBits} — ${section}`
+      : section;
   const description = filterBits
     ? `${filterBits} — ${tm("description")}`
-    : tm("description");
+    : t("metaDescription");
   return {
     title,
     description,

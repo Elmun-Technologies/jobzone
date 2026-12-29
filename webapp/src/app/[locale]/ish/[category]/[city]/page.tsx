@@ -11,17 +11,28 @@ import {
   getCategoryByHistoricalSlug,
   getCategoryBySlug,
 } from "@/lib/data/categories";
-import { placeLabel } from "@/lib/place-label";
-import { getCities, getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
+import { landingPlaceLabel } from "@/lib/place-label";
+import {
+  getCategoryPlaces,
+  getCities,
+  getPublicJobCount,
+  getPublicJobs,
+} from "@/lib/data/jobs";
 import {
   getRegionCategoryCount,
   getRegionCategoryJobs,
   regionBySlug,
 } from "@/lib/data/regions";
 import { Link } from "@/i18n/navigation";
-import { categoryLabel } from "@/lib/category-label";
+import { categoryLabel, inlineCategoryLabel } from "@/lib/category-label";
 import { groupNumber, salaryRangeUzsText } from "@/lib/format";
 import { latestPostedAt, uzsSalaryRange } from "@/lib/geo-stats";
+import {
+  canonicalPlaceSlug,
+  citySpellings,
+  MIN_LANDING_JOBS,
+  placeNameBySlug,
+} from "@/lib/landing-places";
 import {
   breadcrumbJsonLd,
   collectionPageJsonLd,
@@ -65,20 +76,50 @@ export function generateStaticParams() {
   return [];
 }
 
+interface Place {
+  name: string;
+  region: boolean;
+  /** The town's spellings in the feed; unused for a viloyat. */
+  cities: string[];
+  /** A real place, not a landmark an advert gave as its city. */
+  known: boolean;
+  /** The slug of the place's one page; another spelling redirects there. */
+  slug: string;
+}
+
 /** The place a URL segment names. A viloyat first: every trade card on a
  * region page links here with the region's slug, and its count covers the
  * whole region (region, district or typed city), so this page must list the
- * same set. Otherwise a city string used in the jobs table. Null when the
- * slug matches nothing, so the caller can 404 rather than show an empty
- * page. */
-async function resolvePlace(
-  slug: string,
-): Promise<{ name: string; region: boolean } | null> {
+ * same set. Then a known town under every spelling the feed has for it.
+ * Anything else is the raw `city` text of some vacancy. Null when the slug
+ * matches nothing, so the caller can 404 rather than show an empty page. */
+async function resolvePlace(input: string): Promise<Place | null> {
+  const slug = canonicalPlaceSlug(input) ?? input;
   const region = regionBySlug(slug);
-  if (region) return { name: region, region: true };
+  if (region)
+    return { name: region, region: true, cities: [], known: true, slug };
   const cities = await getCities();
-  const city = cities.find((c) => slugify(c) === slug);
-  return city ? { name: city, region: false } : null;
+  const town = placeNameBySlug(slug);
+  if (town) {
+    const spellings = citySpellings(slug, cities);
+    return {
+      name: town,
+      region: false,
+      cities: spellings.length > 0 ? spellings : [town],
+      known: true,
+      slug,
+    };
+  }
+  const same = cities.filter((c) => slugify(c) === slug);
+  return same.length > 0
+    ? { name: same[0], region: false, cities: same, known: false, slug }
+    : null;
+}
+
+function placeJobCount(place: Place, category: string): Promise<number> {
+  return place.region
+    ? getRegionCategoryCount(place.name, category)
+    : getPublicJobCount({ category, cities: place.cities });
 }
 
 export async function generateMetadata({
@@ -92,28 +133,28 @@ export async function generateMetadata({
   if (!cat || !place) return { title: "404" };
   const label = categoryLabel(locale, cat);
   const cityName = place.name;
-  const where = placeLabel(locale, cityName);
+  const where = landingPlaceLabel(locale, cityName);
   const t = await getTranslations({ locale, namespace: "landingPage" });
+  const count = await placeJobCount(place, cat.name);
+  const path = `ish/${category}/${place.slug}`;
   const title = t("metaTitleCategoryCity", {
     city: where.name,
     cityIn: where.in,
-    category: label,
+    category: inlineCategoryLabel(locale, label),
+    count: groupNumber(count),
+    num: count,
   });
   const description = t("metaDescriptionCategoryCity", {
     city: where.name,
     cityIn: where.in,
-    category: label,
+    category: inlineCategoryLabel(locale, label),
   });
   return {
     title,
     description,
-    robots: landingRobots(
-      place.region
-        ? await getRegionCategoryCount(cityName, cat.name)
-        : await getPublicJobCount({ category: cat.name, city: cityName }),
-    ),
-    alternates: localeAlternates(locale, `ish/${category}/${city}`),
-    ...socialMetadata(locale, `ish/${category}/${city}`, title, description),
+    robots: landingRobots(place.known ? count : 0, MIN_LANDING_JOBS),
+    alternates: localeAlternates(locale, path),
+    ...socialMetadata(locale, path, title, description),
   };
 }
 
@@ -130,7 +171,7 @@ export default async function CategoryCityLandingPage({
   ]);
   if (!place) notFound();
   const cityName = place.name;
-  const where = placeLabel(locale, cityName);
+  const where = landingPlaceLabel(locale, cityName);
   if (!cat) {
     const historical = await getCategoryByHistoricalSlug(category);
     if (historical) {
@@ -138,6 +179,9 @@ export default async function CategoryCityLandingPage({
     }
     notFound();
   }
+  // One page per place: "toshkent" and "toshkent-shahar" are the capital's.
+  if (place.slug !== city)
+    permanentRedirect(`/${locale}/ish/${category}/${place.slug}`);
   const label = categoryLabel(locale, cat);
 
   const t = await getTranslations("landingPage");
@@ -152,18 +196,16 @@ export default async function CategoryCityLandingPage({
   }));
   const faqHeading = tfaq("heading", { category: label });
 
-  const [jobs, count, cities] = await Promise.all([
+  const [jobs, count, places] = await Promise.all([
     place.region
       ? getRegionCategoryJobs(cityName, cat.name, LANDING_LIMIT)
       : getPublicJobs({
           category: cat.name,
-          city: cityName,
+          cities: place.cities,
           limit: LANDING_LIMIT,
         }),
-    place.region
-      ? getRegionCategoryCount(cityName, cat.name)
-      : getPublicJobCount({ category: cat.name, city: cityName }),
-    getCities(),
+    placeJobCount(place, cat.name),
+    getCategoryPlaces(cat.name),
   ]);
 
   const base = siteUrl();
@@ -186,12 +228,12 @@ export default async function CategoryCityLandingPage({
           name: t("titleCategoryCity", {
             city: where.name,
             cityIn: where.in,
-            category: label,
+            category: inlineCategoryLabel(locale, label),
           }),
           description: t("introCategoryCity", {
             city: where.name,
             cityIn: where.in,
-            category: label,
+            category: inlineCategoryLabel(locale, label),
           }),
           categoryName: label,
           city: where.name,
@@ -228,14 +270,14 @@ export default async function CategoryCityLandingPage({
           {t("titleCategoryCity", {
             city: where.name,
             cityIn: where.in,
-            category: label,
+            category: inlineCategoryLabel(locale, label),
           })}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-lg text-pretty">
           {t("introCategoryCity", {
             city: where.name,
             cityIn: where.in,
-            category: label,
+            category: inlineCategoryLabel(locale, label),
           })}
         </p>
 
@@ -280,22 +322,22 @@ export default async function CategoryCityLandingPage({
           </p>
         )}
 
-        {cities.length > 1 ? (
+        {places.some((p) => p.slug !== city) ? (
           <section className="mt-14">
             <h2 className="text-foreground text-xl font-bold">{t("byCity")}</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
-              {cities
-                .filter((c) => slugify(c) !== city)
-                .map((c) => (
-                  <li key={c}>
+              {places
+                .filter((p) => p.slug !== city)
+                .map((p) => (
+                  <li key={p.slug}>
                     <Link
-                      href={`/ish/${category}/${slugify(c)}`}
+                      href={`/ish/${category}/${p.slug}`}
                       className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
                     >
                       {t("titleCategoryCity", {
-                        city: placeLabel(locale, c).name,
-                        cityIn: placeLabel(locale, c).in,
-                        category: label,
+                        city: landingPlaceLabel(locale, p.name).name,
+                        cityIn: landingPlaceLabel(locale, p.name).in,
+                        category: inlineCategoryLabel(locale, label),
                       })}
                     </Link>
                   </li>

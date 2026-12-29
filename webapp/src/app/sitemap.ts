@@ -6,7 +6,11 @@ import { getSitemapCompanies } from "@/lib/data/companies";
 import { getSubscriptionSettings } from "@/lib/data/subscriptions";
 import { getAllJobsForSitemap } from "@/lib/data/jobs";
 import { regionNames } from "@/lib/data/regions";
-import { landingPlaces, regionOfJob } from "@/lib/landing-places";
+import {
+  landingPlaces,
+  MIN_LANDING_JOBS,
+  regionOfJob,
+} from "@/lib/landing-places";
 import { companyIndexable, siteUrl } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 
@@ -23,7 +27,7 @@ import { slugify } from "@/lib/slug";
  *                    noindex while they are off, so it is left out then)
  * - Landing pages  — /ish/[category] × N categories (long-tail queries)
  *                  — /ish/[category]/[place] for each trade × city and
- *                    trade × viloyat that has an open vacancy
+ *                    trade × viloyat with enough open vacancies
  * - Every open job — /jobs/[id] with `lastModified` from `postedAt`
  * - Companies      — /companies/[id] for a company with an open vacancy
  *                    (among the jobs read here) or an "about" text
@@ -85,6 +89,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const busyCategories = new Set<string>();
   const busyRegions = new Set<string>();
   for (const j of jobs) {
+    // Work paid by the day is listed in its own section, not on landings.
+    if (j.salaryPeriod === "day") continue;
     const region = regionOfJob(j);
     if (region) busyRegions.add(region);
     if (j.categoryName) busyCategories.add(j.categoryName);
@@ -119,7 +125,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       lastModified: catLastmod.get(cat.name),
     });
-    for (const [key, lastmod] of places) {
+    for (const [key, { count, lastmod }] of places) {
+      if (count < MIN_LANDING_JOBS) continue;
       const [categoryName, placeSlug] = key.split("\n");
       if (categoryName !== cat.name) continue;
       push(`/ish/${cat.slug}/${placeSlug}`, {

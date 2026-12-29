@@ -24,7 +24,9 @@
   },
   "meta": {
     "title": "Yolla — Jobs in Uzbekistan",
-    "description": "Yolla — the trusted platform to find work and hire across Uzbekistan."
+    "description": "Yolla — the trusted platform to find work and hire across Uzbekistan.",
+    "homeTitle": "Jobs in Uzbekistan: open vacancies — Yolla",
+    "homeDescription": "Open vacancies for drivers, sales staff, cooks, builders and other trades. Pay is stated and jobs near your home are on the map. Free to search."
   },
   "nav": {
     "home": "Home",
@@ -1177,10 +1179,10 @@
   "landingPage": {
     "titleCategory": "{category} jobs in Uzbekistan",
     "titleCategoryCity": "{category} jobs in {city}",
-    "metaTitleCategory": "{category} jobs — Uzbekistan",
-    "metaTitleCategoryCity": "{category} jobs in {city}",
+    "metaTitleCategory": "{category} jobs in Uzbekistan{num, plural, =0 {} one {: {count} vacancy} other {: {count} vacancies}}",
+    "metaTitleCategoryCity": "{category} jobs in {city}{num, plural, =0 {} one {: {count} vacancy} other {: {count} vacancies}}",
     "metaDescriptionCategory": "Open {category} vacancies with salary, schedule, and two-tap apply. Yolla — the trusted job marketplace of Uzbekistan.",
-    "metaDescriptionCategoryCity": "{category} vacancies in {city} — salary, schedule, and apply in two taps. New listings on Yolla every day.",
+    "metaDescriptionCategoryCity": "{category} vacancies in {city} with pay, schedule and address stated. New listings every day, free to search.",
     "introCategory": "Today's open {category} vacancies in one feed. Salary, schedule, contract type — all on the card. Apply in two taps, no signup.",
     "introCategoryCity": "{category} jobs in {city}: nearby vacancies, clear pay, verified employers — on Yolla.",
     "resultsCount": "{num, plural, one {{count} vacancy found} other {{count} vacancies found}}",
@@ -1338,7 +1340,9 @@
     "marketEmptyTitle": "Vacancies are on their way",
     "marketEmptyBody": "Yolla has just launched — the first listings will appear here. Make your résumé now and employers will find you.",
     "marketEmptyResume": "Create a résumé",
-    "marketEmptyPost": "Post a vacancy — free"
+    "marketEmptyPost": "Post a vacancy — free",
+    "metaTitle": "Vacancies in Tashkent and across Uzbekistan",
+    "metaDescription": "Open vacancies across Uzbekistan with pay, schedule and address. Filter by trade, region and pay, and search without signing up."
   },
   "company": {
     "about": "About",
@@ -1603,7 +1607,7 @@
   },
   "regionPage": {
     "title": "Jobs and vacancies in {region}",
-    "metaTitle": "Jobs in {region} — open vacancies",
+    "metaTitle": "Jobs in {region}{num, plural, =0 {} one {: {count} vacancy} other {: {count} vacancies}}",
     "metaDescription": "Open vacancies in {region}: pay, schedule and employer details on every listing. Apply without signing up first — Yolla.",
     "intro": "Every open vacancy in {region}, in one place. Pick an industry or browse the newest postings — pay and schedule are on the card, and applying takes two taps.",
     "latest": "Newest vacancies in {region}",

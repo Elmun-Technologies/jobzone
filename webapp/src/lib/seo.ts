@@ -17,10 +17,10 @@ import { withoutApostrophes } from "@/lib/search-term";
  * `robots` for a listing landing page: an empty one (no open vacancy yet) is
  * kept out of the index — search engines read a page of nothing as thin
  * content — but its links are still followed. It opens normally for people
- * and becomes indexable as soon as a vacancy appears.
+ * and becomes indexable as soon as it has `min` vacancies.
  */
-export function landingRobots(count: number): Metadata["robots"] {
-  return count > 0 ? undefined : { index: false, follow: true };
+export function landingRobots(count: number, min = 1): Metadata["robots"] {
+  return count >= min ? undefined : { index: false, follow: true };
 }
 
 /**

@@ -251,6 +251,10 @@ export function districtsFor(region: string | null | undefined): string[] {
  */
 export function regionMatchValues(region: string): string[] {
   const districts = districtsFor(region);
+  // "Toshkent" on its own is the capital. The viloyat around it would
+  // otherwise list every vacancy of the city as its own.
+  if (region === "Toshkent viloyati")
+    return [region, ...districts.filter((d) => d !== "Toshkent")];
   const bare = region.replace(/\s+(shahri|viloyati)$/i, "").trim();
   return Array.from(new Set([region, bare, ...districts].filter(Boolean)));
 }
