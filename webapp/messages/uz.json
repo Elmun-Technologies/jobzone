@@ -1607,7 +1607,7 @@
   },
   "regionPage": {
     "title": "{region}da ish va boʻsh ish oʻrinlari",
-    "metaTitle": "{region}da ish — boʻsh ish oʻrinlari",
+    "metaTitle": "{region}da ish{num, plural, =0 {} other {: {count} ta vakansiya}}, boʻsh ish oʻrinlari",
     "metaDescription": "{region}dagi ochiq vakansiyalar: maosh, jadval va ish beruvchi haqida toʻliq maʼlumot. Roʻyxatdan oʻtmasdan ariza topshiring — Yolla.",
     "intro": "{region}dagi barcha ochiq vakansiyalar bir joyda. Soha boʻyicha tanlang yoki eng yangi eʼlonlarni koʻring — maosh va jadval kartaning ustida, ariza esa ikki bosishda.",
     "latest": "{region}dagi eng yangi vakansiyalar",

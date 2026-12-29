@@ -1607,7 +1607,7 @@
   },
   "regionPage": {
     "title": "Jobs and vacancies in {region}",
-    "metaTitle": "Jobs in {region} — open vacancies",
+    "metaTitle": "Jobs in {region}{num, plural, =0 {} one {: {count} vacancy} other {: {count} vacancies}}",
     "metaDescription": "Open vacancies in {region}: pay, schedule and employer details on every listing. Apply without signing up first — Yolla.",
     "intro": "Every open vacancy in {region}, in one place. Pick an industry or browse the newest postings — pay and schedule are on the card, and applying takes two taps.",
     "latest": "Newest vacancies in {region}",

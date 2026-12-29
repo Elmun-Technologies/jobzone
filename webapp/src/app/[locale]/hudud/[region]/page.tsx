@@ -78,7 +78,13 @@ export async function generateMetadata({
   if (!name) return { title: "404" };
   const place = landingPlaceLabel(locale, name);
   const t = await getTranslations({ locale, namespace: "regionPage" });
-  const title = t("metaTitle", { region: place.name, regionIn: place.in });
+  const { total } = await getRegionSnapshot(name);
+  const title = t("metaTitle", {
+    region: place.name,
+    regionIn: place.in,
+    count: groupNumber(total),
+    num: total,
+  });
   // The region's own summary when it has one: fourteen pages sharing one
   // templated description read as near-duplicates to a search engine.
   const description =
@@ -87,7 +93,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    robots: landingRobots((await getRegionSnapshot(name)).total),
+    robots: landingRobots(total),
     alternates: localeAlternates(locale, `hudud/${region}`),
     ...socialMetadata(locale, `hudud/${region}`, title, description),
   };
