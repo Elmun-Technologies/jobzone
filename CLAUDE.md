@@ -518,6 +518,14 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   vacancy's `expires_at` is the end of that day in Tashkent; a day already
   over, or places already taken, is not listed. The next day's advert with the
   same phone and role is a new vacancy, not a repost.
+  **0166 delivery alerts:** cron `yolla-delivery-check` (every 5 min) →
+  `check_delivery()` asks `private.delivery_problems()` what is wrong now (a
+  vacancy 20 min late for a channel that has stopped posting, posts refused for
+  good, sources not read, Claude not reading, no new vacancy for three daytime
+  hours) and tells every admin with a `system` notification (bot, app, site):
+  after two checks in a row, again every six hours, once when it is over, and
+  never from 23:00 to 08:00. A new channel's backlog is not a fault. The bot
+  reaches only an admin who linked their Telegram (admin Sozlamalar).
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;

@@ -35,7 +35,8 @@ mount `/volumes/migrate/migrate.sh` — keep the two equal). It:
    `publish_due_jobs()`, then `saved-search-alerts` (go-live §5); migration
    0161 adds `yolla-channel-posts` every minute (vacancies owed to the
    Telegram channels) and `yolla-telegram-webhook` hourly (keeps the bot's
-   webhook connected; both replace 0108's `yolla-telegram-digest`) and 0110
+   webhook connected; both replace 0108's `yolla-telegram-digest`), 0166
+   `yolla-delivery-check` every 5 minutes (alerts the admins) and 0110
    adds `yolla-job-import` every 2 minutes (the vacancy import, below);
 6. copies `supabase/functions/*` next to the runtime's `main` router.
 

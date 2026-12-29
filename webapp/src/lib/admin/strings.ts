@@ -624,14 +624,15 @@ export const adminStrings = {
     reportHint:
       "Har kuni soat 8:30 da kechagi kun hisoboti Yolla botidan keladi: tashriflar, " +
       "yangi odamlar, arizalar, pul va bugun eʼtibor kerak boʻlgan ishlar. " +
-      "Dushanba kuni hafta yakuni ham qoʻshiladi. Telegrami ulangan har bir admin oladi.",
+      "Dushanba kuni hafta yakuni ham qoʻshiladi. Telegrami ulangan har bir admin oladi. " +
+      "Kanallar yoki eʼlon importi toʻxtab qolsa, ogohlantirish ham shu botdan keladi.",
     reportOn: "Hisobot yoqilgan",
     reportOff: "Hisobot oʻchirilgan",
     reportTurnOn: "Yoqish",
     reportTurnOff: "Oʻchirish",
     reportLinked:
       "Telegramingiz ulangan. Botga /hisobot deb yozsangiz, hisobot darhol keladi; /hisobot bugun — bugungi kun.",
-    reportNotLinked: "Sizning Telegramingiz ulanmagan, hisobot kelmaydi.",
+    reportNotLinked: "Sizning Telegramingiz ulanmagan, hisobot va ogohlantirishlar botdan kelmaydi.",
     reportLink: "Telegramni ulash",
     reportMissing:
       "Baza hali yangilanmagan: Dokployʼda yolla → supabase uchun Deploy bosing.",

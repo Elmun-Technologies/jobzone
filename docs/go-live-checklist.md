@@ -345,6 +345,7 @@ select jobname, schedule, active from cron.job
 |---|---|
 | `yolla-alerts` | Every 15 minutes, publish due drafts then run alerts |
 | `yolla-channel-posts` | Every minute (0161) |
+| `yolla-delivery-check` | Every 5 minutes, alerts the admins (0166) |
 | `yolla-telegram-webhook` | Minute 5 of each hour (0161) |
 | `yolla-job-import` | Every 2 minutes (0110) |
 | `yolla-job-import-prune` | Daily at 21:40 (0110) |
