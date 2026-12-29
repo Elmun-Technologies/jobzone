@@ -30,7 +30,8 @@ import { slugify } from "@/lib/slug";
  *                    trade × viloyat with enough open vacancies
  * - Every open job — /jobs/[id] with `lastModified` from `postedAt`
  * - Companies      — /companies/[id] for a company with an open vacancy
- *                    (among the jobs read here) or an "about" text
+ *                    (among the jobs read here) or an "about" text,
+ *                    never the card of an import channel
  *
  * All URLs use the origin returned by siteUrl() (defaults to
  * https://www.yollla.uz); never a Vercel preview host. Every open job and
@@ -151,8 +152,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A bare profile (no "about", nothing open) renders noindex: leave it out.
   const hiring = new Set<string>();
   for (const job of jobs) if (job.companyId) hiring.add(job.companyId);
-  for (const { id, hasAbout } of companies) {
-    if (!companyIndexable(hasAbout, hiring.has(id) ? 1 : 0)) continue;
+  // The card of an import channel, which is not an employer, is left out too.
+  for (const { id, hasAbout, isImportSource } of companies) {
+    if (!companyIndexable(hasAbout, hiring.has(id) ? 1 : 0, isImportSource))
+      continue;
     push(`/companies/${id}`, {
       changeFrequency: "weekly",
       priority: 0.5,

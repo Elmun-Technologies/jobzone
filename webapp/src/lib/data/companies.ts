@@ -184,7 +184,9 @@ const _getCompanyById = unstable_cache(
       .is("blocked_at", null)
       .maybeSingle();
     if (error) throw error;
-    return data ? toCompany(data) : null;
+    return data
+      ? { ...toCompany(data), isImportSource: data.import_is_source === true }
+      : null;
   },
   ["company"],
   { tags: ["companies"], revalidate: COMPANY_REVALIDATE },
@@ -288,12 +290,11 @@ export async function getCompanyReviews(
   }
 }
 
-/** All unblocked company ids (for the sitemap — anonymous-safe, no cookies()). */
-/** Every company the sitemap may list, with whether its profile says
- * anything about itself (see `companyIndexable`). Blocked companies are
- * left out, as on the profile page. */
+/** Every unblocked company, with what decides whether the sitemap lists it:
+ * whether its profile says anything about itself, and whether it is really an
+ * import channel's card (see `companyIndexable`). Anonymous-safe. */
 export async function getSitemapCompanies(): Promise<
-  { id: string; hasAbout: boolean }[]
+  { id: string; hasAbout: boolean; isImportSource: boolean }[]
 > {
   if (!hasSupabase()) return [];
   try {
@@ -301,16 +302,21 @@ export async function getSitemapCompanies(): Promise<
     const data = await readAllPages((from, to) =>
       supabase
         .from("companies")
-        .select("id, about")
+        .select("id, about, import_is_source")
         .is("blocked_at", null)
         .order("id")
         .range(from, to),
     );
     return data.map((r) => {
-      const row = r as { id: unknown; about: unknown };
+      const row = r as {
+        id: unknown;
+        about: unknown;
+        import_is_source: unknown;
+      };
       return {
         id: String(row.id),
         hasAbout: typeof row.about === "string" && row.about.trim() !== "",
+        isImportSource: row.import_is_source === true,
       };
     });
   } catch (e) {
