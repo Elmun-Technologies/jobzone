@@ -159,7 +159,10 @@ async function onStart(token: string, chatId: number, arg: string, lang: BotLang
     p_chat_id: String(chatId),
     p_username: typeof username === "string" ? username : null,
   });
-  if (error || linked !== true) return;
+  if (error || linked !== true) {
+    await say(token, chatId, error ? TEXT[lang].readFailed : TEXT[lang].linkExpired);
+    return;
+  }
   await say(token, chatId, TEXT[lang].linkedStart);
 }
 
