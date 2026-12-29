@@ -84,6 +84,12 @@ const SPELLINGS: Record<string, string> = {
   chirchik: "chirchiq",
   almalyk: "olmaliq",
   almazar: "olmazor",
+  chilanzar: "chilonzor",
+  yunusabad: "yunusobod",
+  mirabad: "mirobod",
+  yakkasaray: "yakkasaroy",
+  oxongaron: "ohangaron",
+  shaxrisabz: "shahrisabz",
 };
 
 const KIND_SUFFIX = /-(?:shahri|shahar|sh|tumani|tuman|rayon|r-n)$/;

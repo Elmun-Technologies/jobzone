@@ -105,7 +105,16 @@ describe("canonicalPlaceSlug", () => {
   });
 
   it("always leads to a named place whose slug is final", () => {
-    for (const slug of ["almalyk", "karshi", "yunusobod-tumani", "tashkent"]) {
+    for (const slug of [
+      "almalyk",
+      "karshi",
+      "yunusobod-tumani",
+      "tashkent",
+      "chilanzar",
+      "mirabad",
+      "oxongaron-tumani",
+      "shaxrisabz-tumani",
+    ]) {
       const canonical = canonicalPlaceSlug(slug)!;
       expect(placeNameBySlug(canonical)).not.toBeNull();
       expect(canonicalPlaceSlug(canonical)).toBe(canonical);
