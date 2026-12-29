@@ -28,6 +28,16 @@ export function botStartUrl(
   return base && START_TOKEN.test(t) ? `${base}?start=${t}` : null;
 }
 
+/**
+ * The same link as a message to send by hand. Telegram shows its Start button
+ * under a chat that already exists, where it is easy to miss, and a typed
+ * "/start" carries no token and links nothing.
+ */
+export function botStartCommand(url: string | null): string | null {
+  const token = url ? new URL(url).searchParams.get("start") : null;
+  return token ? `/start ${token}` : null;
+}
+
 /** The employer's Telegram link from an imported post's @username, or null. */
 export function telegramContactHref(contact: string | null): string | null {
   const m = /^@?([A-Za-z][A-Za-z0-9_]{3,31})$/.exec((contact ?? "").trim());

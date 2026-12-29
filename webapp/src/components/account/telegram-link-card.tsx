@@ -1,17 +1,14 @@
 "use client";
 
-import { Check, ExternalLink, Send } from "lucide-react";
+import { Check, Copy, ExternalLink, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  startTelegramLink,
-  unlinkTelegram,
-} from "@/lib/actions/telegram-link";
+import { startTelegramLink, unlinkTelegram } from "@/lib/actions/telegram-link";
 import type { TelegramLinkState } from "@/lib/data/telegram-link";
-import { botUrl } from "@/lib/telegram-link";
+import { botStartCommand, botUrl } from "@/lib/telegram-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,14 +32,17 @@ export function TelegramLinkCard({
   const router = useRouter();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const connect = () =>
     startTransition(async () => {
       setError(null);
       const res = await startTelegramLink();
-      if ("url" in res) setUrl(res.url);
-      else
+      if ("url" in res) {
+        setCopied(false);
+        setUrl(res.url);
+      } else
         setError(
           res.error === "signed_out"
             ? t("errSignedOut")
@@ -63,6 +63,16 @@ export function TelegramLinkCard({
 
   const check = () => startTransition(() => router.refresh());
   const chat = botUrl(state.bot);
+  const command = botStartCommand(url);
+  const copy = async () => {
+    if (!command) return;
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+    } catch {
+      // Clipboard blocked: the command is on the page, to select by hand.
+    }
+  };
 
   return (
     <section
@@ -139,6 +149,27 @@ export function TelegramLinkCard({
               {pending ? t("checking") : t("check")}
             </Button>
           </div>
+          {command ? (
+            <div className="border-border space-y-2 rounded-xl border p-3">
+              <p className="text-muted-foreground text-sm">
+                {t("commandHint", { bot: `@${state.bot?.replace(/^@/, "")}` })}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="text-foreground min-w-0 text-xs break-all select-all">
+                  {command}
+                </code>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={copy}
+                >
+                  {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                  {copied ? t("copied") : t("copy")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
           <p className="text-muted-foreground text-xs">{t("expires")}</p>
         </div>
       ) : (

@@ -324,6 +324,9 @@ export const TEXT = {
       "Bu raqam bilan Yolla akkaunti topilmadi. Saytda shu raqam bilan Telegram orqali kiring, " +
       "soʻng /ulash ni qayta bosing.",
     linkedStart: "✅ Yolla ulandi! Endi vakansiya va arizalar boʻyicha bildirishnomalar shu yerga keladi.",
+    linkExpired:
+      "⌛️ Bu havola eskirgan yoki ishlatilgan. Yollaʼda «Telegramni ulash»ni qayta bosing " +
+      "va yangi havolani oching.",
   },
   ru: {
     welcome:
@@ -381,6 +384,9 @@ export const TEXT = {
       "Аккаунт Yolla с этим номером не найден. Войдите на сайте через Telegram с этим номером, " +
       "затем снова нажмите /ulash.",
     linkedStart: "✅ Yolla подключён! Уведомления о вакансиях и откликах будут приходить сюда.",
+    linkExpired:
+      "⌛️ Эта ссылка устарела или уже использована. Нажмите в Yolla «Привязать Telegram» ещё раз " +
+      "и откройте новую ссылку.",
   },
 } as const;
 
