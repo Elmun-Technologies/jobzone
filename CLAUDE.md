@@ -538,6 +538,11 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   name, then `uz_places`, then the nearest town of the point) fills
   `jobs.region` for every non-imported vacancy. Without a region a vacancy
   never reaches its region's Telegram channel.
+  **0169 closed vacancies leave the channels:** cron `yolla-channel-clean`
+  (every 10 min) → `kick_channel_clean()` → `telegram-channel-post
+  {"mode":"clean"}` deletes the posts of vacancies that closed, expired or were
+  blocked (`_channel_posts_over()`, 15 min of grace), 100 per channel and run.
+  The row stays with `removed_at`; a vacancy that opens again is posted anew.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
