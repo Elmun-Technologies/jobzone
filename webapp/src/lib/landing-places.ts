@@ -61,6 +61,12 @@ for (const name of [
   if (!KNOWN_PLACES.has(slug)) KNOWN_PLACES.set(slug, name);
 }
 
+// Slugs once kept the apostrophe as a dash ("farg-ona"), and search engines
+// still hold those addresses.
+const WITHOUT_DASHES = new Map(
+  [...KNOWN_PLACES.keys()].map((slug) => [slug.replaceAll("-", ""), slug]),
+);
+
 // Other spellings (Russian, English, Cyrillic run through slugify) → the slug
 // of the one page for that place. "Toshkent" means the capital.
 const SPELLINGS: Record<string, string> = {
@@ -105,6 +111,8 @@ export function canonicalPlaceSlug(slug: string): string | null {
   for (const s of [slug, slug.replace(KIND_SUFFIX, "")]) {
     if (Object.hasOwn(SPELLINGS, s)) return SPELLINGS[s];
     if (KNOWN_PLACES.has(s)) return s;
+    const dashed = WITHOUT_DASHES.get(s.replaceAll("-", ""));
+    if (dashed) return canonicalPlaceSlug(dashed);
   }
   return null;
 }

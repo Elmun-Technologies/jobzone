@@ -98,6 +98,8 @@ describe("canonicalPlaceSlug", () => {
     expect(canonicalPlaceSlug("toshkent-sh")).toBe("toshkent-shahri");
     expect(canonicalPlaceSlug("buhara")).toBe("buxoro");
     expect(canonicalPlaceSlug("navoiy-shahar")).toBe("navoiy");
+    expect(canonicalPlaceSlug("farg-ona")).toBe("fargona");
+    expect(canonicalPlaceSlug("marg-ilon-shahri")).toBe("margilon");
     expect(canonicalPlaceSlug("toshkent-viloyati")).toBe("toshkent-viloyati");
     expect(canonicalPlaceSlug("toshkent-tumani")).toBeNull();
     expect(canonicalPlaceSlug("5-mkr")).toBeNull();
