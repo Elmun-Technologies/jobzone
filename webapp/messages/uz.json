@@ -24,7 +24,9 @@
   },
   "meta": {
     "title": "Yolla — Oʻzbekistondagi ishlar",
-    "description": "Yolla — Oʻzbekistonda ishonchli ish topish va xodim yollash platformasi."
+    "description": "Yolla — Oʻzbekistonda ishonchli ish topish va xodim yollash platformasi.",
+    "homeTitle": "Ish bor: Oʻzbekistondagi vakansiyalar — Yolla",
+    "homeDescription": "Haydovchi, sotuvchi, oshpaz, quruvchi va boshqa kasblar boʻyicha ochiq vakansiyalar. Maoshi yozilgan, uyingizga yaqini xaritada. Qidirish bepul."
   },
   "nav": {
     "home": "Asosiy",
@@ -1177,10 +1179,10 @@
   "landingPage": {
     "titleCategory": "{category} ishi Oʻzbekistonda",
     "titleCategoryCity": "{city}da {category} ishi",
-    "metaTitleCategory": "{category} ishi — Oʻzbekiston",
-    "metaTitleCategoryCity": "{city}da {category} ishi",
+    "metaTitleCategory": "{category} ishi{num, plural, =0 {} other {: {count} ta vakansiya}} — Oʻzbekiston",
+    "metaTitleCategoryCity": "{city}da {category} ishi{num, plural, =0 {} other {: {count} ta vakansiya}}",
     "metaDescriptionCategory": "Bugun {category} sohasidagi ochiq vakansiyalar — maosh, jadval va tez ariza bilan. Yolla — Oʻzbekistondagi ishonchli ish bozori.",
-    "metaDescriptionCategoryCity": "{city} shahridagi {category} vakansiyalari — maosh, jadval va tez ariza. Yollaʼda yangi eʼlonlar har kuni.",
+    "metaDescriptionCategoryCity": "{city}dagi {category} vakansiyalari: maoshi, ish jadvali va manzili yozilgan. Yangi eʼlonlar har kuni qoʻshiladi, qidirish bepul.",
     "introCategory": "Bugun {category} sohasidagi ochiq vakansiyalarni koʻring. Maosh, jadval, formalizatsiya — hammasi kartaning ustida. Ariza — ikki klikda, roʻyxatdan oʻtmasdan.",
     "introCategoryCity": "{city}dagi {category} ishlariga tez ariza. Yaqin ishlar, aniq maosh, ishonchli ish beruvchilar — Yollaʼda.",
     "resultsCount": "{count} ta vakansiya topildi",
@@ -1338,7 +1340,9 @@
     "marketEmptyTitle": "Vakansiyalar tez orada",
     "marketEmptyBody": "Yolla endi ishga tushdi — birinchi eʼlonlar shu yerda paydo boʻladi. Hozirdan rezyume tuzib qoʻying: ish beruvchilar sizni oʻzlari topadi.",
     "marketEmptyResume": "Rezyume yaratish",
-    "marketEmptyPost": "Vakansiya joylash — bepul"
+    "marketEmptyPost": "Vakansiya joylash — bepul",
+    "metaTitle": "Vakansiyalar: Toshkent va viloyatlarda ish",
+    "metaDescription": "Oʻzbekiston boʻylab ochiq vakansiyalar: maoshi, ish jadvali va manzili bilan. Soha, hudud va maosh boʻyicha tanlang, roʻyxatdan oʻtmasdan qidiring."
   },
   "company": {
     "about": "Kompaniya haqida",

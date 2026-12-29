@@ -6,7 +6,7 @@ import { JobCard } from "@/components/jobs/job-card";
 import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
-import { placeLabel } from "@/lib/place-label";
+import { landingPlaceLabel } from "@/lib/place-label";
 import { categoryEmoji } from "@/lib/categories-meta";
 import { categoryLabel } from "@/lib/category-label";
 import {
@@ -76,7 +76,7 @@ export async function generateMetadata({
   const { locale, region } = await params;
   const name = resolveRegion(region);
   if (!name) return { title: "404" };
-  const place = placeLabel(locale, name);
+  const place = landingPlaceLabel(locale, name);
   const t = await getTranslations({ locale, namespace: "regionPage" });
   const title = t("metaTitle", { region: place.name, regionIn: place.in });
   // The region's own summary when it has one: fourteen pages sharing one
@@ -102,7 +102,7 @@ export default async function RegionLandingPage({
   setRequestLocale(locale);
   const name = resolveRegion(region);
   if (!name) notFound();
-  const place = placeLabel(locale, name);
+  const place = landingPlaceLabel(locale, name);
   const guide = regionGuide(locale, name);
 
   const t = await getTranslations("regionPage");
@@ -277,7 +277,7 @@ export default async function RegionLandingPage({
                   href={`/hudud/${slugify(r)}`}
                   className="border-border bg-card hover:border-foreground/25 inline-block rounded-full border px-3 py-1.5 text-sm transition-colors"
                 >
-                  {placeLabel(locale, r).name}
+                  {landingPlaceLabel(locale, r).name}
                 </Link>
               </li>
             ))}

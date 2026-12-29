@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AppsSection } from "@/components/home/apps-section";
@@ -22,7 +23,12 @@ import { getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import { getMarketplaceStats } from "@/lib/data/regions";
 import { groupNumber } from "@/lib/format";
 import { pickFreshStat } from "@/lib/home-stats";
-import { orgJsonLd, websiteJsonLd } from "@/lib/seo";
+import {
+  localeAlternates,
+  orgJsonLd,
+  socialMetadata,
+  websiteJsonLd,
+} from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 // Nothing here is read per visitor any more, so the home page is prerendered
@@ -46,6 +52,23 @@ import { cn } from "@/lib/utils";
  * window those changes would sit behind stale HTML indefinitely.
  */
 export const revalidate = 300;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const title = t("homeTitle");
+  const description = t("homeDescription");
+  return {
+    title: { absolute: title },
+    description,
+    alternates: localeAlternates(locale, ""),
+    ...socialMetadata(locale, "", title, description),
+  };
+}
 
 export default async function HomePage({
   params,

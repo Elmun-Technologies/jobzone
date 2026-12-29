@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canonicalPlaceSlug,
+  citySpellings,
   landingPlaces,
+  MIN_LANDING_JOBS,
+  placeNameBySlug,
+  placesOfCategory,
   regionOfJob,
   type PlacedJob,
 } from "@/lib/landing-places";
@@ -11,6 +16,8 @@ import {
   metaDescription,
   socialMetadata,
 } from "@/lib/seo";
+import { slugify } from "@/lib/slug";
+import { regionMatchValues, UZ_REGION_NAMES } from "@/lib/uz-districts";
 
 const job = (over: Partial<PlacedJob>): PlacedJob => ({
   postedAt: "2026-12-01T00:00:00Z",
@@ -44,7 +51,35 @@ describe("landingPlaces", () => {
       "Savdo\nfargona",
     ]);
     // The freshest vacancy dates the page.
-    expect(places.get("Qurilish\nguliston")).toBe("2026-12-03T00:00:00Z");
+    expect(places.get("Qurilish\nguliston")).toEqual({
+      count: 2,
+      lastmod: "2026-12-03T00:00:00Z",
+    });
+  });
+
+  it("files every spelling of a place under one page", () => {
+    const places = landingPlaces([
+      job({ city: "toshkent", region: "Toshkent shahri" }),
+      job({ city: "Тошкент", region: "Toshkent shahri" }),
+      job({ city: "Toshkent shahar", region: "Toshkent shahri" }),
+      job({ city: "Qo'qon shahri", region: "Farg'ona" }),
+      job({ city: "Коканд", region: "Farg'ona" }),
+    ]);
+    expect(
+      Object.fromEntries([...places].map(([k, v]) => [k, v.count])),
+    ).toEqual({
+      "Qurilish\ntoshkent-shahri": 3,
+      "Qurilish\nfargona": 2,
+      "Qurilish\nqoqon": 2,
+    });
+  });
+
+  it("gives no page to a landmark or to work paid by the day", () => {
+    const places = landingPlaces([
+      job({ city: "Gorgaz chorrahasi", region: "Toshkent shahri" }),
+      job({ city: "Guliston", salaryPeriod: "day" }),
+    ]);
+    expect([...places.keys()]).toEqual(["Qurilish\ntoshkent-shahri"]);
   });
 
   it("has nothing for an empty marketplace", () => {
@@ -52,10 +87,73 @@ describe("landingPlaces", () => {
   });
 });
 
+describe("canonicalPlaceSlug", () => {
+  it("keeps every viloyat's own slug", () => {
+    for (const region of UZ_REGION_NAMES)
+      expect(canonicalPlaceSlug(slugify(region))).toBe(slugify(region));
+  });
+
+  it("reads other spellings, and tells the capital from what is around it", () => {
+    expect(canonicalPlaceSlug("toshkent")).toBe("toshkent-shahri");
+    expect(canonicalPlaceSlug("toshkent-sh")).toBe("toshkent-shahri");
+    expect(canonicalPlaceSlug("buhara")).toBe("buxoro");
+    expect(canonicalPlaceSlug("navoiy-shahar")).toBe("navoiy");
+    expect(canonicalPlaceSlug("toshkent-viloyati")).toBe("toshkent-viloyati");
+    expect(canonicalPlaceSlug("toshkent-tumani")).toBeNull();
+    expect(canonicalPlaceSlug("5-mkr")).toBeNull();
+    expect(canonicalPlaceSlug("constructor")).toBeNull();
+  });
+
+  it("always leads to a named place whose slug is final", () => {
+    for (const slug of ["almalyk", "karshi", "yunusobod-tumani", "tashkent"]) {
+      const canonical = canonicalPlaceSlug(slug)!;
+      expect(placeNameBySlug(canonical)).not.toBeNull();
+      expect(canonicalPlaceSlug(canonical)).toBe(canonical);
+    }
+  });
+
+  it("collects the feed's spellings of one town", () => {
+    expect(citySpellings("qoqon", ["Qo'qon", "Коканд", "Quva"])).toEqual([
+      "Qo'qon",
+      "Коканд",
+    ]);
+  });
+});
+
+describe("placesOfCategory", () => {
+  it("lists a trade's indexable places, busiest first", () => {
+    const at = (count: number) => ({ count, lastmod: null });
+    expect(
+      placesOfCategory(
+        [
+          ["Qurilish\nqoqon", at(MIN_LANDING_JOBS)],
+          ["Qurilish\ntoshkent-shahri", at(40)],
+          ["Qurilish\nguliston", at(MIN_LANDING_JOBS - 1)],
+          ["Savdo\nfargona", at(9)],
+        ],
+        "Qurilish",
+      ),
+    ).toEqual([
+      { slug: "toshkent-shahri", name: "Toshkent shahri", count: 40 },
+      { slug: "qoqon", name: "Qo'qon", count: MIN_LANDING_JOBS },
+    ]);
+  });
+});
+
+describe("Toshkent viloyati", () => {
+  it("does not claim the capital's vacancies", () => {
+    expect(regionMatchValues("Toshkent viloyati")).not.toContain("Toshkent");
+    expect(regionMatchValues("Toshkent shahri")).toContain("Toshkent");
+    expect(regionMatchValues("Toshkent viloyati")).toContain("Chirchiq");
+  });
+});
+
 describe("landingRobots", () => {
   it("keeps an empty landing out of the index but follows its links", () => {
     expect(landingRobots(0)).toEqual({ index: false, follow: true });
     expect(landingRobots(3)).toBeUndefined();
+    expect(landingRobots(2, 3)).toEqual({ index: false, follow: true });
+    expect(landingRobots(3, 3)).toBeUndefined();
   });
 });
 

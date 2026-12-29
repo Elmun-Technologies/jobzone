@@ -6,6 +6,11 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
 import { cityNames } from "@/lib/city-names";
+import {
+  landingPlaces,
+  placesOfCategory,
+  type LandingPlace,
+} from "@/lib/landing-places";
 import { applyCommute, commuteBox, kmTo } from "@/lib/commute";
 import type { LocalArea } from "@/lib/local-area";
 import { canPreferLocal, localJobArgs } from "@/lib/local-job-feed";
@@ -134,6 +139,7 @@ function applyJobFilters<T>(req: T, query: JobQuery): T {
     }
   }
   if (query.city) r = r.in("city", cityNames(query.city));
+  if (query.cities) r = r.in("city", query.cities);
   if (query.region) r = r.eq("region", query.region);
   if (query.category) r = r.eq("category_name", query.category);
   if (query.jobType) r = r.eq("job_type", query.jobType);
@@ -759,6 +765,7 @@ export interface SitemapJob {
   city: string | null;
   region: string | null;
   district: string | null;
+  salaryPeriod: string | null;
 }
 
 /** Every open job (id, postedAt, category, city) tuple — for the sitemap. The
@@ -766,41 +773,58 @@ export interface SitemapJob {
 export async function getAllJobsForSitemap(): Promise<SitemapJob[]> {
   if (!hasSupabase()) return [];
   try {
-    const supabase = await createClient();
-    const data = await readAllPages((from, to) =>
-      supabase
-        .from("job_feed")
-        .select(
-          "id, company_id, posted_at, category_name, city, region, district",
-        )
-        .eq("status", "open")
-        .order("posted_at", { ascending: false })
-        .order("id")
-        .range(from, to),
-    );
-    return data.map((r) => {
-      const row = r as {
-        id: unknown;
-        company_id: unknown;
-        posted_at: unknown;
-        category_name: unknown;
-        city: unknown;
-        region: unknown;
-        district: unknown;
-      };
-      return {
-        id: String(row.id),
-        companyId: row.company_id == null ? null : String(row.company_id),
-        postedAt: row.posted_at == null ? null : String(row.posted_at),
-        categoryName:
-          row.category_name == null ? null : String(row.category_name),
-        city: row.city == null ? null : String(row.city),
-        region: row.region == null ? null : String(row.region),
-        district: row.district == null ? null : String(row.district),
-      };
-    });
+    return await readSitemapJobs(await createClient());
   } catch (e) {
     console.error("getAllJobsForSitemap failed", e);
+    return [];
+  }
+}
+
+async function readSitemapJobs(
+  supabase: ReturnType<typeof createPublicClient>,
+): Promise<SitemapJob[]> {
+  const data = await readAllPages((from, to) =>
+    supabase
+      .from("job_feed")
+      .select(
+        "id, company_id, posted_at, category_name, city, region, district, salary_period",
+      )
+      .eq("status", "open")
+      .order("posted_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return data.map((r) => {
+    const row = r as Record<string, unknown>;
+    const text = (v: unknown) => (v == null ? null : String(v));
+    return {
+      id: String(row.id),
+      companyId: text(row.company_id),
+      postedAt: text(row.posted_at),
+      categoryName: text(row.category_name),
+      city: text(row.city),
+      region: text(row.region),
+      district: text(row.district),
+      salaryPeriod: text(row.salary_period),
+    };
+  });
+}
+
+const _getLandingPlaces = unstable_cache(
+  async (): Promise<[string, LandingPlace][]> => [
+    ...landingPlaces(await readSitemapJobs(createPublicClient())),
+  ],
+  ["landing-places"],
+  { tags: ["jobs"], revalidate: 300 },
+);
+
+/** The indexable place pages of one trade (its "by city" links). */
+export async function getCategoryPlaces(categoryName: string) {
+  if (!hasSupabase()) return [];
+  try {
+    return placesOfCategory(await _getLandingPlaces(), categoryName);
+  } catch (e) {
+    console.error("getCategoryPlaces failed", e);
     return [];
   }
 }

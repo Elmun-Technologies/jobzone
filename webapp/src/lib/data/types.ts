@@ -137,6 +137,8 @@ export interface JobQuery {
   daily?: boolean;
   q?: string;
   city?: string;
+  /** Any of these exact `city` spellings (a landing page's town). */
+  cities?: string[];
   /** One of the 14 regions (jobs.region), the filter panel's place. */
   region?: string;
   category?: string;
