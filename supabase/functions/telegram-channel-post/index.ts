@@ -16,11 +16,14 @@
 //   { job_id }          the `trg_telegram_channel_dispatch` trigger (0058 /
 //                       0096), when a job becomes 'open': pings IndexNow
 //                       (Yandex, Bing…) with the job's page in every locale,
-//                       so a new vacancy is crawled in minutes, not days.
+//                       and Google's Indexing API (JobPosting pages) with
+//                       the uz and ru copies, so a new vacancy is crawled in
+//                       minutes, not days.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EDGE_SHARED_SECRET
 // Optional: TELEGRAM_BOT_TOKEN (channel posts), INDEXNOW_KEY (the same value
-//           as the web app's INDEXNOW_KEY), WEBAPP_URL (default
+//           as the web app's INDEXNOW_KEY), GOOGLE_INDEXING_SERVICE_ACCOUNT
+//           and GOOGLE_INDEXING_LOCALES (see _shared/google-indexing.ts), WEBAPP_URL (default
 //           https://www.yollla.uz, the canonical host), SUPABASE_PUBLIC_URL
 //           (where Telegram reaches telegram-webhook)
 
@@ -35,6 +38,12 @@ import {
 } from "../_shared/channel-delivery.ts";
 import { type ChannelRow, createMissingInvites } from "../_shared/channel-invites.ts";
 import { channelSiteUrl } from "../_shared/channel-post-text.ts";
+import {
+  indexingLocales,
+  indexingUrls,
+  notifyGoogle,
+  parseServiceAccount,
+} from "../_shared/google-indexing.ts";
 import { indexNowPayload, submitIndexNow } from "../_shared/indexnow.ts";
 import { ensureTelegramWebhook, telegramBotToken, tgCall } from "../_shared/telegram-bot.ts";
 
@@ -52,8 +61,18 @@ async function pingIndexNow(supa: SupabaseClient, jobId: string, webappUrl: stri
   }
   const company = job.companies as { blocked_at?: string | null } | null;
   if (company?.blocked_at) return { ok: true, skipped: "company blocked" };
-  const ping = indexNowPayload(webappUrl, Deno.env.get("INDEXNOW_KEY"), [`/jobs/${job.id}`]);
-  return { ok: true, indexnow: ping ? await submitIndexNow(ping) : "skipped" };
+  const path = `/jobs/${job.id}`;
+  const ping = indexNowPayload(webappUrl, Deno.env.get("INDEXNOW_KEY"), [path]);
+  const [indexnow, google] = await Promise.all([
+    ping ? submitIndexNow(ping) : Promise.resolve("skipped" as const),
+    // Google takes no IndexNow; its Indexing API accepts JobPosting pages.
+    notifyGoogle(
+      indexingUrls(webappUrl, path, indexingLocales(Deno.env.get("GOOGLE_INDEXING_LOCALES"))),
+      "URL_UPDATED",
+      parseServiceAccount(Deno.env.get("GOOGLE_INDEXING_SERVICE_ACCOUNT")),
+    ),
+  ]);
+  return { ok: true, indexnow, google };
 }
 
 function deliveryStore(supa: SupabaseClient): DeliveryStore {

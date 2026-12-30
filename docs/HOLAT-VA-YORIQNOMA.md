@@ -259,6 +259,12 @@ Bir postda bir nechta vakansiya boʻlsa, har biri alohida chiqadi. Takrorlar ikk
       - Vercel: `INDEXNOW_KEY` env → Redeploy.
    3. `https://<domen>/indexnow-key.txt` aynan kalitni ko'rsatishi kerak.
 
+5b. **Google Indexing API** (yangi vakansiya Google'da bir necha daqiqada koʻrinadi; Google IndexNow'ni qabul qilmaydi, lekin vakansiya sahifalari uchun shu API bor):
+   1. Google Cloud → "Web Search Indexing API"ni yoqing → service account yarating → JSON kalit yuklab oling.
+   2. Search Console → Settings → Users and permissions → service account e-mailini **Owner** qilib qoʻshing.
+   3. `supabase secrets set GOOGLE_INDEXING_SERVICE_ACCOUNT="$(cat key.json)"`.
+   4. Kunlik limit standart 200 ta soʻrov: shuning uchun faqat uz va ru sahifalar yuboriladi (`GOOGLE_INDEXING_LOCALES`). Vakansiyalar koʻpaysa, Google Cloud'da limitni oshirishni soʻrang.
+
 ### 1-oy: kontent
 
 6. **Vakansiyalar — eng muhim omil.** Admin panel → "Vakansiya taklif havolasi" (`/admin/invite`) bilan ish beruvchilarga tayyor forma yuboring. Har yangi vakansiya qo'shimcha 3 ta sahifa beradi, kasb va shahar sahifalarini ham "ochadi".
