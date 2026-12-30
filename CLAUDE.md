@@ -153,6 +153,13 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   region page is noindex and out of the sitemap below `MIN_LANDING_JOBS`.
   The home quick picks and region pages link to them (a `/jobs?…` filter is
   canonical to `/jobs` and is never indexed).
+- **Professions (SEO):** `/kasb/[profession]` and `/kasb/[profession]/[region]`
+  ("kassir ishi", "вакансии водителя"). Catalog in `src/lib/professions-seo.ts`:
+  each `q` is a head word of an occupation group in `occupation_aliases`
+  (0136/0140), so the page runs the same `search_text` match as `/jobs?q=`
+  and finds titles in every script. Counts for the sitemap, region and trade
+  pages come from one cached tally (`src/lib/data/professions.ts`), not one
+  query per pair. Same indexing rule as the other landings.
 - **Data layer** (`src/lib/data/*`): server-only readers from `job_feed`;
   **every seeker listing/count read filters `.eq("status","open")`** (RLS shows
   owners their own drafts, so relying on RLS alone diverges from mobile).

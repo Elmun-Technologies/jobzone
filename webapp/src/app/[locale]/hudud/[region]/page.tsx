@@ -32,6 +32,13 @@ import {
   collectionTitleIn,
 } from "@/lib/collections";
 import { regionCollections } from "@/lib/data/collections";
+import { getProfessionTallies } from "@/lib/data/professions";
+import { MIN_LANDING_JOBS } from "@/lib/landing-places";
+import {
+  PROFESSIONS_SEO,
+  professionNames,
+  professionPath,
+} from "@/lib/professions-seo";
 import { regionGuide } from "@/lib/region-guides";
 import { slugify } from "@/lib/slug";
 import { UZ_REGION_NAMES } from "@/lib/uz-districts";
@@ -121,11 +128,21 @@ export default async function RegionLandingPage({
   const tl = await getTranslations("landingPage");
   const tfaq = await getTranslations("regionFaq");
 
-  const [snapshot, jobs, collections] = await Promise.all([
+  const [snapshot, jobs, collections, tallies] = await Promise.all([
     getRegionSnapshot(name),
     getRegionJobs(name, LANDING_LIMIT),
     regionCollections(name),
+    getProfessionTallies(),
   ]);
+  // Profession × region (/kasb/[profession]/[region]), busiest first, only
+  // where the pair has enough vacancies to be indexed.
+  const professions = PROFESSIONS_SEO.map((p) => ({
+    p,
+    count: tallies[p.slug]?.regions[name] ?? 0,
+  }))
+    .filter((x) => x.count >= MIN_LANDING_JOBS)
+    .sort((a, b) => b.count - a.count);
+  const tp = await getTranslations("professionPage");
   const tc = await getTranslations("collectionPage");
 
   const faqItems = Array.from({ length: 5 }, (_, i) => ({
@@ -221,6 +238,33 @@ export default async function RegionLandingPage({
                         count: groupNumber(c.count),
                         num: c.count,
                       })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {professions.length > 0 ? (
+          <section className="mt-10">
+            <h2 className="text-foreground mb-4 text-xl font-bold">
+              {tp("sectionTitle")}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {professions.map(({ p, count }) => (
+                <li key={p.slug}>
+                  <Link
+                    href={`/${professionPath(p.slug, slugify(name))}`}
+                    className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                  >
+                    {tp("h1In", {
+                      ...professionNames(p, locale),
+                      city: place.name,
+                      cityIn: place.in,
+                    })}
+                    <span className="text-muted-foreground ml-1.5">
+                      {groupNumber(count)}
                     </span>
                   </Link>
                 </li>

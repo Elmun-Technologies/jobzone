@@ -100,6 +100,8 @@ Har bir sahifa 3 tilda chiqadi (uz/ru/en).
 | Kasb × shahar `/ish/[kasb]/[shahar]` | ochiq vakansiyasi bor har juftlik | o'sadi |
 | Toʻplam sahifalari `/toplam/[toʻplam]` (tajribasiz, yarim stavka, vahta…) | 8 gacha | **24 gacha** |
 | Toʻplam × viloyat `/toplam/[toʻplam]/[viloyat]` | kamida 3 vakansiyasi bor juftlik (112 gacha) | **336 gacha** |
+| Kasb sahifalari `/kasb/[kasb]` (kassir, haydovchi, oshpaz…) | 31 gacha | **93 gacha** |
+| Kasb × viloyat `/kasb/[kasb]/[viloyat]` | kamida 3 vakansiyasi bor juftlik (434 gacha) | **1 302 gacha** |
 | Vakansiya sahifasi `/jobs/[id]` | har ochiq vakansiya | ×3 |
 | Kompaniya sahifasi `/companies/[id]` | tavsifi yoki vakansiyasi borlari | ×3 |
 

@@ -4,6 +4,7 @@ import { routing } from "@/i18n/routing";
 import { COLLECTIONS, collectionPath } from "@/lib/collections";
 import { getCategories } from "@/lib/data/categories";
 import { collectionRegions } from "@/lib/data/collections";
+import { getProfessionTallies } from "@/lib/data/professions";
 import { getSitemapCompanies } from "@/lib/data/companies";
 import { getSubscriptionSettings } from "@/lib/data/subscriptions";
 import { getAllJobsForSitemap, getPublicJobCount } from "@/lib/data/jobs";
@@ -13,6 +14,7 @@ import {
   MIN_LANDING_JOBS,
   regionOfJob,
 } from "@/lib/landing-places";
+import { PROFESSIONS_SEO, professionPath } from "@/lib/professions-seo";
 import { companyIndexable, siteUrl } from "@/lib/seo";
 import { slugify } from "@/lib/slug";
 
@@ -27,6 +29,7 @@ import { slugify } from "@/lib/slug";
  * - Static pages   — /, /jobs, /companies, /explore, /telegram, and
  *                    /tariflar while subscriptions are on (the page is
  *                    noindex while they are off, so it is left out then)
+ * - Professions    — /kasb/[profession] and /kasb/[profession]/[region]
  * - Collections    — /toplam/[collection] and /toplam/[collection]/[region]
  *                    (no experience, part-time, rotational…) with vacancies
  * - Landing pages  — /ish/[category] × N categories (long-tail queries)
@@ -42,7 +45,7 @@ import { slugify } from "@/lib/slug";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const [categories, jobs, companies, subscriptions, collections] =
+  const [categories, jobs, companies, subscriptions, collections, tallies] =
     await Promise.all([
       getCategories(),
       getAllJobsForSitemap(),
@@ -57,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           regions: await collectionRegions(c),
         })),
       ),
+      getProfessionTallies(),
     ]);
 
   const entries: MetadataRoute.Sitemap = [];
@@ -163,6 +167,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
     for (const r of c.regions) {
       push(`/${collectionPath(c.slug, r.region)}`, {
+        changeFrequency: "daily",
+        priority: 0.75,
+      });
+    }
+  }
+
+  // Professions — "kassir ishi", "вакансии водителя"… country-wide and per
+  // viloyat, from one cached tally. Same rule again: only pages that render
+  // indexable are listed.
+  for (const p of PROFESSIONS_SEO) {
+    const t = tallies[p.slug];
+    if (!t || t.total < 1) continue;
+    push(`/${professionPath(p.slug)}`, {
+      changeFrequency: "daily",
+      priority: 0.8,
+    });
+    for (const region of regionNames()) {
+      if ((t.regions[region] ?? 0) < MIN_LANDING_JOBS) continue;
+      push(`/${professionPath(p.slug, slugify(region))}`, {
         changeFrequency: "daily",
         priority: 0.75,
       });
