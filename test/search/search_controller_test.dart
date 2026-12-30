@@ -29,8 +29,9 @@ class _ControlledRepository implements SearchRepository {
   @override
   Future<({List<Job> jobs, int? nextOffset})> mapPage(
     SearchFilters filters,
-    int offset,
-  ) {
+    int offset, {
+    int pageSize = 1000,
+  }) {
     final page = Completer<({List<Job> jobs, int? nextOffset})>();
     pages.add(page);
     return page.future;

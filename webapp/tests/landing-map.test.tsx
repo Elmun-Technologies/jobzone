@@ -6,19 +6,6 @@ vi.mock("next/dynamic", () => ({
   default: () => () => <div data-testid="map" />,
 }));
 
-const labels = {
-  chipNearMe: "",
-  chipSalary: "",
-  chipSchedule: "",
-  results: "",
-  nearMeCta: "",
-  youAreHere: "",
-  pinHint: "",
-  negotiable: "",
-  zoomIn: "",
-  zoomOut: "",
-};
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -38,7 +25,7 @@ describe("landing map", () => {
         disconnect = disconnect;
       },
     );
-    render(<LandingMap jobs={[]} labels={labels} />);
+    render(<LandingMap />);
     expect(screen.queryByTestId("map")).toBeNull();
     act(() => update([{ isIntersecting: false }]));
     expect(screen.queryByTestId("map")).toBeNull();
@@ -48,7 +35,7 @@ describe("landing map", () => {
   });
   it("keeps the map available when observation is unavailable", () => {
     vi.stubGlobal("IntersectionObserver", undefined);
-    render(<LandingMap jobs={[]} labels={labels} />);
+    render(<LandingMap />);
     expect(screen.getByTestId("map")).toBeVisible();
   });
 });

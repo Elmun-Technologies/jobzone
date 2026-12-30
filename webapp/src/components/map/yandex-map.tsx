@@ -57,6 +57,7 @@ export function YandexMap({
   youAreHere,
   activeId = null,
   wheelZoom = true,
+  touchDrag = true,
   onPinClick,
   hoverApi,
   onApi,
@@ -74,6 +75,8 @@ export function YandexMap({
   /** The selected / hovered vacancy: its pin is raised above its neighbours. */
   activeId?: string | null;
   wheelZoom?: boolean;
+  /** Off inside a scrolling page: one finger scrolls it, two move the map. */
+  touchDrag?: boolean;
   onPinClick: (jobId: string) => void;
   hoverApi: PinHoverApi;
   onApi: (api: MapApi) => void;
@@ -119,6 +122,8 @@ export function YandexMap({
             { suppressMapOpenBlock: true },
           );
           if (!wheelZoom) m.behaviors.disable("scrollZoom");
+          if (!touchDrag && matchMedia("(pointer: coarse)").matches)
+            m.behaviors.disable("drag");
           map.current = m;
           onApiRef.current({
             bounds: () => {
@@ -280,6 +285,7 @@ export function YandexMap({
     locale,
     youAreHere,
     wheelZoom,
+    touchDrag,
     yandexMapsKey,
   ]);
 

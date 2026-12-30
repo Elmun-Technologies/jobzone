@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../../app/router/routes.dart';
 import '../../../design_system/design_system.dart';
@@ -20,6 +19,7 @@ import '../../jobs/presentation/util/job_map.dart';
 import '../../jobs/presentation/widgets/job_card.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../search/presentation/category_results_page.dart';
+import '../application/home_map_providers.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/for_you_section.dart';
 
@@ -66,6 +66,7 @@ class _HomePageState extends ConsumerState<HomePage>
         ref.invalidate(recommendedJobsProvider);
         ref.invalidate(recentJobsProvider);
         ref.invalidate(categoryCountsProvider);
+        ref.invalidate(homeMapJobsProvider);
       }
       ref.invalidate(forYouPoolProvider);
       ref.read(feedSeedProvider.notifier).next();
@@ -103,6 +104,16 @@ class _HomePageState extends ConsumerState<HomePage>
             const JzFadeSlideIn(dy: 10, child: _HomeHeader()),
             const SizedBox(height: AppSpacing.xl),
             if (!marketEmpty) ...[
+              // The map leads: a job is chosen by how far it is first.
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
+                child: _HomeMapPreview(),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -137,8 +148,6 @@ class _HomePageState extends ConsumerState<HomePage>
                     SectionHeader(title: l.quickFindTitle),
                     const SizedBox(height: AppSpacing.md),
                     const JobCollectionsRow(),
-                    const SizedBox(height: AppSpacing.xl),
-                    const _HomeMapPreview(),
                     const SizedBox(height: AppSpacing.xl),
                     const _RecommendedForYou(),
                     const _TelegramBanner(),
@@ -474,14 +483,12 @@ class _TelegramBanner extends StatelessWidget {
 class _HomeMapPreview extends ConsumerWidget {
   const _HomeMapPreview();
 
-  static const _tashkent = LatLng(41.3111, 69.2797);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final colors = context.colors;
-    final area = ref.watch(localAreaProvider);
-    final jobs = ref.watch(recentJobsProvider).value ?? const <Job>[];
+    final center = ref.watch(homeMapCenterProvider);
+    final jobs = ref.watch(homeMapJobsProvider).value ?? const <Job>[];
     final markers = [
       for (final j in jobs)
         if (jobMapPoint(j) case final position?)
@@ -492,8 +499,6 @@ class _HomeMapPreview extends ConsumerWidget {
           ),
     ];
 
-    final center =
-        markers.firstOrNull?.point ?? areaMapCenter(area) ?? _tashkent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

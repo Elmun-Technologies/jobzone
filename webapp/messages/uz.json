@@ -35,8 +35,6 @@
     "map": "Xarita",
     "saved": "Saqlanganlar",
     "createResume": "Rezyume yaratish",
-    "seeker": "Ish qidiruvchi",
-    "employer": "Ish beruvchi",
     "signIn": "Kirish",
     "account": "Hisob",
     "notifications": "Bildirishnomalar",
@@ -54,7 +52,9 @@
     "forSeekers": "Ish izlovchilarga",
     "mapLong": "Xaritada",
     "telegram": "Telegram kanallar",
-    "tariffs": "Tariflar"
+    "tariffs": "Tariflar",
+    "business": "Yolla Biznes",
+    "businessHint": "Xodim izlayotganlar uchun"
   },
   "jobSearch": {
     "recent": "Oxirgi qidiruv",
@@ -202,10 +202,6 @@
     "changeNumber": "Boshqa raqamdan foydalanish",
     "errPhoneInvalid": "Toʻgʻri telefon raqamini kiriting",
     "errCodeInvalid": "Kod notoʻgʻri yoki muddati oʻtgan",
-    "role": {
-      "job_seeker": "Ish izlovchi",
-      "employer": "Ish beruvchi"
-    },
     "continueWithEmail": "Email va parol bilan davom etish",
     "otherMethods": "Boshqa usullar",
     "shellTitle": "Ish yaqinroq,",
@@ -213,7 +209,12 @@
     "shellBody": "Bitta akkaunt — saqlangan ishlar, arizalar va rezyume saytda ham, ilovada ham.",
     "shellPoint1": "Maosh har bir eʼlonda koʻrsatiladi",
     "shellPoint2": "Ariza bir bosishda",
-    "shellPoint3": "Roʻyxatdan oʻtish bepul"
+    "shellPoint3": "Roʻyxatdan oʻtish bepul",
+    "businessAccount": "Yolla Biznes hisobi: vakansiya joylash va nomzodlarni tanlash uchun.",
+    "businessAsk": "Xodim izlayapsizmi?",
+    "businessOpen": "Yolla Biznes hisobini oching",
+    "seekerAsk": "Ish izlayapsizmi?",
+    "seekerOpen": "Ish izlovchi hisobini oching"
   },
   "account": {
     "title": "Hisob",
@@ -1063,18 +1064,16 @@
     "recentJobs": "Yangi vakansiyalar",
     "viewAll": "Hammasi",
     "topCompanies": "Top kompaniyalar",
-    "mapTitle": "Yoningizdagi ishlar — xaritada",
+    "mapEyebrow": "Xarita",
+    "mapTitle": "Uyingizga yaqin ishlar",
     "mapLead": "Belgini bosing: maosh, grafik va masofa darhol koʻrinadi.",
     "exploreCta": "Xaritani toʻliq ochish",
     "learnMore": "Batafsil",
-    "map": {
-      "zoomIn": "Kattalashtirish",
-      "zoomOut": "Kichiklashtirish"
-    },
     "heroEyebrow": "Oʻzbekiston boʻylab ish eʼlonlari",
     "heroTitleAccent": "Hammasi shu yerda.",
     "quickLabel": "Tez tanlash",
     "quick": {
+      "map": "Yaqinimdagi ishlar",
       "noExperience": "Tajribasiz",
       "partTime": "Yarim stavka",
       "formal": "Rasmiy ish",
@@ -1118,7 +1117,6 @@
         "body": "Xaritada atrofingizdagi ishlarni koʻring — yoʻlga qancha vaqt ketishini oldindan bilasiz."
       }
     },
-    "employerEyebrow": "Ish beruvchilarga",
     "employerTitle": "Xodim kerakmi? Eʼlonni bugun joylang.",
     "employerBody": "Vakansiya bir necha daqiqada tayyor boʻladi va saytda hamda mobil ilovada darhol koʻrinadi. Arizalar, nomzodlar va suhbatlar — bitta panelda.",
     "employerCta": "Vakansiya joylash",

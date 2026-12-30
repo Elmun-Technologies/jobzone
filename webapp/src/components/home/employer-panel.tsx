@@ -11,6 +11,7 @@ import { SectionHeading } from "./section-heading";
 /** The employer side's door on the home page — the black panel. */
 export async function EmployerPanel({ index }: { index: string }) {
   const t = await getTranslations("home");
+  const tn = await getTranslations("nav");
   return (
     <section className="mt-2 px-2 sm:mt-3 sm:px-4">
       <div className="bg-ink mx-auto grid w-full max-w-7xl gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:p-14">
@@ -18,7 +19,7 @@ export async function EmployerPanel({ index }: { index: string }) {
           <SectionHeading
             tone="onInk"
             index={index}
-            eyebrow={t("employerEyebrow")}
+            eyebrow={tn("business")}
             title={t("employerTitle")}
             lead={t("employerBody")}
           />

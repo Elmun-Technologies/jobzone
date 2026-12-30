@@ -78,6 +78,14 @@ ball(ish) = 3.0 · qiziqish(kategoriya)
 - Hammasi qurilmada ishlaydi, serverga yangi narsa kerak emas. Keyinroq
   signallarni serverga yig'ish mumkin (8-bo'lim).
 
+**Tanlov hovuzi (2026-12-30).** Ilgari sayt eng yangi 24 ta, ilova 60 ta ish
+ichidan tanlardi, shu sabab odam har kirganda deyarli bir xil ishlarni
+ko'rardi. Endi butun bazadan tasodifiy bo'laklar qo'shiladi: shu haftadan 40,
+hamma vaqtdan 40, qiziqqan ikki sohadan 15 tadan, uyi yaqinidan 25 ta. 200
+kirishli hisobda (3 093 ta haqiqiy ish) ko'ringan har xil ishlar 24 tadan
+787 taga chiqdi, ketma-ket ikki kirishda takrorlanish 9 tadan 3,3 tadan 0,6
+taga tushdi.
+
 ## 5. Pullik qism (dizayn; hozircha yoqilmaydi)
 
 To'lov infratuzilmasi bor, lekin to'xtatilgan (`listing_payment_required`,

@@ -1,65 +1,49 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  LANDING_MAP_PIN_COUNT,
-  pickLandingMapJobs,
+  DEFAULT_CAMERA,
+  homeMapView,
 } from "@/components/landing/landing-map-shared";
+import type { LocalArea } from "@/lib/local-area";
+import { validMapQuery } from "@/lib/map-query";
 
-import { makeJob } from "./fixtures";
+const urgut: LocalArea = {
+  region: "Samarqand",
+  district: "Urgut",
+  lat: 39.42121,
+  lng: 67.24344,
+};
 
-describe("pickLandingMapJobs", () => {
-  it("keeps only salaried jobs from the regular feed", () => {
-    const withPay = makeJob({ id: "a", city: "Buxoro", salaryMin: 4_000_000 });
-    const noPay = makeJob({ id: "b", salaryMin: null, salaryMax: null });
-    const daily = makeJob({
-      id: "daily",
-      salaryMin: 180000,
-      salaryPeriod: "day",
-    });
-    const picked = pickLandingMapJobs([
-      daily,
-      withPay,
-      noPay,
-      makeJob({ salaryMin: 3000000, city: null }),
-    ]);
-    expect(picked.map((j) => j.id)).toEqual(["a"]);
+describe("homeMapView", () => {
+  it("opens on Tashkent for a stranger and never claims to know where they are", () => {
+    const view = homeMapView(null, null);
+    expect(view.camera).toEqual(DEFAULT_CAMERA);
+    expect(view.you).toBeNull();
   });
 
-  it("caps at LANDING_MAP_PIN_COUNT", () => {
-    const many = Array.from({ length: LANDING_MAP_PIN_COUNT + 5 }, (_, i) =>
-      makeJob({ id: `j${i}`, salaryMax: 5_000_000, city: "Toshkent" }),
-    );
-    expect(pickLandingMapJobs(many)).toHaveLength(LANDING_MAP_PIN_COUNT);
+  it("opens around the seeker's area, with a dot only for a device position", () => {
+    const picked = homeMapView(null, {
+      region: "Buxoro",
+      district: null,
+      lat: null,
+      lng: null,
+    });
+    expect(picked.camera.to.lat).toBeCloseTo(39.77, 1);
+    expect(picked.you).toBeNull();
+    const located = homeMapView(null, urgut);
+    expect(located.camera.to).toEqual({ lat: urgut.lat, lng: urgut.lng });
+    expect(located.you).toEqual({ lat: urgut.lat, lng: urgut.lng });
   });
 
-  it("drops jobs outside Uzbekistan so the poster frames the country", () => {
-    const tashkent = makeJob({
-      id: "tas",
-      salaryMax: 6_000_000,
-      city: "Toshkent",
-    });
-    // A "Foreign jobs" listing pinned at Moscow's real coordinates — the exact
-    // pin that blew the landing frame out to a continent view.
-    const moscow = makeJob({
-      id: "msk",
-      salaryMax: 35_000_000,
-      lat: 55.7558,
-      lng: 37.6173,
-    });
-    const picked = pickLandingMapJobs([tashkent, moscow]);
-    expect(picked.map((j) => j.id)).toEqual(["tas"]);
-  });
-
-  it("keeps jobs across Uzbekistan's extents (Nukus, Termiz, Andijon)", () => {
-    const edges = [
-      makeJob({ id: "nukus", salaryMax: 5_000_000, city: "Nukus" }),
-      makeJob({ id: "termiz", salaryMax: 5_000_000, city: "Termiz" }),
-      makeJob({ id: "andijon", salaryMax: 5_000_000, city: "Andijon" }),
-    ];
-    expect(pickLandingMapJobs(edges).map((j) => j.id)).toEqual([
-      "nukus",
-      "termiz",
-      "andijon",
-    ]);
+  it("puts home first and asks the server only about a coarse square around it", () => {
+    const home = { lat: 41.31234, lng: 69.27654 };
+    const view = homeMapView(home, urgut);
+    expect(view.camera).toEqual({ to: home, zoom: 13 });
+    expect(view.you).toBeNull();
+    const near = homeMapView({ lat: 41.3118, lng: 69.2759 }, null);
+    expect(near.bounds).toEqual(view.bounds);
+    for (const bounds of [view.bounds, view.wider])
+      expect(validMapQuery({ bounds })).toBe(true);
+    expect(view.wider[0]).toBeLessThan(view.bounds[0]);
   });
 });

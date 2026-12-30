@@ -59,8 +59,9 @@ class _Jobs extends Fake implements SearchRepository {
   @override
   Future<({List<Job> jobs, int? nextOffset})> mapPage(
     SearchFilters filters,
-    int offset,
-  ) async {
+    int offset, {
+    int pageSize = 1000,
+  }) async {
     maps.add(filters);
     return (jobs: _match(filters), nextOffset: null);
   }

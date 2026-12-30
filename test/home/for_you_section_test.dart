@@ -41,6 +41,10 @@ void main() {
       );
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
+      // The map comes first on Home: a taller screen keeps the section built.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       var fetches = 0;
       var recentFetches = 0;
       final pending = Completer<List<Job>>();

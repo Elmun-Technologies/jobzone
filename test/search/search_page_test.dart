@@ -33,8 +33,9 @@ class _Repository implements SearchRepository {
   @override
   Future<({List<Job> jobs, int? nextOffset})> mapPage(
     SearchFilters filters,
-    int offset,
-  ) => throw UnimplementedError();
+    int offset, {
+    int pageSize = 1000,
+  }) => throw UnimplementedError();
 
   @override
   Future<int> count(SearchFilters filters) {

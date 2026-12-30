@@ -1,36 +1,48 @@
-import type { Job } from "@/lib/data/types";
-import { jobLatLng } from "@/lib/uz-geo";
+import { areaCamera, type Camera } from "@/components/map/explore-camera";
+import { boxAround, coarse, type Point } from "@/lib/commute";
+import type { LocalArea } from "@/lib/local-area";
+import { cameraBox, type MapBox } from "@/lib/map-query";
 
-// Pin capacity for the landing showcase — must match SLOTS in landing-map.tsx.
-// Kept here (isomorphic module) so the RSC page can pre-select the same set of
-// jobs the client component will render and pre-format the result count.
-export const LANDING_MAP_PIN_COUNT = 8;
+/** Where most vacancies are, for a visitor we know nothing about. */
+export const DEFAULT_CAMERA: Camera = {
+  to: { lat: 41.3111, lng: 69.2797 },
+  zoom: 12,
+};
 
-// Uzbekistan's bounding box (WGS84, padded). The landing spot is a *country
-// poster* framed on the pins' bounds, so a foreign posting (e.g. a Moscow
-// "Foreign jobs" listing) would blow the frame out to a continent view — the
-// exact "beso'naqay" the screenshot showed. The full /explore map still shows
-// every job, foreign ones included; only this poster is geofenced.
-const UZ_BOUNDS = { latMin: 37.0, latMax: 45.7, lngMin: 55.9, lngMax: 73.3 };
+/** Pins read for the home map; the count beside them is the full one. */
+export const HOME_MAP_PINS = 400;
 
-function inUzbekistan(job: Job): boolean {
-  const pos = jobLatLng(job);
-  if (!pos) return false;
-  const { lat, lng } = pos;
-  return (
-    lat >= UZ_BOUNDS.latMin &&
-    lat <= UZ_BOUNDS.latMax &&
-    lng >= UZ_BOUNDS.lngMin &&
-    lng <= UZ_BOUNDS.lngMax
-  );
+export interface HomeMapView {
+  camera: Camera;
+  /** What the pins are read for. */
+  bounds: MapBox;
+  /** The same place, further out, for when the first look finds too little. */
+  wider: MapBox;
+  /** The device's own position, never a guess: "you are here" on somebody
+   * else's street is worse than no dot. */
+  you: Point | null;
 }
 
-/** Trim the job list to what the landing map will actually pin: salaried jobs
- * from the regular feed in Uzbekistan, capped at LANDING_MAP_PIN_COUNT. */
-export function pickLandingMapJobs(jobs: Job[]): Job[] {
-  return jobs
-    .filter((j) => j.salaryPeriod !== "day")
-    .filter((j) => j.salaryMin != null || j.salaryMax != null)
-    .filter(inUzbekistan)
-    .slice(0, LANDING_MAP_PIN_COUNT);
+function around(p: Point, km: number): MapBox {
+  // The centre may be somebody's home: only a coarse copy leaves the browser.
+  const box = boxAround(coarse(p), km);
+  return cameraBox(box.minLat, box.minLng, box.maxLat, box.maxLng);
+}
+
+/** The home page's map opens around the seeker's home, else their area,
+ * else Tashkent. */
+export function homeMapView(
+  home: Point | null,
+  area: LocalArea | null,
+): HomeMapView {
+  const camera = home
+    ? { to: home, zoom: 13 }
+    : (areaCamera(area) ?? DEFAULT_CAMERA);
+  const { lat, lng } = area ?? {};
+  return {
+    camera,
+    bounds: around(camera.to, camera.zoom >= 13 ? 10 : 25),
+    wider: around(camera.to, 60),
+    you: !home && lat != null && lng != null ? { lat, lng } : null,
+  };
 }

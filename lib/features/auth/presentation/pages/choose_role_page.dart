@@ -23,7 +23,8 @@ class ChooseRolePage extends ConsumerStatefulWidget {
 }
 
 class _ChooseRolePageState extends ConsumerState<ChooseRolePage> {
-  UserRole? _selected;
+  // Most people come here for work; hiring is the second, quieter choice.
+  UserRole _selected = UserRole.jobSeeker;
   bool _saving = false;
 
   // A returning account (Google/email/phone) lands here with blank local
@@ -44,11 +45,9 @@ class _ChooseRolePageState extends ConsumerState<ChooseRolePage> {
   }
 
   Future<void> _continue() async {
-    final role = _selected;
-    if (role == null) return;
     setState(() => _saving = true);
     try {
-      await applyRole(ref, role);
+      await applyRole(ref, _selected);
       if (mounted) context.push(Routes.completeProfile);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -93,6 +92,7 @@ class _ChooseRolePageState extends ConsumerState<ChooseRolePage> {
                         icon: Icons.business_center_outlined,
                         title: l.roleEmployerTitle,
                         description: l.roleEmployerDesc,
+                        compact: true,
                         selected: _selected == UserRole.employer,
                         onTap: () =>
                             setState(() => _selected = UserRole.employer),
@@ -101,7 +101,7 @@ class _ChooseRolePageState extends ConsumerState<ChooseRolePage> {
                       JzPrimaryButton(
                         label: l.continueLabel,
                         loading: _saving,
-                        onPressed: _selected == null ? null : _continue,
+                        onPressed: _continue,
                       ),
                     ],
                   ),
@@ -122,6 +122,7 @@ class _RoleCard extends StatelessWidget {
     required this.description,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -130,17 +131,28 @@ class _RoleCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// The secondary choice: lower and lighter than the main one.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Material(
-      color: colors.surface,
+      color: compact ? Colors.transparent : colors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: compact
+              ? const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                )
+              : const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
+                ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
@@ -151,8 +163,8 @@ class _RoleCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: compact ? 40 : 56,
+                height: compact ? 40 : 56,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: colors.chipBackground,
@@ -167,9 +179,11 @@ class _RoleCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: context.text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style:
+                          (compact
+                                  ? context.text.titleSmall
+                                  : context.text.titleMedium)
+                              ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(

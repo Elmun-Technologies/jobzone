@@ -115,21 +115,6 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/employer/jobs/new" className={linkClass}>
-                  {tn("postVacancy")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/employer" className={linkClass}>
-                  {tn("forEmployers")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/tariflar" className={linkClass}>
-                  {plans("title")}
-                </Link>
-              </li>
-              <li>
                 <Link href="/privacy" className={linkClass}>
                   {t("privacy")}
                 </Link>
@@ -146,7 +131,29 @@ export async function SiteFooter() {
           </nav>
         </div>
 
-        <div className="border-border mt-10 flex flex-col items-center justify-between gap-3 border-t pt-6 sm:flex-row">
+        {/* The employer's door, on every page and out of the seeker's way. */}
+        <nav
+          aria-labelledby="footer-business"
+          className="border-border mt-10 flex flex-col gap-x-6 border-t pt-6 sm:flex-row sm:items-center"
+        >
+          <h2
+            id="footer-business"
+            className="text-foreground font-semibold sm:mr-auto"
+          >
+            {tn("business")}
+          </h2>
+          <Link href="/employer" className={linkClass}>
+            {tn("forEmployers")}
+          </Link>
+          <Link href="/employer/jobs/new" className={linkClass}>
+            {tn("postVacancy")}
+          </Link>
+          <Link href="/tariflar" className={linkClass}>
+            {plans("title")}
+          </Link>
+        </nav>
+
+        <div className="border-border mt-6 flex flex-col items-center justify-between gap-3 border-t pt-6 sm:flex-row">
           <div className="flex items-center gap-2">
             <YollaLogo withWordmark={false} />
             <span>{t("tagline")}</span>

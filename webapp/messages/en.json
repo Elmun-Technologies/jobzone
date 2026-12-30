@@ -35,8 +35,6 @@
     "map": "Map",
     "saved": "Saved",
     "createResume": "Create resume",
-    "seeker": "Job seeker",
-    "employer": "Employer",
     "signIn": "Sign in",
     "account": "Account",
     "notifications": "Notifications",
@@ -54,7 +52,9 @@
     "forSeekers": "For job seekers",
     "mapLong": "On the map",
     "telegram": "Telegram channels",
-    "tariffs": "Plans"
+    "tariffs": "Plans",
+    "business": "Yolla Business",
+    "businessHint": "For those who are hiring"
   },
   "jobSearch": {
     "recent": "Recent search",
@@ -202,10 +202,6 @@
     "changeNumber": "Use a different number",
     "errPhoneInvalid": "Enter a valid phone number",
     "errCodeInvalid": "Incorrect or expired code",
-    "role": {
-      "job_seeker": "Job seeker",
-      "employer": "Employer"
-    },
     "continueWithEmail": "Continue with email and password",
     "otherMethods": "Other methods",
     "shellTitle": "Work closer,",
@@ -213,7 +209,12 @@
     "shellBody": "One account — saved jobs, applications and your résumé on the web and in the app.",
     "shellPoint1": "Every vacancy shows the pay",
     "shellPoint2": "Apply in one tap",
-    "shellPoint3": "Free to join"
+    "shellPoint3": "Free to join",
+    "businessAccount": "A Yolla Business account: post vacancies and choose candidates.",
+    "businessAsk": "Hiring?",
+    "businessOpen": "Open a Yolla Business account",
+    "seekerAsk": "Looking for work?",
+    "seekerOpen": "Open a job seeker account"
   },
   "account": {
     "title": "Account",
@@ -1063,18 +1064,16 @@
     "recentJobs": "New vacancies",
     "viewAll": "View all",
     "topCompanies": "Top companies",
-    "mapTitle": "Jobs near you — on the map",
+    "mapEyebrow": "Map",
+    "mapTitle": "Jobs close to home",
     "mapLead": "Tap a pin: pay, schedule and distance at a glance.",
     "exploreCta": "Open the full map",
     "learnMore": "Learn more",
-    "map": {
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
-    },
     "heroEyebrow": "Jobs across Uzbekistan",
     "heroTitleAccent": "It's all here.",
     "quickLabel": "Quick picks",
     "quick": {
+      "map": "Jobs near me",
       "noExperience": "No experience",
       "partTime": "Part-time",
       "formal": "Official contract",
@@ -1118,7 +1117,6 @@
         "body": "See jobs around you on the map — know the commute before you apply."
       }
     },
-    "employerEyebrow": "For employers",
     "employerTitle": "Hiring? Post your vacancy today.",
     "employerBody": "A vacancy takes minutes and is visible on the website and the mobile app at once. Applications, candidates and chats in one panel.",
     "employerCta": "Post a vacancy",

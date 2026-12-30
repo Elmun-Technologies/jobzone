@@ -31,6 +31,15 @@ let area: LocalArea | null;
 let signedIn: boolean | null;
 const request = vi.fn();
 const exclude = vi.fn();
+const sample = vi.fn();
+/** Any chain of filters, ending in the rows [sample] gives. */
+function slice() {
+  const query: unknown = new Proxy(
+    {},
+    { get: (_t, name) => (name === "limit" ? () => sample() : () => query) },
+  );
+  return query;
+}
 vi.mock("@/lib/home-point", () => ({ useHomePoint: () => ({ point: null }) }));
 vi.mock("@/components/auth/session-provider", () => ({
   useSession: () => ({ signedIn, userId: signedIn ? "user" : null }),
@@ -53,13 +62,16 @@ vi.mock("@/lib/supabase/client", () => ({
         }),
       }),
     }),
-    from: (table: string) => ({
-      select: () => ({
-        eq: () => ({
-          in: (_key: string, ids: string[]) => exclude(table, ids),
-        }),
-      }),
-    }),
+    from: (table: string) =>
+      table === "job_feed"
+        ? slice()
+        : {
+            select: () => ({
+              eq: () => ({
+                in: (_key: string, ids: string[]) => exclude(table, ids),
+              }),
+            }),
+          },
   }),
 }));
 vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));
@@ -96,6 +108,7 @@ beforeEach(() => {
   signedIn = true;
   request.mockReset();
   exclude.mockReset().mockResolvedValue({ data: [] });
+  sample.mockReset().mockResolvedValue({ data: [] });
 });
 afterEach(() => {
   cleanup();
@@ -209,5 +222,17 @@ describe("regional home pool", () => {
     render(page());
     await waitFor(() => expect(exclude).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId("suggestions")).toHaveTextContent("Static job");
+  });
+  it("draws a stranger's page from the whole feed, not only the newest", async () => {
+    area = null;
+    signedIn = false;
+    sample.mockResolvedValue({
+      data: [{ id: "older", title: "Posted last week" }],
+    });
+    render(page());
+    await waitFor(() =>
+      expect(screen.getByTestId("picks")).toHaveTextContent("older"),
+    );
+    expect(sample).toHaveBeenCalledTimes(2);
   });
 });

@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useMapSalary } from "@/components/map/map-pay";
 import { YandexMap } from "@/components/map/yandex-map";
-import { LandingYandexMap } from "@/components/landing/landing-yandex-map";
 import uz from "../messages/uz.json";
 import ru from "../messages/ru.json";
 import en from "../messages/en.json";
@@ -101,19 +100,22 @@ describe("map rates", () => {
     expect(markers[0].balloonContentBody).toContain("/uz/jobs/j1?pay=daily");
     expect(markers[0].balloonContentBody).toContain("180 000/kun");
   });
-  it("labels ordinary Yandex landing pins with their own units", async () => {
+  it("labels ordinary pins with their own units", async () => {
     render(
-      <LandingYandexMap
+      <YandexMap
+        initial={null}
+        loc={null}
+        locale="uz"
+        youAreHere="here"
+        onApi={vi.fn()}
         jobs={[
-          makeJob({ city: "Buxoro", salaryMin: 5500000 }),
-          makeJob({
-            id: "hour",
-            city: "Buxoro",
-            salaryPeriod: "hour",
-            salaryMin: 25000,
-          }),
+          { ...makeJob({ salaryMin: 5500000 }), lat: 39.77, lng: 64.42 },
+          {
+            ...makeJob({ id: "hour", salaryPeriod: "hour", salaryMin: 25000 }),
+            lat: 39.78,
+            lng: 64.43,
+          },
         ]}
-        negotiable="negotiable"
         onPinClick={vi.fn()}
         onError={vi.fn()}
         hoverApi={{

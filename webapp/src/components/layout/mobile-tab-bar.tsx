@@ -5,6 +5,7 @@ import {
   Briefcase,
   Home,
   LayoutDashboard,
+  MapPin,
   Search,
   User,
   Users,
@@ -28,16 +29,14 @@ interface Tab {
  * The phone-sized bottom navigation (below `md`).
  *
  * Every local job app the market actually uses — and the Yolla mobile app
- * itself — puts its three or four destinations in a thumb-reachable bar rather
+ * itself — puts its four or five destinations in a thumb-reachable bar rather
  * than behind a hamburger. The web app had only the drawer, which costs a tap
  * and a decision before a visitor can reach Jobs or their saved list; the
  * drawer stays (it holds language, theme and the secondary links), this makes
- * the primary four one tap away and shows where you are.
+ * the primary ones one tap away and shows where you are.
  *
  * Not a duplicate of `navModel`: that is the header's mode-aware link set,
- * this is the fixed destination bar, and the two are allowed to differ (a bar
- * with five items and a shifting layout is exactly what makes bottom nav feel
- * unreliable).
+ * this is the fixed destination bar, and the two are allowed to differ.
  *
  * Mounted from the layout rather than from `SiteHeader`, because the header is
  * `sticky` with `backdrop-blur` — that creates a containing block, and a
@@ -69,7 +68,10 @@ export function MobileTabBar() {
       ]
     : [
         { href: "/", labelKey: "home", Icon: Home },
+        // In the middle, under the thumb: the map is how this site is meant
+        // to be searched.
         { href: "/jobs", labelKey: "jobs", Icon: Search, match: "/jobs" },
+        { href: "/explore", labelKey: "map", Icon: MapPin, match: "/explore" },
         {
           href: "/account/bookmarks",
           labelKey: "saved",
@@ -96,7 +98,7 @@ export function MobileTabBar() {
       // end of the page comes from the body padding set in the layout.
       className="border-border bg-background/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid auto-cols-fr grid-flow-col">
         {tabs.map(({ href, labelKey, Icon, match }) => {
           const active = match
             ? pathname === match || pathname.startsWith(`${match}/`)

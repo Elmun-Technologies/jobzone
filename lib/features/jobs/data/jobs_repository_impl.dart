@@ -6,6 +6,7 @@ import '../../../core/config/env.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../geo/domain/local_area.dart';
 import '../application/dismissed_controller.dart';
+import '../domain/feed_slice.dart';
 import '../domain/job.dart';
 import '../domain/job_locality.dart';
 import '../domain/jobs_repository.dart';
@@ -124,6 +125,39 @@ class JobsRepositoryImpl implements JobsRepository {
   @override
   Future<List<Job>> recent({int limit = 10, LocalArea? area}) =>
       _query(limit: limit, area: area);
+
+  @override
+  Future<List<Job>> sample(FeedSlice slice) async {
+    if (!_live) return const [];
+    final cut = randomCut();
+    final dismissed = await _dismissedIds();
+    var query = _client
+        .from('job_feed')
+        .select()
+        .eq('status', 'open')
+        .generalJobs();
+    query = cut.up ? query.gte('id', cut.from) : query.lte('id', cut.from);
+    if (slice.region case final region?) query = query.eq('region', region);
+    if (slice.category case final category?) {
+      query = query.eq('category_name', category);
+    }
+    if (slice.days case final days?) {
+      final since = DateTime.now().toUtc().subtract(Duration(days: days));
+      query = query.gte('posted_at', since.toIso8601String());
+    }
+    if (slice.box case final box?) {
+      query = query
+          .gte('lat', box.minLat)
+          .lte('lat', box.maxLat)
+          .gte('lng', box.minLng)
+          .lte('lng', box.maxLng);
+    }
+    final rows = await query.order('id', ascending: cut.up).limit(slice.limit);
+    return [
+      for (final row in rows)
+        if (!dismissed.contains(row['id'])) Job.fromMap(row),
+    ];
+  }
 
   @override
   Future<List<Job>> suggested({int limit = 10, LocalArea? area}) =>

@@ -34,7 +34,7 @@ const inactive = "text-muted-foreground hover:text-foreground";
  * A segmented pill rather than a `<select>`: the native control rendered an
  * OS dropdown that ignored every brand token (a full-screen wheel on mobile),
  * and its width was set by the longest language name, which is what made the
- * header look lopsided. This mirrors `RoleToggle` — same pill, same thumb —
+ * header look lopsided. This is one pill with a sliding thumb —
  * so the two controls in the header read as one system.
  *
  * `compact` (the default) shows UZ/RU/EN; the mobile drawer has room for the

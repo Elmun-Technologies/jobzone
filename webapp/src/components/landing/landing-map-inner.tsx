@@ -1,261 +1,166 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-
-import L from "leaflet";
 import { Minus, Navigation, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
+
 import { useSiteConfig } from "@/components/site-config/site-config-provider";
-import { baseTiles } from "@/lib/map-tiles";
-
-import { useDocumentDark } from "@/lib/use-document-dark";
-
 import { Link, useRouter } from "@/i18n/navigation";
+import { loadHomeMapJobs } from "@/lib/actions/jobs";
 import type { Job } from "@/lib/data/types";
+import { groupNumber } from "@/lib/format";
+import { useHomePoint } from "@/lib/home-point";
+import { useDocumentDark } from "@/lib/use-document-dark";
+import { useLocalArea } from "@/lib/use-local-area";
 import { jobLatLng } from "@/lib/uz-geo";
 
-import {
-  PinCardOverlay,
-  usePinHover,
-  type PinRating,
-} from "../map/job-pin-card";
-import { foldOverlaps } from "../map/pin-groups";
-import { salaryPinIcon } from "../map/pin-icon";
-import { RATE_HALF_WIDTH } from "../map/pin-markup";
-import { useMapSalary } from "../map/map-pay";
-import { mapTier } from "../map/tier";
-import { LANDING_MAP_PIN_COUNT } from "./landing-map-shared";
-import { LandingYandexMap } from "./landing-yandex-map";
+import { PinCardOverlay, usePinHover } from "../map/job-pin-card";
+import { LeafletMap } from "../map/leaflet-map";
+import type { MapApi } from "../map/map-api";
+import { YandexMap } from "../map/yandex-map";
+import { homeMapView } from "./landing-map-shared";
 
-// Tashkent — the map is anchored here and never panned (the whole spot is a
-// landing showcase; interaction lives on /explore).
-const TASHKENT: [number, number] = [41.3111, 69.2797];
-const LANDING_ZOOM = 12;
-// A *JavaScript API* key (admin Integratsiyalar → useSiteConfig) switches the
-// engine to Yandex; empty → OSM/Leaflet (same contract as the /explore map in components/map/jobs-map-inner.tsx).
+type Pinned = Job & { lat: number; lng: number };
+type Loaded = { key: string; pins: Pinned[]; total: number; far: boolean };
 
-type Labels = {
-  chipNearMe: string;
-  chipSalary: string;
-  chipSchedule: string;
-  /** Pre-formatted "N ta vakansiya" string — server can't pass a function
-   * into a client component, so the caller resolves the ICU. */
-  results: string;
-  nearMeCta: string;
-  youAreHere: string;
-  pinHint: string;
-  negotiable: string;
-  zoomIn: string;
-  zoomOut: string;
-};
+/** Fewer pins than this and the map looks further out. */
+const ENOUGH = 5;
 
-export type LandingMapLabels = Labels;
-
-export default function LandingMapInner({
-  jobs,
-  labels,
-  ratings,
-}: {
-  /** Already trimmed by pickLandingMapJobs on the server. */
-  jobs: Job[];
-  labels: Labels;
-  /** Live average rating + review count per company id (hover card). */
-  ratings?: Record<string, PinRating>;
-}) {
+/** The vacancies around the seeker, on the same engines and pins as
+ * /explore. */
+export default function LandingMapInner() {
+  const t = useTranslations("explore.map");
+  const tc = useTranslations("commute");
+  const locale = useLocale();
   const router = useRouter();
-  const mapSalary = useMapSalary();
   const dark = useDocumentDark();
-  const [yandexFailed, setYandexFailed] = useState(false);
-  // The Leaflet instance, so the +/- buttons can actually drive it. Yandex
-  // owns its own controls, so this stays null on that engine.
-  const [map, setMap] = useState<L.Map | null>(null);
+  const { point: home } = useHomePoint();
+  const { area } = useLocalArea();
+  const view = useMemo(() => homeMapView(home, area), [home, area]);
+
   const { yandexMapsKey } = useSiteConfig();
+  const [yandexFailed, setYandexFailed] = useState(false);
   const useYandex = !!yandexMapsKey && !yandexFailed;
-  // Hover preview card + click-through over the pins' data-job-id — the same
-  // engine-agnostic delegation the /explore map uses.
+
+  const [map, setMap] = useState<MapApi | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const key = JSON.stringify(view.bounds);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const read = (bounds: typeof view.bounds) =>
+        loadHomeMapJobs(bounds).catch(() => null);
+      let page = await read(view.bounds);
+      const far = !page || page.jobs.length < ENOUGH;
+      if (far) page = (await read(view.wider)) ?? page;
+      if (!live || !page) return;
+      setLoaded({
+        key: JSON.stringify(view.bounds),
+        total: page.total,
+        far,
+        pins: page.jobs.flatMap((job) => {
+          const at = jobLatLng(job);
+          return at ? [{ ...job, ...at }] : [];
+        }),
+      });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [view]);
+  const current = loaded?.key === key ? loaded : null;
+  const zoom = current?.far ? 9 : view.camera.zoom;
+  useEffect(() => {
+    if (current) map?.panTo(view.camera.to, zoom);
+  }, [map, current, view, zoom]);
+  const pins = loaded?.pins ?? NONE;
+
   const goToJob = useCallback(
     (id: string) => router.push(`/jobs/${id}`),
     [router],
   );
-  const { wrapRef, hover, api, handlers } = usePinHover(goToJob);
-  // Stable identity: a fresh array every render would re-run the Yandex
-  // marker effect on each hover re-render, recreating the hovered pin's DOM
-  // under the cursor (and swallowing its mouseout — the card never closes).
-  const pinned = useMemo(() => jobs.slice(0, LANDING_MAP_PIN_COUNT), [jobs]);
-  // The live zoom, so pills that would overlap fold into one with "+N"
-  // (as on /explore) and come apart as the visitor zooms in.
-  const [zoom, setZoom] = useState(LANDING_ZOOM);
-  useEffect(() => {
-    if (!map) return;
-    const sync = () => setZoom(map.getZoom());
-    sync();
-    map.on("zoomend", sync);
-    return () => {
-      map.off("zoomend", sync);
-    };
-  }, [map]);
-  const groups = useMemo(
-    () =>
-      foldOverlaps(
-        pinned.map((j) => ({ ...j, ...jobLatLng(j)! })),
-        (lat, lng) => L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), zoom),
-        RATE_HALF_WIDTH,
-      ),
-    [pinned, zoom],
-  );
-
-  // Frame every pin comfortably inside the viewport — with only a few
-  // salaried jobs, centering on Tashkent at a fixed zoom leaves the map
-  // looking half-empty and stacks the pins under the "you are here" dot.
-  const bounds = pinned.length
-    ? L.latLngBounds(
-        pinned.map((j) => {
-          const p = jobLatLng(j)!;
-          return [p.lat, p.lng] as [number, number];
-        }),
-      ).pad(0.35)
-    : null;
-
-  // The "you are here" dot lives at the DOM center rather than a real
-  // lat/lng: the map may be framed anywhere in the city and it should
-  // always read as "the viewer stands here" regardless.
+  const { wrapRef, hover, api, handlers } = usePinHover(goToJob, 56);
+  const hovered = hover ? pins.find((x) => x.id === hover.jobId) : null;
 
   return (
-    <div className="border-border relative overflow-hidden rounded-2xl border">
-      <div
-        ref={wrapRef}
-        {...handlers}
-        // `isolate` traps Leaflet's large internal z-indexes (panes up to
-        // 700, our overlays 500-600) inside the map card so they can't stack
-        // above page-level overlays like the mobile menu drawer (z-60).
-        // 16:10 is ~190px tall on a phone: the chip row wraps onto the zoom
-        // buttons and the count pill lands on "+". Phones get a portrait
-        // frame with room for the chips, the zoom column and the CTA.
-        className="relative isolate aspect-[4/5] w-full sm:aspect-[16/10]"
-      >
-        {useYandex ? (
-          <LandingYandexMap
-            jobs={pinned}
-            negotiable={labels.negotiable}
-            onPinClick={goToJob}
-            hoverApi={api}
-            onError={() => setYandexFailed(true)}
-          />
-        ) : (
-          <MapContainer
-            ref={setMap}
-            {...(bounds
-              ? { bounds, boundsOptions: { padding: [30, 30] } }
-              : { center: TASHKENT, zoom: LANDING_ZOOM })}
-            // Pannable and zoomable — the map used to be a frozen poster with
-            // decorative +/- badges, which reads as broken ("why won't it
-            // move?"). Wheel zoom stays OFF so scrolling the page over the map
-            // is never hijacked; the +/- buttons and pinch cover zooming.
-            scrollWheelZoom={false}
-            dragging
-            doubleClickZoom
-            touchZoom
-            boxZoom={false}
-            keyboard
-            zoomControl={false}
-            // Attribution is required once the base map is actually explorable.
-            attributionControl
-            className="h-full w-full"
-            // Light neutral while tiles load — the same quiet base as the
-            // /explore map, so the white pills never sit on a black hole.
-            style={{ background: dark ? "#1c1c1f" : "#EEEFEC" }}
-          >
-            <TileLayer key={dark ? "dark" : "light"} {...baseTiles(dark)} />
-            {groups.map(({ lead, also }) => (
-              <Marker
-                key={lead.id}
-                position={[lead.lat, lead.lng]}
-                icon={salaryPinIcon(
-                  mapSalary(lead) ?? labels.negotiable,
-                  lead.id,
-                  mapTier(lead.boostKind),
-                  also,
-                )}
-              />
-            ))}
-          </MapContainer>
-        )}
+    <div
+      ref={wrapRef}
+      {...handlers}
+      // `isolate` keeps Leaflet's pane z-indexes (up to 700) and our overlays
+      // under page-level ones such as the drawer.
+      className="border-border relative isolate aspect-[4/5] max-h-[70svh] w-full overflow-hidden rounded-2xl border sm:aspect-[16/9]"
+    >
+      {useYandex ? (
+        <YandexMap
+          jobs={pins}
+          loc={view.you}
+          home={home}
+          homeLabel={tc("chipSet")}
+          initial={view.camera}
+          locale={locale}
+          youAreHere={t("youAreHere")}
+          onPinClick={goToJob}
+          hoverApi={api}
+          onApi={setMap}
+          wheelZoom={false}
+          touchDrag={false}
+          onError={() => {
+            setMap(null);
+            setYandexFailed(true);
+          }}
+        />
+      ) : (
+        <LeafletMap
+          jobs={pins}
+          loc={view.you}
+          home={home}
+          initial={view.camera}
+          activeId={null}
+          mapDark={dark}
+          wheelZoom={false}
+          touchDrag={false}
+          onApi={setMap}
+        />
+      )}
 
-        {/* Hover preview — the mockup's card: logo, title, live rating,
-            salary chip and one-tap apply. Shared with /explore. */}
-        {hover
-          ? (() => {
-              const j = pinned.find((x) => x.id === hover.jobId);
-              return j ? (
-                <PinCardOverlay
-                  hover={hover}
-                  job={j}
-                  rating={ratings?.[j.companyId]}
-                />
-              ) : null;
-            })()
-          : null}
+      {hover && hovered ? <PinCardOverlay hover={hover} job={hovered} /> : null}
 
-        {/* "You are here" — DOM overlay so it always sits at the visual
-            center regardless of how the map is framed. Blue dot + soft ring
-            + speech-bubble caption. */}
-        <div className="pointer-events-none absolute inset-0 z-[500]">
-          <span
-            aria-hidden
-            className="absolute top-1/2 left-1/2 block size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2F6BFF] shadow-[0_0_0_5px_rgba(47,107,255,.22)] ring-[3px] ring-white"
-          />
-          <span className="dark:bg-card dark:text-foreground absolute top-1/2 left-1/2 mt-4 -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-[0_4px_12px_-4px_rgb(10_10_10/0.25)] ring-1 ring-black/5 dark:ring-white/10">
-            {labels.youAreHere}
-          </span>
-        </div>
-
-        {/* Top row — decorative chips linking to /explore with the filter
-            applied + a live result count pill on the right. */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[600] flex flex-wrap items-start gap-2 sm:inset-x-4 sm:top-4">
-          <ChipLink href="/explore#near">{labels.chipNearMe}</ChipLink>
-          <ChipLink href="/explore?minSalary=4000000">
-            {labels.chipSalary}
-          </ChipLink>
-          <ChipLink href="/explore?schedule=2_2">
-            {labels.chipSchedule}
-          </ChipLink>
-
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[600] flex flex-wrap items-start gap-2 sm:inset-x-4 sm:top-4">
+        <ChipLink href="/explore?minSalary=4000000">{t("salaryFrom")}</ChipLink>
+        <ChipLink href="/explore?schedule=2_2">{t("schedule22")}</ChipLink>
+        {current && current.total > 0 ? (
           <span className="ml-auto rounded-full bg-neutral-950 px-3 py-1.5 text-sm font-semibold text-white tabular-nums shadow-md">
-            {labels.results}
+            {t("total", {
+              count: groupNumber(current.total),
+              num: current.total,
+            })}
           </span>
-        </div>
-
-        {/* Right-hand zoom column — real controls (they used to be inert
-            decoration on a frozen map). Hidden on the Yandex engine, which
-            ships its own. */}
-        {map ? (
-          <div className="absolute top-1/2 right-3 z-[600] flex -translate-y-1/2 flex-col gap-1.5 sm:right-4">
-            <ZoomBadge label={labels.zoomIn} onClick={() => map.zoomIn()}>
-              <Plus className="size-4" aria-hidden />
-            </ZoomBadge>
-            <ZoomBadge label={labels.zoomOut} onClick={() => map.zoomOut()}>
-              <Minus className="size-4" aria-hidden />
-            </ZoomBadge>
-          </div>
         ) : null}
-
-        {/* Bottom-right: "near me" primary — jumps to the live map. */}
-        <Link
-          href="/explore#near"
-          className="dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 absolute right-3 bottom-3 z-[600] inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg backdrop-blur transition-colors hover:bg-white sm:right-4 sm:bottom-4"
-        >
-          <Navigation className="size-4" aria-hidden />
-          {labels.nearMeCta}
-        </Link>
       </div>
 
-      <div className="border-border text-muted-foreground dark:bg-card border-t bg-white px-4 py-2.5 text-center text-xs">
-        {labels.pinHint}
-      </div>
+      {map ? (
+        <div className="absolute top-1/2 right-3 z-[600] flex -translate-y-1/2 flex-col gap-1.5 sm:right-4">
+          <ZoomButton label={t("zoomIn")} onClick={() => map.zoomBy(1)}>
+            <Plus className="size-4" aria-hidden />
+          </ZoomButton>
+          <ZoomButton label={t("zoomOut")} onClick={() => map.zoomBy(-1)}>
+            <Minus className="size-4" aria-hidden />
+          </ZoomButton>
+        </div>
+      ) : null}
+
+      <Link
+        href="/explore#near"
+        className="bg-primary text-primary-foreground hover:bg-primary/90 absolute right-3 bottom-6 z-[600] inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-lg transition-colors sm:right-4"
+      >
+        <Navigation className="size-4" aria-hidden />
+        {t("nearMe")}
+      </Link>
     </div>
   );
 }
+
+const NONE: Pinned[] = [];
 
 function ChipLink({
   href,
@@ -274,7 +179,7 @@ function ChipLink({
   );
 }
 
-function ZoomBadge({
+function ZoomButton({
   children,
   label,
   onClick,
@@ -288,7 +193,7 @@ function ZoomBadge({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="dark:bg-card dark:text-foreground dark:hover:bg-muted flex size-9 items-center justify-center rounded-xl bg-white text-neutral-800 shadow-md ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white dark:ring-white/10"
+      className="dark:bg-card dark:text-foreground dark:hover:bg-muted flex size-10 items-center justify-center rounded-xl bg-white text-neutral-800 shadow-md ring-1 ring-black/5 transition-colors hover:bg-neutral-50 dark:ring-white/10"
     >
       {children}
     </button>

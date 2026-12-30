@@ -111,12 +111,12 @@ class SearchRepository {
   /// preferred area. Keep the payload to the fields used by pins and cards.
   Future<({List<Job> jobs, int? nextOffset})> mapPage(
     SearchFilters f,
-    int offset,
-  ) async {
+    int offset, {
+    int pageSize = 1000,
+  }) async {
     if (_backend == null) {
       return (jobs: _filterMock(f), nextOffset: null);
     }
-    const pageSize = 1000;
     const columns =
         'id,title,company_id,company_name,company_logo_url,'
         'category_name,location,country,city,region,district,lat,lng,map_lat,map_lng,source_name,'

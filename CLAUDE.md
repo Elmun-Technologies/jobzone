@@ -80,6 +80,19 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
    (Flutter tests drive controllers through the offline branch) and are
    unreachable in any booted app.
 5. **Clients can never grant themselves privileges** (see Security).
+6. **Job seekers and the map come first** (decided 30 Dec 2026: seekers bring
+   the traffic, employers follow them). The map is the first section of both
+   home screens and a tab of the web's bottom bar. The employer side is
+   "Yolla Biznes" (ru "Yolla Бизнес", en "Yolla Business"), always in second
+   place: the foot of the menu, the footer, the end of the home page, a link
+   under sign-up, the smaller card on the app's role page. A signed-in
+   employer still gets their cabinet in the header.
+7. **Nobody sees the same jobs on every visit.** "Siz uchun" draws from the
+   whole open feed, not from its newest page: `discovery-pool.ts` (web) ⇄
+   `feed_slices.dart` (app) read random slices (this week, all time, the
+   trades the person opens, near home) next to the newest ones, and the
+   ranking in `for-you.ts` ⇄ `for_you.dart` picks from that pool. A slice
+   that fails or is slow is skipped. Coming back from a vacancy keeps the draw.
 
 ---
 
@@ -543,6 +556,11 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   {"mode":"clean"}` deletes the posts of vacancies that closed, expired or were
   blocked (`_channel_posts_over()`, 15 min of grace), 100 per channel and run.
   The row stays with `removed_at`; a vacancy that opens again is posted anew.
+  **0170 the district's point:** `uz_place_lookup(city, district)` gives the
+  district's point when it lies in the city's region (it used to stop at the
+  city, so nearly every Tashkent vacancy stood at the centre). A vacancy with
+  no district, or with one `uz_places` does not know, stays at the town's
+  centre: add spellings there.
   **0127 integration catalog:** every third-party key and ID is entered in
   admin *Integratsiyalar*, the env var of the same meaning is only the
   fallback. `integration_catalog()` is the one list (name, kind, order;
