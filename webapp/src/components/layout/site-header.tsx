@@ -6,12 +6,6 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { MobileMenu } from "./mobile-menu";
 import { YollaLogo } from "./yolla-logo";
 
-// One destination for both audiences: /employer renders the dashboard for a
-// signed-in employer and the landing for everyone else. It used to send guests
-// straight to the empty post form, which asked for work before saying what
-// hiring here gets you.
-const EMPLOYER_HREF = "/employer";
-
 /**
  * Top navigation: a floating white bar on the canvas — logo, four links, the
  * language pill, one call to action and the account.
@@ -19,8 +13,9 @@ const EMPLOYER_HREF = "/employer";
  * Deliberately short. The previous header carried an audience toggle, the
  * nav, a language pill, a theme switch, a sound switch, the CTA and the
  * account in one row, which is what made it read as a control panel and
- * overflow around 1024px. The employer side is now a link in the nav, and the
- * theme/sound switches moved to the footer and the drawer.
+ * overflow around 1024px. The bar is the seeker's; an employer comes in through
+ * "Yolla Biznes" (footer, foot of the drawer, sign-up). The theme/sound switches
+ * live in the footer and the drawer.
  *
  * Nothing here touches the request. Who is signed in is resolved in the
  * browser (SessionProvider) and consumed by the three parts that care —
@@ -45,7 +40,7 @@ export function SiteHeader() {
             <LocaleSwitcher />
           </div>
           <HeaderAuth />
-          <MobileMenu employerHref={EMPLOYER_HREF} />
+          <MobileMenu />
         </div>
       </div>
     </header>

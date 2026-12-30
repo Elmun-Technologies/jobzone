@@ -32,6 +32,8 @@ export default async function SignUpPage({
   const t = await getTranslations("auth");
   const providers = await getAuthProviders();
 
+  const employer = role === "employer";
+
   // Carry next/role across to sign-in for the reverse switch (e.g. a guest
   // who already has an account clicks "create account" by mistake).
   const signInQuery = new URLSearchParams();
@@ -47,7 +49,7 @@ export default async function SignUpPage({
         {t("createAccount")}
       </h1>
       <p className="text-muted-foreground mb-6 text-sm">
-        {t("signUpSubtitle")}
+        {employer ? t("businessAccount") : t("signUpSubtitle")}
       </p>
 
       <AuthMethods
@@ -64,6 +66,18 @@ export default async function SignUpPage({
           className="text-primary-ink font-semibold hover:underline"
         >
           {t("signIn")}
+        </Link>
+      </p>
+
+      {/* Most people here look for work, so that is the account they get;
+          hiring is the second, quieter choice. */}
+      <p className="border-border text-muted-foreground mt-6 border-t pt-4 text-center text-sm">
+        {employer ? t("seekerAsk") : t("businessAsk")}{" "}
+        <Link
+          href={employer ? "/sign-up" : "/sign-up?role=employer"}
+          className="text-foreground inline-block py-2 font-semibold hover:underline"
+        >
+          {employer ? t("seekerOpen") : t("businessOpen")}
         </Link>
       </p>
     </AuthShell>

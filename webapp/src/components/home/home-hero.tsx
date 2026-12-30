@@ -1,3 +1,5 @@
+import { MapPin } from "lucide-react";
+
 import { DiscoveryScene, HeroPicks } from "./discovery-picks";
 import { getTranslations } from "next-intl/server";
 
@@ -108,6 +110,15 @@ export async function HomeHero({
               className="-mx-6 mt-4 [scrollbar-width:none] overflow-x-auto px-6 sm:mx-0 sm:overflow-visible sm:px-0"
             >
               <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+                <li>
+                  <Link
+                    href="/explore#near"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors"
+                  >
+                    <MapPin className="size-4" aria-hidden />
+                    {t("quick.map")}
+                  </Link>
+                </li>
                 {QUICK.map((q) => (
                   <li key={q.key}>
                     <Link

@@ -113,6 +113,7 @@ export function LeafletMap({
   activeId,
   mapDark,
   wheelZoom,
+  touchDrag = true,
   onApi,
 }: {
   jobs: Located[];
@@ -122,6 +123,8 @@ export function LeafletMap({
   activeId: string | null;
   mapDark: boolean;
   wheelZoom: boolean;
+  /** Off inside a scrolling page: one finger scrolls it, two move the map. */
+  touchDrag?: boolean;
   onApi: (api: MapApi) => void;
 }) {
   const mapSalary = useMapSalary();
@@ -173,6 +176,7 @@ export function LeafletMap({
       }
       zoom={initial ? initial.zoom : 11}
       scrollWheelZoom={wheelZoom}
+      dragging={touchDrag || !L.Browser.mobile}
       zoomControl={false}
       className="h-full w-full"
     >

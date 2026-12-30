@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,17 +14,16 @@ import { cn } from "@/lib/utils";
 
 import { LocaleSwitcher } from "./locale-switcher";
 import { isNavItemActive, navModel } from "./nav-model";
-import { RoleToggle } from "./role-toggle";
 import { ThemeToggle } from "./theme-toggle";
+import { YollaLogo } from "./yolla-logo";
 
 /**
  * The mobile navigation drawer (below `lg`, where the desktop nav is hidden). A hamburger opens a slide-in
- * sheet with the seeker⇄employer toggle, the mode-aware links (same
- * navModel as the desktop nav), and the primary CTA — so a phone/tablet user
- * can actually reach Jobs / Companies / About / Saved and switch audience.
+ * sheet with the mode-aware links (same navModel as the desktop nav), the
+ * quiet "Yolla Biznes" door for employers, and the primary CTA.
  * Closes on navigation, backdrop tap, or Escape.
  */
-export function MobileMenu({ employerHref }: { employerHref: string }) {
+export function MobileMenu() {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const { signedIn, isEmployer } = useSession();
@@ -35,7 +34,11 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
   const [mounted, setMounted] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
-  const { links, cta } = navModel(pathname, signedIn === true, isEmployer);
+  const { links, cta, employerMode } = navModel(
+    pathname,
+    signedIn === true,
+    isEmployer,
+  );
   const dismiss = useCallback(() => setOpen(false), []);
   const dialogRef = useModal(open && mounted, dismiss);
 
@@ -82,7 +85,7 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
                 className="bg-card absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto p-5 shadow-xl"
               >
                 <div className="flex items-center justify-between">
-                  <RoleToggle employerHref={employerHref} />
+                  <YollaLogo />
                   <button
                     type="button"
                     onClick={dismiss}
@@ -123,7 +126,21 @@ export function MobileMenu({ employerHref }: { employerHref: string }) {
                     the drawer's 288px, so a row with the icon buttons beside
                     them pushed them off its right edge — where they were
                     focusable and completely untappable. */}
-                <div className="mt-auto flex flex-col gap-2">
+                <div className="mt-auto flex flex-col gap-3">
+                  {employerMode || isEmployer ? null : (
+                    <Link
+                      href="/employer"
+                      className="text-muted-foreground hover:text-foreground border-border flex min-h-11 items-center justify-between gap-2 border-t pt-3 text-sm transition-colors"
+                    >
+                      <span>
+                        <span className="text-foreground block font-semibold">
+                          {t("business")}
+                        </span>
+                        {t("businessHint")}
+                      </span>
+                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                    </Link>
+                  )}
                   <LocaleSwitcher compact={false} />
                   <div className="flex items-center gap-1">
                     <ThemeToggle />

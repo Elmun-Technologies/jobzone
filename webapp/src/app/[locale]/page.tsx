@@ -11,14 +11,12 @@ import { WhereSection } from "@/components/home/where-section";
 import { Panel, SectionHeading } from "@/components/home/section-heading";
 import { WhySection } from "@/components/home/why-section";
 import { LandingMap } from "@/components/landing/landing-map";
-import { pickLandingMapJobs } from "@/components/landing/landing-map-shared";
 import { FaqSection } from "@/components/seo/faq-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { appLinks, hasAnyAppLink } from "@/lib/app-links";
 import { getCategoriesWithCounts } from "@/lib/data/categories";
-import { getCompanyRatings } from "@/lib/data/companies";
 import { getPublicJobCount, getPublicJobs } from "@/lib/data/jobs";
 import { getMarketplaceStats } from "@/lib/data/regions";
 import { groupNumber } from "@/lib/format";
@@ -78,8 +76,6 @@ export default async function HomePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const tj = await getTranslations("jobs");
-  const tm = await getTranslations("explore.map");
   const tfaq = await getTranslations("homeFaq");
 
   // Compact FAQ set (7 Q/A) — visible HTML + FAQPage JSON-LD via
@@ -90,12 +86,11 @@ export default async function HomePage({
     answer: tfaq(`a${i + 1}`),
   }));
 
-  const [feed, ratings, categories, today, market] = await Promise.all([
-    // One read feeds the hero's newest three, the "Siz uchun" pool (ranked
-    // per visitor in the browser) and the map's pins (the landing map wants a salaried set of up to eight).
+  const [feed, categories, today, market] = await Promise.all([
+    // The hero's newest three and the start of the "Siz uchun" pool: the
+    // browser widens it over the whole feed and ranks it per visitor
+    // (lib/discovery-pool.ts).
     getPublicJobs({ limit: 24 }),
-    // Live company ratings for the pins' hover cards.
-    getCompanyRatings(),
     getCategoriesWithCounts(),
     // Open vacancies posted in the last 24 hours (posted_at ≥ now − 1 day).
     getPublicJobCount({ postedWithin: 1 }),
@@ -113,25 +108,16 @@ export default async function HomePage({
     activeRegions: market.activeRegions,
   });
   const recent = feed.slice(0, 6);
-  const pinned = pickLandingMapJobs(feed);
-  // Ship only ratings the visible pins can use.
-  const pinRatings = Object.fromEntries(
-    pinned
-      .filter((job) => ratings[job.companyId])
-      .map((job) => [job.companyId, ratings[job.companyId]]),
-  );
 
   // Section numbers follow what is actually rendered, so a hidden block
   // (no categories yet, no app links configured) never leaves a gap.
   let n = 0;
   const next = () => `${String(++n).padStart(2, "0")}.`;
   const hasCategories = categories.some((c) => c.count > 0);
-  const categoriesIndex = hasCategories ? next() : "";
+  // An empty market gets no empty map as its first impression.
+  const mapIndex = recent.length > 0 ? next() : "";
   const recentIndex = recent.length > 0 ? next() : "";
-  // No pins (launch week, nothing with an address yet): an empty map reading
-  // "0 vacancies" is the worst first impression — leave the section out, the
-  // way the category and recent sections drop out when they have nothing.
-  const mapIndex = pinned.length > 0 ? next() : "";
+  const categoriesIndex = hasCategories ? next() : "";
   const whereIndex = next();
   const appsIndex = hasAnyAppLink(appLinks()) ? next() : "";
   const whyIndex = next();
@@ -153,8 +139,29 @@ export default async function HomePage({
           latest={feed}
         />
 
-        {hasCategories ? (
-          <CategoryCards index={categoriesIndex} categories={categories} />
+        {/* First after the search: the vacancies around the visitor. */}
+        {mapIndex ? (
+          <Panel id="map">
+            <SectionHeading
+              index={mapIndex}
+              eyebrow={t("mapEyebrow")}
+              title={t("mapTitle")}
+              lead={t("mapLead")}
+              action={
+                <Link
+                  href="/explore"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "md" }),
+                  )}
+                >
+                  {t("exploreCta")}
+                </Link>
+              }
+            />
+            <div className="mt-8">
+              <LandingMap />
+            </div>
+          </Panel>
         ) : null}
 
         {/* Fresh vacancies straight on the canvas — white cards on grey, no
@@ -187,46 +194,11 @@ export default async function HomePage({
             <ForYouGrid />
           </section>
         ) : null}
-      </DiscoveryProvider>
 
-      {/* The map — every vacancy with an address, around you. */}
-      {mapIndex ? (
-        <Panel id="map">
-          <SectionHeading
-            index={mapIndex}
-            eyebrow={t("mapTitle")}
-            title={t("mapLead")}
-            action={
-              <Link
-                href="/explore"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "md" }),
-                )}
-              >
-                {t("exploreCta")}
-              </Link>
-            }
-          />
-          <div className="mt-8">
-            <LandingMap
-              jobs={pinned}
-              ratings={pinRatings}
-              labels={{
-                chipNearMe: tm("nearMe"),
-                chipSalary: tm("salaryFrom"),
-                chipSchedule: tm("schedule22"),
-                results: tm("results", { count: pinned.length }),
-                nearMeCta: tm("nearMe"),
-                youAreHere: tm("youAreHere"),
-                pinHint: t("mapLead"),
-                negotiable: tj("negotiable"),
-                zoomIn: t("map.zoomIn"),
-                zoomOut: t("map.zoomOut"),
-              }}
-            />
-          </div>
-        </Panel>
-      ) : null}
+        {hasCategories ? (
+          <CategoryCards index={categoriesIndex} categories={categories} />
+        ) : null}
+      </DiscoveryProvider>
 
       <WhereSection index={whereIndex} />
 

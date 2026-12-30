@@ -1,6 +1,7 @@
 "use server";
 
-import { validMapQuery, type MapQuery } from "@/lib/map-query";
+import { HOME_MAP_PINS } from "@/components/landing/landing-map-shared";
+import { type MapBox, type MapQuery, validMapQuery } from "@/lib/map-query";
 import { readLocalArea } from "@/lib/local-area-server";
 import { sanitizeCommute } from "@/lib/commute";
 import { getOpenJobs, readMapJobs } from "@/lib/data/jobs";
@@ -55,4 +56,11 @@ export async function loadMoreMapJobs(
   )
     return null;
   return readMapJobs(offset, undefined, daily === true, scope);
+}
+
+/** The newest vacancies inside the home page's map, and how many there are. */
+export async function loadHomeMapJobs(bounds: MapBox) {
+  if (!bounds || !validMapQuery({ bounds })) return null;
+  const page = await readMapJobs(0, HOME_MAP_PINS, false, { bounds });
+  return page && { jobs: page.jobs, total: page.total };
 }
