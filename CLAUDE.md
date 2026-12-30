@@ -144,6 +144,15 @@ test/           Flutter tests (incl. arb_parity, router guards, repos, widgets)
   auth-dependent page must export `const dynamic = "force-dynamic"` or it gets
   baked as one shared logged-out HTML. Applied to all `/employer/*` pages,
   `resumes/new`. Check the build's route table (`ƒ` vs `●`) for new gated pages.
+- **Collections (SEO):** `/toplam/[collection]` and `/toplam/[collection]/[region]`
+  are cross-trade landings over filters the forms already fill (no experience,
+  part-time, women-friendly, night shift, rotational, official contract,
+  remote, disability-friendly). Definitions and per-locale copy live in
+  `src/lib/collections.ts` (Uzbek Latin slugs in every locale); counts in
+  `src/lib/data/collections.ts`. Same indexing rule as trade landings: a
+  region page is noindex and out of the sitemap below `MIN_LANDING_JOBS`.
+  The home quick picks and region pages link to them (a `/jobs?…` filter is
+  canonical to `/jobs` and is never indexed).
 - **Data layer** (`src/lib/data/*`): server-only readers from `job_feed`;
   **every seeker listing/count read filters `.eq("status","open")`** (RLS shows
   owners their own drafts, so relying on RLS alone diverges from mobile).

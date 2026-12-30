@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
 
 import { routing } from "@/i18n/routing";
+import { COLLECTIONS, collectionPath } from "@/lib/collections";
 import { getCategories } from "@/lib/data/categories";
+import { collectionRegions } from "@/lib/data/collections";
 import { getSitemapCompanies } from "@/lib/data/companies";
 import { getSubscriptionSettings } from "@/lib/data/subscriptions";
-import { getAllJobsForSitemap } from "@/lib/data/jobs";
+import { getAllJobsForSitemap, getPublicJobCount } from "@/lib/data/jobs";
 import { regionNames } from "@/lib/data/regions";
 import {
   landingPlaces,
@@ -25,6 +27,8 @@ import { slugify } from "@/lib/slug";
  * - Static pages   — /, /jobs, /companies, /explore, /telegram, and
  *                    /tariflar while subscriptions are on (the page is
  *                    noindex while they are off, so it is left out then)
+ * - Collections    — /toplam/[collection] and /toplam/[collection]/[region]
+ *                    (no experience, part-time, rotational…) with vacancies
  * - Landing pages  — /ish/[category] × N categories (long-tail queries)
  *                  — /ish/[category]/[place] for each trade × city and
  *                    trade × viloyat with enough open vacancies
@@ -38,12 +42,22 @@ import { slugify } from "@/lib/slug";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const [categories, jobs, companies, subscriptions] = await Promise.all([
-    getCategories(),
-    getAllJobsForSitemap(),
-    getSitemapCompanies(),
-    getSubscriptionSettings(),
-  ]);
+  const [categories, jobs, companies, subscriptions, collections] =
+    await Promise.all([
+      getCategories(),
+      getAllJobsForSitemap(),
+      getSitemapCompanies(),
+      getSubscriptionSettings(),
+      // Each collection's country count and the regions where it has enough
+      // vacancies to be indexed: cached HEAD counts, no rows read.
+      Promise.all(
+        COLLECTIONS.map(async (c) => ({
+          slug: c.slug,
+          count: await getPublicJobCount(c.query),
+          regions: await collectionRegions(c),
+        })),
+      ),
+    ]);
 
   const entries: MetadataRoute.Sitemap = [];
 
@@ -133,6 +147,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "daily",
         priority: 0.75,
         lastModified: lastmod ?? undefined,
+      });
+    }
+  }
+
+  // Collections — "tajribasiz ish", "vahta ishi"… country-wide and per
+  // viloyat. Same rule as the trade landings: only pages that render
+  // indexable (a country page with a vacancy, a region page with
+  // MIN_LANDING_JOBS) are listed.
+  for (const c of collections) {
+    if (c.count < 1) continue;
+    push(`/${collectionPath(c.slug)}`, {
+      changeFrequency: "daily",
+      priority: 0.8,
+    });
+    for (const r of c.regions) {
+      push(`/${collectionPath(c.slug, r.region)}`, {
+        changeFrequency: "daily",
+        priority: 0.75,
       });
     }
   }

@@ -1205,6 +1205,17 @@
     "factSalaryNa": "kelishiladi",
     "factCitiesNa": "—"
   },
+  "collectionPage": {
+    "metaTitle": "{title}{num, plural, =0 {} other { — {count} ta vakansiya}}",
+    "metaDescriptionIn": "{title}: ochiq vakansiyalar maosh, jadval va manzili bilan. {summary}",
+    "seeAll": "Barcha {count} ta vakansiyani koʻrish",
+    "byRegion": "Hududlar boʻyicha",
+    "otherCollections": "Boshqa toʻplamlar",
+    "faqHeading": "Koʻp soʻraladigan savollar",
+    "factRegion": "Hudud",
+    "factRegions": "Hududlar",
+    "sectionTitle": "Toʻplamlar"
+  },
   "jobs": {
     "positionClosed": "Vakansiya yopilgan",
     "title": "Ishlar",
