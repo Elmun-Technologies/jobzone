@@ -11,8 +11,10 @@ import '../../geo/application/local_area_controller.dart';
 import '../../jobs/application/dismissed_controller.dart';
 import '../../jobs/application/jobs_providers.dart';
 import '../../jobs/data/jobs_repository_impl.dart';
+import '../../jobs/domain/feed_slice.dart';
 import '../../jobs/domain/job.dart';
 import '../../jobs/domain/job_locality.dart';
+import '../domain/feed_slices.dart';
 import '../domain/for_you.dart';
 
 SharedPreferences? _prefsOf(Ref ref) {
@@ -101,11 +103,33 @@ final forYouPoolProvider = FutureProvider<List<Job>>((ref) async {
   final matches = ref
       .read(recommendedJobsProvider.future)
       .onError((_, _) => const <Job>[]);
-  final recent = await ref
-      .watch(jobsRepositoryProvider)
-      .recent(limit: 60, area: ref.watch(localAreaProvider));
-  return [...recent, ...await matches];
+  final jobs = ref.watch(jobsRepositoryProvider);
+  final area = ref.watch(localAreaProvider);
+  final slices = feedSlices(
+    area: area,
+    home: ref.read(homePointProvider),
+    interests: ref.read(interestsProvider),
+    nowMs: DateTime.now().millisecondsSinceEpoch,
+  );
+  // The newest vacancies, and a fresh cut through all the others: without it
+  // every visit between two imports drew from the same sixty.
+  Future<List<Job>> sample(FeedSlice slice) async {
+    try {
+      return await jobs.sample(slice).timeout(_samplePatience);
+    } catch (_) {
+      return const []; // Slow or failed: only the choice gets narrower.
+    }
+  }
+
+  final (recent, samples) = await (
+    jobs.recent(limit: 60, area: area),
+    Future.wait(slices.map(sample)),
+  ).wait;
+  return [...recent, ...await matches, for (final part in samples) ...part];
 });
+
+/// The first draw waits no longer than this for the wider choice.
+const _samplePatience = Duration(milliseconds: 2500);
 
 /// Old installations stored just the first six ids. Both formats are
 /// [seed, ids] pairs; ignore corrupt entries instead of losing the feed.

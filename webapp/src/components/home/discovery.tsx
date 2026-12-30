@@ -23,6 +23,7 @@ import {
   type Draw,
 } from "@/lib/discovery";
 import type { Job } from "@/lib/data/types";
+import { feedSlices, readSlices } from "@/lib/discovery-pool";
 import { useHomePoint } from "@/lib/home-point";
 import {
   nextSeed,
@@ -65,6 +66,9 @@ export function useDiscoveryTitles(fallback: string[]) {
 // A new page load starts a new visit. Neither the private filters nor the
 // point are ever written to the shared HTML cache.
 let current: (Draw & { scope: string }) | null = null;
+// The wider choice of this visit. Kept with the draw: reading another random
+// sample on the way back from a vacancy would reshuffle the page.
+let sampled: { scope: string; at: number; rows: Job[] } | null = null;
 
 // Never trim the nationwide HTML pool to guess nearby jobs. Ask Postgres
 // to rank all open vacancies first. No browser ordering or shared cache.
@@ -85,26 +89,36 @@ async function regionalPool(area: LocalArea, signal: AbortSignal) {
   return null;
 }
 
+/** Ids travel in the request line, which proxies cap at about 8 KB. */
+const ID_CHUNK = 60;
+
 async function exclusions(ids: string[], userId: string | null) {
   const out = new Set<string>();
   if (!userId || !ids.length) return out;
   try {
     const { createClient } = await import("@/lib/supabase/client");
     const db = createClient();
-    const [archived, applied] = await Promise.all([
-      db
-        .from("dismissed_jobs")
-        .select("job_id")
-        .eq("profile_id", userId)
-        .in("job_id", ids),
-      db
-        .from("applications")
-        .select("job_id")
-        .eq("applicant_id", userId)
-        .in("job_id", ids),
-    ]);
-    for (const row of [...(archived.data ?? []), ...(applied.data ?? [])])
-      out.add(row.job_id);
+    const unique = [...new Set(ids)];
+    const chunks = Array.from(
+      { length: Math.ceil(unique.length / ID_CHUNK) },
+      (_, i) => unique.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK),
+    );
+    const found = await Promise.all(
+      chunks.flatMap((part) => [
+        db
+          .from("dismissed_jobs")
+          .select("job_id")
+          .eq("profile_id", userId)
+          .in("job_id", part),
+        db
+          .from("applications")
+          .select("job_id")
+          .eq("applicant_id", userId)
+          .in("job_id", part),
+      ]),
+    );
+    for (const { data } of found)
+      for (const row of data ?? []) out.add(row.job_id);
   } catch {
     // The public list remains usable offline or during an auth outage.
   }
@@ -168,6 +182,22 @@ export function DiscoveryProvider({
     };
     setDraw(current);
   }
+  const readSample = useEffectEvent(async (force: boolean) => {
+    const nowMs = Date.now();
+    if (!force && sampled?.scope === scope && nowMs - sampled.at < RETURN_AFTER)
+      return sampled.rows;
+    const rows = await readSlices(
+      feedSlices({
+        area: local,
+        home: point,
+        interests: readInterests(userId),
+        nowMs,
+      }),
+      nowMs,
+    ).catch(() => []);
+    if (rows.length) sampled = { scope, at: nowMs, rows };
+    return rows;
+  });
   const openVisit = useEffectEvent(
     (
       incomingScope: string,
@@ -208,9 +238,11 @@ export function DiscoveryProvider({
       const version = ++sequence;
       controller?.abort();
       controller = new AbortController();
-      const incoming = local
-        ? ((await regionalPool(local, controller.signal)) ?? jobs)
-        : jobs;
+      const [base, sample] = await Promise.all([
+        local ? regionalPool(local, controller.signal) : null,
+        readSample(force),
+      ]);
+      const incoming = [...(base ?? jobs), ...sample];
       if (version !== sequence) return;
       const removed = await exclusions(
         incoming.map((j) => j.id),

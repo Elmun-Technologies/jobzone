@@ -1,9 +1,13 @@
 import '../../geo/domain/local_area.dart';
+import 'feed_slice.dart';
 import 'job.dart';
 
 abstract interface class JobsRepository {
   Future<List<Job>> suggested({int limit, LocalArea? area});
   Future<List<Job>> recent({int limit, LocalArea? area});
+
+  /// Open jobs from a random place in the feed, a new one on every call.
+  Future<List<Job>> sample(FeedSlice slice);
 
   /// Open jobs matched to the signed-in seeker's résumé, ranked by the shared
   /// recommendation RPC. [area] prioritizes local matches before the cap.
