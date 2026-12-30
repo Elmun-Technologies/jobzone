@@ -31,6 +31,8 @@ import {
   siteUrl,
   socialMetadata,
 } from "@/lib/seo";
+import { getProfessionTallies } from "@/lib/data/professions";
+import { PROFESSIONS_SEO, professionLabel } from "@/lib/professions-seo";
 import { tradeGuide } from "@/lib/trade-guides";
 
 // This page reads only cached public data — `getPublicJobs`/`getPublicJobCount`
@@ -130,13 +132,20 @@ export default async function CategoryLandingPage({
   }));
   const faqHeading = tfaq("heading", { category: label });
 
-  const [jobs, count, places] = await Promise.all([
+  const [jobs, count, places, tallies] = await Promise.all([
     getPublicJobs({ category: cat.name, limit: LANDING_LIMIT }),
     getPublicJobCount({ category: cat.name }),
     // Only the places where this trade has enough vacancies to be indexed:
     // a link to an empty or noindex page wastes a crawl and a visit.
     getCategoryPlaces(cat.name),
+    getProfessionTallies(),
   ]);
+  // The professions under this trade (/kasb/[profession]) that have an
+  // open vacancy.
+  const professions = PROFESSIONS_SEO.filter(
+    (p) => p.category === cat.slug && (tallies[p.slug]?.total ?? 0) > 0,
+  );
+  const tp = await getTranslations("professionPage");
 
   const base = siteUrl();
   const localePath = `${base}/${locale}`;
@@ -240,6 +249,29 @@ export default async function CategoryLandingPage({
             {t("empty")}
           </p>
         )}
+
+        {professions.length > 0 ? (
+          <section className="mt-14">
+            <h2 className="text-foreground text-xl font-bold">
+              {tp("sectionTitle")}
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {professions.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    href={`/kasb/${p.slug}`}
+                    className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                  >
+                    {professionLabel(p, locale)}
+                    <span className="text-muted-foreground ml-1.5">
+                      {groupNumber(tallies[p.slug]?.total ?? 0)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {/* Internal linking: every city gets a link to /ish/[category]/[city].
             This is the mesh Google crawls to discover the deep landing set. */}
