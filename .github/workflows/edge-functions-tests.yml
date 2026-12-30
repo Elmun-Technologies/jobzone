@@ -52,6 +52,7 @@ jobs:
           supabase/functions/_shared/employer-bot.ts
           supabase/functions/telegram-webhook/index.ts
           supabase/functions/telegram-channel-post/index.ts
+          supabase/functions/_shared/google-indexing.ts
           supabase/functions/telegram-setup/index.ts
           supabase/functions/daily-report/index.ts
           supabase/functions/generate-job-content/index.ts
