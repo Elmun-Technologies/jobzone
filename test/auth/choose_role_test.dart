@@ -30,7 +30,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("I'm looking for a job"), findsOneWidget);
-    expect(find.text("I'm hiring"), findsOneWidget);
+    expect(find.text('Yolla Business'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
   });
 }
