@@ -6,19 +6,18 @@ import { HomeSearch } from "@/components/home/home-search";
 import type { CategoryWithCount } from "@/lib/data/categories";
 import { CountUp } from "@/components/ui/count-up";
 import { Link } from "@/i18n/navigation";
+import { QUICK_COLLECTIONS } from "@/lib/collections";
 import type { Job } from "@/lib/data/types";
 import { groupNumber } from "@/lib/format";
 import type { FreshStat } from "@/lib/home-stats";
 
-/** The quick picks under the search — each one a real /jobs filter. */
-const QUICK = [
-  { key: "noExperience", href: "/jobs?experienceLevel=entry" },
-  { key: "partTime", href: "/jobs?jobType=part_time" },
-  { key: "formal", href: "/jobs?formal=1" },
-  { key: "women", href: "/jobs?women=1" },
-  { key: "night", href: "/jobs?night=1" },
-  { key: "rotational", href: "/jobs?jobType=rotational" },
-] as const;
+/** The quick picks under the search — each one a collection landing
+ * (/toplam/…), an indexable page of its own, where a /jobs?… filter was
+ * canonical to plain /jobs and never reached a search engine. */
+const QUICK = QUICK_COLLECTIONS.map((c) => ({
+  key: c.key,
+  href: `/toplam/${c.slug}`,
+}));
 
 /**
  * The first screen: what this is (a job site), the search, and proof that it

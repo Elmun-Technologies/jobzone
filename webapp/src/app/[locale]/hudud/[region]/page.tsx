@@ -26,6 +26,12 @@ import {
   siteUrl,
   socialMetadata,
 } from "@/lib/seo";
+import {
+  collectionCopy,
+  collectionPath,
+  collectionTitleIn,
+} from "@/lib/collections";
+import { regionCollections } from "@/lib/data/collections";
 import { regionGuide } from "@/lib/region-guides";
 import { slugify } from "@/lib/slug";
 import { UZ_REGION_NAMES } from "@/lib/uz-districts";
@@ -115,10 +121,12 @@ export default async function RegionLandingPage({
   const tl = await getTranslations("landingPage");
   const tfaq = await getTranslations("regionFaq");
 
-  const [snapshot, jobs] = await Promise.all([
+  const [snapshot, jobs, collections] = await Promise.all([
     getRegionSnapshot(name),
     getRegionJobs(name, LANDING_LIMIT),
+    regionCollections(name),
   ]);
+  const tc = await getTranslations("collectionPage");
 
   const faqItems = Array.from({ length: 5 }, (_, i) => ({
     question: tfaq(`q${i + 1}`, { region: place.name, regionIn: place.in }),
@@ -213,6 +221,35 @@ export default async function RegionLandingPage({
                         count: groupNumber(c.count),
                         num: c.count,
                       })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {/* Collection × region (/toplam/[collection]/[region]): "tajribasiz
+            ish", "vahta" and the rest in this viloyat, only where there are
+            enough vacancies for the page to be indexed. */}
+        {collections.length > 0 ? (
+          <section className="mt-10">
+            <h2 className="text-foreground mb-4 text-xl font-bold">
+              {tc("sectionTitle")}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {collections.map(({ collection, count }) => (
+                <li key={collection.slug}>
+                  <Link
+                    href={`/${collectionPath(collection.slug, name)}`}
+                    className="border-border bg-card hover:border-foreground/25 inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                  >
+                    {collectionTitleIn(
+                      collectionCopy(collection, locale),
+                      place,
+                    )}
+                    <span className="text-muted-foreground ml-1.5">
+                      {groupNumber(count)}
                     </span>
                   </Link>
                 </li>

@@ -1205,6 +1205,17 @@
     "factSalaryNa": "по договорённости",
     "factCitiesNa": "—"
   },
+  "collectionPage": {
+    "metaTitle": "{title}{num, plural, =0 {} one { — {count} вакансия} few { — {count} вакансии} many { — {count} вакансий} other { — {count} вакансии}}",
+    "metaDescriptionIn": "{title}: открытые вакансии с зарплатой, графиком и адресом. {summary}",
+    "seeAll": "Смотреть все вакансии: {count}",
+    "byRegion": "По регионам",
+    "otherCollections": "Другие подборки",
+    "faqHeading": "Частые вопросы",
+    "factRegion": "Регион",
+    "factRegions": "Регионы",
+    "sectionTitle": "Подборки"
+  },
   "jobs": {
     "positionClosed": "Вакансия закрыта",
     "title": "Вакансии",

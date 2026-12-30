@@ -1205,6 +1205,17 @@
     "factSalaryNa": "negotiable",
     "factCitiesNa": "—"
   },
+  "collectionPage": {
+    "metaTitle": "{title}{num, plural, =0 {} one { — {count} vacancy} other { — {count} vacancies}}",
+    "metaDescriptionIn": "{title}: open vacancies with pay, schedule and address. {summary}",
+    "seeAll": "See all {count} vacancies",
+    "byRegion": "By region",
+    "otherCollections": "Other collections",
+    "faqHeading": "Frequently asked questions",
+    "factRegion": "Region",
+    "factRegions": "Regions",
+    "sectionTitle": "Collections"
+  },
   "jobs": {
     "positionClosed": "Position closed",
     "title": "Jobs",

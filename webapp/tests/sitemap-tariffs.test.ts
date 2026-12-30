@@ -6,7 +6,10 @@ vi.mock("@/lib/data/categories", () => ({ getCategories: async () => [] }));
 vi.mock("@/lib/data/companies", () => ({
   getSitemapCompanies: async () => [],
 }));
-vi.mock("@/lib/data/jobs", () => ({ getAllJobsForSitemap: async () => [] }));
+vi.mock("@/lib/data/jobs", () => ({
+  getAllJobsForSitemap: async () => [],
+  getPublicJobCount: async () => 0,
+}));
 vi.mock("@/lib/data/subscriptions", () => ({
   getSubscriptionSettings: async () => ({ ...settings }),
 }));
