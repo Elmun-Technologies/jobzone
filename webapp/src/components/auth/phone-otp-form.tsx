@@ -34,7 +34,8 @@ export function normalizeOtpPhone(raw: string): string | null {
 
 /**
  * Sign in or up via a one-time code delivered as a Telegram message (Telegram
- * Gateway), not SMS. Supabase's own phone-OTP system generates, stores and
+ * Gateway) or a configured SMS fallback.
+ * Supabase's own phone-OTP system generates, stores and
  * verifies the code and mints the session — this only asks it to send one and
  * to check what the visitor typed back. A brand-new phone-only account starts
  * as job_seeker by default, same as Google; creating a company later
